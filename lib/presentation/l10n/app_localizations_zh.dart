@@ -1,0 +1,1132 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get privacyTitle => '隐私与数据用途';
+
+  @override
+  String get privacyPolicy => '隐私政策';
+
+  @override
+  String get privacyTerms => '服务条款';
+
+  @override
+  String get privacyStartLearning => '开始学习';
+
+  @override
+  String get privacyUnavailable => '无法获取当前政策，请联网重试；尚未提交任何隐私选择。';
+
+  @override
+  String get privacyLinkFailed => '无法打开政策链接，请检查运营方地址或浏览器后重试。';
+
+  @override
+  String get privacyUnsupported => '此服务器未提供隐私设置，请联系运营方查看政策。';
+
+  @override
+  String get privacyNoticeChoice => '我已阅读当前隐私告知';
+
+  @override
+  String get privacyTermsChoice => '我接受当前服务条款';
+
+  @override
+  String get privacyAge => '年龄与地区';
+
+  @override
+  String get privacyRegion => '请选择所在地区';
+
+  @override
+  String get privacyOtherRegion => '其他或未知地区';
+
+  @override
+  String get privacyAdult => '我自述已达到所选地区的成年门槛';
+
+  @override
+  String get privacyUnderage => '我未成年';
+
+  @override
+  String get privacyUnknownAge => '年龄未知或暂不提供';
+
+  @override
+  String get privacyAgeHint => '年龄自述仅用于路由，不代表已完成年龄核验。未知、未成年或不支持的地区不能进入托管学习或外部传输。';
+
+  @override
+  String get privacyAgeSave => '保存年龄与地区选择';
+
+  @override
+  String get privacyRouteBlocked => '当前选择不能进入托管学习；可使用离线演示，已有账户仍可登录管理隐私、导出或删除数据。';
+
+  @override
+  String get privacyRegistrationClosed => '此托管服务尚未开放资格先行的自助开户，请联系运营方。';
+
+  @override
+  String get privacyTransfer =>
+      '外部 AI 可能传输卡片正文、问题和语言；外部语音可能传输待朗读文本。请先查看运营方政策中的接收方、地区及保留说明，再分别选择。用途授权仅适用于本人当前工作区；通知、条款和年龄记录属于账户。';
+
+  @override
+  String get privacyWithdrawal =>
+      '关闭开关即可撤回。服务器确认后阻止后续准入，已准入的传输可能已开始，无法召回；失效结果不再发布，费用和清理证据可能保留。历史内容与备份按运营方保留和恢复政策处理，不承诺立即清除全部副本。';
+
+  @override
+  String get privacySaveFailed => '无法确认当前隐私状态或保存结果。请重新获取服务器状态再选择；冲突或离线不会被视为已授权。';
+
+  @override
+  String get privacyOldPurpose => '旧政策授权：请撤回后按当前政策重新选择';
+
+  @override
+  String get privacyRefresh => '重新获取政策与状态';
+
+  @override
+  String get privacyRights => '管理账户、导出或删除数据';
+
+  @override
+  String get privacyDisconnect => '断开连接';
+
+  @override
+  String get privacyHeuristic => '本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。';
+
+  @override
+  String get startupUnavailable => '启动失败，请检查发行配置和安全存储后重试';
+
+  @override
+  String get oldestHistory => '已到达本次保留历史的起点';
+
+  @override
+  String get resumeAudio => '继续播放';
+
+  @override
+  String get audioInterrupted => '音频已暂停，请点击继续播放';
+
+  @override
+  String get appName => '忆刷';
+
+  @override
+  String get brand => 'Memoswish';
+
+  @override
+  String get slogan => '刷着刷着就学会';
+
+  @override
+  String get modeSelfHosted => '自托管服务器';
+
+  @override
+  String get modeCloud => '官方云端';
+
+  @override
+  String get serverUrl => '服务器地址';
+
+  @override
+  String get serverUrlHint => '例如 learn.example.com（HTTPS）或 127.0.0.1:8787（HTTP）';
+
+  @override
+  String get connect => '连接';
+
+  @override
+  String get email => '邮箱';
+
+  @override
+  String get password => '密码';
+
+  @override
+  String get login => '登录';
+
+  @override
+  String get register => '注册';
+
+  @override
+  String get switchToRegister => '没有账号？注册新账号';
+
+  @override
+  String get switchToLogin => '已有账号？返回登录';
+
+  @override
+  String get displayName => '昵称 / 显示名';
+
+  @override
+  String get tenantName => '工作区 / 租户名称（可选）';
+
+  @override
+  String get loginRequired => '该服务器为多租户模式，请登录';
+
+  @override
+  String get cloudUnavailable => '官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。';
+
+  @override
+  String get connecting => '正在连接…';
+
+  @override
+  String get changeServer => '更换服务器';
+
+  @override
+  String get loading => '正在为你准备卡片…';
+
+  @override
+  String get emptyFeed => '暂时没有可刷的卡片\n让 AI Agent 通过 MCP 添加一些学习资料吧';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get flip => '翻转';
+
+  @override
+  String get favorite => '重点';
+
+  @override
+  String get mute => '静音';
+
+  @override
+  String get replay => '重播';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get surprise => '惊喜';
+
+  @override
+  String get due => '复习';
+
+  @override
+  String get reinforce => '强化';
+
+  @override
+  String get newCard => '新卡';
+
+  @override
+  String get buffering => '加载发音中…';
+
+  @override
+  String get tapToFlip => '轻点翻转 · 双击收藏 · 长按 AI 解析';
+
+  @override
+  String get allDecks => '全部卡组';
+
+  @override
+  String get selectDeck => '选择卡组';
+
+  @override
+  String get surpriseBanner => '惊喜闪回 · 可变奖赏加成';
+
+  @override
+  String get offlineModeBadge => '离线缓存';
+
+  @override
+  String get demoModeBadge => '演示模式';
+
+  @override
+  String get selectDemo => '体验演示模式';
+
+  @override
+  String get snapshotSaveFailed => '在线内容已加载，离线快照保存失败';
+
+  @override
+  String get emptyDecks => '暂无卡组';
+
+  @override
+  String get pendingFavorites => '本机待同步收藏';
+
+  @override
+  String get statsLoadFailed => '学习统计加载失败';
+
+  @override
+  String get starredLoadFailed => '重点库加载失败';
+
+  @override
+  String get reshuffleFeed => '已刷完当前卡片 · 点击重新洗牌';
+
+  @override
+  String get learningStatsTitle => '学习统计与重点记忆库';
+
+  @override
+  String get statsTotalCards => '总卡片';
+
+  @override
+  String get statsSeenCards => '已学习';
+
+  @override
+  String get statsDueCards => '待复习';
+
+  @override
+  String get statsStarredCards => '重点收藏';
+
+  @override
+  String get statsRetrievability => '平均可提取率';
+
+  @override
+  String get statsExposures => '累计曝光';
+
+  @override
+  String get starredLibraryTitle => '重点记忆库';
+
+  @override
+  String get emptyStarredCards => '双击卡片即可加入重点记忆库';
+
+  @override
+  String get deepExplainTitle => 'AI 深度解析';
+
+  @override
+  String get deepExplainPlaceholder => 'AI 深度解析将在 v0.5 上线，届时可在这里追问例句、词源与易错点。';
+
+  @override
+  String get explainSummary => '核心直觉';
+
+  @override
+  String get explainKeyPoints => '结构化拆解';
+
+  @override
+  String get explainAnalogy => '记忆类比';
+
+  @override
+  String get explainFollowUps => '点击继续追问';
+
+  @override
+  String get explainQuestionHint => '输入你的追问（例如：怎么造句？有什么易错点？）';
+
+  @override
+  String get explainAsk => '提问';
+
+  @override
+  String get explainLoading => '正在生成深度解析…';
+
+  @override
+  String get debugHud => '实时调试 HUD';
+
+  @override
+  String get server => '服务器';
+
+  @override
+  String get deploymentMode => '部署模式';
+
+  @override
+  String get singleUser => '单用户（免登录）';
+
+  @override
+  String get multiTenant => '多租户';
+
+  @override
+  String get account => '账号';
+
+  @override
+  String get muteAll => '静音（BGM 与发音）';
+
+  @override
+  String get bgmVolume => '背景音乐音量';
+
+  @override
+  String get logout => '断开连接 / 退出登录';
+
+  @override
+  String get pendingFeedback => '待上报学习行为';
+
+  @override
+  String get prefetchHitRate => '预加载命中率';
+
+  @override
+  String get languageLabel => '界面语言';
+
+  @override
+  String get localeZh => '中文';
+
+  @override
+  String get refreshToken => '刷新访问令牌';
+
+  @override
+  String get tokenRefreshed => '访问令牌已刷新';
+
+  @override
+  String get quotaExceededNotice => '配额已达上限，请在设置中查看套餐用量或升级';
+
+  @override
+  String get lifecycleDone => '操作已提交';
+
+  @override
+  String get lifecyclePending => '操作已提交，外部数据清理仍在进行';
+
+  @override
+  String get leaveWorkspace => '离开当前工作区';
+
+  @override
+  String get deleteWorkspace => '删除当前工作区';
+
+  @override
+  String get closeAccount => '关闭全局账户';
+
+  @override
+  String get workspaceExport => '导出当前工作区材料';
+
+  @override
+  String get lifecycleWarning =>
+      '离开会移除你在此工作区的学习数据，保留共享材料。删除工作区会删除所有成员共享的材料。关闭账户会删除此服务器全部工作区中的个人数据，并删除下列已确认的独占工作区。本机只清理能够确认归属的数据。';
+
+  @override
+  String get explicitCommand => '账户有多个工作区，请分别选择离开工作区、删除工作区或关闭账户。';
+
+  @override
+  String get legacyLifecycle => '此服务器使用旧版账户删除规则。请升级服务器后使用独立的工作区和账户操作。';
+
+  @override
+  String get secureUnavailable => '无法访问系统安全存储，请解锁设备后重试。已保存的登录不会回退到明文存储。';
+
+  @override
+  String get retryAction => '重试';
+
+  @override
+  String get localCleanupFailed => '部分本机副本清理失败，请在系统设置中清除应用数据。';
+
+  @override
+  String providerLogin(String name) {
+    return '使用 $name 登录';
+  }
+
+  @override
+  String get cancelAction => '取消';
+
+  @override
+  String get socialError => '登录已取消或验证失败，请重新开始';
+
+  @override
+  String get accountTitle => '账户管理';
+
+  @override
+  String get identitiesTitle => '已关联身份';
+
+  @override
+  String get noIdentities => '尚未关联第三方身份';
+
+  @override
+  String linkAction(String name) {
+    return '关联 $name';
+  }
+
+  @override
+  String get unlinkAction => '解除关联';
+
+  @override
+  String get recentAuth => '关联和解绑须在交互登录后五分钟内完成。若被拒绝，请退出后重新登录；刷新令牌不能替代重新登录。';
+
+  @override
+  String get exportAction => '保存并分享完整账户资料';
+
+  @override
+  String get eraseAction => '永久删除账户';
+
+  @override
+  String get eraseWarning => '此操作无法撤销。所有者会删除整个工作区及全部成员；其他成员只删除本人账户与学习资料。服务器会撤销凭据，并可能在后台继续清理资产。本机缓存也将清除。';
+
+  @override
+  String get eraseConfirm => '我确认永久删除';
+
+  @override
+  String get erasePending => '账户已撤销，外部资产清理仍在后台进行';
+
+  @override
+  String get eraseDone => '账户已删除';
+
+  @override
+  String get accountError => '操作失败，请重试。关联或解绑被拒绝时，请先重新登录；最后一种登录方式不能解绑。';
+
+  @override
+  String get exportSaved => '完整资料已保存到应用文档目录，可通过系统分享保存副本';
+
+  @override
+  String get workspaceTitle => '选择工作区';
+
+  @override
+  String get noWorkspaces => '此账户暂无工作区，可刷新列表或退出后使用其他账户。';
+
+  @override
+  String get logoutEverywhere => '退出此服务器的所有 App 会话';
+
+  @override
+  String get logoutScope => '包括本账户在此服务器上的 App 会话；API Token 和 MCP 授权保留。';
+
+  @override
+  String get readFullContent => '阅读完整内容';
+
+  @override
+  String get frontFace => '正面';
+
+  @override
+  String get backFace => '背面';
+
+  @override
+  String get previousCard => '上一张';
+
+  @override
+  String get nextCard => '下一张';
+
+  @override
+  String get hideCard => '隐藏卡片';
+
+  @override
+  String get unfavorite => '取消重点';
+
+  @override
+  String get unmute => '取消静音';
+
+  @override
+  String get contentLinkFailed => '无法打开链接，请检查 HTTPS 地址或浏览器后重试';
+
+  @override
+  String inlineImage(String alt) {
+    return '内嵌图片未加载：$alt';
+  }
+
+  @override
+  String get mathFallback => '公式无法渲染，显示原文';
+
+  @override
+  String get plainSource => '原始内容';
+
+  @override
+  String get renderFallback => '内容超出富文本预算，显示完整原文';
+
+  @override
+  String privacyPurpose(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'external_ai': '外部 AI 解析（可选）',
+      'external_tts': '外部语音合成（可选）',
+      'diagnostics': '诊断数据处理（可选）',
+      'research': '研究处理（可选）',
+      'other': '未知用途（仅支持撤回）',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cachedAt(DateTime acquiredAt) {
+    final intl.DateFormat acquiredAtDateFormat = intl.DateFormat.yMd(localeName);
+    final String acquiredAtString = acquiredAtDateFormat.format(acquiredAt);
+
+    return '缓存采集于 $acquiredAtString';
+  }
+
+  @override
+  String retainedCards(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '保留 $countString 张卡片', zero: '没有保留卡片');
+    return '$_temp0';
+  }
+
+  @override
+  String hitRate(double rate) {
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String rateString = rateNumberFormat.format(rate);
+
+    return '$rateString';
+  }
+
+  @override
+  String get networkError => '无法连接服务器，请检查地址与网络';
+
+  @override
+  String get genericError => '出错了，请稍后重试';
+
+  @override
+  String get protocolError => '服务器返回的数据格式不正确';
+
+  @override
+  String serverError(String message) {
+    return '服务器错误：$message';
+  }
+
+  @override
+  String get sessionExpired => '登录已失效，请重新登录';
+
+  @override
+  String get incompatibleServer => '服务器协议版本与 App 不兼容，请升级';
+
+  @override
+  String get legacyServer => '此服务器的旧登录兼容期已结束，请升级服务器后继续';
+
+  @override
+  String get reauthentication => '请重新登录，已验证的离线资料会保留';
+
+  @override
+  String get revocationUnconfirmed => '本机已退出，尚未确认服务器撤销；请重新连接后再试';
+
+  @override
+  String get localeEn => 'English';
+
+  @override
+  String get passwordTitle => '密码与邮箱验证';
+
+  @override
+  String get passwordEmail => '登录邮箱';
+
+  @override
+  String get passwordCurrent => '当前密码';
+
+  @override
+  String get passwordNext => '新密码（至少 8 个字符）';
+
+  @override
+  String get passwordCode => '邮件中的一次性验证码';
+
+  @override
+  String get passwordVerify => '发送验证邮件';
+
+  @override
+  String get passwordResend => '重新发送验证邮件';
+
+  @override
+  String get passwordConfirm => '验证邮箱';
+
+  @override
+  String get passwordRequestReset => '发送密码重置邮件';
+
+  @override
+  String get passwordReset => '重置密码';
+
+  @override
+  String get passwordChange => '更改密码并退出所有访问';
+
+  @override
+  String get passwordAccepted => '若账户符合条件，邮件将发送至登录邮箱。验证码 30 分钟内有效；重发会替换旧码。未收到时可重试。';
+
+  @override
+  String get passwordVerified => '邮箱验证成功，可用于密码恢复。';
+
+  @override
+  String get passwordResetDone => '密码已重置，原 App、API 和 OAuth 访问已失效。请返回登录。';
+
+  @override
+  String get passwordError => '操作未完成。请检查密码或验证码是否正确、是否过期。若更改密码时连接中断，请用新密码重新登录；不要自动重发。';
+
+  @override
+  String get passwordNoPassword => '此账户未启用本地密码。';
+
+  @override
+  String get passwordNoMail => '此部署尚未启用邮件恢复。你仍可更改现有密码；恢复请联系本机操作员。';
+
+  @override
+  String get passwordUnverified => '登录邮箱尚未验证，不能用于恢复。';
+
+  @override
+  String get passwordHint => '旧邮箱不会自动成为恢复凭据。请先用当前密码发送验证邮件，再输入邮件中的验证码。改密或重置后须重新登录，所有 App、API 和 OAuth 访问都会撤销。';
+
+  @override
+  String get diagnosticTitle => '发送错误诊断（可选）';
+
+  @override
+  String get diagnosticDescription =>
+      '默认关闭，与当前工作区账号关联。仅发送构建版本、平台、错误类别和模块分类，不含异常正文、学习内容或原始调用栈。报告 7 天后失效，清理与备份期限见服务器政策；接收方以当前用途政策为准。';
+
+  @override
+  String get diagnosticUnavailable => '当前未授权诊断。需先完成本服务器现行告知、条款及成年地区资格记录。';
+
+  @override
+  String get diagnosticFailed => '无法核验服务器诊断授权，采集已关闭';
+
+  @override
+  String get diagnosticPolicy => '诊断用途版本';
+
+  @override
+  String get diagnosticNotice => '查看服务器隐私政策及接收方说明';
+
+  @override
+  String get diagnosticWithdraw => '撤回此前的诊断授权';
+
+  @override
+  String get diagnosticRetry => '重试授权核验或撤回';
+
+  @override
+  String get contentTitle => '我的内容';
+
+  @override
+  String get contentUnavailable => '当前连接不支持内容管理，请升级服务端。演示内容不能保存到工作区。';
+
+  @override
+  String get contentCreate => '创建牌组';
+
+  @override
+  String get contentStarter => '选择入门牌组';
+
+  @override
+  String get contentImport => '导入内容包';
+
+  @override
+  String get contentAgent => '通过 Agent 创建';
+
+  @override
+  String get contentAddCard => '添加卡片';
+
+  @override
+  String get contentDeckTitle => '牌组标题';
+
+  @override
+  String get contentDescription => '说明';
+
+  @override
+  String get contentLanguage => '默认语言';
+
+  @override
+  String get contentCreateAction => '创建';
+
+  @override
+  String get contentCancel => '返回';
+
+  @override
+  String get contentRetry => '重试';
+
+  @override
+  String get contentMore => '下一页';
+
+  @override
+  String get contentFirst => '第一页';
+
+  @override
+  String get contentCheckCurrentDeck => '查看当前服务端牌组';
+
+  @override
+  String get contentEditDeck => '编辑牌组信息';
+
+  @override
+  String get contentEmpty => '还没有可学的卡片。选择入门牌组、导入内容，或创建第一张卡。';
+
+  @override
+  String get contentPrivate => '内容仅在当前工作区内使用。发布后才能进入学习。';
+
+  @override
+  String get contentStudy => '开始学习';
+
+  @override
+  String get contentInstall => '加入并学习';
+
+  @override
+  String get contentImportHint =>
+      '粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。';
+
+  @override
+  String get contentImportDraft => '导入为草稿';
+
+  @override
+  String get contentImportPublish => '导入并发布';
+
+  @override
+  String contentAgentHint(String brand) {
+    return '在已配置 $brand MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。';
+  }
+
+  @override
+  String get contentFront => '正面标题';
+
+  @override
+  String get contentFrontBody => '正面正文';
+
+  @override
+  String get contentBack => '背面标题';
+
+  @override
+  String get contentBackBody => '背面正文';
+
+  @override
+  String get contentDraft => '草稿';
+
+  @override
+  String get contentPublished => '已发布';
+
+  @override
+  String get contentUnknown => '未知来源';
+
+  @override
+  String get contentSaveDraft => '保存草稿';
+
+  @override
+  String get contentSavePublish => '保存并发布';
+
+  @override
+  String get contentWithdraw => '撤回发布';
+
+  @override
+  String get contentSaved => '已保存';
+
+  @override
+  String get contentSaving => '正在保存…';
+
+  @override
+  String get contentConflict => '版本冲突，本地输入已保留。请比较当前服务端版本，再选择重新载入或把输入重新应用到该版本。';
+
+  @override
+  String get contentReload => '载入服务端版本';
+
+  @override
+  String get contentReapply => '将我的输入应用到此版本';
+
+  @override
+  String get contentRich => '此卡包含复杂内容：这里只编辑标题，原始内容块会完整保留。';
+
+  @override
+  String get contentOrigin => '来源与方法';
+
+  @override
+  String get contentClaims => '来源、权利及引用为记录或声明，不表示已完成事实核验。生成内容不自动获得使用许可。';
+
+  @override
+  String get contentProvenance => '来源链接（HTTPS，每行一个，最多 8 个）';
+
+  @override
+  String get contentAttribution => '署名';
+
+  @override
+  String get contentRights => '使用权利说明';
+
+  @override
+  String get contentReport => '报告内容问题';
+
+  @override
+  String get contentReportText => '问题说明（最多 2048 UTF-8 字节）';
+
+  @override
+  String get contentReportSent => '报告已保存，绑定所观察的版本。';
+
+  @override
+  String get contentReports => '查看问题报告';
+
+  @override
+  String get contentHistory => '查看修订记录';
+
+  @override
+  String get contentEvidenceMissing => '该历史版本未留存证据';
+
+  @override
+  String get contentCorrected => '已纠正至版本';
+
+  @override
+  String get contentCorrect => '编辑并纠正此报告';
+
+  @override
+  String get contentCorrecting => '本次保存将同时纠正报告';
+
+  @override
+  String get contentError => '操作未完成。请检查连接、权限或输入后重试；不会自动覆盖服务端内容。';
+
+  @override
+  String get contentAgentRecipe =>
+      '1. deck_create {\"title\":\"My topic\",\"language\":\"zh-CN\"}\n2. card_upsert {\"content_lifecycle\":true,\"auto_tts\":false,\"cards\":[{\"deck_id\":\"<deck_id>\",\"front\":{\"title\":\"Question\"},\"back\":{\"title\":\"Answer\"}}]}\n3. card_get {\"card_id\":\"<card_id>\"}\n4. card_publish {\"card_id\":\"<card_id>\",\"expected_revision\":1,\"publish\":true}';
+
+  @override
+  String contentServerGeneration(String value) {
+    return '服务端生成记录：$value';
+  }
+
+  @override
+  String contentImportedGeneration(String value) {
+    return '导入来源的生成声明：$value';
+  }
+
+  @override
+  String get accessTitle => '访问管理';
+
+  @override
+  String get accessHint => '查看此账户的登录会话、API 令牌与 Agent 授权。撤销只影响所选访问。';
+
+  @override
+  String get accessSessions => '登录会话';
+
+  @override
+  String get accessTokens => 'API 令牌';
+
+  @override
+  String get accessGrants => 'Agent 授权';
+
+  @override
+  String get accessActive => '有效';
+
+  @override
+  String get accessRevoked => '已撤销';
+
+  @override
+  String get accessExpired => '已过期';
+
+  @override
+  String get accessInactive => '已失效';
+
+  @override
+  String get accessUnknown => '未知状态';
+
+  @override
+  String get accessCurrent => '当前会话';
+
+  @override
+  String get accessEmpty => '此类别暂无访问记录';
+
+  @override
+  String get accessRevoke => '撤销访问';
+
+  @override
+  String get accessConfirm => '撤销所选访问？';
+
+  @override
+  String get accessConfirmHint => '此访问将无法继续使用或刷新。撤销当前会话会退出登录。';
+
+  @override
+  String get accessError => '加载或撤销失败，请刷新列表确认当前状态。';
+
+  @override
+  String get accessChanged => '会话已变更，请返回账户页面重新打开。';
+
+  @override
+  String get accessNext => '下一页';
+
+  @override
+  String get accessRefresh => '刷新列表';
+
+  @override
+  String accessExpiry(String date) {
+    return '到期：$date';
+  }
+
+  @override
+  String accessAuthTime(String date) {
+    return '登录：$date';
+  }
+
+  @override
+  String accessTenant(String tenant) {
+    return '工作区：$tenant';
+  }
+
+  @override
+  String get accessScopesLimited => '部分申请的权限已不再由当前角色授予。';
+
+  @override
+  String accessScopes(String scopes) {
+    return '权限：$scopes';
+  }
+
+  @override
+  String get libraryTitle => '资料库';
+
+  @override
+  String get reviewHistory => '复习历史';
+
+  @override
+  String get deliveryHistory => '本机投递';
+
+  @override
+  String get librarySearch => '搜索标题、标签与正文';
+
+  @override
+  String get libraryUnsupported => '此服务器尚不支持资料库，学习反馈仍可同步。';
+
+  @override
+  String get librarySyncError => '无法完成同步。已保存的待办会保留；冲突需要重新核对收藏状态。';
+
+  @override
+  String get libraryEmpty => '暂无记录';
+
+  @override
+  String get libraryNext => '下一页';
+
+  @override
+  String get archivedCard => '已归档卡片';
+
+  @override
+  String reviewDisposition(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'scheduled': '已应用复习',
+      'late_not_scheduled': '迟到，未调度',
+      'future_not_scheduled': '未来时间，未调度',
+      'not_rated': '未评分',
+      'legacy_unknown': '旧记录，应用状态未知',
+      'other': '应用状态未知',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String deliveryState(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'pending': '待同步',
+      'delivered': '已送达',
+      'rejected': '已拒绝',
+      'failed': '保存的失败记录',
+      'conflict': '收藏版本冲突',
+      'other': '未知投递状态',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get learningControls => '学习调度';
+
+  @override
+  String get retentionLabel => '目标保持率';
+
+  @override
+  String get retentionHelp => '仅影响后续发卡的调度；不改写历史。每天不限量，每页最多 4 张新卡且同一卡片只出现一次。';
+
+  @override
+  String get controlsUnavailable => '学习控制暂不可用。请联网后重试；修改尚未保存。';
+
+  @override
+  String get controlsUnsaved => '修改未确认保存。请重新加载核对；不会自动重发。';
+
+  @override
+  String get controlsSaved => '已保存，仅影响后续发卡';
+
+  @override
+  String get controlsSaving => '正在保存，请稍候';
+
+  @override
+  String get controlsReload => '重新加载';
+
+  @override
+  String get controlsSave => '保存保持率';
+
+  @override
+  String get controlsDefault => '恢复服务器默认值';
+
+  @override
+  String get hiddenCards => '已隐藏的卡片';
+
+  @override
+  String get hiddenEmpty => '没有隐藏的卡片';
+
+  @override
+  String get suspendCard => '暂停这张卡片';
+
+  @override
+  String get buryCard => '隐藏 24 小时';
+
+  @override
+  String get resumeCard => '恢复学习';
+
+  @override
+  String get hiddenSuspended => '已暂停，需手动恢复';
+
+  @override
+  String get hiddenBuried => '临时隐藏，满 24 小时自动恢复';
+
+  @override
+  String get hiddenMore => '加载更多隐藏卡片';
+
+  @override
+  String get hideChoice => '隐藏这张卡片';
+
+  @override
+  String get controlsCancel => '取消';
+
+  @override
+  String hudAudio(String lifecycle, double duck, double bgm) {
+    final intl.NumberFormat duckNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String duckString = duckNumberFormat.format(duck);
+    final intl.NumberFormat bgmNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String bgmString = bgmNumberFormat.format(bgm);
+
+    return '状态 $lifecycle · 语音闪避 $duckString · 背景音量 $bgmString';
+  }
+
+  @override
+  String hudPrefetch(int before, int after, int resident, double rate) {
+    final intl.NumberFormat beforeNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String beforeString = beforeNumberFormat.format(before);
+    final intl.NumberFormat afterNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String afterString = afterNumberFormat.format(after);
+    final intl.NumberFormat residentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String residentString = residentNumberFormat.format(resident);
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String rateString = rateNumberFormat.format(rate);
+
+    return '预加载窗口 −$beforeString/+$afterString · 驻留 $residentString · 命中 $rateString';
+  }
+
+  @override
+  String hudFeedback(int pending, int emitted) {
+    final intl.NumberFormat pendingNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String pendingString = pendingNumberFormat.format(pending);
+    final intl.NumberFormat emittedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String emittedString = emittedNumberFormat.format(emitted);
+
+    return '待上报 $pendingString · 已产生 $emittedString';
+  }
+
+  @override
+  String serverProtocol(String version) {
+    return '协议 $version';
+  }
+
+  @override
+  String accountRole(String role) {
+    String _temp0 = intl.Intl.selectLogic(role, {'owner': '所有者', 'member': '成员', 'learner': '学习者', 'other': '$role'});
+    return '$_temp0';
+  }
+
+  @override
+  String get localLearningPolicyPending => '正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。';
+
+  @override
+  String get localLearningEmpty => '此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。';
+
+  @override
+  String get themeMode => '主题';
+
+  @override
+  String get themeSystem => '跟随系统';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get customBackground => '背景';
+
+  @override
+  String get backgroundDefault => '主题默认';
+
+  @override
+  String get backgroundRose => '玫瑰渐变';
+
+  @override
+  String get backgroundOcean => '海洋渐变';
+
+  @override
+  String get backgroundForest => '森林绿';
+
+  @override
+  String get backgroundImage => '本机图片';
+
+  @override
+  String get backgroundPick => '选择图片';
+
+  @override
+  String get backgroundLocalOnly => '图片仅保存在此设备。重置背景、退出登录或切换身份时会删除。';
+
+  @override
+  String get backgroundDim => '额外遮罩';
+
+  @override
+  String get backgroundBlur => '模糊';
+
+  @override
+  String backgroundBlurValue(int value) {
+    return '模糊程度 $value';
+  }
+
+  @override
+  String get backgroundReset => '重置背景';
+
+  @override
+  String get appearanceError => '无法更新外观，请重试。';
+
+  @override
+  String commercialAppName(String name) {
+    return '$name商业参考';
+  }
+
+  @override
+  String get remoteHttpsRequired => '连接远程服务器时，请使用 HTTPS 传输凭据。';
+}

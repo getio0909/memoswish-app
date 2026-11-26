@@ -1,0 +1,8 @@
+arb-dir: lib/presentation/l10n
+template-arb-file: app_zh.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: true
+use-escaping: true
+format: true

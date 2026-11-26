@@ -1,0 +1,496 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/api/memoswish_api.dart';
+import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/presentation/connect/connect_controller.dart';
+import 'package:memoswish/presentation/connect/connect_screen.dart';
+import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
+import 'package:memoswish/presentation/privacy/privacy_screen.dart';
+import 'package:memoswish/presentation/providers.dart';
+
+import '../support/fakes.dart';
+
+const policy = PrivacyPolicy(
+  hosted: true,
+  noticeVersion: 'n1',
+  termsVersion: 't1',
+  privacyUrl: 'https://operator.example/privacy',
+  termsUrl: 'https://operator.example/terms',
+  allowedRegions: ['region-a'],
+  purposeVersions: {'external_ai': 'ai1', 'external_tts': 'tts1'},
+);
+PrivacyRecord record(String kind, String version, {bool decision = true, String value = ''}) => PrivacyRecord(
+  kind: kind,
+  version: version,
+  decision: decision,
+  value: value,
+  recordedAt: 1,
+  evidence: 'self_asserted',
+);
+PrivacyState eligible({List<PrivacyRecord> purposes = const []}) => PrivacyState(
+  revision: 3,
+  accountRecords: [
+    record('notice', 'n1'),
+    record('terms', 't1'),
+    record('age', 'n1', value: 'region-a'),
+  ],
+  purposeRecords: purposes,
+);
+Session session(String url) => Session(
+  mode: ConnectionMode.selfHosted,
+  baseUrl: url,
+  serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
+);
+
+class PrivacyNetwork {
+  PrivacyState records = const PrivacyState();
+  PrivacyPolicy deploymentPolicy = policy;
+  Object? failure;
+  Object? stateFailure;
+  Object? policyFailure;
+  bool singleUser = false;
+  Completer<void>? entered, release;
+  final updates = <(String, PrivacyUpdate)>[];
+  final policyTokens = <String?>[];
+  int registrations = 0;
+  int stateReads = 0;
+}
+
+class PrivacyApi extends MemoswishApi {
+  PrivacyApi(this.network, {required super.baseUrl, super.accessToken, super.mode});
+  final PrivacyNetwork network;
+  @override
+  Future<ServerInfo> serverInfo() async => ServerInfo.fromJson({
+    ...loadFixture('server-info.json'),
+    'mode': network.singleUser ? 'single_user' : 'multi_tenant',
+    'registration_open': true,
+  });
+  @override
+  Future<PrivacyPolicy> privacyPolicy() async {
+    network.policyTokens.add(authHeaders['Authorization']);
+    if (network.policyFailure != null) throw network.policyFailure!;
+    return network.deploymentPolicy;
+  }
+
+  @override
+  Future<PrivacyState> privacyState() async {
+    network.stateReads++;
+    if (network.stateFailure != null) throw network.stateFailure!;
+    return network.records;
+  }
+
+  @override
+  Future<PrivacyState> updatePrivacy(PrivacyUpdate update) async {
+    network.updates.add((baseUrl, update));
+    network.entered?.complete();
+    await network.release?.future;
+    if (network.failure != null) throw network.failure!;
+    final r = record(update.kind, update.version, decision: update.decision, value: update.value);
+    final account = {'notice', 'terms', 'age'}.contains(update.kind);
+    network.records = PrivacyState(
+      revision: network.records.revision + 1,
+      accountRecords: account
+          ? [...network.records.accountRecords.where((r) => r.kind != update.kind), r]
+          : network.records.accountRecords,
+      purposeRecords: account
+          ? network.records.purposeRecords
+          : [...network.records.purposeRecords.where((r) => r.kind != update.kind), r],
+    );
+    return network.records;
+  }
+
+  @override
+  Future<SessionResponse> registerSession(RegisterRequest request) async {
+    network.registrations++;
+    throw StateError('Hosted registration must stay closed');
+  }
+}
+
+ProviderContainer containerFor(PrivacyNetwork network, {bool connected = true, Future<bool> Function(Uri)? launcher}) =>
+    ProviderContainer(
+      overrides: [
+        if (launcher != null) policyLauncherProvider.overrideWithValue(launcher),
+        feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
+        sessionStoreProvider.overrideWithValue(
+          MemorySessionStore(session: connected ? session('https://a.example') : null),
+        ),
+        clockProvider.overrideWithValue(FakeClock()),
+        apiFactoryProvider.overrideWithValue(
+          (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
+              PrivacyApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+        ),
+      ],
+    );
+Future<void> show(WidgetTester tester, ProviderContainer container, Widget child) => tester.pumpWidget(
+  UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      locale: const Locale('zh'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: child,
+    ),
+  ),
+);
+
+final testZh = lookupAppLocalizations(const Locale('zh'));
+
+void main() {
+  test('missing, stale, denied and unsupported age evidence never opens hosted route', () {
+    expect(const PrivacyView(policy, PrivacyState()).eligible, false);
+    expect(PrivacyView(policy, eligible()).eligible, true);
+    for (final r in [
+      record('age', 'n1', decision: false, value: 'region-a'),
+      record('age', 'old', value: 'region-a'),
+      record('age', 'n1', value: 'unknown'),
+    ]) {
+      final data = eligible();
+      expect(PrivacyView(policy, PrivacyState(accountRecords: [...data.accountRecords.take(2), r])).eligible, false);
+    }
+  });
+  test('policy destinations reject unsafe schemes, credentials and malformed destinations', () {
+    for (final url in [
+      'javascript:alert(1)',
+      Uri.file('/privacy').toString(),
+      '//operator.example/privacy',
+      'http://operator.example/privacy',
+      'https://secret@operator.example/privacy',
+      'https://operator.example/\\privacy',
+      'https:///privacy',
+      'https://[invalid/privacy',
+      ' https://operator.example/privacy',
+      '',
+    ]) {
+      expect(policyDestination(url), isNull, reason: url);
+    }
+    expect(policyDestination(policy.privacyUrl)?.host, 'operator.example');
+  });
+  testWidgets('HTTPS policy section anchors reach the launcher', (tester) async {
+    const anchored = PrivacyPolicy(
+      privacyUrl: 'https://operator.example/legal#privacy',
+      termsUrl: 'https://operator.example/legal#terms',
+    );
+    final urls = <Uri>[];
+    final c = containerFor(
+      PrivacyNetwork(),
+      launcher: (uri) async {
+        urls.add(uri);
+        return true;
+      },
+    );
+    addTearDown(c.dispose);
+    await show(tester, c, const Scaffold(body: PolicyLinks(policy: anchored)));
+    await tester.tap(find.byKey(const ValueKey('privacy-policy-link')));
+    await tester.tap(find.byKey(const ValueKey('privacy-terms-link')));
+    await tester.pumpAndSettle();
+    expect(urls.map((uri) => uri.toString()), [anchored.privacyUrl, anchored.termsUrl]);
+    expect(find.byKey(const ValueKey('privacy-link-error')), findsNothing);
+  });
+  testWidgets('policy launch failure is visible; no token is passed to launcher', (tester) async {
+    final network = PrivacyNetwork();
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    final urls = <Uri>[];
+    final linkContainer = ProviderContainer(
+      parent: c,
+      overrides: [
+        policyLauncherProvider.overrideWithValue((uri) async {
+          urls.add(uri);
+          return false;
+        }),
+      ],
+    );
+    addTearDown(linkContainer.dispose);
+    await show(tester, linkContainer, const Scaffold(body: PolicyLinks(policy: policy)));
+    await tester.tap(find.byKey(const ValueKey('privacy-policy-link')));
+    await tester.pumpAndSettle();
+    expect(find.text(testZh.privacyLinkFailed), findsOneWidget);
+    expect(urls.single.toString(), policy.privacyUrl);
+  });
+  testWidgets('hosted gate keeps unknown users outside feed and preserves rights and demo exit', (tester) async {
+    final c = containerFor(PrivacyNetwork());
+    addTearDown(c.dispose);
+    await show(tester, c, const PrivacyGate(child: Text('private feed')));
+    await tester.pumpAndSettle();
+    expect(find.text('private feed'), findsNothing);
+    expect(find.text(testZh.privacyRouteBlocked), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('privacy-account-rights')), 250);
+    expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
+    expect(find.byKey(const ValueKey('privacy-logout')), findsOneWidget);
+  });
+  testWidgets('non-hosted public policy does not start an account command or private state read', (tester) async {
+    final network = PrivacyNetwork()..deploymentPolicy = const PrivacyPolicy();
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    await show(tester, c, const PrivacyGate(child: Text('local feed')));
+    await tester.pumpAndSettle();
+    expect(find.text('local feed'), findsOneWidget);
+    expect(network.stateReads, 0);
+  });
+  testWidgets('policy fetch failure keeps hosted gate closed with retry and rights available', (tester) async {
+    final network = PrivacyNetwork()..policyFailure = const NetworkException('offline');
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    await show(tester, c, const PrivacyGate(child: Text('private feed')));
+    await tester.pumpAndSettle();
+    expect(find.text('private feed'), findsNothing);
+    expect(find.byKey(const ValueKey('privacy-reload')), findsOneWidget);
+    expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
+    expect(network.stateReads, 0);
+    expect(network.updates, isEmpty);
+  });
+  for (final error in [
+    const ApiException(statusCode: 401, code: 'unauthorized', message: 'Unauthorized'),
+    const ApiException(statusCode: 403, code: 'forbidden', message: 'Forbidden'),
+    const ApiException(statusCode: 503, code: 'unavailable', message: 'Unavailable'),
+    const ProtocolException('Invalid policy response'),
+  ]) {
+    testWidgets('policy $error cannot authorize local cache fallback', (tester) async {
+      final network = PrivacyNetwork()..policyFailure = error;
+      final c = containerFor(network);
+      addTearDown(c.dispose);
+      final current = c.read(sessionProvider)!;
+      await c
+          .read(sessionStoreProvider)
+          .saveCachedFeedPage(testPage(2), scope: AccountScope.fromSession(current), acquiredAt: FakeClock().nowUtc());
+      await show(tester, c, const PrivacyGate(child: Text('private feed')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('local-learning-screen')), findsNothing);
+      expect(find.text('private feed'), findsNothing);
+      expect(find.text(testPage(2).items.first.card.front.title), findsNothing);
+      expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
+      expect(network.stateReads, 0);
+    });
+  }
+  testWidgets('age choices submit explicit unknown and underage wire values; only supported adults qualify', (
+    tester,
+  ) async {
+    final c = containerFor(PrivacyNetwork());
+    addTearDown(c.dispose);
+    final choices = <(bool, String)>[];
+    await show(
+      tester,
+      c,
+      Scaffold(
+        body: AgeRoutingChoice(policy: policy, onSave: (adult, value) => choices.add((adult, value))),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('privacy-age-save')));
+    expect(choices.last, (false, 'unknown'));
+    await tester.tap(find.byKey(const ValueKey('privacy-age')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(testZh.privacyUnderage).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('privacy-age-save')));
+    expect(choices.last, (false, 'underage'));
+    await tester.tap(find.byKey(const ValueKey('privacy-age')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(testZh.privacyAdult).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('privacy-age-save')));
+    expect(choices.last, (false, 'unknown'));
+    await tester.tap(find.byKey(const ValueKey('privacy-region')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('region-a').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('privacy-age-save')));
+    expect(choices.last, (true, 'region-a'));
+  });
+  testWidgets('each purpose is separate, off by default, and old grants can be withdrawn', (tester) async {
+    final network = PrivacyNetwork()..records = eligible(purposes: [record('external_ai', 'old-ai')]);
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    await show(tester, c, const PrivacyScreen());
+    await tester.pumpAndSettle();
+    final ai = find.byKey(const ValueKey('privacy-purpose-external_ai'));
+    final tts = find.byKey(const ValueKey('privacy-purpose-external_tts'));
+    await tester.scrollUntilVisible(tts, 250);
+    expect(tester.widget<SwitchListTile>(ai).value, true);
+    expect(tester.widget<SwitchListTile>(tts).value, false);
+    await tester.ensureVisible(ai);
+    await tester.tap(ai);
+    await tester.pumpAndSettle();
+    final update = network.updates.single.$2;
+    expect(update.kind, 'external_ai');
+    expect(update.version, 'old-ai');
+    expect(update.decision, false);
+    expect(update.expectedRevision, 3);
+    expect(network.records.purposeRecords.where((r) => r.kind == 'external_tts'), isEmpty);
+    expect(network.policyTokens, everyElement(isNull));
+  });
+  for (final error in [
+    const NetworkException('offline'),
+    const ApiException(statusCode: 503, code: 'unavailable', message: 'unavailable'),
+    const ApiException(statusCode: 409, code: 'conflict', message: 'stale'),
+  ]) {
+    testWidgets('public policy links survive a failed private state read: $error', (tester) async {
+      final network = PrivacyNetwork()..stateFailure = error;
+      final urls = <Uri>[];
+      final c = containerFor(
+        network,
+        launcher: (uri) async {
+          urls.add(uri);
+          return true;
+        },
+      );
+      addTearDown(c.dispose);
+      await show(tester, c, const PrivacyScreen());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('privacy-state-error')), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.byType(AgeRoutingChoice), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('privacy-policy-link')));
+      await tester.tap(find.byKey(const ValueKey('privacy-terms-link')));
+      await tester.pumpAndSettle();
+      expect(urls.map((uri) => uri.toString()), [policy.privacyUrl, policy.termsUrl]);
+      expect(network.updates, isEmpty);
+      expect(network.policyTokens, everyElement(isNull));
+    });
+    testWidgets('failed update never looks granted or automatically retries: $error', (tester) async {
+      final network = PrivacyNetwork()
+        ..records = eligible()
+        ..failure = error;
+      final urls = <Uri>[];
+      final c = containerFor(
+        network,
+        launcher: (uri) async {
+          urls.add(uri);
+          return true;
+        },
+      );
+      addTearDown(c.dispose);
+      await show(tester, c, const PrivacyScreen());
+      await tester.pumpAndSettle();
+      final ai = find.byKey(const ValueKey('privacy-purpose-external_ai'));
+      await tester.ensureVisible(ai);
+      await tester.tap(ai);
+      await tester.pumpAndSettle();
+      expect(find.text(testZh.privacySaveFailed), findsOneWidget);
+      expect(network.updates.length, 1);
+      expect(network.records.purposeRecords, isEmpty);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.byType(AgeRoutingChoice), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('privacy-policy-link')));
+      await tester.tap(find.byKey(const ValueKey('privacy-terms-link')));
+      await tester.pumpAndSettle();
+      expect(urls.map((uri) => uri.toString()), [policy.privacyUrl, policy.termsUrl]);
+      await tester.ensureVisible(find.byKey(const ValueKey('privacy-reload')));
+      await tester.tap(find.byKey(const ValueKey('privacy-reload')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(ai).value, false);
+    });
+  }
+  test('in-flight update serializes switching; A response cannot mutate B state', () async {
+    final network = PrivacyNetwork()
+      ..records = eligible()
+      ..entered = Completer()
+      ..release = Completer();
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    final sub = c.listen(privacyControllerProvider, (_, _) {});
+    addTearDown(sub.close);
+    await c.read(privacyControllerProvider.future);
+    final save = c.read(privacyControllerProvider.notifier).submit('external_ai', 'ai1', true);
+    await network.entered!.future;
+    final switching = c.read(sessionProvider.notifier).connect(session('https://b.example'));
+    expect(c.read(sessionProvider)!.baseUrl, 'https://a.example');
+    network.release!.complete();
+    await save;
+    await switching;
+    network.records = const PrivacyState();
+    await c.read(privacyControllerProvider.future);
+    expect(c.read(sessionProvider)!.baseUrl, 'https://b.example');
+    expect(c.read(privacyControllerProvider).requireValue.records.purposeRecords, isEmpty);
+    expect(network.updates.single.$1, 'https://a.example');
+  });
+  testWidgets('single-user onboarding exposes policy links before installing a session without consent', (
+    tester,
+  ) async {
+    final network = PrivacyNetwork()
+      ..singleUser = true
+      ..deploymentPolicy = const PrivacyPolicy(
+        privacyUrl: 'https://operator.example/privacy',
+        termsUrl: 'https://operator.example/terms',
+      );
+    final urls = <Uri>[];
+    final c = containerFor(
+      network,
+      connected: false,
+      launcher: (uri) async {
+        urls.add(uri);
+        return true;
+      },
+    );
+    addTearDown(c.dispose);
+    await show(tester, c, const ConnectScreen());
+    await c.read(connectControllerProvider.notifier).probe('https://a.example');
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider), isNull);
+    expect(find.byKey(const ValueKey('email-field')), findsNothing);
+    expect(find.byType(AgeRoutingChoice), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('privacy-policy-link')));
+    await tester.tap(find.byKey(const ValueKey('privacy-terms-link')));
+    await tester.pumpAndSettle();
+    expect(urls.map((uri) => uri.toString()), [policy.privacyUrl, policy.termsUrl]);
+    expect(c.read(sessionProvider), isNull);
+    await tester.tap(find.byKey(const ValueKey('start-learning-button')));
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider)?.baseUrl, 'https://a.example');
+    await show(tester, c, const PrivacyGate(child: Text('local feed')));
+    await tester.pumpAndSettle();
+    expect(find.text('local feed'), findsOneWidget);
+    expect(network.stateReads, 0);
+    expect(network.updates, isEmpty);
+    expect(network.policyTokens, everyElement(isNull));
+  });
+  test('queued update after a session switch does not send using retired A credentials', () async {
+    final network = PrivacyNetwork()..records = eligible();
+    final c = containerFor(network);
+    addTearDown(c.dispose);
+    final sub = c.listen(privacyControllerProvider, (_, _) {});
+    addTearDown(sub.close);
+    await c.read(privacyControllerProvider.future);
+    final entered = Completer<void>(), release = Completer<void>();
+    final sessions = c.read(sessionProvider.notifier);
+    final blocker = sessions.runAccountCommand(c.read(sessionProvider)!, () async {
+      entered.complete();
+      await release.future;
+    });
+    await entered.future;
+    final switching = sessions.connect(session('https://b.example'));
+    final save = c.read(privacyControllerProvider.notifier).submit('external_ai', 'ai1', true);
+    release.complete();
+    await blocker;
+    await switching;
+    await save;
+    expect(network.updates, isEmpty);
+  });
+  testWidgets('onboarding policy failure prevents credentials and registration; retry shows policy links', (
+    tester,
+  ) async {
+    final network = PrivacyNetwork()..policyFailure = const NetworkException('offline');
+    final c = containerFor(network, connected: false);
+    addTearDown(c.dispose);
+    await show(tester, c, const ConnectScreen());
+    await c.read(connectControllerProvider.notifier).probe('https://a.example');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('email-field')), findsNothing);
+    expect(c.read(sessionProvider), isNull);
+    network.policyFailure = null;
+    await c.read(connectControllerProvider.notifier).probe('https://a.example');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('privacy-policy-link')), findsOneWidget);
+    expect(find.byKey(const ValueKey('email-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('toggle-register-button')), findsNothing);
+    await c
+        .read(connectControllerProvider.notifier)
+        .register(email: 'a@example.invalid', password: 'test', displayName: 'A');
+    expect(network.registrations, 0);
+  });
+}

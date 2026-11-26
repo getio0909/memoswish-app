@@ -1,0 +1,347 @@
+/// 基于 shared_preferences 的本地持久化实现。
+library;
+
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/config.dart';
+import '../../core/json.dart';
+import '../../core/logging.dart';
+import '../../domain/domain.dart';
+
+/// 持久化键名（集中管理，便于迁移）。
+abstract final class PrefsKeys {
+  /// 会话。
+  static const session = 'ltk.session.v1';
+
+  /// 设置。
+  static const settings = 'ltk.settings.v1';
+
+  /// 客户端安装 ID。
+  static const clientId = 'ltk.client_id';
+
+  /// 上次使用的服务器地址。
+  static const lastServerUrl = 'ltk.last_server_url';
+
+  /// 信息流首页离线快照前缀。
+  static const feedSnapshot = 'ltk.feed_snapshot.v1';
+
+  /// 埋点待上报队列前缀（实际键为 `<前缀>:<服务器地址>`）。
+  static const feedbackQueue = 'ltk.feedback_queue.v1';
+}
+
+const _log = Logger('storage');
+
+/// 会话与设置存储。
+class PrefsSessionStore implements SessionStore {
+  /// 构造。
+  PrefsSessionStore(this._prefs, {this.prefix = ''});
+
+  final String prefix;
+
+  final SharedPreferences _prefs;
+  Future<void> _snapshotWrite = Future.value();
+
+  /// 仅清除确定归属的 v2 快照，旧版数据保持逻辑隔离。
+  @override
+  Future<void> eraseCachedData(AccountScope scope) async {
+    await _snapshotWrite;
+    final snapshotPrefix = '${prefix}ltk.feed_snapshot.v2.${scopeKey(scope)}.';
+    for (final key in _prefs.getKeys().where((key) => key.startsWith(snapshotPrefix)).toList()) {
+      if (!await _prefs.remove(key)) throw StateError('Could not clear feed snapshot');
+    }
+  }
+
+  @override
+  Session? loadSession() {
+    final raw = _prefs.getString(prefix + PrefsKeys.session);
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return Session.fromJson(asJsonMap(jsonDecode(raw)));
+    } catch (_) {
+      _log.warning('Discarding corrupted session');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveSession(Session session) async {
+    if (session.accessToken != null || session.isOpaque) throw StateError('Credentials require SecureSessionStore');
+    await _prefs.setString(prefix + PrefsKeys.session, jsonEncode(session.toJson()));
+  }
+
+  @override
+  Future<void> clearSession() async {
+    await _prefs.remove(prefix + PrefsKeys.session);
+  }
+
+  @override
+  List<Session> loadPendingRevocations() => const [];
+
+  @override
+  Future<void> savePendingRevocations(List<Session> sessions) async {
+    if (sessions.isNotEmpty) throw StateError('Credentials require SecureSessionStore');
+  }
+
+  @override
+  AppSettings loadSettings() {
+    final raw = _prefs.getString(prefix + PrefsKeys.settings);
+    if (raw == null) {
+      return const AppSettings();
+    }
+    try {
+      return AppSettings.fromJson(asJsonMap(jsonDecode(raw)));
+    } catch (e, st) {
+      _log.warning('Discarding corrupted settings', e, st);
+      return const AppSettings();
+    }
+  }
+
+  @override
+  Future<void> saveSettings(AppSettings settings) async {
+    await _prefs.setString(prefix + PrefsKeys.settings, jsonEncode(settings.toJson()));
+  }
+
+  @override
+  String clientId() {
+    final existing = _prefs.getString(prefix + PrefsKeys.clientId);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final id = 'client_${const Uuid().v4()}';
+    // 写入失败不影响本次使用，下次启动会重新生成
+    _prefs.setString(prefix + PrefsKeys.clientId, id).ignore();
+    return id;
+  }
+
+  @override
+  String? lastServerUrl() => _prefs.getString(prefix + PrefsKeys.lastServerUrl);
+
+  @override
+  Future<void> saveLastServerUrl(String url) async {
+    await _prefs.setString(prefix + PrefsKeys.lastServerUrl, url);
+  }
+
+  String _snapshotKey(AccountScope scope, String? deckId) =>
+      '${prefix}ltk.feed_snapshot.v2.${scopeKey(scope)}.${crypto.sha256.convert(utf8.encode(jsonEncode(deckId ?? '')))}';
+
+  @override
+  FeedSnapshot? loadCachedFeedPage({required AccountScope scope, String? deckId, int? limit}) {
+    final raw = _prefs.getString(_snapshotKey(scope, deckId));
+    if (raw == null) return null;
+    try {
+      final envelope = asJsonMap(jsonDecode(raw));
+      if (envelope['scope'] != scope.encoding ||
+          envelope['version'] != 3 ||
+          envelope['origin'] != 'live' ||
+          envelope['deck_id'] != deckId ||
+          envelope['limit'] != (limit ?? AppConfig.feedPageLimit) ||
+          scope.kind == 'demo') {
+        return null;
+      }
+      final acquiredAt = DateTime.parse(envelope['acquired_at'] as String);
+      if (!acquiredAt.isUtc) return null;
+      return FeedSnapshot(page: FeedPage.fromJson(asJsonMap(envelope['page'])), acquiredAt: acquiredAt);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveCachedFeedPage(
+    FeedPage page, {
+    required AccountScope scope,
+    required DateTime acquiredAt,
+    String? deckId,
+    int? limit,
+  }) {
+    final task = _snapshotWrite.then((_) async {
+      if (scope.kind == 'demo') throw StateError('Demo snapshots are not trusted live data');
+      await PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope);
+      final raw = jsonEncode({
+        'version': 3,
+        'origin': 'live',
+        'scope': scope.encoding,
+        'deck_id': deckId,
+        'limit': limit ?? AppConfig.feedPageLimit,
+        'acquired_at': acquiredAt.toUtc().toIso8601String(),
+        'page': page.toJson(),
+      });
+      if (!await _prefs.setString(_snapshotKey(scope, deckId), raw)) {
+        throw StateError('Could not save feed snapshot');
+      }
+    });
+    _snapshotWrite = task.catchError((Object _) {});
+    return task;
+  }
+}
+
+/// 固定范围及世代的快照写入端口，退役后永久关闭。
+class ScopedFeedStore {
+  ScopedFeedStore(this.store, this.scope);
+  final SessionStore store;
+  final AccountScope scope;
+  bool _retired = false;
+  bool get isRetired => _retired;
+  Failed<void>? _writeFailure;
+  Future<void> _write = Future.value();
+  int _generation = 0;
+  int get generation => _generation;
+  bool _cacheReadable = true;
+
+  FeedSnapshot? loadCachedFeedPage({String? deckId, int? limit}) =>
+      _retired || !_cacheReadable ? null : store.loadCachedFeedPage(scope: scope, deckId: deckId, limit: limit);
+
+  /// 确认隐藏后立即关闭旧缓存读取，排空旧写入再删除全部查询快照。
+  Future<void> invalidateCachedPages() {
+    final generation = ++_generation;
+    _cacheReadable = false;
+    final task = _write.then((_) => store.eraseCachedData(scope)).then((_) {
+      if (generation == _generation) _cacheReadable = true;
+    });
+    // 删除失败时维持禁读，后续请求也不能回退到旧快照。
+    _write = task.catchError((Object error, StackTrace stack) {
+      _writeFailure ??= Failed<void>(error, stack);
+    });
+    return task;
+  }
+
+  Future<void> saveCachedFeedPage(FeedPage page, {required DateTime acquiredAt, String? deckId, int? limit}) {
+    if (_retired) return Future.value();
+    final generation = _generation;
+    final task = _write.then(
+      (_) => generation != _generation
+          ? Future<void>.value()
+          : store.saveCachedFeedPage(page, scope: scope, acquiredAt: acquiredAt, deckId: deckId, limit: limit),
+    );
+    // 错误留给调用方及退役屏障，同时允许后续写入继续执行。
+    _write = task.catchError((Object error, StackTrace stack) {
+      _writeFailure ??= Failed<void>(error, stack);
+    });
+    return task;
+  }
+
+  Future<void> retire() async {
+    _retired = true;
+    await _write;
+    final failure = _writeFailure;
+    if (failure != null) Error.throwWithStackTrace(failure.error, failure.stackTrace);
+  }
+}
+
+/// 散列只用于本机寻址，封套仍验证完整范围。
+String scopeKey(AccountScope scope) => crypto.sha256.convert(utf8.encode(scope.encoding)).toString();
+
+/// 埋点队列存储（JSON 数组，体量小，直接放 shared_preferences）。
+class PrefsFeedbackQueueStore implements FeedbackQueueStore {
+  /// 构造。
+  PrefsFeedbackQueueStore(this._prefs, {required this.scope, this.prefix = ''})
+    : _key = '${prefix}ltk.feedback_queue.v2.${scopeKey(scope)}';
+
+  final AccountScope scope;
+  final String prefix;
+
+  final SharedPreferences _prefs;
+  final String _key;
+  bool _erased = false;
+  Future<void> _write = Future.value();
+
+  Future<void> erase() async {
+    _erased = true;
+    await _write;
+    if (!await _prefs.remove(_key)) throw StateError('Could not clear feedback queue');
+  }
+
+  @override
+  Future<List<QueuedFeedback>> load() async {
+    final raw = _prefs.getString(_key);
+    if (raw == null) {
+      return const [];
+    }
+    try {
+      final envelope = asJsonMap(jsonDecode(raw));
+      if (envelope['scope'] != scope.encoding) return const [];
+      return asJsonList(envelope['items']).map((e) => QueuedFeedback.fromJson(asJsonMap(e))).toList();
+    } catch (e, st) {
+      _log.warning('Discarding corrupted feedback queue', e, st);
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> save(List<QueuedFeedback> items) async {
+    if (_erased) return;
+    final previous = _write;
+    _write = () async {
+      await previous;
+      await PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope);
+      if (_erased) return;
+      if (items.isEmpty) {
+        if (!await _prefs.remove(_key)) throw StateError('Could not save feedback queue');
+      } else {
+        if (!await _prefs.setString(
+          _key,
+          jsonEncode({'scope': scope.encoding, 'items': items.map((e) => e.toJson()).toList()}),
+        )) {
+          throw StateError('Could not save feedback queue');
+        }
+      }
+    }();
+    await _write;
+  }
+}
+
+/// 归属登记不含凭据；旧快照/队列封套可为历史散列目录恢复确定归属。
+class PrefsScopeRegistry {
+  PrefsScopeRegistry(this.prefs, {this.prefix = ''});
+  final String prefix;
+  final SharedPreferences prefs;
+  Future<void> remember(AccountScope scope) async {
+    if (scope.kind == 'demo') return;
+    if (!await prefs.setString('${prefix}ltk.scope.v1.${scopeKey(scope)}', scope.encoding)) {
+      throw StateError('Could not record local scope ownership');
+    }
+  }
+
+  Set<AccountScope> knownScopes(AccountScope target, {bool workspaceWide = false}) {
+    final result = <AccountScope>{target};
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith('${prefix}ltk.scope.v1.') &&
+          !key.startsWith('${prefix}ltk.feed_snapshot.v2.') &&
+          !key.startsWith('${prefix}ltk.feedback_queue.v2.')) {
+        continue;
+      }
+      try {
+        final raw = prefs.getString(key);
+        if (raw == null) continue;
+        final encoding = key.startsWith('${prefix}ltk.scope.v1.') ? raw : asJsonMap(jsonDecode(raw))['scope'] as String;
+        final scope = AccountScope.fromEncoding(encoding);
+        final hash = scopeKey(scope);
+        if (!(key == '${prefix}ltk.scope.v1.$hash' ||
+            key == '${prefix}ltk.feedback_queue.v2.$hash' ||
+            key.startsWith('${prefix}ltk.feed_snapshot.v2.$hash.'))) {
+          continue;
+        }
+        if (workspaceWide
+            ? scope.server == target.server && scope.tenantId == target.tenantId
+            : scope.sameAccount(target)) {
+          result.add(scope);
+        }
+      } catch (_) {
+        // 缺失或损坏归属不提供跨账户删除权限，保留且保持逻辑隔离。
+      }
+    }
+    return result;
+  }
+
+  Future<void> forget(AccountScope scope) async {
+    if (!await prefs.remove('${prefix}ltk.scope.v1.${scopeKey(scope)}')) {
+      throw StateError('Could not clear scope ownership');
+    }
+  }
+}

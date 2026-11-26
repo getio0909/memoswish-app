@@ -1,0 +1,1174 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get privacyTitle => 'Privacy and data use';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyTerms => 'Terms of service';
+
+  @override
+  String get privacyStartLearning => 'Start learning';
+
+  @override
+  String get privacyUnavailable =>
+      'Cannot load the current policy. Connect and retry. No privacy choices have been submitted.';
+
+  @override
+  String get privacyLinkFailed => 'Cannot open the policy link. Check the operator address or browser and retry.';
+
+  @override
+  String get privacyUnsupported => 'This server has no privacy settings. Contact the operator for its policy.';
+
+  @override
+  String get privacyNoticeChoice => 'I have read the current privacy notice';
+
+  @override
+  String get privacyTermsChoice => 'I accept the current terms of service';
+
+  @override
+  String get privacyAge => 'Age and region';
+
+  @override
+  String get privacyRegion => 'Choose your region';
+
+  @override
+  String get privacyOtherRegion => 'Other or unknown region';
+
+  @override
+  String get privacyAdult => 'I declare that I meet the age of majority in my region';
+
+  @override
+  String get privacyUnderage => 'I am underage';
+
+  @override
+  String get privacyUnknownAge => 'Age unknown or withheld';
+
+  @override
+  String get privacyAgeHint =>
+      'Age is self-declared for routing only. Unknown age, underage users and unsupported regions cannot enter hosted learning or external transfers.';
+
+  @override
+  String get privacyAgeSave => 'Save age and region';
+
+  @override
+  String get privacyRouteBlocked =>
+      'These choices cannot enter hosted learning. You can use the offline demo or sign in to manage privacy, export or delete data.';
+
+  @override
+  String get privacyRegistrationClosed => 'Eligibility-first registration is unavailable. Contact the operator.';
+
+  @override
+  String get privacyTransfer =>
+      'External AI may receive card content, questions and language. External speech may receive text to read. Review recipients, regions and retention in the operator policy, then choose each purpose separately. Purpose consent applies to your current workspace. Notice, terms and age records belong to your account.';
+
+  @override
+  String get privacyWithdrawal =>
+      'Turn off a switch to withdraw consent. Once confirmed, the server blocks new admissions. Admitted transfers may already have started and cannot be recalled. Invalid results are withheld. Billing and cleanup evidence may remain. Historical content and backups follow the operator retention and restoration policy.';
+
+  @override
+  String get privacySaveFailed =>
+      'Cannot confirm privacy state or save results. Reload the server state before choosing. Conflicts and offline state never count as consent.';
+
+  @override
+  String get privacyOldPurpose => 'Consent for an older policy. Withdraw and choose again under the current policy.';
+
+  @override
+  String get privacyRefresh => 'Reload policy and state';
+
+  @override
+  String get privacyRights => 'Manage account, export or delete data';
+
+  @override
+  String get privacyDisconnect => 'Disconnect';
+
+  @override
+  String get privacyHeuristic =>
+      'Local heuristic assistance based on card rules. It may be inaccurate and has no teacher review. External transfer may have occurred before fallback.';
+
+  @override
+  String get startupUnavailable => 'Startup failed. Check edition configuration and secure storage, then retry.';
+
+  @override
+  String get oldestHistory => 'Start of retained history';
+
+  @override
+  String get resumeAudio => 'Resume audio';
+
+  @override
+  String get audioInterrupted => 'Audio paused. Select Resume audio to continue.';
+
+  @override
+  String get appName => 'Memoswish';
+
+  @override
+  String get brand => 'Memoswish';
+
+  @override
+  String get slogan => 'Learn as you scroll';
+
+  @override
+  String get modeSelfHosted => 'Self-hosted server';
+
+  @override
+  String get modeCloud => 'Cloud account';
+
+  @override
+  String get serverUrl => 'Server URL';
+
+  @override
+  String get serverUrlHint => 'learn.example.com (HTTPS) or 127.0.0.1:8787 (HTTP)';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get login => 'Sign in';
+
+  @override
+  String get register => 'Register';
+
+  @override
+  String get switchToRegister => 'Create an account';
+
+  @override
+  String get switchToLogin => 'Already registered? Sign in';
+
+  @override
+  String get displayName => 'Display name';
+
+  @override
+  String get tenantName => 'Workspace name (optional)';
+
+  @override
+  String get loginRequired => 'Sign in to this server';
+
+  @override
+  String get cloudUnavailable => 'Cloud access is unavailable. Use a self-hosted server.';
+
+  @override
+  String get connecting => 'Connecting…';
+
+  @override
+  String get changeServer => 'Change server';
+
+  @override
+  String get loading => 'Preparing your cards…';
+
+  @override
+  String get emptyFeed => 'No cards yet';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get flip => 'Flip';
+
+  @override
+  String get favorite => 'Favorite';
+
+  @override
+  String get mute => 'Mute';
+
+  @override
+  String get replay => 'Replay';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get surprise => 'Surprise';
+
+  @override
+  String get due => 'Review';
+
+  @override
+  String get reinforce => 'Reinforce';
+
+  @override
+  String get newCard => 'New';
+
+  @override
+  String get buffering => 'Loading speech…';
+
+  @override
+  String get tapToFlip => 'Tap to flip · Double-tap to favorite · Hold for AI explanation';
+
+  @override
+  String get allDecks => 'All decks';
+
+  @override
+  String get selectDeck => 'Choose a deck';
+
+  @override
+  String get surpriseBanner => 'Surprise flashback · Variable reward bonus';
+
+  @override
+  String get offlineModeBadge => 'Offline cache';
+
+  @override
+  String get demoModeBadge => 'Demo mode';
+
+  @override
+  String get selectDemo => 'Try demo mode';
+
+  @override
+  String get snapshotSaveFailed => 'Online content loaded. Could not save the offline snapshot.';
+
+  @override
+  String get emptyDecks => 'No decks';
+
+  @override
+  String get pendingFavorites => 'Favorites awaiting sync';
+
+  @override
+  String get statsLoadFailed => 'Cannot load learning statistics';
+
+  @override
+  String get starredLoadFailed => 'Cannot load favorites';
+
+  @override
+  String get reshuffleFeed => 'End of feed · Tap to reshuffle';
+
+  @override
+  String get learningStatsTitle => 'Learning statistics and favorites';
+
+  @override
+  String get statsTotalCards => 'Total cards';
+
+  @override
+  String get statsSeenCards => 'Studied';
+
+  @override
+  String get statsDueCards => 'Due';
+
+  @override
+  String get statsStarredCards => 'Favorites';
+
+  @override
+  String get statsRetrievability => 'Average retrievability';
+
+  @override
+  String get statsExposures => 'Total exposures';
+
+  @override
+  String get starredLibraryTitle => 'Favorites';
+
+  @override
+  String get emptyStarredCards => 'Double-tap a card to add it to favorites';
+
+  @override
+  String get deepExplainTitle => 'AI explanation';
+
+  @override
+  String get deepExplainPlaceholder =>
+      'AI explanations will be available in v0.5 for examples, origins and common mistakes.';
+
+  @override
+  String get explainSummary => 'Core intuition';
+
+  @override
+  String get explainKeyPoints => 'Breakdown';
+
+  @override
+  String get explainAnalogy => 'Memory analogy';
+
+  @override
+  String get explainFollowUps => 'Ask a follow-up';
+
+  @override
+  String get explainQuestionHint => 'Ask a question about examples or common mistakes';
+
+  @override
+  String get explainAsk => 'Ask';
+
+  @override
+  String get explainLoading => 'Generating explanation…';
+
+  @override
+  String get debugHud => 'Live debug HUD';
+
+  @override
+  String get server => 'Server';
+
+  @override
+  String get deploymentMode => 'Deployment mode';
+
+  @override
+  String get singleUser => 'Single user (no sign-in)';
+
+  @override
+  String get multiTenant => 'Multi-tenant';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get muteAll => 'Mute audio (BGM and speech)';
+
+  @override
+  String get bgmVolume => 'Background music volume';
+
+  @override
+  String get logout => 'Disconnect / Sign out';
+
+  @override
+  String get pendingFeedback => 'Pending learning events';
+
+  @override
+  String get prefetchHitRate => 'Prefetch hit rate';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get localeZh => '中文';
+
+  @override
+  String get refreshToken => 'Refresh session token';
+
+  @override
+  String get tokenRefreshed => 'Session token refreshed';
+
+  @override
+  String get quotaExceededNotice => 'Plan quota reached. Check usage or upgrade.';
+
+  @override
+  String get lifecycleDone => 'Operation committed';
+
+  @override
+  String get lifecyclePending => 'Operation committed; external cleanup is pending';
+
+  @override
+  String get leaveWorkspace => 'Leave workspace';
+
+  @override
+  String get deleteWorkspace => 'Delete workspace';
+
+  @override
+  String get closeAccount => 'Close account';
+
+  @override
+  String get workspaceExport => 'Export workspace materials';
+
+  @override
+  String get lifecycleWarning =>
+      'Leaving removes your workspace learning data and preserves shared materials. Deleting a workspace removes shared materials for every member. Closing an account removes personal data across this server and deletes the confirmed exclusive workspaces listed below. Local cleanup covers data with verified ownership.';
+
+  @override
+  String get explicitCommand =>
+      'This account has multiple workspaces. Choose Leave workspace, Delete workspace or Close account explicitly.';
+
+  @override
+  String get legacyLifecycle =>
+      'This server uses legacy account deletion rules. Upgrade for separate workspace and account actions.';
+
+  @override
+  String get secureUnavailable =>
+      'Secure storage is unavailable. Unlock your device and retry. Saved credentials will not fall back to plaintext storage.';
+
+  @override
+  String get retryAction => 'Retry';
+
+  @override
+  String get localCleanupFailed => 'Some local copies could not be removed. Clear app data in system settings.';
+
+  @override
+  String providerLogin(String name) {
+    return 'Continue with $name';
+  }
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get socialError => 'Login cancelled or validation failed. Please start again.';
+
+  @override
+  String get accountTitle => 'Manage account';
+
+  @override
+  String get identitiesTitle => 'Linked identities';
+
+  @override
+  String get noIdentities => 'No linked identities';
+
+  @override
+  String linkAction(String name) {
+    return 'Link $name';
+  }
+
+  @override
+  String get unlinkAction => 'Unlink';
+
+  @override
+  String get recentAuth =>
+      'Linking and unlinking require interactive login within five minutes. If refused, sign out and sign in again; refreshing the token does not renew this permission.';
+
+  @override
+  String get exportAction => 'Save and share complete account export';
+
+  @override
+  String get eraseAction => 'Permanently erase account';
+
+  @override
+  String get eraseWarning =>
+      'This cannot be undone. Owners erase the entire workspace and all members; other members erase their own account and learning data. Credentials are revoked and asset cleanup may continue in the background. Local caches will also be cleared.';
+
+  @override
+  String get eraseConfirm => 'Confirm permanent erasure';
+
+  @override
+  String get erasePending => 'Account revoked. External cleanup continues in the background.';
+
+  @override
+  String get eraseDone => 'Account erased';
+
+  @override
+  String get accountError =>
+      'Operation failed. Retry, or sign in again if linking/unlinking was refused. The last login method cannot be removed.';
+
+  @override
+  String get exportSaved => 'Complete export saved in app documents. Use system sharing to save a copy.';
+
+  @override
+  String get workspaceTitle => 'Choose a workspace';
+
+  @override
+  String get noWorkspaces => 'This account has no workspaces. Refresh the list or sign in with another account.';
+
+  @override
+  String get logoutEverywhere => 'Sign out all App sessions on this server';
+
+  @override
+  String get logoutScope =>
+      'Covers this account’s App sessions on this server. API tokens and MCP grants remain active.';
+
+  @override
+  String get readFullContent => 'Read full content';
+
+  @override
+  String get frontFace => 'Front';
+
+  @override
+  String get backFace => 'Back';
+
+  @override
+  String get previousCard => 'Previous card';
+
+  @override
+  String get nextCard => 'Next card';
+
+  @override
+  String get hideCard => 'Hide card';
+
+  @override
+  String get unfavorite => 'Remove favorite';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String get contentLinkFailed => 'Cannot open the link. Check the HTTPS address or browser and retry.';
+
+  @override
+  String inlineImage(String alt) {
+    return 'Inline image unavailable. $alt';
+  }
+
+  @override
+  String get mathFallback => 'Formula unavailable. Showing source.';
+
+  @override
+  String get plainSource => 'Plain source';
+
+  @override
+  String get renderFallback => 'Rich rendering budget exceeded. Showing the full source.';
+
+  @override
+  String privacyPurpose(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'external_ai': 'External AI parsing (optional)',
+      'external_tts': 'External speech synthesis (optional)',
+      'diagnostics': 'Diagnostics (optional)',
+      'research': 'Research (optional)',
+      'other': 'Unknown purpose (withdrawal only)',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String cachedAt(DateTime acquiredAt) {
+    final intl.DateFormat acquiredAtDateFormat = intl.DateFormat.yMd(localeName);
+    final String acquiredAtString = acquiredAtDateFormat.format(acquiredAt);
+
+    return 'Cached on $acquiredAtString';
+  }
+
+  @override
+  String retainedCards(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString retained cards',
+      one: 'One retained card',
+      zero: 'No retained cards',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hitRate(double rate) {
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String rateString = rateNumberFormat.format(rate);
+
+    return '$rateString';
+  }
+
+  @override
+  String get networkError => 'Cannot connect. Check the server address and network.';
+
+  @override
+  String get genericError => 'Something went wrong. Please retry.';
+
+  @override
+  String get protocolError => 'Invalid server response.';
+
+  @override
+  String serverError(String message) {
+    return 'Server error. $message';
+  }
+
+  @override
+  String get sessionExpired => 'Session expired. Please sign in again.';
+
+  @override
+  String get incompatibleServer => 'Incompatible server protocol. Please upgrade.';
+
+  @override
+  String get legacyServer => 'This server needs an upgrade to support App sessions.';
+
+  @override
+  String get reauthentication => 'Please sign in again. Verified offline data is preserved.';
+
+  @override
+  String get revocationUnconfirmed => 'Signed out locally. Server revocation is unconfirmed. Reconnect and retry.';
+
+  @override
+  String get localeEn => 'English';
+
+  @override
+  String get passwordTitle => 'Password and email verification';
+
+  @override
+  String get passwordEmail => 'Sign-in email';
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordNext => 'New password (at least 8 characters)';
+
+  @override
+  String get passwordCode => 'One-time code from email';
+
+  @override
+  String get passwordVerify => 'Send verification email';
+
+  @override
+  String get passwordResend => 'Resend verification email';
+
+  @override
+  String get passwordConfirm => 'Verify email';
+
+  @override
+  String get passwordRequestReset => 'Send password reset email';
+
+  @override
+  String get passwordReset => 'Reset password';
+
+  @override
+  String get passwordChange => 'Change password and revoke all access';
+
+  @override
+  String get passwordAccepted =>
+      'If eligible, an email will be sent to the sign-in address. Codes expire in 30 minutes; resending replaces the old code. Retry if no email arrives.';
+
+  @override
+  String get passwordVerified => 'Email verified and available for password recovery.';
+
+  @override
+  String get passwordResetDone => 'Password reset. Previous App, API and OAuth access is revoked. Return to sign in.';
+
+  @override
+  String get passwordError =>
+      'Could not complete the operation. Check the password or code and its expiry. If a password change lost its connection, sign in with the new password; do not replay automatically.';
+
+  @override
+  String get passwordNoPassword => 'This account has no enabled local password.';
+
+  @override
+  String get passwordNoMail =>
+      'Email recovery is not enabled on this deployment. You can change the existing password; contact the local operator for recovery.';
+
+  @override
+  String get passwordUnverified => 'The sign-in email is unverified and cannot recover the account.';
+
+  @override
+  String get passwordHint =>
+      'Legacy email addresses are unverified. Prove the current password and enter the emailed code first. Changing or resetting a password revokes all App, API and OAuth access and requires sign-in again.';
+
+  @override
+  String get diagnosticTitle => 'Send error diagnostics (optional)';
+
+  @override
+  String get diagnosticDescription =>
+      'Off by default and linked to your account in this workspace. Sends only build version, platform, error category and module categories, without exception text, learning content or raw stack traces. Reports expire after 7 days. See the server policy for cleanup, backups and recipients.';
+
+  @override
+  String get diagnosticUnavailable =>
+      'Diagnostics are not authorized. First complete this server’s current notice, terms, and adult region eligibility records.';
+
+  @override
+  String get diagnosticFailed => 'Diagnostic authorization could not be verified. Collection is off.';
+
+  @override
+  String get diagnosticPolicy => 'Diagnostic purpose version';
+
+  @override
+  String get diagnosticNotice => 'View the server privacy policy and recipients';
+
+  @override
+  String get diagnosticWithdraw => 'Withdraw previous diagnostic consent';
+
+  @override
+  String get diagnosticRetry => 'Retry verification or withdrawal';
+
+  @override
+  String get contentTitle => 'My content';
+
+  @override
+  String get contentUnavailable =>
+      'Content authoring requires a compatible server. Demo content cannot be saved to a workspace.';
+
+  @override
+  String get contentCreate => 'Create deck';
+
+  @override
+  String get contentStarter => 'Choose a starter';
+
+  @override
+  String get contentImport => 'Import deck pack';
+
+  @override
+  String get contentAgent => 'Create with an Agent';
+
+  @override
+  String get contentAddCard => 'Add card';
+
+  @override
+  String get contentDeckTitle => 'Deck title';
+
+  @override
+  String get contentDescription => 'Description';
+
+  @override
+  String get contentLanguage => 'Default language';
+
+  @override
+  String get contentCreateAction => 'Create';
+
+  @override
+  String get contentCancel => 'Back';
+
+  @override
+  String get contentRetry => 'Retry';
+
+  @override
+  String get contentMore => 'Next page';
+
+  @override
+  String get contentFirst => 'First page';
+
+  @override
+  String get contentCheckCurrentDeck => 'Compare current server deck';
+
+  @override
+  String get contentEditDeck => 'Edit deck metadata';
+
+  @override
+  String get contentEmpty => 'No study cards yet. Choose a starter, import a pack, or create your first card.';
+
+  @override
+  String get contentPrivate => 'Content stays in this workspace. Publish cards to make them eligible for study.';
+
+  @override
+  String get contentStudy => 'Start studying';
+
+  @override
+  String get contentInstall => 'Add and study';
+
+  @override
+  String get contentImportHint =>
+      'Paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.';
+
+  @override
+  String get contentImportDraft => 'Import as drafts';
+
+  @override
+  String get contentImportPublish => 'Import and publish';
+
+  @override
+  String contentAgentHint(String brand) {
+    return 'Use the steps below with an Agent configured for $brand MCP. This does not connect an Agent or include credentials.';
+  }
+
+  @override
+  String get contentFront => 'Front title';
+
+  @override
+  String get contentFrontBody => 'Front text';
+
+  @override
+  String get contentBack => 'Back title';
+
+  @override
+  String get contentBackBody => 'Back text';
+
+  @override
+  String get contentDraft => 'Draft';
+
+  @override
+  String get contentPublished => 'Published';
+
+  @override
+  String get contentUnknown => 'Unknown origin';
+
+  @override
+  String get contentSaveDraft => 'Save draft';
+
+  @override
+  String get contentSavePublish => 'Save and publish';
+
+  @override
+  String get contentWithdraw => 'Withdraw from study';
+
+  @override
+  String get contentSaved => 'Saved';
+
+  @override
+  String get contentSaving => 'Saving…';
+
+  @override
+  String get contentConflict =>
+      'Revision conflict. Your input is retained. Compare the current server revision, then reload or explicitly reapply your input.';
+
+  @override
+  String get contentReload => 'Reload server version';
+
+  @override
+  String get contentReapply => 'Reapply my input to this revision';
+
+  @override
+  String get contentRich =>
+      'This card contains rich content. Only titles can be edited here; original blocks are preserved.';
+
+  @override
+  String get contentOrigin => 'Origin and method';
+
+  @override
+  String get contentClaims =>
+      'Origin, rights and references are records or claims, not verified facts. Generated content does not imply a license.';
+
+  @override
+  String get contentProvenance => 'Source links (HTTPS, one per line, up to 8)';
+
+  @override
+  String get contentAttribution => 'Attribution';
+
+  @override
+  String get contentRights => 'Rights statement';
+
+  @override
+  String get contentReport => 'Report a content issue';
+
+  @override
+  String get contentReportText => 'Issue description (up to 2048 UTF-8 bytes)';
+
+  @override
+  String get contentReportSent => 'Report saved against the observed revision.';
+
+  @override
+  String get contentReports => 'View reports';
+
+  @override
+  String get contentHistory => 'View revision history';
+
+  @override
+  String get contentEvidenceMissing => 'Historical evidence is unavailable';
+
+  @override
+  String get contentCorrected => 'Corrected in revision';
+
+  @override
+  String get contentCorrect => 'Edit to correct this report';
+
+  @override
+  String get contentCorrecting => 'Saving will also resolve report';
+
+  @override
+  String get contentError =>
+      'The operation did not complete. Check connection, permissions or input and retry. Server content is never overwritten automatically.';
+
+  @override
+  String get contentAgentRecipe =>
+      '1. deck_create {\"title\":\"My topic\",\"language\":\"zh-CN\"}\n2. card_upsert {\"content_lifecycle\":true,\"auto_tts\":false,\"cards\":[{\"deck_id\":\"<deck_id>\",\"front\":{\"title\":\"Question\"},\"back\":{\"title\":\"Answer\"}}]}\n3. card_get {\"card_id\":\"<card_id>\"}\n4. card_publish {\"card_id\":\"<card_id>\",\"expected_revision\":1,\"publish\":true}';
+
+  @override
+  String contentServerGeneration(String value) {
+    return 'Server generation record: $value';
+  }
+
+  @override
+  String contentImportedGeneration(String value) {
+    return 'Imported generation claim: $value';
+  }
+
+  @override
+  String get accessTitle => 'Manage access';
+
+  @override
+  String get accessHint =>
+      'Review this account’s sessions, API tokens and Agent grants. Revoke only the selected access.';
+
+  @override
+  String get accessSessions => 'Sessions';
+
+  @override
+  String get accessTokens => 'API tokens';
+
+  @override
+  String get accessGrants => 'Agent grants';
+
+  @override
+  String get accessActive => 'Active';
+
+  @override
+  String get accessRevoked => 'Revoked';
+
+  @override
+  String get accessExpired => 'Expired';
+
+  @override
+  String get accessInactive => 'Inactive';
+
+  @override
+  String get accessUnknown => 'Unknown status';
+
+  @override
+  String get accessCurrent => 'Current session';
+
+  @override
+  String get accessEmpty => 'No access records in this category';
+
+  @override
+  String get accessRevoke => 'Revoke access';
+
+  @override
+  String get accessConfirm => 'Revoke selected access?';
+
+  @override
+  String get accessConfirmHint =>
+      'This access will no longer work or refresh. Revoking the current session signs you out.';
+
+  @override
+  String get accessError => 'Could not load or revoke access. Refresh to check its current status.';
+
+  @override
+  String get accessChanged => 'Your session changed. Reopen this page from your account.';
+
+  @override
+  String get accessNext => 'Next page';
+
+  @override
+  String get accessRefresh => 'Refresh list';
+
+  @override
+  String accessExpiry(String date) {
+    return 'Expires: $date';
+  }
+
+  @override
+  String accessAuthTime(String date) {
+    return 'Signed in: $date';
+  }
+
+  @override
+  String accessTenant(String tenant) {
+    return 'Workspace: $tenant';
+  }
+
+  @override
+  String get accessScopesLimited => 'Some requested permissions are no longer granted by your current role.';
+
+  @override
+  String accessScopes(String scopes) {
+    return 'Scopes: $scopes';
+  }
+
+  @override
+  String get libraryTitle => 'Library';
+
+  @override
+  String get reviewHistory => 'Review history';
+
+  @override
+  String get deliveryHistory => 'Local delivery';
+
+  @override
+  String get librarySearch => 'Search titles, tags and text';
+
+  @override
+  String get libraryUnsupported => 'This server does not support the library. Learning feedback can still sync.';
+
+  @override
+  String get librarySyncError =>
+      'Sync could not finish. Saved work is retained; favorite conflicts need reconciliation.';
+
+  @override
+  String get libraryEmpty => 'No records';
+
+  @override
+  String get libraryNext => 'Next page';
+
+  @override
+  String get archivedCard => 'Archived card';
+
+  @override
+  String reviewDisposition(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'scheduled': 'Review applied',
+      'late_not_scheduled': 'Late feedback; not scheduled',
+      'future_not_scheduled': 'Future time, not scheduled',
+      'not_rated': 'Not rated',
+      'legacy_unknown': 'Legacy record; application unknown',
+      'other': 'Application unknown',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String deliveryState(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'pending': 'Pending sync',
+      'delivered': 'Delivered to server',
+      'rejected': 'Rejected by server',
+      'failed': 'Saved failure',
+      'conflict': 'Favorite revision conflict',
+      'other': 'Unknown delivery state',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get learningControls => 'Learning controls';
+
+  @override
+  String get retentionLabel => 'Desired retention';
+
+  @override
+  String get retentionHelp =>
+      'Applies to future issuance without changing history. No daily limits; at most 4 new cards per page and one delivery per card per page.';
+
+  @override
+  String get controlsUnavailable => 'Learning controls unavailable. Reconnect and retry; changes are not saved.';
+
+  @override
+  String get controlsUnsaved =>
+      'Changes are not confirmed saved. Reload to check; mutations are never retried automatically.';
+
+  @override
+  String get controlsSaved => 'Saved for future issuance';
+
+  @override
+  String get controlsSaving => 'Saving, please wait';
+
+  @override
+  String get controlsReload => 'Reload';
+
+  @override
+  String get controlsSave => 'Save retention';
+
+  @override
+  String get controlsDefault => 'Use server default';
+
+  @override
+  String get hiddenCards => 'Hidden cards';
+
+  @override
+  String get hiddenEmpty => 'No hidden cards';
+
+  @override
+  String get suspendCard => 'Suspend this card';
+
+  @override
+  String get buryCard => 'Bury for 24 hours';
+
+  @override
+  String get resumeCard => 'Resume learning';
+
+  @override
+  String get hiddenSuspended => 'Suspended until resumed';
+
+  @override
+  String get hiddenBuried => 'Buried; returns after 24 elapsed hours';
+
+  @override
+  String get hiddenMore => 'Load more hidden cards';
+
+  @override
+  String get hideChoice => 'Hide this card';
+
+  @override
+  String get controlsCancel => 'Cancel';
+
+  @override
+  String hudAudio(String lifecycle, double duck, double bgm) {
+    final intl.NumberFormat duckNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String duckString = duckNumberFormat.format(duck);
+    final intl.NumberFormat bgmNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String bgmString = bgmNumberFormat.format(bgm);
+
+    return 'State $lifecycle · Duck $duckString · BGM $bgmString';
+  }
+
+  @override
+  String hudPrefetch(int before, int after, int resident, double rate) {
+    final intl.NumberFormat beforeNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String beforeString = beforeNumberFormat.format(before);
+    final intl.NumberFormat afterNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String afterString = afterNumberFormat.format(after);
+    final intl.NumberFormat residentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String residentString = residentNumberFormat.format(resident);
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.percentPattern(localeName);
+    final String rateString = rateNumberFormat.format(rate);
+
+    return 'Prefetch window −$beforeString/+$afterString · Resident $residentString · Hit $rateString';
+  }
+
+  @override
+  String hudFeedback(int pending, int emitted) {
+    final intl.NumberFormat pendingNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String pendingString = pendingNumberFormat.format(pending);
+    final intl.NumberFormat emittedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String emittedString = emittedNumberFormat.format(emitted);
+
+    return 'Queued $pendingString · Emitted $emittedString';
+  }
+
+  @override
+  String serverProtocol(String version) {
+    return 'Protocol $version';
+  }
+
+  @override
+  String accountRole(String role) {
+    String _temp0 = intl.Intl.selectLogic(role, {
+      'owner': 'Owner',
+      'member': 'Member',
+      'learner': 'Learner',
+      'other': '$role',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get localLearningPolicyPending =>
+      'Current policy is unavailable. Read saved cards locally. New learning events, audio and server actions require a current policy check.';
+
+  @override
+  String get localLearningEmpty =>
+      'No saved cards for this connection. Retry policy discovery or disconnect to choose a server.';
+
+  @override
+  String get themeMode => 'Theme';
+
+  @override
+  String get themeSystem => 'Follow system';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get customBackground => 'Background';
+
+  @override
+  String get backgroundDefault => 'Theme default';
+
+  @override
+  String get backgroundRose => 'Rose gradient';
+
+  @override
+  String get backgroundOcean => 'Ocean gradient';
+
+  @override
+  String get backgroundForest => 'Forest green';
+
+  @override
+  String get backgroundImage => 'Device image';
+
+  @override
+  String get backgroundPick => 'Choose an image';
+
+  @override
+  String get backgroundLocalOnly =>
+      'Saved only on this device. Removed when you reset the background, sign out or switch profiles.';
+
+  @override
+  String get backgroundDim => 'Extra dimming';
+
+  @override
+  String get backgroundBlur => 'Blur';
+
+  @override
+  String backgroundBlurValue(int value) {
+    return '$value blur units';
+  }
+
+  @override
+  String get backgroundReset => 'Reset background';
+
+  @override
+  String get appearanceError => 'Could not update appearance. Try again.';
+
+  @override
+  String commercialAppName(String name) {
+    return '$name Commercial Reference';
+  }
+
+  @override
+  String get remoteHttpsRequired => 'Use HTTPS to send credentials to a remote server.';
+}

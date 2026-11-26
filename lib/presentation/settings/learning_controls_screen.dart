@@ -1,0 +1,236 @@
+/// 保持率和隐藏清单只使用服务端确认状态；失败不进入另一个离线队列。
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/api/memoswish_api.dart';
+import '../../domain/domain.dart';
+import '../feed/feed_controller.dart';
+import '../l10n/localization.dart';
+import '../layout/reading_layout.dart';
+import '../layout/screen_list.dart';
+import '../providers.dart';
+
+bool supportsLearningControls(Session? session) {
+  if (session == null || session.mode == ConnectionMode.demo) return false;
+  final parts = session.serverInfo.protocolVersion.split('.');
+  return parts.length >= 2 && parts[0] == '2' && (int.tryParse(parts[1]) ?? 0) >= 22;
+}
+
+class LearningControlsScreen extends ConsumerStatefulWidget {
+  const LearningControlsScreen({super.key});
+  @override
+  ConsumerState<LearningControlsScreen> createState() => _LearningControlsScreenState();
+}
+
+class _LearningControlsScreenState extends ConsumerState<LearningControlsScreen> {
+  late final Session? original;
+  @override
+  void initState() {
+    super.initState();
+    original = ref.read(sessionProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    final offline = ref.watch(feedControllerProvider.select((v) => v.offlineMode || v.demoMode));
+    final s = stringsOf(context);
+    if (!identical(session, original) || !supportsLearningControls(session) || offline) {
+      return Scaffold(
+        appBar: ReadingLayout.appBar(context, title: s.learningControls),
+        body: Padding(padding: const EdgeInsets.all(24), child: Text(s.controlsUnavailable)),
+      );
+    }
+    final api = ref.watch(apiProvider);
+    return Scaffold(
+      appBar: ReadingLayout.appBar(context, title: s.learningControls),
+      body: api == null
+          ? Text(s.controlsUnavailable)
+          : LearningControlsPanel(
+              key: ObjectKey(session),
+              api: api,
+              onSaved: () {
+                if (identical(ref.read(sessionProvider), original) && ref.read(feedControllerProvider).items.isEmpty) {
+                  ref.read(feedControllerProvider.notifier).retry();
+                }
+              },
+            ),
+    );
+  }
+}
+
+class LearningControlsPanel extends StatefulWidget {
+  const LearningControlsPanel({super.key, required this.api, this.onSaved});
+  final VoidCallback? onSaved;
+  final MemoswishApi api;
+  @override
+  State<LearningControlsPanel> createState() => _LearningControlsPanelState();
+}
+
+class _LearningControlsPanelState extends State<LearningControlsPanel> {
+  LearnerPreferences? preferences;
+  List<LearnerCardControl> hidden = [];
+  String? after;
+  double value = 0.9;
+  bool busy = false, failed = false, saved = false;
+  int generation = 0;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    generation++;
+    super.dispose();
+  }
+
+  Future<void> _load({bool more = false}) async {
+    final own = ++generation;
+    setState(() {
+      busy = true;
+      failed = false;
+      saved = false;
+    });
+    try {
+      final p = await widget.api.learnerPreferences();
+      final page = await widget.api.hiddenCards(after: more ? after : null);
+      if (!mounted || own != generation) return;
+      setState(() {
+        preferences = p;
+        value = p.effectiveRetention;
+        hidden = more ? [...hidden, ...page.items] : page.items;
+        after = page.nextAfter;
+      });
+    } catch (_) {
+      if (mounted && own == generation) {
+        setState(() {
+          failed = true;
+        });
+      }
+    } finally {
+      if (mounted && own == generation) {
+        setState(() {
+          busy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _mutate(Future<void> Function() run) async {
+    final own = ++generation;
+    setState(() {
+      busy = true;
+      failed = false;
+      saved = false;
+    });
+    try {
+      await run();
+      if (!mounted || own != generation) return;
+      widget.onSaved?.call();
+      await _load();
+      if (mounted && !failed) {
+        setState(() {
+          saved = true;
+        });
+      }
+    } catch (_) {
+      if (mounted && own == generation) {
+        setState(() {
+          failed = true;
+          busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    final p = preferences;
+    return ScreenList(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(s.retentionHelp),
+        if (busy) ...[const LinearProgressIndicator(), Text(s.controlsSaving)],
+        if (failed) Semantics(liveRegion: true, child: Text(s.controlsUnsaved)),
+        if (saved) Semantics(liveRegion: true, child: Text(s.controlsSaved)),
+        OutlinedButton(onPressed: busy ? null : _load, child: Text(s.controlsReload)),
+        Text(s.retentionLabel, style: Theme.of(context).textTheme.titleLarge),
+        if (p != null) ...[
+          Semantics(
+            label: s.retentionLabel,
+            child: Slider(
+              value: value.clamp(0.5, 0.99),
+              min: 0.5,
+              max: 0.99,
+              divisions: 49,
+              label: s.hitRate(value),
+              semanticFormatterCallback: s.hitRate,
+              onChanged: busy || failed
+                  ? null
+                  : (v) => setState(() {
+                      value = v;
+                      saved = false;
+                    }),
+            ),
+          ),
+          Text(s.hitRate(value)),
+          FilledButton(
+            onPressed: busy || failed
+                ? null
+                : () => _mutate(() async {
+                    await widget.api.setRetention(
+                      RetentionCommand(expectedRevision: p.revision, desiredRetention: value),
+                    );
+                  }),
+            child: Text(s.controlsSave),
+          ),
+          TextButton(
+            onPressed: busy || failed
+                ? null
+                : () => _mutate(() async {
+                    await widget.api.setRetention(
+                      RetentionCommand(expectedRevision: p.revision, desiredRetention: null),
+                    );
+                  }),
+            child: Text(s.controlsDefault),
+          ),
+        ],
+        const Divider(),
+        Text(s.hiddenCards, style: Theme.of(context).textTheme.titleLarge),
+        if (hidden.isEmpty && !busy) Text(s.hiddenEmpty),
+        for (final control in hidden)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(control.cardId),
+                Text(control.suspended ? s.hiddenSuspended : s.hiddenBuried),
+                Tooltip(
+                  message: control.cardId,
+                  child: OutlinedButton(
+                    onPressed: busy || failed
+                        ? null
+                        : () => _mutate(() async {
+                            await widget.api.setCardControl(
+                              control.cardId,
+                              CardControlCommand(expectedRevision: control.revision, action: 'resume'),
+                            );
+                          }),
+                    child: Text(s.resumeCard),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (after != null)
+          OutlinedButton(onPressed: busy || failed ? null : () => _load(more: true), child: Text(s.hiddenMore)),
+      ],
+    );
+  }
+}

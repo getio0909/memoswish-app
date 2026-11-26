@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/engine/feedback/feedback_uploader.dart';
+import 'package:memoswish/engine/library/library_coordinator.dart';
+import 'package:memoswish/presentation/feed/reader_screen.dart';
+import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/library/library_screen.dart';
+import 'package:memoswish/presentation/providers.dart';
+
+import '../support/fakes.dart';
+import '../support/library_fakes.dart';
+
+void main() {
+  for (final language in ['zh', 'en']) {
+    testWidgets('library $language at 200 percent has explicit favorite and real disposition', (tester) async {
+      var readers = 0;
+      final repo = LibraryFake()..control = const LearnerCardControl(cardId: 'card', revision: 1, suspended: true);
+      final favorites = FavoriteMemory()
+        ..values['card'] = const FavoriteState(cardId: 'card', starred: false, revision: 0);
+      final coordinator = LibraryCoordinator(
+        repository: repo,
+        store: favorites,
+        newId: () => 'operation-${favorites.queue.length}-${repo.commands.length}',
+      );
+      final clock = FakeClock();
+      final feedback = FakeFeedbackRepository();
+      final uploader = FeedbackUploader(
+        repository: feedback,
+        store: MemoryFeedbackQueueStore(),
+        clock: clock,
+        scheduler: ManualScheduler(clock),
+        clientId: 'widget',
+        flushFavorites: coordinator.flush,
+      );
+      final sessions = MemorySessionStore()
+        ..session = Session(
+          mode: ConnectionMode.selfHosted,
+          baseUrl: 'http://local.example',
+          serverInfo: ServerInfo.fromJson({
+            ...loadFixture('server-info.json'),
+            'features': ['personal-library-v1'],
+          }),
+        );
+      final container = ProviderContainer(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(sessions),
+          libraryRepositoryProvider.overrideWithValue(repo),
+          libraryCoordinatorProvider.overrideWithValue(coordinator),
+          feedbackUploaderProvider.overrideWithValue(uploader),
+          feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
+        ],
+      );
+      addTearDown(container.dispose);
+      try {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: Locale(language),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: LibraryScreen(
+                onReaderOpened: () {
+                  readers++;
+                  return () {
+                    readers--;
+                  };
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.reads, 1);
+        await tester.tap(find.text('front card'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ReaderScreen), findsOneWidget);
+        expect(readers, 1);
+        Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+        await tester.pumpAndSettle();
+        expect(readers, 0);
+        expect(find.textContaining(language == 'zh' ? '已暂停，需手动恢复' : 'Suspended until resumed'), findsOneWidget);
+        expect(find.byIcon(Icons.star_border), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        Focus.of(tester.element(find.byIcon(Icons.star_border))).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(favorites.values['card']!.starred, true);
+        expect(find.byIcon(Icons.star), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(favorites.values['card']!.starred, false);
+        expect(repo.commands.map((c) => c.desiredState), [true, false]);
+        expect(feedback.batches, isEmpty);
+        expect(uploader.pendingCount, 0);
+
+        await tester.tap(find.text(language == 'zh' ? '复习历史' : 'Review history'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(language == 'zh' ? '迟到，未调度' : 'Late feedback; not scheduled'), findsOneWidget);
+        expect(find.textContaining(language == 'zh' ? '已暂停，需手动恢复' : 'Suspended until resumed'), findsOneWidget);
+        await container.read(sessionResourcesProvider).retire();
+        await tester.pumpAndSettle();
+        expect(find.text('archived'), findsNothing);
+      } finally {
+        await uploader.dispose();
+      }
+    });
+  }
+  testWidgets('old capability never issues a library request', (tester) async {
+    final repo = LibraryFake();
+    final sessions = MemorySessionStore()
+      ..session = Session(
+        mode: ConnectionMode.selfHosted,
+        baseUrl: 'http://local.example',
+        serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(sessions),
+          libraryRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(home: LibraryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.reads, 0);
+  });
+}

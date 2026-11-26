@@ -1,0 +1,59 @@
+/// 统一异常体系。
+///
+/// 约定：异常消息一律使用英文，便于日志检索；面向用户的中文文案在
+/// `core/strings.dart` 中根据异常类型映射。
+library;
+
+/// 所有 LearnTok 客户端异常的基类。
+sealed class LearnTokException implements Exception {
+  /// 构造异常。
+  const LearnTokException(this.message);
+
+  /// 英文错误描述。
+  final String message;
+
+  @override
+  String toString() => '$runtimeType: $message';
+}
+
+/// 协议解析失败（服务端返回的数据不符合契约）。
+final class ProtocolException extends LearnTokException {
+  /// 构造协议异常。
+  const ProtocolException(super.message);
+}
+
+/// 网络层失败（连接超时、DNS、断网等，未拿到 HTTP 响应）。
+final class NetworkException extends LearnTokException {
+  /// 构造网络异常。
+  const NetworkException(super.message);
+}
+
+/// 服务端返回非 2xx，并带有标准 `ApiError` 载荷。
+final class ApiException extends LearnTokException {
+  /// 构造 API 异常。
+  const ApiException({required this.statusCode, required this.code, required String message}) : super(message);
+
+  /// HTTP 状态码。
+  final int statusCode;
+
+  /// 协议错误码，例如 `unauthorized`、`quota_exceeded`。
+  final String code;
+
+  /// 是否为认证失效（需要重新登录）。
+  bool get isUnauthorized => statusCode == 401 || code == 'unauthorized';
+
+  /// 是否为配额耗尽或触发 429 限流。
+  bool get isQuotaExceeded => statusCode == 429 || code == 'quota_exceeded';
+
+  /// 是否可以稍后重试（限流或服务端内部错误）。
+  bool get isRetryable => statusCode == 429 || statusCode >= 500;
+
+  @override
+  String toString() => 'ApiException($statusCode, $code): $message';
+}
+
+/// 服务端协议主版本与客户端不兼容。
+final class IncompatibleServerException extends LearnTokException {
+  /// 构造版本不兼容异常。
+  const IncompatibleServerException(super.message);
+}

@@ -1,0 +1,239 @@
+/// 客户端本地实体（不属于线上协议）：连接会话与用户设置。
+library;
+
+import '../../core/json.dart';
+import 'feedback.dart';
+import 'server.dart';
+
+/// 连接模式涵盖自托管、官方云端与显式演示。
+enum ConnectionMode {
+  /// 直连自托管 `memoswishd`。
+  selfHosted,
+
+  /// 官方云端 SaaS 账号。
+  cloud,
+
+  /// 用户显式选择的内置演示。
+  demo;
+
+  /// 从持久化字符串解析。
+  static ConnectionMode fromName(String? value) =>
+      ConnectionMode.values.firstWhere((e) => e.name == value, orElse: () => ConnectionMode.selfHosted);
+}
+
+/// 已建立的服务端连接会话。
+class Session {
+  /// 构造会话。
+  const Session({
+    required this.mode,
+    required this.baseUrl,
+    required this.serverInfo,
+    String? accessToken,
+    DateTime? expiresAt,
+    UserProfile? user,
+    this.accountCredentials,
+    this.workspaceCredentials,
+    this.rotationPending = false,
+  }) : _legacyAccessToken = accessToken,
+       _legacyExpiresAt = expiresAt,
+       _legacyUser = user;
+
+  /// 从持久化 JSON 解析。
+  factory Session.fromJson(JsonMap json) {
+    final mode = json['connection_version'] == null && _legacyDemoUrl(json.reqString('base_url'))
+        ? ConnectionMode.demo
+        : ConnectionMode.fromName(json.optString('mode'));
+    final version = json['connection_version'] as int? ?? 1;
+    if (version < 1 || version > 3) throw const FormatException('Unsupported session envelope');
+    final root = json.optObject('account_credentials', SessionCredential.fromJson);
+    final workspace = json.optObject('workspace_credentials', SessionCredential.fromJson);
+    if (workspace != null &&
+        (root == null ||
+            workspace.response.account.userId != root.response.account.userId ||
+            workspace.response.sessionId != root.response.sessionId ||
+            workspace.response.workspace == null)) {
+      throw const FormatException('Credential profile mismatch');
+    }
+    if (root != null &&
+        (version != 3 || mode == ConnectionMode.demo || json['access_token'] != null || json['user'] != null)) {
+      throw const FormatException('Ambiguous credential envelope');
+    }
+    if (root == null && json['rotation_pending'] == true) {
+      throw const FormatException('Rotation requires opaque credentials');
+    }
+    if (root != null && root.response.workspace != null) throw const FormatException('Account root required');
+    return Session(
+      accountCredentials: root,
+      workspaceCredentials: workspace,
+      rotationPending: json['rotation_pending'] as bool? ?? false,
+      mode: mode,
+      baseUrl: mode == ConnectionMode.demo ? '' : json.reqString('base_url'),
+      serverInfo: json.reqObject('server_info', ServerInfo.fromJson),
+      accessToken: mode == ConnectionMode.demo ? null : json.optString('access_token'),
+      expiresAt: mode == ConnectionMode.demo ? null : json.optDateTime('expires_at'),
+      user: mode == ConnectionMode.demo ? null : json.optObject('user', UserProfile.fromJson),
+    );
+  }
+
+  /// 连接模式。
+  final ConnectionMode mode;
+
+  /// 服务端 base URL（不带末尾 `/`）。
+  final String baseUrl;
+
+  /// 连接时获取的服务端信息。
+  final ServerInfo serverInfo;
+
+  /// 访问令牌（单用户模式为 null）。
+  final String? _legacyAccessToken;
+  String? get accessToken => activeCredentials?.response.accessToken ?? _legacyAccessToken;
+
+  /// 令牌过期时间。
+  final DateTime? _legacyExpiresAt;
+  DateTime? get expiresAt => activeCredentials?.expiresAt ?? _legacyExpiresAt;
+
+  /// 当前用户（单用户模式可能为 null）。
+  final UserProfile? _legacyUser;
+  UserProfile? get user => activeCredentials?.response.workspace ?? _legacyUser;
+
+  final SessionCredential? accountCredentials;
+  final SessionCredential? workspaceCredentials;
+  final bool rotationPending;
+  SessionCredential? get activeCredentials => workspaceCredentials ?? accountCredentials;
+  bool get isOpaque => accountCredentials != null;
+  bool get isAccountOnly => isOpaque && workspaceCredentials == null;
+
+  Session withCredentials({
+    SessionCredential? root,
+    SessionCredential? workspace,
+    bool pending = false,
+    bool accountOnly = false,
+  }) => Session(
+    mode: mode,
+    baseUrl: baseUrl,
+    serverInfo: serverInfo,
+    accountCredentials: root ?? accountCredentials,
+    workspaceCredentials: accountOnly ? null : workspace ?? workspaceCredentials,
+    rotationPending: pending,
+  );
+
+  /// 令牌是否已过期。
+  bool isExpired(DateTime nowUtc) => expiresAt != null && !nowUtc.isBefore(expiresAt!);
+
+  /// 请求时需要携带的认证头。
+  Map<String, String> get authHeaders => accessToken == null ? const {} : {'Authorization': 'Bearer $accessToken'};
+
+  /// 序列化为持久化 JSON。
+  JsonMap toJson() {
+    final map = <String, dynamic>{
+      'connection_version': 3,
+      'mode': mode.name,
+      'base_url': baseUrl,
+      'server_info': serverInfo.toJson(),
+    };
+    putIfNotNull(map, 'account_credentials', accountCredentials?.toJson());
+    putIfNotNull(map, 'workspace_credentials', workspaceCredentials?.toJson());
+    map['rotation_pending'] = rotationPending;
+    if (isOpaque) return map;
+    putIfNotNull(map, 'access_token', accessToken);
+    putIfNotNull(map, 'expires_at', expiresAt == null ? null : formatRfc3339(expiresAt!));
+    putIfNotNull(map, 'user', user?.toJson());
+    return map;
+  }
+}
+
+/// 凭据对及绝对 access 到期时间作为一个不可拆分单元保存。
+class SessionCredential {
+  const SessionCredential(this.response, this.expiresAt);
+  factory SessionCredential.issue(SessionResponse response, DateTime now) {
+    if (response.accessToken.isEmpty ||
+        response.refreshToken.isEmpty ||
+        response.sessionId.isEmpty ||
+        response.account.userId.isEmpty ||
+        response.tokenType.toLowerCase() != 'bearer' ||
+        response.expiresIn <= 0 ||
+        (response.workspace != null &&
+            (response.workspace!.userId != response.account.userId || response.workspace!.tenantId.isEmpty))) {
+      throw const FormatException('Invalid credential response');
+    }
+    return SessionCredential(response, now.add(Duration(seconds: response.expiresIn)));
+  }
+  factory SessionCredential.fromJson(JsonMap json) {
+    final response = SessionResponse.fromJson(json.reqObject('response', (v) => v));
+    SessionCredential.issue(response, DateTime.utc(2000));
+    return SessionCredential(
+      response,
+      json.optDateTime('expires_at') ?? (throw const FormatException('Missing credential expiry')),
+    );
+  }
+  final SessionResponse response;
+  final DateTime expiresAt;
+  bool expired(DateTime now) => !now.isBefore(expiresAt);
+  JsonMap toJson() => {'response': response.toJson(), 'expires_at': formatRfc3339(expiresAt)};
+  @override
+  String toString() => 'SessionCredential([REDACTED])';
+}
+
+bool _legacyDemoUrl(String url) =>
+    url.isEmpty || url == 'http://demo' || url.startsWith('demo://') || url.startsWith('offline://');
+
+/// 用户偏好设置。
+class AppSettings {
+  /// 构造设置。
+  const AppSettings({this.muted = false, this.bgmVolume = 1.0, this.showDebugHud = false, this.locale = 'zh'});
+
+  /// 从持久化 JSON 解析。
+  factory AppSettings.fromJson(JsonMap json) => AppSettings(
+    muted: json.boolOr('muted', false),
+    bgmVolume: (json.optDouble('bgm_volume') ?? 1.0).clamp(0.0, 1.0),
+    showDebugHud: json.boolOr('show_debug_hud', false),
+    locale: json.optString('locale') ?? 'zh',
+  );
+
+  /// 是否静音（同时静音 BGM 与 TTS）。
+  final bool muted;
+
+  /// BGM 用户音量系数 0~1（与卡片 base_volume 相乘）。
+  final double bgmVolume;
+
+  /// 是否在信息流顶部显示实时调试 HUD。
+  final bool showDebugHud;
+
+  /// 界面语言代码（`'zh'` 或 `'en'`）。
+  final String locale;
+
+  /// 复制并修改。
+  AppSettings copyWith({bool? muted, double? bgmVolume, bool? showDebugHud, String? locale}) => AppSettings(
+    muted: muted ?? this.muted,
+    bgmVolume: bgmVolume ?? this.bgmVolume,
+    showDebugHud: showDebugHud ?? this.showDebugHud,
+    locale: locale ?? this.locale,
+  );
+
+  /// 序列化为持久化 JSON。
+  JsonMap toJson() => {'muted': muted, 'bgm_volume': bgmVolume, 'show_debug_hud': showDebugHud, 'locale': locale};
+}
+
+/// 本地持久化队列中的待上报埋点（附带所属刷流会话）。
+class QueuedFeedback {
+  /// 构造待上报项。
+  const QueuedFeedback({required this.sessionId, required this.event});
+
+  /// 从持久化 JSON 解析。
+  factory QueuedFeedback.fromJson(JsonMap json) => QueuedFeedback(
+    sessionId: json.reqString('session_id'),
+    event: json.reqObject('event', ImplicitFeedback.fromJson),
+  );
+
+  /// 刷流会话 ID。
+  final String sessionId;
+
+  /// 埋点事件。
+  final ImplicitFeedback event;
+
+  /// 事件 ID。
+  String get eventId => event.eventId;
+
+  /// 序列化为持久化 JSON。
+  JsonMap toJson() => {'session_id': sessionId, 'event': event.toJson()};
+}

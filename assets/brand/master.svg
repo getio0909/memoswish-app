@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <!-- 暂定 F：播放三角与书页；所有平台资产由本文件生成。 -->
+  <defs>
+    <linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="36" y1="26" x2="84" y2="82">
+      <stop offset="0" stop-color="#FF2F7D"/>
+      <stop offset="1" stop-color="#FF8A3D"/>
+    </linearGradient>
+  </defs>
+  <rect id="background" width="108" height="108" fill="#0B0A0E"/>
+  <!-- 以画布中心缩放，包含四个单位的外描边也完全位于安全圆内。 -->
+  <g id="foreground" transform="translate(7.56 7.56) scale(0.86)">
+    <path d="M36 26 L84 54 L36 82 Z" fill="url(#hot)" stroke="url(#hot)" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M36 26 L52 35.3 L52 72.7 L36 82 Z" fill="#FFFFFF" fill-opacity="0.94"/>
+    <path d="M40 44 L48 44 M40 52 L48 52 M40 60 L48 60" fill="none" stroke="#FF2F7D" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- 外轮廓包含圆角描边；偶奇填充将文字线切为透明胶囊，不叠加黑色。 -->
+  <g id="monochrome" display="none" transform="translate(7.56 7.56) scale(0.86)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M32 26 A4 4 0 0 1 38.015484 22.544884 L86.015484 50.544884 A4 4 0 0 1 86.015484 57.455116 L38.015484 85.455116 A4 4 0 0 1 32 82 Z M40 42.5 L48 42.5 A1.5 1.5 0 0 1 48 45.5 L40 45.5 A1.5 1.5 0 0 1 40 42.5 Z M40 50.5 L48 50.5 A1.5 1.5 0 0 1 48 53.5 L40 53.5 A1.5 1.5 0 0 1 40 50.5 Z M40 58.5 L48 58.5 A1.5 1.5 0 0 1 48 61.5 L40 61.5 A1.5 1.5 0 0 1 40 58.5 Z"/>
+  </g>
+</svg>

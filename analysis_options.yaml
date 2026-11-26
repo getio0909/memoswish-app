@@ -1,0 +1,39 @@
+# 静态分析配置：flutter_lints 基线 + 少量更严格的规则。
+# 验证命令：flutter analyze（必须 0 issue）。
+include: package:flutter_lints/flutter.yaml
+
+# 统一格式化宽度：dart format 会读取此配置
+formatter:
+  page_width: 120
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # 关闭：Dart 3.12+ 会建议用“私有命名参数”（this._x）替代初始化列表，
+    # 为了兼容旧工具链与可读性，统一保留 `required Foo foo` + `: _foo = foo` 写法。
+    prefer_initializing_formals: false
+    always_declare_return_types: true
+    avoid_dynamic_calls: true
+    avoid_print: true
+    cancel_subscriptions: true
+    close_sinks: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_single_quotes: true
+    sort_child_properties_last: true
+    unawaited_futures: true
+    unnecessary_lambdas: true
+    use_super_parameters: true

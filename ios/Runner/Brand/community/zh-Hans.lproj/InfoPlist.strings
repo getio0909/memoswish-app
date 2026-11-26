@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "忆刷";
+"NSPhotoLibraryUsageDescription" = "选择仅保存在此设备上的学习背景图片。";
+"NSLocalNetworkUsageDescription" = "连接局域网内的自托管 忆刷 服务器";

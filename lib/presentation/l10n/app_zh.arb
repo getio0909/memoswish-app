@@ -1,0 +1,1504 @@
+{
+  "@@locale": "zh",
+  "privacyTitle": "隐私与数据用途",
+  "@privacyTitle": {
+    "description": "界面文案 privacyTitle"
+  },
+  "privacyPolicy": "隐私政策",
+  "@privacyPolicy": {
+    "description": "界面文案 privacyPolicy"
+  },
+  "privacyTerms": "服务条款",
+  "@privacyTerms": {
+    "description": "界面文案 privacyTerms"
+  },
+  "privacyStartLearning": "开始学习",
+  "@privacyStartLearning": {
+    "description": "界面文案 privacyStartLearning"
+  },
+  "privacyUnavailable": "无法获取当前政策，请联网重试；尚未提交任何隐私选择。",
+  "@privacyUnavailable": {
+    "description": "界面文案 privacyUnavailable"
+  },
+  "privacyLinkFailed": "无法打开政策链接，请检查运营方地址或浏览器后重试。",
+  "@privacyLinkFailed": {
+    "description": "界面文案 privacyLinkFailed"
+  },
+  "privacyUnsupported": "此服务器未提供隐私设置，请联系运营方查看政策。",
+  "@privacyUnsupported": {
+    "description": "界面文案 privacyUnsupported"
+  },
+  "privacyNoticeChoice": "我已阅读当前隐私告知",
+  "@privacyNoticeChoice": {
+    "description": "界面文案 privacyNoticeChoice"
+  },
+  "privacyTermsChoice": "我接受当前服务条款",
+  "@privacyTermsChoice": {
+    "description": "界面文案 privacyTermsChoice"
+  },
+  "privacyAge": "年龄与地区",
+  "@privacyAge": {
+    "description": "界面文案 privacyAge"
+  },
+  "privacyRegion": "请选择所在地区",
+  "@privacyRegion": {
+    "description": "界面文案 privacyRegion"
+  },
+  "privacyOtherRegion": "其他或未知地区",
+  "@privacyOtherRegion": {
+    "description": "界面文案 privacyOtherRegion"
+  },
+  "privacyAdult": "我自述已达到所选地区的成年门槛",
+  "@privacyAdult": {
+    "description": "界面文案 privacyAdult"
+  },
+  "privacyUnderage": "我未成年",
+  "@privacyUnderage": {
+    "description": "界面文案 privacyUnderage"
+  },
+  "privacyUnknownAge": "年龄未知或暂不提供",
+  "@privacyUnknownAge": {
+    "description": "界面文案 privacyUnknownAge"
+  },
+  "privacyAgeHint": "年龄自述仅用于路由，不代表已完成年龄核验。未知、未成年或不支持的地区不能进入托管学习或外部传输。",
+  "@privacyAgeHint": {
+    "description": "界面文案 privacyAgeHint"
+  },
+  "privacyAgeSave": "保存年龄与地区选择",
+  "@privacyAgeSave": {
+    "description": "界面文案 privacyAgeSave"
+  },
+  "privacyRouteBlocked": "当前选择不能进入托管学习；可使用离线演示，已有账户仍可登录管理隐私、导出或删除数据。",
+  "@privacyRouteBlocked": {
+    "description": "界面文案 privacyRouteBlocked"
+  },
+  "privacyRegistrationClosed": "此托管服务尚未开放资格先行的自助开户，请联系运营方。",
+  "@privacyRegistrationClosed": {
+    "description": "界面文案 privacyRegistrationClosed"
+  },
+  "privacyTransfer": "外部 AI 可能传输卡片正文、问题和语言；外部语音可能传输待朗读文本。请先查看运营方政策中的接收方、地区及保留说明，再分别选择。用途授权仅适用于本人当前工作区；通知、条款和年龄记录属于账户。",
+  "@privacyTransfer": {
+    "description": "界面文案 privacyTransfer"
+  },
+  "privacyWithdrawal": "关闭开关即可撤回。服务器确认后阻止后续准入，已准入的传输可能已开始，无法召回；失效结果不再发布，费用和清理证据可能保留。历史内容与备份按运营方保留和恢复政策处理，不承诺立即清除全部副本。",
+  "@privacyWithdrawal": {
+    "description": "界面文案 privacyWithdrawal"
+  },
+  "privacySaveFailed": "无法确认当前隐私状态或保存结果。请重新获取服务器状态再选择；冲突或离线不会被视为已授权。",
+  "@privacySaveFailed": {
+    "description": "界面文案 privacySaveFailed"
+  },
+  "privacyOldPurpose": "旧政策授权：请撤回后按当前政策重新选择",
+  "@privacyOldPurpose": {
+    "description": "界面文案 privacyOldPurpose"
+  },
+  "privacyRefresh": "重新获取政策与状态",
+  "@privacyRefresh": {
+    "description": "界面文案 privacyRefresh"
+  },
+  "privacyRights": "管理账户、导出或删除数据",
+  "@privacyRights": {
+    "description": "界面文案 privacyRights"
+  },
+  "privacyDisconnect": "断开连接",
+  "@privacyDisconnect": {
+    "description": "界面文案 privacyDisconnect"
+  },
+  "privacyHeuristic": "本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。",
+  "@privacyHeuristic": {
+    "description": "界面文案 privacyHeuristic"
+  },
+  "startupUnavailable": "启动失败，请检查发行配置和安全存储后重试",
+  "@startupUnavailable": {
+    "description": "界面文案 startupUnavailable"
+  },
+  "oldestHistory": "已到达本次保留历史的起点",
+  "@oldestHistory": {
+    "description": "界面文案 oldestHistory"
+  },
+  "resumeAudio": "继续播放",
+  "@resumeAudio": {
+    "description": "界面文案 resumeAudio"
+  },
+  "audioInterrupted": "音频已暂停，请点击继续播放",
+  "@audioInterrupted": {
+    "description": "界面文案 audioInterrupted"
+  },
+  "appName": "忆刷",
+  "@appName": {
+    "description": "界面文案 appName"
+  },
+  "brand": "Memoswish",
+  "@brand": {
+    "description": "界面文案 brand"
+  },
+  "slogan": "刷着刷着就学会",
+  "@slogan": {
+    "description": "界面文案 slogan"
+  },
+  "modeSelfHosted": "自托管服务器",
+  "@modeSelfHosted": {
+    "description": "界面文案 modeSelfHosted"
+  },
+  "modeCloud": "官方云端",
+  "@modeCloud": {
+    "description": "界面文案 modeCloud"
+  },
+  "serverUrl": "服务器地址",
+  "@serverUrl": {
+    "description": "界面文案 serverUrl"
+  },
+  "serverUrlHint": "例如 learn.example.com（HTTPS）或 127.0.0.1:8787（HTTP）",
+  "@serverUrlHint": {
+    "description": "界面文案 serverUrlHint"
+  },
+  "connect": "连接",
+  "@connect": {
+    "description": "界面文案 connect"
+  },
+  "email": "邮箱",
+  "@email": {
+    "description": "界面文案 email"
+  },
+  "password": "密码",
+  "@password": {
+    "description": "界面文案 password"
+  },
+  "login": "登录",
+  "@login": {
+    "description": "界面文案 login"
+  },
+  "register": "注册",
+  "@register": {
+    "description": "界面文案 register"
+  },
+  "switchToRegister": "没有账号？注册新账号",
+  "@switchToRegister": {
+    "description": "界面文案 switchToRegister"
+  },
+  "switchToLogin": "已有账号？返回登录",
+  "@switchToLogin": {
+    "description": "界面文案 switchToLogin"
+  },
+  "displayName": "昵称 / 显示名",
+  "@displayName": {
+    "description": "界面文案 displayName"
+  },
+  "tenantName": "工作区 / 租户名称（可选）",
+  "@tenantName": {
+    "description": "界面文案 tenantName"
+  },
+  "loginRequired": "该服务器为多租户模式，请登录",
+  "@loginRequired": {
+    "description": "界面文案 loginRequired"
+  },
+  "cloudUnavailable": "官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。",
+  "@cloudUnavailable": {
+    "description": "界面文案 cloudUnavailable"
+  },
+  "connecting": "正在连接…",
+  "@connecting": {
+    "description": "界面文案 connecting"
+  },
+  "changeServer": "更换服务器",
+  "@changeServer": {
+    "description": "界面文案 changeServer"
+  },
+  "loading": "正在为你准备卡片…",
+  "@loading": {
+    "description": "界面文案 loading"
+  },
+  "emptyFeed": "暂时没有可刷的卡片\n让 AI Agent 通过 MCP 添加一些学习资料吧",
+  "@emptyFeed": {
+    "description": "界面文案 emptyFeed"
+  },
+  "retry": "重试",
+  "@retry": {
+    "description": "界面文案 retry"
+  },
+  "flip": "翻转",
+  "@flip": {
+    "description": "界面文案 flip"
+  },
+  "favorite": "重点",
+  "@favorite": {
+    "description": "界面文案 favorite"
+  },
+  "mute": "静音",
+  "@mute": {
+    "description": "界面文案 mute"
+  },
+  "replay": "重播",
+  "@replay": {
+    "description": "界面文案 replay"
+  },
+  "settings": "设置",
+  "@settings": {
+    "description": "界面文案 settings"
+  },
+  "surprise": "惊喜",
+  "@surprise": {
+    "description": "界面文案 surprise"
+  },
+  "due": "复习",
+  "@due": {
+    "description": "界面文案 due"
+  },
+  "reinforce": "强化",
+  "@reinforce": {
+    "description": "界面文案 reinforce"
+  },
+  "newCard": "新卡",
+  "@newCard": {
+    "description": "界面文案 newCard"
+  },
+  "buffering": "加载发音中…",
+  "@buffering": {
+    "description": "界面文案 buffering"
+  },
+  "tapToFlip": "轻点翻转 · 双击收藏 · 长按 AI 解析",
+  "@tapToFlip": {
+    "description": "界面文案 tapToFlip"
+  },
+  "allDecks": "全部卡组",
+  "@allDecks": {
+    "description": "界面文案 allDecks"
+  },
+  "selectDeck": "选择卡组",
+  "@selectDeck": {
+    "description": "界面文案 selectDeck"
+  },
+  "surpriseBanner": "惊喜闪回 · 可变奖赏加成",
+  "@surpriseBanner": {
+    "description": "界面文案 surpriseBanner"
+  },
+  "offlineModeBadge": "离线缓存",
+  "@offlineModeBadge": {
+    "description": "界面文案 offlineModeBadge"
+  },
+  "demoModeBadge": "演示模式",
+  "@demoModeBadge": {
+    "description": "界面文案 demoModeBadge"
+  },
+  "selectDemo": "体验演示模式",
+  "@selectDemo": {
+    "description": "界面文案 selectDemo"
+  },
+  "snapshotSaveFailed": "在线内容已加载，离线快照保存失败",
+  "@snapshotSaveFailed": {
+    "description": "界面文案 snapshotSaveFailed"
+  },
+  "emptyDecks": "暂无卡组",
+  "@emptyDecks": {
+    "description": "界面文案 emptyDecks"
+  },
+  "pendingFavorites": "本机待同步收藏",
+  "@pendingFavorites": {
+    "description": "界面文案 pendingFavorites"
+  },
+  "statsLoadFailed": "学习统计加载失败",
+  "@statsLoadFailed": {
+    "description": "界面文案 statsLoadFailed"
+  },
+  "starredLoadFailed": "重点库加载失败",
+  "@starredLoadFailed": {
+    "description": "界面文案 starredLoadFailed"
+  },
+  "reshuffleFeed": "已刷完当前卡片 · 点击重新洗牌",
+  "@reshuffleFeed": {
+    "description": "界面文案 reshuffleFeed"
+  },
+  "learningStatsTitle": "学习统计与重点记忆库",
+  "@learningStatsTitle": {
+    "description": "界面文案 learningStatsTitle"
+  },
+  "statsTotalCards": "总卡片",
+  "@statsTotalCards": {
+    "description": "界面文案 statsTotalCards"
+  },
+  "statsSeenCards": "已学习",
+  "@statsSeenCards": {
+    "description": "界面文案 statsSeenCards"
+  },
+  "statsDueCards": "待复习",
+  "@statsDueCards": {
+    "description": "界面文案 statsDueCards"
+  },
+  "statsStarredCards": "重点收藏",
+  "@statsStarredCards": {
+    "description": "界面文案 statsStarredCards"
+  },
+  "statsRetrievability": "平均可提取率",
+  "@statsRetrievability": {
+    "description": "界面文案 statsRetrievability"
+  },
+  "statsExposures": "累计曝光",
+  "@statsExposures": {
+    "description": "界面文案 statsExposures"
+  },
+  "starredLibraryTitle": "重点记忆库",
+  "@starredLibraryTitle": {
+    "description": "界面文案 starredLibraryTitle"
+  },
+  "emptyStarredCards": "双击卡片即可加入重点记忆库",
+  "@emptyStarredCards": {
+    "description": "界面文案 emptyStarredCards"
+  },
+  "deepExplainTitle": "AI 深度解析",
+  "@deepExplainTitle": {
+    "description": "界面文案 deepExplainTitle"
+  },
+  "deepExplainPlaceholder": "AI 深度解析将在 v0.5 上线，届时可在这里追问例句、词源与易错点。",
+  "@deepExplainPlaceholder": {
+    "description": "界面文案 deepExplainPlaceholder"
+  },
+  "explainSummary": "核心直觉",
+  "@explainSummary": {
+    "description": "界面文案 explainSummary"
+  },
+  "explainKeyPoints": "结构化拆解",
+  "@explainKeyPoints": {
+    "description": "界面文案 explainKeyPoints"
+  },
+  "explainAnalogy": "记忆类比",
+  "@explainAnalogy": {
+    "description": "界面文案 explainAnalogy"
+  },
+  "explainFollowUps": "点击继续追问",
+  "@explainFollowUps": {
+    "description": "界面文案 explainFollowUps"
+  },
+  "explainQuestionHint": "输入你的追问（例如：怎么造句？有什么易错点？）",
+  "@explainQuestionHint": {
+    "description": "界面文案 explainQuestionHint"
+  },
+  "explainAsk": "提问",
+  "@explainAsk": {
+    "description": "界面文案 explainAsk"
+  },
+  "explainLoading": "正在生成深度解析…",
+  "@explainLoading": {
+    "description": "界面文案 explainLoading"
+  },
+  "debugHud": "实时调试 HUD",
+  "@debugHud": {
+    "description": "界面文案 debugHud"
+  },
+  "server": "服务器",
+  "@server": {
+    "description": "界面文案 server"
+  },
+  "deploymentMode": "部署模式",
+  "@deploymentMode": {
+    "description": "界面文案 deploymentMode"
+  },
+  "singleUser": "单用户（免登录）",
+  "@singleUser": {
+    "description": "界面文案 singleUser"
+  },
+  "multiTenant": "多租户",
+  "@multiTenant": {
+    "description": "界面文案 multiTenant"
+  },
+  "account": "账号",
+  "@account": {
+    "description": "界面文案 account"
+  },
+  "muteAll": "静音（BGM 与发音）",
+  "@muteAll": {
+    "description": "界面文案 muteAll"
+  },
+  "bgmVolume": "背景音乐音量",
+  "@bgmVolume": {
+    "description": "界面文案 bgmVolume"
+  },
+  "logout": "断开连接 / 退出登录",
+  "@logout": {
+    "description": "界面文案 logout"
+  },
+  "pendingFeedback": "待上报学习行为",
+  "@pendingFeedback": {
+    "description": "界面文案 pendingFeedback"
+  },
+  "prefetchHitRate": "预加载命中率",
+  "@prefetchHitRate": {
+    "description": "界面文案 prefetchHitRate"
+  },
+  "languageLabel": "界面语言",
+  "@languageLabel": {
+    "description": "界面文案 languageLabel"
+  },
+  "localeZh": "中文",
+  "@localeZh": {
+    "description": "界面文案 localeZh"
+  },
+  "refreshToken": "刷新访问令牌",
+  "@refreshToken": {
+    "description": "界面文案 refreshToken"
+  },
+  "tokenRefreshed": "访问令牌已刷新",
+  "@tokenRefreshed": {
+    "description": "界面文案 tokenRefreshed"
+  },
+  "quotaExceededNotice": "配额已达上限，请在设置中查看套餐用量或升级",
+  "@quotaExceededNotice": {
+    "description": "界面文案 quotaExceededNotice"
+  },
+  "lifecycleDone": "操作已提交",
+  "@lifecycleDone": {
+    "description": "界面文案 lifecycleDone"
+  },
+  "lifecyclePending": "操作已提交，外部数据清理仍在进行",
+  "@lifecyclePending": {
+    "description": "界面文案 lifecyclePending"
+  },
+  "leaveWorkspace": "离开当前工作区",
+  "@leaveWorkspace": {
+    "description": "界面文案 leaveWorkspace"
+  },
+  "deleteWorkspace": "删除当前工作区",
+  "@deleteWorkspace": {
+    "description": "界面文案 deleteWorkspace"
+  },
+  "closeAccount": "关闭全局账户",
+  "@closeAccount": {
+    "description": "界面文案 closeAccount"
+  },
+  "workspaceExport": "导出当前工作区材料",
+  "@workspaceExport": {
+    "description": "界面文案 workspaceExport"
+  },
+  "lifecycleWarning": "离开会移除你在此工作区的学习数据，保留共享材料。删除工作区会删除所有成员共享的材料。关闭账户会删除此服务器全部工作区中的个人数据，并删除下列已确认的独占工作区。本机只清理能够确认归属的数据。",
+  "@lifecycleWarning": {
+    "description": "界面文案 lifecycleWarning"
+  },
+  "explicitCommand": "账户有多个工作区，请分别选择离开工作区、删除工作区或关闭账户。",
+  "@explicitCommand": {
+    "description": "界面文案 explicitCommand"
+  },
+  "legacyLifecycle": "此服务器使用旧版账户删除规则。请升级服务器后使用独立的工作区和账户操作。",
+  "@legacyLifecycle": {
+    "description": "界面文案 legacyLifecycle"
+  },
+  "secureUnavailable": "无法访问系统安全存储，请解锁设备后重试。已保存的登录不会回退到明文存储。",
+  "@secureUnavailable": {
+    "description": "界面文案 secureUnavailable"
+  },
+  "retryAction": "重试",
+  "@retryAction": {
+    "description": "界面文案 retryAction"
+  },
+  "localCleanupFailed": "部分本机副本清理失败，请在系统设置中清除应用数据。",
+  "@localCleanupFailed": {
+    "description": "界面文案 localCleanupFailed"
+  },
+  "providerLogin": "使用 {name} 登录",
+  "@providerLogin": {
+    "description": "界面文案 providerLogin",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelAction": "取消",
+  "@cancelAction": {
+    "description": "界面文案 cancelAction"
+  },
+  "socialError": "登录已取消或验证失败，请重新开始",
+  "@socialError": {
+    "description": "界面文案 socialError"
+  },
+  "accountTitle": "账户管理",
+  "@accountTitle": {
+    "description": "界面文案 accountTitle"
+  },
+  "identitiesTitle": "已关联身份",
+  "@identitiesTitle": {
+    "description": "界面文案 identitiesTitle"
+  },
+  "noIdentities": "尚未关联第三方身份",
+  "@noIdentities": {
+    "description": "界面文案 noIdentities"
+  },
+  "linkAction": "关联 {name}",
+  "@linkAction": {
+    "description": "界面文案 linkAction",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unlinkAction": "解除关联",
+  "@unlinkAction": {
+    "description": "界面文案 unlinkAction"
+  },
+  "recentAuth": "关联和解绑须在交互登录后五分钟内完成。若被拒绝，请退出后重新登录；刷新令牌不能替代重新登录。",
+  "@recentAuth": {
+    "description": "界面文案 recentAuth"
+  },
+  "exportAction": "保存并分享完整账户资料",
+  "@exportAction": {
+    "description": "界面文案 exportAction"
+  },
+  "eraseAction": "永久删除账户",
+  "@eraseAction": {
+    "description": "界面文案 eraseAction"
+  },
+  "eraseWarning": "此操作无法撤销。所有者会删除整个工作区及全部成员；其他成员只删除本人账户与学习资料。服务器会撤销凭据，并可能在后台继续清理资产。本机缓存也将清除。",
+  "@eraseWarning": {
+    "description": "界面文案 eraseWarning"
+  },
+  "eraseConfirm": "我确认永久删除",
+  "@eraseConfirm": {
+    "description": "界面文案 eraseConfirm"
+  },
+  "erasePending": "账户已撤销，外部资产清理仍在后台进行",
+  "@erasePending": {
+    "description": "界面文案 erasePending"
+  },
+  "eraseDone": "账户已删除",
+  "@eraseDone": {
+    "description": "界面文案 eraseDone"
+  },
+  "accountError": "操作失败，请重试。关联或解绑被拒绝时，请先重新登录；最后一种登录方式不能解绑。",
+  "@accountError": {
+    "description": "界面文案 accountError"
+  },
+  "exportSaved": "完整资料已保存到应用文档目录，可通过系统分享保存副本",
+  "@exportSaved": {
+    "description": "界面文案 exportSaved"
+  },
+  "workspaceTitle": "选择工作区",
+  "@workspaceTitle": {
+    "description": "界面文案 workspaceTitle"
+  },
+  "noWorkspaces": "此账户暂无工作区，可刷新列表或退出后使用其他账户。",
+  "@noWorkspaces": {
+    "description": "界面文案 noWorkspaces"
+  },
+  "logoutEverywhere": "退出此服务器的所有 App 会话",
+  "@logoutEverywhere": {
+    "description": "界面文案 logoutEverywhere"
+  },
+  "logoutScope": "包括本账户在此服务器上的 App 会话；API Token 和 MCP 授权保留。",
+  "@logoutScope": {
+    "description": "界面文案 logoutScope"
+  },
+  "readFullContent": "阅读完整内容",
+  "@readFullContent": {
+    "description": "界面文案 readFullContent"
+  },
+  "frontFace": "正面",
+  "@frontFace": {
+    "description": "界面文案 frontFace"
+  },
+  "backFace": "背面",
+  "@backFace": {
+    "description": "界面文案 backFace"
+  },
+  "previousCard": "上一张",
+  "@previousCard": {
+    "description": "界面文案 previousCard"
+  },
+  "nextCard": "下一张",
+  "@nextCard": {
+    "description": "界面文案 nextCard"
+  },
+  "hideCard": "隐藏卡片",
+  "@hideCard": {
+    "description": "界面文案 hideCard"
+  },
+  "unfavorite": "取消重点",
+  "@unfavorite": {
+    "description": "界面文案 unfavorite"
+  },
+  "unmute": "取消静音",
+  "@unmute": {
+    "description": "界面文案 unmute"
+  },
+  "contentLinkFailed": "无法打开链接，请检查 HTTPS 地址或浏览器后重试",
+  "@contentLinkFailed": {
+    "description": "界面文案 contentLinkFailed"
+  },
+  "inlineImage": "内嵌图片未加载：{alt}",
+  "@inlineImage": {
+    "description": "界面文案 inlineImage",
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  },
+  "mathFallback": "公式无法渲染，显示原文",
+  "@mathFallback": {
+    "description": "界面文案 mathFallback"
+  },
+  "plainSource": "原始内容",
+  "@plainSource": {
+    "description": "界面文案 plainSource"
+  },
+  "renderFallback": "内容超出富文本预算，显示完整原文",
+  "@renderFallback": {
+    "description": "界面文案 renderFallback"
+  },
+  "privacyPurpose": "{kind, select, external_ai{外部 AI 解析（可选）} external_tts{外部语音合成（可选）} diagnostics{诊断数据处理（可选）} research{研究处理（可选）} other{未知用途（仅支持撤回）}}",
+  "@privacyPurpose": {
+    "description": "界面文案 privacyPurpose",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "cachedAt": "缓存采集于 {acquiredAt}",
+  "@cachedAt": {
+    "description": "界面文案 cachedAt",
+    "placeholders": {
+      "acquiredAt": {
+        "type": "DateTime",
+        "format": "yMd"
+      }
+    }
+  },
+  "retainedCards": "{count, plural, =0{没有保留卡片} other{保留 {count} 张卡片}}",
+  "@retainedCards": {
+    "description": "界面文案 retainedCards",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "hitRate": "{rate}",
+  "@hitRate": {
+    "description": "界面文案 hitRate",
+    "placeholders": {
+      "rate": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "networkError": "无法连接服务器，请检查地址与网络",
+  "@networkError": {
+    "description": "界面文案 networkError"
+  },
+  "genericError": "出错了，请稍后重试",
+  "@genericError": {
+    "description": "界面文案 genericError"
+  },
+  "protocolError": "服务器返回的数据格式不正确",
+  "@protocolError": {
+    "description": "界面文案 protocolError"
+  },
+  "serverError": "服务器错误：{message}",
+  "@serverError": {
+    "description": "界面文案 serverError",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionExpired": "登录已失效，请重新登录",
+  "@sessionExpired": {
+    "description": "界面文案 sessionExpired"
+  },
+  "incompatibleServer": "服务器协议版本与 App 不兼容，请升级",
+  "@incompatibleServer": {
+    "description": "界面文案 incompatibleServer"
+  },
+  "legacyServer": "此服务器的旧登录兼容期已结束，请升级服务器后继续",
+  "@legacyServer": {
+    "description": "界面文案 legacyServer"
+  },
+  "reauthentication": "请重新登录，已验证的离线资料会保留",
+  "@reauthentication": {
+    "description": "界面文案 reauthentication"
+  },
+  "revocationUnconfirmed": "本机已退出，尚未确认服务器撤销；请重新连接后再试",
+  "@revocationUnconfirmed": {
+    "description": "界面文案 revocationUnconfirmed"
+  },
+  "localeEn": "English",
+  "@localeEn": {
+    "description": "英文语言选项"
+  },
+  "passwordTitle": "密码与邮箱验证",
+  "@passwordTitle": {
+    "description": "密码与邮箱验证页面文案 title"
+  },
+  "passwordEmail": "登录邮箱",
+  "@passwordEmail": {
+    "description": "密码与邮箱验证页面文案 email"
+  },
+  "passwordCurrent": "当前密码",
+  "@passwordCurrent": {
+    "description": "密码与邮箱验证页面文案 current"
+  },
+  "passwordNext": "新密码（至少 8 个字符）",
+  "@passwordNext": {
+    "description": "密码与邮箱验证页面文案 next"
+  },
+  "passwordCode": "邮件中的一次性验证码",
+  "@passwordCode": {
+    "description": "密码与邮箱验证页面文案 code"
+  },
+  "passwordVerify": "发送验证邮件",
+  "@passwordVerify": {
+    "description": "密码与邮箱验证页面文案 verify"
+  },
+  "passwordResend": "重新发送验证邮件",
+  "@passwordResend": {
+    "description": "密码与邮箱验证页面文案 resend"
+  },
+  "passwordConfirm": "验证邮箱",
+  "@passwordConfirm": {
+    "description": "密码与邮箱验证页面文案 confirm"
+  },
+  "passwordRequestReset": "发送密码重置邮件",
+  "@passwordRequestReset": {
+    "description": "密码与邮箱验证页面文案 requestReset"
+  },
+  "passwordReset": "重置密码",
+  "@passwordReset": {
+    "description": "密码与邮箱验证页面文案 reset"
+  },
+  "passwordChange": "更改密码并退出所有访问",
+  "@passwordChange": {
+    "description": "密码与邮箱验证页面文案 change"
+  },
+  "passwordAccepted": "若账户符合条件，邮件将发送至登录邮箱。验证码 30 分钟内有效；重发会替换旧码。未收到时可重试。",
+  "@passwordAccepted": {
+    "description": "密码与邮箱验证页面文案 accepted"
+  },
+  "passwordVerified": "邮箱验证成功，可用于密码恢复。",
+  "@passwordVerified": {
+    "description": "密码与邮箱验证页面文案 verified"
+  },
+  "passwordResetDone": "密码已重置，原 App、API 和 OAuth 访问已失效。请返回登录。",
+  "@passwordResetDone": {
+    "description": "密码与邮箱验证页面文案 resetDone"
+  },
+  "passwordError": "操作未完成。请检查密码或验证码是否正确、是否过期。若更改密码时连接中断，请用新密码重新登录；不要自动重发。",
+  "@passwordError": {
+    "description": "密码与邮箱验证页面文案 error"
+  },
+  "passwordNoPassword": "此账户未启用本地密码。",
+  "@passwordNoPassword": {
+    "description": "密码与邮箱验证页面文案 noPassword"
+  },
+  "passwordNoMail": "此部署尚未启用邮件恢复。你仍可更改现有密码；恢复请联系本机操作员。",
+  "@passwordNoMail": {
+    "description": "密码与邮箱验证页面文案 noMail"
+  },
+  "passwordUnverified": "登录邮箱尚未验证，不能用于恢复。",
+  "@passwordUnverified": {
+    "description": "密码与邮箱验证页面文案 unverified"
+  },
+  "passwordHint": "旧邮箱不会自动成为恢复凭据。请先用当前密码发送验证邮件，再输入邮件中的验证码。改密或重置后须重新登录，所有 App、API 和 OAuth 访问都会撤销。",
+  "@passwordHint": {
+    "description": "密码与邮箱验证页面文案 hint"
+  },
+  "diagnosticTitle": "发送错误诊断（可选）",
+  "@diagnosticTitle": {
+    "description": "诊断界面文案 diagnosticTitle"
+  },
+  "diagnosticDescription": "默认关闭，与当前工作区账号关联。仅发送构建版本、平台、错误类别和模块分类，不含异常正文、学习内容或原始调用栈。报告 7 天后失效，清理与备份期限见服务器政策；接收方以当前用途政策为准。",
+  "@diagnosticDescription": {
+    "description": "诊断界面文案 diagnosticDescription"
+  },
+  "diagnosticUnavailable": "当前未授权诊断。需先完成本服务器现行告知、条款及成年地区资格记录。",
+  "@diagnosticUnavailable": {
+    "description": "诊断界面文案 diagnosticUnavailable"
+  },
+  "diagnosticFailed": "无法核验服务器诊断授权，采集已关闭",
+  "@diagnosticFailed": {
+    "description": "诊断界面文案 diagnosticFailed"
+  },
+  "diagnosticPolicy": "诊断用途版本",
+  "@diagnosticPolicy": {
+    "description": "诊断界面文案 diagnosticPolicy"
+  },
+  "diagnosticNotice": "查看服务器隐私政策及接收方说明",
+  "@diagnosticNotice": {
+    "description": "诊断界面文案 diagnosticNotice"
+  },
+  "diagnosticWithdraw": "撤回此前的诊断授权",
+  "@diagnosticWithdraw": {
+    "description": "诊断界面文案 diagnosticWithdraw"
+  },
+  "diagnosticRetry": "重试授权核验或撤回",
+  "@diagnosticRetry": {
+    "description": "诊断界面文案 diagnosticRetry"
+  },
+  "contentTitle": "我的内容",
+  "@contentTitle": {
+    "description": "私有内容管理：title"
+  },
+  "contentUnavailable": "当前连接不支持内容管理，请升级服务端。演示内容不能保存到工作区。",
+  "@contentUnavailable": {
+    "description": "私有内容管理：unavailable"
+  },
+  "contentCreate": "创建牌组",
+  "@contentCreate": {
+    "description": "私有内容管理：create"
+  },
+  "contentStarter": "选择入门牌组",
+  "@contentStarter": {
+    "description": "私有内容管理：starter"
+  },
+  "contentImport": "导入内容包",
+  "@contentImport": {
+    "description": "私有内容管理：import"
+  },
+  "contentAgent": "通过 Agent 创建",
+  "@contentAgent": {
+    "description": "私有内容管理：agent"
+  },
+  "contentAddCard": "添加卡片",
+  "@contentAddCard": {
+    "description": "私有内容管理：addCard"
+  },
+  "contentDeckTitle": "牌组标题",
+  "@contentDeckTitle": {
+    "description": "私有内容管理：deckTitle"
+  },
+  "contentDescription": "说明",
+  "@contentDescription": {
+    "description": "私有内容管理：description"
+  },
+  "contentLanguage": "默认语言",
+  "@contentLanguage": {
+    "description": "私有内容管理：language"
+  },
+  "contentCreateAction": "创建",
+  "@contentCreateAction": {
+    "description": "私有内容管理：createAction"
+  },
+  "contentCancel": "返回",
+  "@contentCancel": {
+    "description": "私有内容管理：cancel"
+  },
+  "contentRetry": "重试",
+  "@contentRetry": {
+    "description": "私有内容管理：retry"
+  },
+  "contentMore": "下一页",
+  "@contentMore": {
+    "description": "私有内容管理：more"
+  },
+  "contentFirst": "第一页",
+  "@contentFirst": {
+    "description": "私有内容管理：first"
+  },
+  "contentCheckCurrentDeck": "查看当前服务端牌组",
+  "@contentCheckCurrentDeck": {
+    "description": "私有内容管理：checkCurrentDeck"
+  },
+  "contentEditDeck": "编辑牌组信息",
+  "@contentEditDeck": {
+    "description": "私有内容管理：editDeck"
+  },
+  "contentEmpty": "还没有可学的卡片。选择入门牌组、导入内容，或创建第一张卡。",
+  "@contentEmpty": {
+    "description": "私有内容管理：empty"
+  },
+  "contentPrivate": "内容仅在当前工作区内使用。发布后才能进入学习。",
+  "@contentPrivate": {
+    "description": "私有内容管理：private"
+  },
+  "contentStudy": "开始学习",
+  "@contentStudy": {
+    "description": "私有内容管理：study"
+  },
+  "contentInstall": "加入并学习",
+  "@contentInstall": {
+    "description": "私有内容管理：install"
+  },
+  "contentImportHint": "粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。",
+  "@contentImportHint": {
+    "description": "私有内容管理：importHint"
+  },
+  "contentImportDraft": "导入为草稿",
+  "@contentImportDraft": {
+    "description": "私有内容管理：importDraft"
+  },
+  "contentImportPublish": "导入并发布",
+  "@contentImportPublish": {
+    "description": "私有内容管理：importPublish"
+  },
+  "contentAgentHint": "在已配置 {brand} MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。",
+  "@contentAgentHint": {
+    "description": "私有内容管理：agentHint",
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "contentFront": "正面标题",
+  "@contentFront": {
+    "description": "私有内容管理：front"
+  },
+  "contentFrontBody": "正面正文",
+  "@contentFrontBody": {
+    "description": "私有内容管理：frontBody"
+  },
+  "contentBack": "背面标题",
+  "@contentBack": {
+    "description": "私有内容管理：back"
+  },
+  "contentBackBody": "背面正文",
+  "@contentBackBody": {
+    "description": "私有内容管理：backBody"
+  },
+  "contentDraft": "草稿",
+  "@contentDraft": {
+    "description": "私有内容管理：draft"
+  },
+  "contentPublished": "已发布",
+  "@contentPublished": {
+    "description": "私有内容管理：published"
+  },
+  "contentUnknown": "未知来源",
+  "@contentUnknown": {
+    "description": "私有内容管理：unknown"
+  },
+  "contentSaveDraft": "保存草稿",
+  "@contentSaveDraft": {
+    "description": "私有内容管理：saveDraft"
+  },
+  "contentSavePublish": "保存并发布",
+  "@contentSavePublish": {
+    "description": "私有内容管理：savePublish"
+  },
+  "contentWithdraw": "撤回发布",
+  "@contentWithdraw": {
+    "description": "私有内容管理：withdraw"
+  },
+  "contentSaved": "已保存",
+  "@contentSaved": {
+    "description": "私有内容管理：saved"
+  },
+  "contentSaving": "正在保存…",
+  "@contentSaving": {
+    "description": "私有内容管理：saving"
+  },
+  "contentConflict": "版本冲突，本地输入已保留。请比较当前服务端版本，再选择重新载入或把输入重新应用到该版本。",
+  "@contentConflict": {
+    "description": "私有内容管理：conflict"
+  },
+  "contentReload": "载入服务端版本",
+  "@contentReload": {
+    "description": "私有内容管理：reload"
+  },
+  "contentReapply": "将我的输入应用到此版本",
+  "@contentReapply": {
+    "description": "私有内容管理：reapply"
+  },
+  "contentRich": "此卡包含复杂内容：这里只编辑标题，原始内容块会完整保留。",
+  "@contentRich": {
+    "description": "私有内容管理：rich"
+  },
+  "contentOrigin": "来源与方法",
+  "@contentOrigin": {
+    "description": "私有内容管理：origin"
+  },
+  "contentClaims": "来源、权利及引用为记录或声明，不表示已完成事实核验。生成内容不自动获得使用许可。",
+  "@contentClaims": {
+    "description": "私有内容管理：claims"
+  },
+  "contentProvenance": "来源链接（HTTPS，每行一个，最多 8 个）",
+  "@contentProvenance": {
+    "description": "私有内容管理：provenance"
+  },
+  "contentAttribution": "署名",
+  "@contentAttribution": {
+    "description": "私有内容管理：attribution"
+  },
+  "contentRights": "使用权利说明",
+  "@contentRights": {
+    "description": "私有内容管理：rights"
+  },
+  "contentReport": "报告内容问题",
+  "@contentReport": {
+    "description": "私有内容管理：report"
+  },
+  "contentReportText": "问题说明（最多 2048 UTF-8 字节）",
+  "@contentReportText": {
+    "description": "私有内容管理：reportText"
+  },
+  "contentReportSent": "报告已保存，绑定所观察的版本。",
+  "@contentReportSent": {
+    "description": "私有内容管理：reportSent"
+  },
+  "contentReports": "查看问题报告",
+  "@contentReports": {
+    "description": "私有内容管理：reports"
+  },
+  "contentHistory": "查看修订记录",
+  "@contentHistory": {
+    "description": "私有内容管理：history"
+  },
+  "contentEvidenceMissing": "该历史版本未留存证据",
+  "@contentEvidenceMissing": {
+    "description": "私有内容管理：evidenceMissing"
+  },
+  "contentCorrected": "已纠正至版本",
+  "@contentCorrected": {
+    "description": "私有内容管理：corrected"
+  },
+  "contentCorrect": "编辑并纠正此报告",
+  "@contentCorrect": {
+    "description": "私有内容管理：correct"
+  },
+  "contentCorrecting": "本次保存将同时纠正报告",
+  "@contentCorrecting": {
+    "description": "私有内容管理：correcting"
+  },
+  "contentError": "操作未完成。请检查连接、权限或输入后重试；不会自动覆盖服务端内容。",
+  "@contentError": {
+    "description": "私有内容管理：error"
+  },
+  "contentAgentRecipe": "'1. deck_create {\"title\":\"My topic\",\"language\":\"zh-CN\"}\n2. card_upsert {\"content_lifecycle\":true,\"auto_tts\":false,\"cards\":[{\"deck_id\":\"<deck_id>\",\"front\":{\"title\":\"Question\"},\"back\":{\"title\":\"Answer\"}}]}\n3. card_get {\"card_id\":\"<card_id>\"}\n4. card_publish {\"card_id\":\"<card_id>\",\"expected_revision\":1,\"publish\":true}'",
+  "@contentAgentRecipe": {
+    "description": "私有内容管理：agentRecipe"
+  },
+  "contentServerGeneration": "服务端生成记录：{value}",
+  "@contentServerGeneration": {
+    "description": "私有内容管理：serverGeneration",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contentImportedGeneration": "导入来源的生成声明：{value}",
+  "@contentImportedGeneration": {
+    "description": "私有内容管理：importedGeneration",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accessTitle": "访问管理",
+  "accessHint": "查看此账户的登录会话、API 令牌与 Agent 授权。撤销只影响所选访问。",
+  "accessSessions": "登录会话",
+  "accessTokens": "API 令牌",
+  "accessGrants": "Agent 授权",
+  "accessActive": "有效",
+  "accessRevoked": "已撤销",
+  "accessExpired": "已过期",
+  "accessInactive": "已失效",
+  "accessUnknown": "未知状态",
+  "accessCurrent": "当前会话",
+  "accessEmpty": "此类别暂无访问记录",
+  "accessRevoke": "撤销访问",
+  "accessConfirm": "撤销所选访问？",
+  "accessConfirmHint": "此访问将无法继续使用或刷新。撤销当前会话会退出登录。",
+  "accessError": "加载或撤销失败，请刷新列表确认当前状态。",
+  "accessChanged": "会话已变更，请返回账户页面重新打开。",
+  "accessNext": "下一页",
+  "accessRefresh": "刷新列表",
+  "accessExpiry": "到期：{date}",
+  "@accessExpiry": {
+    "description": "访问管理界面 accessExpiry",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accessAuthTime": "登录：{date}",
+  "@accessAuthTime": {
+    "description": "访问管理界面 accessAuthTime",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accessTenant": "工作区：{tenant}",
+  "@accessTenant": {
+    "description": "访问管理界面 accessTenant",
+    "placeholders": {
+      "tenant": {
+        "type": "String"
+      }
+    }
+  },
+  "accessScopesLimited": "部分申请的权限已不再由当前角色授予。",
+  "@accessScopesLimited": {
+    "description": "访问管理界面的角色权限受限提示"
+  },
+  "accessScopes": "权限：{scopes}",
+  "@accessScopes": {
+    "description": "访问管理界面 accessScopes",
+    "placeholders": {
+      "scopes": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessTitle": {
+    "description": "访问管理界面 accessTitle"
+  },
+  "@accessHint": {
+    "description": "访问管理界面 accessHint"
+  },
+  "@accessSessions": {
+    "description": "访问管理界面 accessSessions"
+  },
+  "@accessTokens": {
+    "description": "访问管理界面 accessTokens"
+  },
+  "@accessGrants": {
+    "description": "访问管理界面 accessGrants"
+  },
+  "@accessActive": {
+    "description": "访问管理界面 accessActive"
+  },
+  "@accessRevoked": {
+    "description": "访问管理界面 accessRevoked"
+  },
+  "@accessExpired": {
+    "description": "访问管理界面 accessExpired"
+  },
+  "@accessInactive": {
+    "description": "访问管理界面 accessInactive"
+  },
+  "@accessUnknown": {
+    "description": "访问管理界面 accessUnknown"
+  },
+  "@accessCurrent": {
+    "description": "访问管理界面 accessCurrent"
+  },
+  "@accessEmpty": {
+    "description": "访问管理界面 accessEmpty"
+  },
+  "@accessRevoke": {
+    "description": "访问管理界面 accessRevoke"
+  },
+  "@accessConfirm": {
+    "description": "访问管理界面 accessConfirm"
+  },
+  "@accessConfirmHint": {
+    "description": "访问管理界面 accessConfirmHint"
+  },
+  "@accessError": {
+    "description": "访问管理界面 accessError"
+  },
+  "@accessChanged": {
+    "description": "访问管理界面 accessChanged"
+  },
+  "@accessNext": {
+    "description": "访问管理界面 accessNext"
+  },
+  "@accessRefresh": {
+    "description": "访问管理界面 accessRefresh"
+  },
+  "libraryTitle": "资料库",
+  "@libraryTitle": {
+    "description": "资料库与耐久待办界面"
+  },
+  "reviewHistory": "复习历史",
+  "@reviewHistory": {
+    "description": "资料库与耐久待办界面"
+  },
+  "deliveryHistory": "本机投递",
+  "@deliveryHistory": {
+    "description": "资料库与耐久待办界面"
+  },
+  "librarySearch": "搜索标题、标签与正文",
+  "@librarySearch": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryUnsupported": "此服务器尚不支持资料库，学习反馈仍可同步。",
+  "@libraryUnsupported": {
+    "description": "资料库与耐久待办界面"
+  },
+  "librarySyncError": "无法完成同步。已保存的待办会保留；冲突需要重新核对收藏状态。",
+  "@librarySyncError": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryEmpty": "暂无记录",
+  "@libraryEmpty": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryNext": "下一页",
+  "@libraryNext": {
+    "description": "资料库与耐久待办界面"
+  },
+  "archivedCard": "已归档卡片",
+  "@archivedCard": {
+    "description": "资料库与耐久待办界面"
+  },
+  "reviewDisposition": "{kind, select, scheduled{已应用复习} late_not_scheduled{迟到，未调度} future_not_scheduled{未来时间，未调度} not_rated{未评分} legacy_unknown{旧记录，应用状态未知} other{应用状态未知}}",
+  "@reviewDisposition": {
+    "description": "资料库与耐久待办界面",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryState": "{kind, select, pending{待同步} delivered{已送达} rejected{已拒绝} failed{保存的失败记录} conflict{收藏版本冲突} other{未知投递状态}}",
+  "@deliveryState": {
+    "description": "资料库与耐久待办界面",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "learningControls": "学习调度",
+  "retentionLabel": "目标保持率",
+  "retentionHelp": "仅影响后续发卡的调度；不改写历史。每天不限量，每页最多 4 张新卡且同一卡片只出现一次。",
+  "controlsUnavailable": "学习控制暂不可用。请联网后重试；修改尚未保存。",
+  "controlsUnsaved": "修改未确认保存。请重新加载核对；不会自动重发。",
+  "controlsSaved": "已保存，仅影响后续发卡",
+  "controlsSaving": "正在保存，请稍候",
+  "controlsReload": "重新加载",
+  "controlsSave": "保存保持率",
+  "controlsDefault": "恢复服务器默认值",
+  "hiddenCards": "已隐藏的卡片",
+  "hiddenEmpty": "没有隐藏的卡片",
+  "suspendCard": "暂停这张卡片",
+  "buryCard": "隐藏 24 小时",
+  "resumeCard": "恢复学习",
+  "hiddenSuspended": "已暂停，需手动恢复",
+  "hiddenBuried": "临时隐藏，满 24 小时自动恢复",
+  "hiddenMore": "加载更多隐藏卡片",
+  "hideChoice": "隐藏这张卡片",
+  "controlsCancel": "取消",
+  "@learningControls": {
+    "description": "Learning scheduling control: learningControls"
+  },
+  "@retentionLabel": {
+    "description": "Learning scheduling control: retentionLabel"
+  },
+  "@retentionHelp": {
+    "description": "Learning scheduling control: retentionHelp"
+  },
+  "@controlsUnavailable": {
+    "description": "Learning scheduling control: controlsUnavailable"
+  },
+  "@controlsUnsaved": {
+    "description": "Learning scheduling control: controlsUnsaved"
+  },
+  "@controlsSaved": {
+    "description": "Learning scheduling control: controlsSaved"
+  },
+  "@controlsSaving": {
+    "description": "Learning scheduling control: controlsSaving"
+  },
+  "@controlsReload": {
+    "description": "Learning scheduling control: controlsReload"
+  },
+  "@controlsSave": {
+    "description": "Learning scheduling control: controlsSave"
+  },
+  "@controlsDefault": {
+    "description": "Learning scheduling control: controlsDefault"
+  },
+  "@hiddenCards": {
+    "description": "Learning scheduling control: hiddenCards"
+  },
+  "@hiddenEmpty": {
+    "description": "Learning scheduling control: hiddenEmpty"
+  },
+  "@suspendCard": {
+    "description": "Learning scheduling control: suspendCard"
+  },
+  "@buryCard": {
+    "description": "Learning scheduling control: buryCard"
+  },
+  "@resumeCard": {
+    "description": "Learning scheduling control: resumeCard"
+  },
+  "@hiddenSuspended": {
+    "description": "Learning scheduling control: hiddenSuspended"
+  },
+  "@hiddenBuried": {
+    "description": "Learning scheduling control: hiddenBuried"
+  },
+  "@hiddenMore": {
+    "description": "Learning scheduling control: hiddenMore"
+  },
+  "@hideChoice": {
+    "description": "Learning scheduling control: hideChoice"
+  },
+  "@controlsCancel": {
+    "description": "Learning scheduling control: controlsCancel"
+  },
+  "hudAudio": "状态 {lifecycle} · 语音闪避 {duck} · 背景音量 {bgm}",
+  "@hudAudio": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "lifecycle": {
+        "type": "String"
+      },
+      "duck": {
+        "type": "double",
+        "format": "percentPattern"
+      },
+      "bgm": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "hudPrefetch": "预加载窗口 −{before}/+{after} · 驻留 {resident} · 命中 {rate}",
+  "@hudPrefetch": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "before": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "after": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "resident": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "rate": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "hudFeedback": "待上报 {pending} · 已产生 {emitted}",
+  "@hudFeedback": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "pending": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "emitted": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "serverProtocol": "协议 {version}",
+  "@serverProtocol": {
+    "description": "服务器协议版本标签",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRole": "{role, select, owner{所有者} member{成员} learner{学习者} other{{role}}}",
+  "@accountRole": {
+    "description": "账户角色显示，不改变权限判断",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "localLearningPolicyPending": "正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。",
+  "@localLearningPolicyPending": {
+    "description": "政策等待期间的本地学习恢复"
+  },
+  "localLearningEmpty": "此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。",
+  "@localLearningEmpty": {
+    "description": "政策等待期间的本地学习恢复"
+  },
+  "themeMode": "主题",
+  "@themeMode": {
+    "description": "UI1 appearance control themeMode"
+  },
+  "themeSystem": "跟随系统",
+  "@themeSystem": {
+    "description": "UI1 appearance control themeSystem"
+  },
+  "themeLight": "浅色",
+  "@themeLight": {
+    "description": "UI1 appearance control themeLight"
+  },
+  "themeDark": "深色",
+  "@themeDark": {
+    "description": "UI1 appearance control themeDark"
+  },
+  "customBackground": "背景",
+  "@customBackground": {
+    "description": "UI1 appearance control customBackground"
+  },
+  "backgroundDefault": "主题默认",
+  "@backgroundDefault": {
+    "description": "UI1 appearance control backgroundDefault"
+  },
+  "backgroundRose": "玫瑰渐变",
+  "@backgroundRose": {
+    "description": "UI1 appearance control backgroundRose"
+  },
+  "backgroundOcean": "海洋渐变",
+  "@backgroundOcean": {
+    "description": "UI1 appearance control backgroundOcean"
+  },
+  "backgroundForest": "森林绿",
+  "@backgroundForest": {
+    "description": "UI1 appearance control backgroundForest"
+  },
+  "backgroundImage": "本机图片",
+  "@backgroundImage": {
+    "description": "UI1 appearance control backgroundImage"
+  },
+  "backgroundPick": "选择图片",
+  "@backgroundPick": {
+    "description": "UI1 appearance control backgroundPick"
+  },
+  "backgroundLocalOnly": "图片仅保存在此设备。重置背景、退出登录或切换身份时会删除。",
+  "@backgroundLocalOnly": {
+    "description": "UI1 appearance control backgroundLocalOnly"
+  },
+  "backgroundDim": "额外遮罩",
+  "@backgroundDim": {
+    "description": "UI1 appearance control backgroundDim"
+  },
+  "backgroundBlur": "模糊",
+  "@backgroundBlur": {
+    "description": "UI1 appearance control backgroundBlur"
+  },
+  "backgroundBlurValue": "模糊程度 {value}",
+  "@backgroundBlurValue": {
+    "description": "UI1 appearance control backgroundBlurValue",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "backgroundReset": "重置背景",
+  "@backgroundReset": {
+    "description": "UI1 appearance control backgroundReset"
+  },
+  "appearanceError": "无法更新外观，请重试。",
+  "@appearanceError": {
+    "description": "UI1 appearance control appearanceError"
+  },
+  "commercialAppName": "{name}商业参考",
+  "@commercialAppName": {
+    "description": "商业参考版本应用名，沿用唯一基础名称",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteHttpsRequired": "连接远程服务器时，请使用 HTTPS 传输凭据。",
+  "@remoteHttpsRequired": {
+    "description": "远程服务器凭据传输被拒绝时的提示"
+  }
+}

@@ -1,0 +1,131 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/app.dart';
+import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/domain/ports/audio_session.dart';
+import 'package:memoswish/presentation/account/workspace_screen.dart';
+import 'package:memoswish/presentation/appearance/appearance_controller.dart';
+import 'package:memoswish/presentation/connect/connect_screen.dart';
+import 'package:memoswish/presentation/feed/feed_screen.dart';
+import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/providers.dart';
+import 'package:memoswish/presentation/settings/settings_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/appearance.dart';
+import '../support/fakes.dart';
+import '../support/session_fakes.dart';
+
+final testZh = lookupAppLocalizations(const Locale('zh'));
+String testError(Object error) => localizedError(lookupAppLocalizations(const Locale('zh')), error);
+
+void main() {
+  late SharedPreferences appearancePrefs;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    appearancePrefs = await SharedPreferences.getInstance();
+  });
+  for (final app in [false, true]) {
+    for (final action in ['workspace', 'logout', 'offline']) {
+      testWidgets('Feed Settings $action reaches RootGate; app navigation=$app', (tester) async {
+        final clock = FakeClock();
+        final network = SessionNetwork();
+        if (action == 'offline') network.revocationError = const NetworkException('Offline');
+        final store = NavigationSessionStore(session: opaque(clock, workspace: true));
+        final players = FakePlayerFactory();
+        var privateActivations = 0;
+        final container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(appearancePrefs),
+            appearanceStoreProvider.overrideWithValue(testAppearanceStore(appearancePrefs)),
+            sessionStoreProvider.overrideWithValue(store),
+            clockProvider.overrideWithValue(clock),
+            schedulerProvider.overrideWithValue(ManualScheduler(clock)),
+            apiFactoryProvider.overrideWithValue(
+              (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
+                  SessionApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+            ),
+            feedRepositoryProvider.overrideWith((ref) {
+              expect(ref.watch(accountScopeProvider), isNotNull);
+              privateActivations++;
+              return FakeFeedRepository([FeedPage.fromJson(loadFixture('feed-page.json'))]);
+            }),
+            feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
+            feedbackQueueStoreProvider.overrideWith((ref) {
+              expect(ref.watch(accountScopeProvider), isNotNull);
+              return MemoryFeedbackQueueStore();
+            }),
+            assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
+            audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+            audioSessionProvider.overrideWithValue(SilentAudioSession()),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: app ? const MemoswishApp() : const MaterialApp(home: RootGate()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(FeedScreen), findsOneWidget);
+        await tester.tap(find.byTooltip(testZh.settings));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        final activationsBefore = privateActivations;
+        final target = find.byKey(ValueKey(action == 'workspace' ? 'choose-workspace' : 'logout-everywhere'));
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        // 持续驱动卸载和异步流关闭，以实际写入完成为边界而非动画帧数。
+        while (!store.transitioned.isCompleted) {
+          await tester.pump();
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(SettingsScreen), findsNothing);
+        expect(container.read(accountScopeProvider), isNull);
+        expect(privateActivations, activationsBefore);
+        if (action == 'workspace') {
+          expect(find.byType(WorkspaceScreen), findsOneWidget);
+          expect(container.read(sessionProvider)!.isAccountOnly, true);
+          expect(network.revocations, isEmpty);
+        } else {
+          expect(find.byType(ConnectScreen), findsOneWidget);
+          expect(store.session, isNull);
+          expect(network.revocations, [('Bearer access-root-a', true)]);
+          if (action == 'offline') {
+            expect(container.read(sessionNoticeProvider), isA<SessionRevocationException>());
+            expect(
+              find.text(testError(const SessionRevocationException('Remote revocation unconfirmed'))),
+              findsOneWidget,
+            );
+          }
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+}
+
+class NavigationSessionStore extends MemorySessionStore {
+  NavigationSessionStore({super.session});
+  final transitioned = Completer<void>();
+
+  @override
+  Future<void> saveSession(Session session) async {
+    await super.saveSession(session);
+    transitioned.complete();
+  }
+
+  @override
+  Future<void> clearSession() async {
+    await super.clearSession();
+    transitioned.complete();
+  }
+}

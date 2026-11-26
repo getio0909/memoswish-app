@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# 合成 JWT 示例含空负载及无效签名，仅允许在指定契约输入及其生成器中使用。
+[[allowlists]]
+description = "Protocol example with an empty payload and dummy signature"
+condition = "AND"
+regexTarget = "secret"
+paths = ['(?:^|/)protocol/fixtures/auth-response\.json$']
+regexes = ['^eyJhbGciOiJIUzI1NiJ9\.e30\.sig$']

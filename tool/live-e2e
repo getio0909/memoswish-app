@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || ! -f $1 || ! -x $1 ]]; then
+  echo 'Usage: tool/live-e2e <path-to-memoswishd>' >&2
+  exit 2
+fi
+daemon_binary=$(realpath -- "$1")
+cd "$(dirname "$0")/.."
+workspace=$(mktemp -d)
+daemon_pid=
+trap '
+  if [[ -n $daemon_pid ]]; then
+    kill "$daemon_pid" 2>/dev/null || true
+    wait "$daemon_pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$workspace"
+' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# 使用临时目录、系统分配的回环端口和确定性的语音夹具。
+cat > "$workspace/test.toml" <<'TOML'
+[tts]
+default_engine = "placeholder"
+auto_detect_espeak = false
+TOML
+(
+  for variable in "${!MEMOSWISH_@}"; do unset "$variable"; done
+  unset DATABASE_URL
+  export NO_COLOR=1 RUST_LOG=info,sqlx=warn,tower_http=info
+  exec "$daemon_binary" --config "$workspace/test.toml" --data-dir "$workspace/data" --bind 127.0.0.1:0 serve
+) > "$workspace/server.log" 2>&1 &
+daemon_pid=$!
+deadline=$((SECONDS + 20))
+while ((SECONDS < deadline)); do
+  if ! kill -0 "$daemon_pid" 2>/dev/null; then break; fi
+  address=$(sed -nE 's/.*listening.*addr=(127\.0\.0\.1:[0-9]+).*/\1/p' "$workspace/server.log")
+  if [[ -n $address ]] && curl -fsS --max-time 1 "http://$address/readyz" >/dev/null; then
+    MEMOSWISH_E2E_URL="http://$address" MEMOSWISH_E2E_TOKEN='' MEMOSWISH_E2E_BINARY="$daemon_binary" \
+      "${FLUTTER:-flutter}" test e2e
+    exit
+  fi
+  sleep 0.2
+done
+cat "$workspace/server.log" >&2
+echo 'Live test server failed to become ready' >&2
+exit 1

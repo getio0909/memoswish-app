@@ -1,0 +1,1504 @@
+{
+  "@@locale": "en",
+  "privacyTitle": "Privacy and data use",
+  "@privacyTitle": {
+    "description": "界面文案 privacyTitle"
+  },
+  "privacyPolicy": "Privacy policy",
+  "@privacyPolicy": {
+    "description": "界面文案 privacyPolicy"
+  },
+  "privacyTerms": "Terms of service",
+  "@privacyTerms": {
+    "description": "界面文案 privacyTerms"
+  },
+  "privacyStartLearning": "Start learning",
+  "@privacyStartLearning": {
+    "description": "界面文案 privacyStartLearning"
+  },
+  "privacyUnavailable": "Cannot load the current policy. Connect and retry. No privacy choices have been submitted.",
+  "@privacyUnavailable": {
+    "description": "界面文案 privacyUnavailable"
+  },
+  "privacyLinkFailed": "Cannot open the policy link. Check the operator address or browser and retry.",
+  "@privacyLinkFailed": {
+    "description": "界面文案 privacyLinkFailed"
+  },
+  "privacyUnsupported": "This server has no privacy settings. Contact the operator for its policy.",
+  "@privacyUnsupported": {
+    "description": "界面文案 privacyUnsupported"
+  },
+  "privacyNoticeChoice": "I have read the current privacy notice",
+  "@privacyNoticeChoice": {
+    "description": "界面文案 privacyNoticeChoice"
+  },
+  "privacyTermsChoice": "I accept the current terms of service",
+  "@privacyTermsChoice": {
+    "description": "界面文案 privacyTermsChoice"
+  },
+  "privacyAge": "Age and region",
+  "@privacyAge": {
+    "description": "界面文案 privacyAge"
+  },
+  "privacyRegion": "Choose your region",
+  "@privacyRegion": {
+    "description": "界面文案 privacyRegion"
+  },
+  "privacyOtherRegion": "Other or unknown region",
+  "@privacyOtherRegion": {
+    "description": "界面文案 privacyOtherRegion"
+  },
+  "privacyAdult": "I declare that I meet the age of majority in my region",
+  "@privacyAdult": {
+    "description": "界面文案 privacyAdult"
+  },
+  "privacyUnderage": "I am underage",
+  "@privacyUnderage": {
+    "description": "界面文案 privacyUnderage"
+  },
+  "privacyUnknownAge": "Age unknown or withheld",
+  "@privacyUnknownAge": {
+    "description": "界面文案 privacyUnknownAge"
+  },
+  "privacyAgeHint": "Age is self-declared for routing only. Unknown age, underage users and unsupported regions cannot enter hosted learning or external transfers.",
+  "@privacyAgeHint": {
+    "description": "界面文案 privacyAgeHint"
+  },
+  "privacyAgeSave": "Save age and region",
+  "@privacyAgeSave": {
+    "description": "界面文案 privacyAgeSave"
+  },
+  "privacyRouteBlocked": "These choices cannot enter hosted learning. You can use the offline demo or sign in to manage privacy, export or delete data.",
+  "@privacyRouteBlocked": {
+    "description": "界面文案 privacyRouteBlocked"
+  },
+  "privacyRegistrationClosed": "Eligibility-first registration is unavailable. Contact the operator.",
+  "@privacyRegistrationClosed": {
+    "description": "界面文案 privacyRegistrationClosed"
+  },
+  "privacyTransfer": "External AI may receive card content, questions and language. External speech may receive text to read. Review recipients, regions and retention in the operator policy, then choose each purpose separately. Purpose consent applies to your current workspace. Notice, terms and age records belong to your account.",
+  "@privacyTransfer": {
+    "description": "界面文案 privacyTransfer"
+  },
+  "privacyWithdrawal": "Turn off a switch to withdraw consent. Once confirmed, the server blocks new admissions. Admitted transfers may already have started and cannot be recalled. Invalid results are withheld. Billing and cleanup evidence may remain. Historical content and backups follow the operator retention and restoration policy.",
+  "@privacyWithdrawal": {
+    "description": "界面文案 privacyWithdrawal"
+  },
+  "privacySaveFailed": "Cannot confirm privacy state or save results. Reload the server state before choosing. Conflicts and offline state never count as consent.",
+  "@privacySaveFailed": {
+    "description": "界面文案 privacySaveFailed"
+  },
+  "privacyOldPurpose": "Consent for an older policy. Withdraw and choose again under the current policy.",
+  "@privacyOldPurpose": {
+    "description": "界面文案 privacyOldPurpose"
+  },
+  "privacyRefresh": "Reload policy and state",
+  "@privacyRefresh": {
+    "description": "界面文案 privacyRefresh"
+  },
+  "privacyRights": "Manage account, export or delete data",
+  "@privacyRights": {
+    "description": "界面文案 privacyRights"
+  },
+  "privacyDisconnect": "Disconnect",
+  "@privacyDisconnect": {
+    "description": "界面文案 privacyDisconnect"
+  },
+  "privacyHeuristic": "Local heuristic assistance based on card rules. It may be inaccurate and has no teacher review. External transfer may have occurred before fallback.",
+  "@privacyHeuristic": {
+    "description": "界面文案 privacyHeuristic"
+  },
+  "startupUnavailable": "Startup failed. Check edition configuration and secure storage, then retry.",
+  "@startupUnavailable": {
+    "description": "界面文案 startupUnavailable"
+  },
+  "oldestHistory": "Start of retained history",
+  "@oldestHistory": {
+    "description": "界面文案 oldestHistory"
+  },
+  "resumeAudio": "Resume audio",
+  "@resumeAudio": {
+    "description": "界面文案 resumeAudio"
+  },
+  "audioInterrupted": "Audio paused. Select Resume audio to continue.",
+  "@audioInterrupted": {
+    "description": "界面文案 audioInterrupted"
+  },
+  "appName": "Memoswish",
+  "@appName": {
+    "description": "界面文案 appName"
+  },
+  "brand": "Memoswish",
+  "@brand": {
+    "description": "界面文案 brand"
+  },
+  "slogan": "Learn as you scroll",
+  "@slogan": {
+    "description": "界面文案 slogan"
+  },
+  "modeSelfHosted": "Self-hosted server",
+  "@modeSelfHosted": {
+    "description": "界面文案 modeSelfHosted"
+  },
+  "modeCloud": "Cloud account",
+  "@modeCloud": {
+    "description": "界面文案 modeCloud"
+  },
+  "serverUrl": "Server URL",
+  "@serverUrl": {
+    "description": "界面文案 serverUrl"
+  },
+  "serverUrlHint": "learn.example.com (HTTPS) or 127.0.0.1:8787 (HTTP)",
+  "@serverUrlHint": {
+    "description": "界面文案 serverUrlHint"
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "界面文案 connect"
+  },
+  "email": "Email",
+  "@email": {
+    "description": "界面文案 email"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "界面文案 password"
+  },
+  "login": "Sign in",
+  "@login": {
+    "description": "界面文案 login"
+  },
+  "register": "Register",
+  "@register": {
+    "description": "界面文案 register"
+  },
+  "switchToRegister": "Create an account",
+  "@switchToRegister": {
+    "description": "界面文案 switchToRegister"
+  },
+  "switchToLogin": "Already registered? Sign in",
+  "@switchToLogin": {
+    "description": "界面文案 switchToLogin"
+  },
+  "displayName": "Display name",
+  "@displayName": {
+    "description": "界面文案 displayName"
+  },
+  "tenantName": "Workspace name (optional)",
+  "@tenantName": {
+    "description": "界面文案 tenantName"
+  },
+  "loginRequired": "Sign in to this server",
+  "@loginRequired": {
+    "description": "界面文案 loginRequired"
+  },
+  "cloudUnavailable": "Cloud access is unavailable. Use a self-hosted server.",
+  "@cloudUnavailable": {
+    "description": "界面文案 cloudUnavailable"
+  },
+  "connecting": "Connecting…",
+  "@connecting": {
+    "description": "界面文案 connecting"
+  },
+  "changeServer": "Change server",
+  "@changeServer": {
+    "description": "界面文案 changeServer"
+  },
+  "loading": "Preparing your cards…",
+  "@loading": {
+    "description": "界面文案 loading"
+  },
+  "emptyFeed": "No cards yet",
+  "@emptyFeed": {
+    "description": "界面文案 emptyFeed"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "界面文案 retry"
+  },
+  "flip": "Flip",
+  "@flip": {
+    "description": "界面文案 flip"
+  },
+  "favorite": "Favorite",
+  "@favorite": {
+    "description": "界面文案 favorite"
+  },
+  "mute": "Mute",
+  "@mute": {
+    "description": "界面文案 mute"
+  },
+  "replay": "Replay",
+  "@replay": {
+    "description": "界面文案 replay"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "界面文案 settings"
+  },
+  "surprise": "Surprise",
+  "@surprise": {
+    "description": "界面文案 surprise"
+  },
+  "due": "Review",
+  "@due": {
+    "description": "界面文案 due"
+  },
+  "reinforce": "Reinforce",
+  "@reinforce": {
+    "description": "界面文案 reinforce"
+  },
+  "newCard": "New",
+  "@newCard": {
+    "description": "界面文案 newCard"
+  },
+  "buffering": "Loading speech…",
+  "@buffering": {
+    "description": "界面文案 buffering"
+  },
+  "tapToFlip": "Tap to flip · Double-tap to favorite · Hold for AI explanation",
+  "@tapToFlip": {
+    "description": "界面文案 tapToFlip"
+  },
+  "allDecks": "All decks",
+  "@allDecks": {
+    "description": "界面文案 allDecks"
+  },
+  "selectDeck": "Choose a deck",
+  "@selectDeck": {
+    "description": "界面文案 selectDeck"
+  },
+  "surpriseBanner": "Surprise flashback · Variable reward bonus",
+  "@surpriseBanner": {
+    "description": "界面文案 surpriseBanner"
+  },
+  "offlineModeBadge": "Offline cache",
+  "@offlineModeBadge": {
+    "description": "界面文案 offlineModeBadge"
+  },
+  "demoModeBadge": "Demo mode",
+  "@demoModeBadge": {
+    "description": "界面文案 demoModeBadge"
+  },
+  "selectDemo": "Try demo mode",
+  "@selectDemo": {
+    "description": "界面文案 selectDemo"
+  },
+  "snapshotSaveFailed": "Online content loaded. Could not save the offline snapshot.",
+  "@snapshotSaveFailed": {
+    "description": "界面文案 snapshotSaveFailed"
+  },
+  "emptyDecks": "No decks",
+  "@emptyDecks": {
+    "description": "界面文案 emptyDecks"
+  },
+  "pendingFavorites": "Favorites awaiting sync",
+  "@pendingFavorites": {
+    "description": "界面文案 pendingFavorites"
+  },
+  "statsLoadFailed": "Cannot load learning statistics",
+  "@statsLoadFailed": {
+    "description": "界面文案 statsLoadFailed"
+  },
+  "starredLoadFailed": "Cannot load favorites",
+  "@starredLoadFailed": {
+    "description": "界面文案 starredLoadFailed"
+  },
+  "reshuffleFeed": "End of feed · Tap to reshuffle",
+  "@reshuffleFeed": {
+    "description": "界面文案 reshuffleFeed"
+  },
+  "learningStatsTitle": "Learning statistics and favorites",
+  "@learningStatsTitle": {
+    "description": "界面文案 learningStatsTitle"
+  },
+  "statsTotalCards": "Total cards",
+  "@statsTotalCards": {
+    "description": "界面文案 statsTotalCards"
+  },
+  "statsSeenCards": "Studied",
+  "@statsSeenCards": {
+    "description": "界面文案 statsSeenCards"
+  },
+  "statsDueCards": "Due",
+  "@statsDueCards": {
+    "description": "界面文案 statsDueCards"
+  },
+  "statsStarredCards": "Favorites",
+  "@statsStarredCards": {
+    "description": "界面文案 statsStarredCards"
+  },
+  "statsRetrievability": "Average retrievability",
+  "@statsRetrievability": {
+    "description": "界面文案 statsRetrievability"
+  },
+  "statsExposures": "Total exposures",
+  "@statsExposures": {
+    "description": "界面文案 statsExposures"
+  },
+  "starredLibraryTitle": "Favorites",
+  "@starredLibraryTitle": {
+    "description": "界面文案 starredLibraryTitle"
+  },
+  "emptyStarredCards": "Double-tap a card to add it to favorites",
+  "@emptyStarredCards": {
+    "description": "界面文案 emptyStarredCards"
+  },
+  "deepExplainTitle": "AI explanation",
+  "@deepExplainTitle": {
+    "description": "界面文案 deepExplainTitle"
+  },
+  "deepExplainPlaceholder": "AI explanations will be available in v0.5 for examples, origins and common mistakes.",
+  "@deepExplainPlaceholder": {
+    "description": "界面文案 deepExplainPlaceholder"
+  },
+  "explainSummary": "Core intuition",
+  "@explainSummary": {
+    "description": "界面文案 explainSummary"
+  },
+  "explainKeyPoints": "Breakdown",
+  "@explainKeyPoints": {
+    "description": "界面文案 explainKeyPoints"
+  },
+  "explainAnalogy": "Memory analogy",
+  "@explainAnalogy": {
+    "description": "界面文案 explainAnalogy"
+  },
+  "explainFollowUps": "Ask a follow-up",
+  "@explainFollowUps": {
+    "description": "界面文案 explainFollowUps"
+  },
+  "explainQuestionHint": "Ask a question about examples or common mistakes",
+  "@explainQuestionHint": {
+    "description": "界面文案 explainQuestionHint"
+  },
+  "explainAsk": "Ask",
+  "@explainAsk": {
+    "description": "界面文案 explainAsk"
+  },
+  "explainLoading": "Generating explanation…",
+  "@explainLoading": {
+    "description": "界面文案 explainLoading"
+  },
+  "debugHud": "Live debug HUD",
+  "@debugHud": {
+    "description": "界面文案 debugHud"
+  },
+  "server": "Server",
+  "@server": {
+    "description": "界面文案 server"
+  },
+  "deploymentMode": "Deployment mode",
+  "@deploymentMode": {
+    "description": "界面文案 deploymentMode"
+  },
+  "singleUser": "Single user (no sign-in)",
+  "@singleUser": {
+    "description": "界面文案 singleUser"
+  },
+  "multiTenant": "Multi-tenant",
+  "@multiTenant": {
+    "description": "界面文案 multiTenant"
+  },
+  "account": "Account",
+  "@account": {
+    "description": "界面文案 account"
+  },
+  "muteAll": "Mute audio (BGM and speech)",
+  "@muteAll": {
+    "description": "界面文案 muteAll"
+  },
+  "bgmVolume": "Background music volume",
+  "@bgmVolume": {
+    "description": "界面文案 bgmVolume"
+  },
+  "logout": "Disconnect / Sign out",
+  "@logout": {
+    "description": "界面文案 logout"
+  },
+  "pendingFeedback": "Pending learning events",
+  "@pendingFeedback": {
+    "description": "界面文案 pendingFeedback"
+  },
+  "prefetchHitRate": "Prefetch hit rate",
+  "@prefetchHitRate": {
+    "description": "界面文案 prefetchHitRate"
+  },
+  "languageLabel": "Language",
+  "@languageLabel": {
+    "description": "界面文案 languageLabel"
+  },
+  "localeZh": "中文",
+  "@localeZh": {
+    "description": "界面文案 localeZh"
+  },
+  "refreshToken": "Refresh session token",
+  "@refreshToken": {
+    "description": "界面文案 refreshToken"
+  },
+  "tokenRefreshed": "Session token refreshed",
+  "@tokenRefreshed": {
+    "description": "界面文案 tokenRefreshed"
+  },
+  "quotaExceededNotice": "Plan quota reached. Check usage or upgrade.",
+  "@quotaExceededNotice": {
+    "description": "界面文案 quotaExceededNotice"
+  },
+  "lifecycleDone": "Operation committed",
+  "@lifecycleDone": {
+    "description": "界面文案 lifecycleDone"
+  },
+  "lifecyclePending": "Operation committed; external cleanup is pending",
+  "@lifecyclePending": {
+    "description": "界面文案 lifecyclePending"
+  },
+  "leaveWorkspace": "Leave workspace",
+  "@leaveWorkspace": {
+    "description": "界面文案 leaveWorkspace"
+  },
+  "deleteWorkspace": "Delete workspace",
+  "@deleteWorkspace": {
+    "description": "界面文案 deleteWorkspace"
+  },
+  "closeAccount": "Close account",
+  "@closeAccount": {
+    "description": "界面文案 closeAccount"
+  },
+  "workspaceExport": "Export workspace materials",
+  "@workspaceExport": {
+    "description": "界面文案 workspaceExport"
+  },
+  "lifecycleWarning": "Leaving removes your workspace learning data and preserves shared materials. Deleting a workspace removes shared materials for every member. Closing an account removes personal data across this server and deletes the confirmed exclusive workspaces listed below. Local cleanup covers data with verified ownership.",
+  "@lifecycleWarning": {
+    "description": "界面文案 lifecycleWarning"
+  },
+  "explicitCommand": "This account has multiple workspaces. Choose Leave workspace, Delete workspace or Close account explicitly.",
+  "@explicitCommand": {
+    "description": "界面文案 explicitCommand"
+  },
+  "legacyLifecycle": "This server uses legacy account deletion rules. Upgrade for separate workspace and account actions.",
+  "@legacyLifecycle": {
+    "description": "界面文案 legacyLifecycle"
+  },
+  "secureUnavailable": "Secure storage is unavailable. Unlock your device and retry. Saved credentials will not fall back to plaintext storage.",
+  "@secureUnavailable": {
+    "description": "界面文案 secureUnavailable"
+  },
+  "retryAction": "Retry",
+  "@retryAction": {
+    "description": "界面文案 retryAction"
+  },
+  "localCleanupFailed": "Some local copies could not be removed. Clear app data in system settings.",
+  "@localCleanupFailed": {
+    "description": "界面文案 localCleanupFailed"
+  },
+  "providerLogin": "Continue with {name}",
+  "@providerLogin": {
+    "description": "界面文案 providerLogin",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelAction": "Cancel",
+  "@cancelAction": {
+    "description": "界面文案 cancelAction"
+  },
+  "socialError": "Login cancelled or validation failed. Please start again.",
+  "@socialError": {
+    "description": "界面文案 socialError"
+  },
+  "accountTitle": "Manage account",
+  "@accountTitle": {
+    "description": "界面文案 accountTitle"
+  },
+  "identitiesTitle": "Linked identities",
+  "@identitiesTitle": {
+    "description": "界面文案 identitiesTitle"
+  },
+  "noIdentities": "No linked identities",
+  "@noIdentities": {
+    "description": "界面文案 noIdentities"
+  },
+  "linkAction": "Link {name}",
+  "@linkAction": {
+    "description": "界面文案 linkAction",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unlinkAction": "Unlink",
+  "@unlinkAction": {
+    "description": "界面文案 unlinkAction"
+  },
+  "recentAuth": "Linking and unlinking require interactive login within five minutes. If refused, sign out and sign in again; refreshing the token does not renew this permission.",
+  "@recentAuth": {
+    "description": "界面文案 recentAuth"
+  },
+  "exportAction": "Save and share complete account export",
+  "@exportAction": {
+    "description": "界面文案 exportAction"
+  },
+  "eraseAction": "Permanently erase account",
+  "@eraseAction": {
+    "description": "界面文案 eraseAction"
+  },
+  "eraseWarning": "This cannot be undone. Owners erase the entire workspace and all members; other members erase their own account and learning data. Credentials are revoked and asset cleanup may continue in the background. Local caches will also be cleared.",
+  "@eraseWarning": {
+    "description": "界面文案 eraseWarning"
+  },
+  "eraseConfirm": "Confirm permanent erasure",
+  "@eraseConfirm": {
+    "description": "界面文案 eraseConfirm"
+  },
+  "erasePending": "Account revoked. External cleanup continues in the background.",
+  "@erasePending": {
+    "description": "界面文案 erasePending"
+  },
+  "eraseDone": "Account erased",
+  "@eraseDone": {
+    "description": "界面文案 eraseDone"
+  },
+  "accountError": "Operation failed. Retry, or sign in again if linking/unlinking was refused. The last login method cannot be removed.",
+  "@accountError": {
+    "description": "界面文案 accountError"
+  },
+  "exportSaved": "Complete export saved in app documents. Use system sharing to save a copy.",
+  "@exportSaved": {
+    "description": "界面文案 exportSaved"
+  },
+  "workspaceTitle": "Choose a workspace",
+  "@workspaceTitle": {
+    "description": "界面文案 workspaceTitle"
+  },
+  "noWorkspaces": "This account has no workspaces. Refresh the list or sign in with another account.",
+  "@noWorkspaces": {
+    "description": "界面文案 noWorkspaces"
+  },
+  "logoutEverywhere": "Sign out all App sessions on this server",
+  "@logoutEverywhere": {
+    "description": "界面文案 logoutEverywhere"
+  },
+  "logoutScope": "Covers this account’s App sessions on this server. API tokens and MCP grants remain active.",
+  "@logoutScope": {
+    "description": "界面文案 logoutScope"
+  },
+  "readFullContent": "Read full content",
+  "@readFullContent": {
+    "description": "界面文案 readFullContent"
+  },
+  "frontFace": "Front",
+  "@frontFace": {
+    "description": "界面文案 frontFace"
+  },
+  "backFace": "Back",
+  "@backFace": {
+    "description": "界面文案 backFace"
+  },
+  "previousCard": "Previous card",
+  "@previousCard": {
+    "description": "界面文案 previousCard"
+  },
+  "nextCard": "Next card",
+  "@nextCard": {
+    "description": "界面文案 nextCard"
+  },
+  "hideCard": "Hide card",
+  "@hideCard": {
+    "description": "界面文案 hideCard"
+  },
+  "unfavorite": "Remove favorite",
+  "@unfavorite": {
+    "description": "界面文案 unfavorite"
+  },
+  "unmute": "Unmute",
+  "@unmute": {
+    "description": "界面文案 unmute"
+  },
+  "contentLinkFailed": "Cannot open the link. Check the HTTPS address or browser and retry.",
+  "@contentLinkFailed": {
+    "description": "界面文案 contentLinkFailed"
+  },
+  "inlineImage": "Inline image unavailable. {alt}",
+  "@inlineImage": {
+    "description": "界面文案 inlineImage",
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  },
+  "mathFallback": "Formula unavailable. Showing source.",
+  "@mathFallback": {
+    "description": "界面文案 mathFallback"
+  },
+  "plainSource": "Plain source",
+  "@plainSource": {
+    "description": "界面文案 plainSource"
+  },
+  "renderFallback": "Rich rendering budget exceeded. Showing the full source.",
+  "@renderFallback": {
+    "description": "界面文案 renderFallback"
+  },
+  "privacyPurpose": "{kind, select, external_ai{External AI parsing (optional)} external_tts{External speech synthesis (optional)} diagnostics{Diagnostics (optional)} research{Research (optional)} other{Unknown purpose (withdrawal only)}}",
+  "@privacyPurpose": {
+    "description": "界面文案 privacyPurpose",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "cachedAt": "Cached on {acquiredAt}",
+  "@cachedAt": {
+    "description": "界面文案 cachedAt",
+    "placeholders": {
+      "acquiredAt": {
+        "type": "DateTime",
+        "format": "yMd"
+      }
+    }
+  },
+  "retainedCards": "{count, plural, =0{No retained cards} =1{One retained card} other{{count} retained cards}}",
+  "@retainedCards": {
+    "description": "界面文案 retainedCards",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "hitRate": "{rate}",
+  "@hitRate": {
+    "description": "界面文案 hitRate",
+    "placeholders": {
+      "rate": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "networkError": "Cannot connect. Check the server address and network.",
+  "@networkError": {
+    "description": "界面文案 networkError"
+  },
+  "genericError": "Something went wrong. Please retry.",
+  "@genericError": {
+    "description": "界面文案 genericError"
+  },
+  "protocolError": "Invalid server response.",
+  "@protocolError": {
+    "description": "界面文案 protocolError"
+  },
+  "serverError": "Server error. {message}",
+  "@serverError": {
+    "description": "界面文案 serverError",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionExpired": "Session expired. Please sign in again.",
+  "@sessionExpired": {
+    "description": "界面文案 sessionExpired"
+  },
+  "incompatibleServer": "Incompatible server protocol. Please upgrade.",
+  "@incompatibleServer": {
+    "description": "界面文案 incompatibleServer"
+  },
+  "legacyServer": "This server needs an upgrade to support App sessions.",
+  "@legacyServer": {
+    "description": "界面文案 legacyServer"
+  },
+  "reauthentication": "Please sign in again. Verified offline data is preserved.",
+  "@reauthentication": {
+    "description": "界面文案 reauthentication"
+  },
+  "revocationUnconfirmed": "Signed out locally. Server revocation is unconfirmed. Reconnect and retry.",
+  "@revocationUnconfirmed": {
+    "description": "界面文案 revocationUnconfirmed"
+  },
+  "localeEn": "English",
+  "@localeEn": {
+    "description": "英文语言选项"
+  },
+  "passwordTitle": "Password and email verification",
+  "@passwordTitle": {
+    "description": "密码与邮箱验证页面文案 title"
+  },
+  "passwordEmail": "Sign-in email",
+  "@passwordEmail": {
+    "description": "密码与邮箱验证页面文案 email"
+  },
+  "passwordCurrent": "Current password",
+  "@passwordCurrent": {
+    "description": "密码与邮箱验证页面文案 current"
+  },
+  "passwordNext": "New password (at least 8 characters)",
+  "@passwordNext": {
+    "description": "密码与邮箱验证页面文案 next"
+  },
+  "passwordCode": "One-time code from email",
+  "@passwordCode": {
+    "description": "密码与邮箱验证页面文案 code"
+  },
+  "passwordVerify": "Send verification email",
+  "@passwordVerify": {
+    "description": "密码与邮箱验证页面文案 verify"
+  },
+  "passwordResend": "Resend verification email",
+  "@passwordResend": {
+    "description": "密码与邮箱验证页面文案 resend"
+  },
+  "passwordConfirm": "Verify email",
+  "@passwordConfirm": {
+    "description": "密码与邮箱验证页面文案 confirm"
+  },
+  "passwordRequestReset": "Send password reset email",
+  "@passwordRequestReset": {
+    "description": "密码与邮箱验证页面文案 requestReset"
+  },
+  "passwordReset": "Reset password",
+  "@passwordReset": {
+    "description": "密码与邮箱验证页面文案 reset"
+  },
+  "passwordChange": "Change password and revoke all access",
+  "@passwordChange": {
+    "description": "密码与邮箱验证页面文案 change"
+  },
+  "passwordAccepted": "If eligible, an email will be sent to the sign-in address. Codes expire in 30 minutes; resending replaces the old code. Retry if no email arrives.",
+  "@passwordAccepted": {
+    "description": "密码与邮箱验证页面文案 accepted"
+  },
+  "passwordVerified": "Email verified and available for password recovery.",
+  "@passwordVerified": {
+    "description": "密码与邮箱验证页面文案 verified"
+  },
+  "passwordResetDone": "Password reset. Previous App, API and OAuth access is revoked. Return to sign in.",
+  "@passwordResetDone": {
+    "description": "密码与邮箱验证页面文案 resetDone"
+  },
+  "passwordError": "Could not complete the operation. Check the password or code and its expiry. If a password change lost its connection, sign in with the new password; do not replay automatically.",
+  "@passwordError": {
+    "description": "密码与邮箱验证页面文案 error"
+  },
+  "passwordNoPassword": "This account has no enabled local password.",
+  "@passwordNoPassword": {
+    "description": "密码与邮箱验证页面文案 noPassword"
+  },
+  "passwordNoMail": "Email recovery is not enabled on this deployment. You can change the existing password; contact the local operator for recovery.",
+  "@passwordNoMail": {
+    "description": "密码与邮箱验证页面文案 noMail"
+  },
+  "passwordUnverified": "The sign-in email is unverified and cannot recover the account.",
+  "@passwordUnverified": {
+    "description": "密码与邮箱验证页面文案 unverified"
+  },
+  "passwordHint": "Legacy email addresses are unverified. Prove the current password and enter the emailed code first. Changing or resetting a password revokes all App, API and OAuth access and requires sign-in again.",
+  "@passwordHint": {
+    "description": "密码与邮箱验证页面文案 hint"
+  },
+  "diagnosticTitle": "Send error diagnostics (optional)",
+  "@diagnosticTitle": {
+    "description": "诊断界面文案 diagnosticTitle"
+  },
+  "diagnosticDescription": "Off by default and linked to your account in this workspace. Sends only build version, platform, error category and module categories, without exception text, learning content or raw stack traces. Reports expire after 7 days. See the server policy for cleanup, backups and recipients.",
+  "@diagnosticDescription": {
+    "description": "诊断界面文案 diagnosticDescription"
+  },
+  "diagnosticUnavailable": "Diagnostics are not authorized. First complete this server’s current notice, terms, and adult region eligibility records.",
+  "@diagnosticUnavailable": {
+    "description": "诊断界面文案 diagnosticUnavailable"
+  },
+  "diagnosticFailed": "Diagnostic authorization could not be verified. Collection is off.",
+  "@diagnosticFailed": {
+    "description": "诊断界面文案 diagnosticFailed"
+  },
+  "diagnosticPolicy": "Diagnostic purpose version",
+  "@diagnosticPolicy": {
+    "description": "诊断界面文案 diagnosticPolicy"
+  },
+  "diagnosticNotice": "View the server privacy policy and recipients",
+  "@diagnosticNotice": {
+    "description": "诊断界面文案 diagnosticNotice"
+  },
+  "diagnosticWithdraw": "Withdraw previous diagnostic consent",
+  "@diagnosticWithdraw": {
+    "description": "诊断界面文案 diagnosticWithdraw"
+  },
+  "diagnosticRetry": "Retry verification or withdrawal",
+  "@diagnosticRetry": {
+    "description": "诊断界面文案 diagnosticRetry"
+  },
+  "contentTitle": "My content",
+  "@contentTitle": {
+    "description": "私有内容管理：title"
+  },
+  "contentUnavailable": "Content authoring requires a compatible server. Demo content cannot be saved to a workspace.",
+  "@contentUnavailable": {
+    "description": "私有内容管理：unavailable"
+  },
+  "contentCreate": "Create deck",
+  "@contentCreate": {
+    "description": "私有内容管理：create"
+  },
+  "contentStarter": "Choose a starter",
+  "@contentStarter": {
+    "description": "私有内容管理：starter"
+  },
+  "contentImport": "Import deck pack",
+  "@contentImport": {
+    "description": "私有内容管理：import"
+  },
+  "contentAgent": "Create with an Agent",
+  "@contentAgent": {
+    "description": "私有内容管理：agent"
+  },
+  "contentAddCard": "Add card",
+  "@contentAddCard": {
+    "description": "私有内容管理：addCard"
+  },
+  "contentDeckTitle": "Deck title",
+  "@contentDeckTitle": {
+    "description": "私有内容管理：deckTitle"
+  },
+  "contentDescription": "Description",
+  "@contentDescription": {
+    "description": "私有内容管理：description"
+  },
+  "contentLanguage": "Default language",
+  "@contentLanguage": {
+    "description": "私有内容管理：language"
+  },
+  "contentCreateAction": "Create",
+  "@contentCreateAction": {
+    "description": "私有内容管理：createAction"
+  },
+  "contentCancel": "Back",
+  "@contentCancel": {
+    "description": "私有内容管理：cancel"
+  },
+  "contentRetry": "Retry",
+  "@contentRetry": {
+    "description": "私有内容管理：retry"
+  },
+  "contentMore": "Next page",
+  "@contentMore": {
+    "description": "私有内容管理：more"
+  },
+  "contentFirst": "First page",
+  "@contentFirst": {
+    "description": "私有内容管理：first"
+  },
+  "contentCheckCurrentDeck": "Compare current server deck",
+  "@contentCheckCurrentDeck": {
+    "description": "私有内容管理：checkCurrentDeck"
+  },
+  "contentEditDeck": "Edit deck metadata",
+  "@contentEditDeck": {
+    "description": "私有内容管理：editDeck"
+  },
+  "contentEmpty": "No study cards yet. Choose a starter, import a pack, or create your first card.",
+  "@contentEmpty": {
+    "description": "私有内容管理：empty"
+  },
+  "contentPrivate": "Content stays in this workspace. Publish cards to make them eligible for study.",
+  "@contentPrivate": {
+    "description": "私有内容管理：private"
+  },
+  "contentStudy": "Start studying",
+  "@contentStudy": {
+    "description": "私有内容管理：study"
+  },
+  "contentInstall": "Add and study",
+  "@contentInstall": {
+    "description": "私有内容管理：install"
+  },
+  "contentImportHint": "Paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.",
+  "@contentImportHint": {
+    "description": "私有内容管理：importHint"
+  },
+  "contentImportDraft": "Import as drafts",
+  "@contentImportDraft": {
+    "description": "私有内容管理：importDraft"
+  },
+  "contentImportPublish": "Import and publish",
+  "@contentImportPublish": {
+    "description": "私有内容管理：importPublish"
+  },
+  "contentAgentHint": "Use the steps below with an Agent configured for {brand} MCP. This does not connect an Agent or include credentials.",
+  "@contentAgentHint": {
+    "description": "私有内容管理：agentHint",
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "contentFront": "Front title",
+  "@contentFront": {
+    "description": "私有内容管理：front"
+  },
+  "contentFrontBody": "Front text",
+  "@contentFrontBody": {
+    "description": "私有内容管理：frontBody"
+  },
+  "contentBack": "Back title",
+  "@contentBack": {
+    "description": "私有内容管理：back"
+  },
+  "contentBackBody": "Back text",
+  "@contentBackBody": {
+    "description": "私有内容管理：backBody"
+  },
+  "contentDraft": "Draft",
+  "@contentDraft": {
+    "description": "私有内容管理：draft"
+  },
+  "contentPublished": "Published",
+  "@contentPublished": {
+    "description": "私有内容管理：published"
+  },
+  "contentUnknown": "Unknown origin",
+  "@contentUnknown": {
+    "description": "私有内容管理：unknown"
+  },
+  "contentSaveDraft": "Save draft",
+  "@contentSaveDraft": {
+    "description": "私有内容管理：saveDraft"
+  },
+  "contentSavePublish": "Save and publish",
+  "@contentSavePublish": {
+    "description": "私有内容管理：savePublish"
+  },
+  "contentWithdraw": "Withdraw from study",
+  "@contentWithdraw": {
+    "description": "私有内容管理：withdraw"
+  },
+  "contentSaved": "Saved",
+  "@contentSaved": {
+    "description": "私有内容管理：saved"
+  },
+  "contentSaving": "Saving…",
+  "@contentSaving": {
+    "description": "私有内容管理：saving"
+  },
+  "contentConflict": "Revision conflict. Your input is retained. Compare the current server revision, then reload or explicitly reapply your input.",
+  "@contentConflict": {
+    "description": "私有内容管理：conflict"
+  },
+  "contentReload": "Reload server version",
+  "@contentReload": {
+    "description": "私有内容管理：reload"
+  },
+  "contentReapply": "Reapply my input to this revision",
+  "@contentReapply": {
+    "description": "私有内容管理：reapply"
+  },
+  "contentRich": "This card contains rich content. Only titles can be edited here; original blocks are preserved.",
+  "@contentRich": {
+    "description": "私有内容管理：rich"
+  },
+  "contentOrigin": "Origin and method",
+  "@contentOrigin": {
+    "description": "私有内容管理：origin"
+  },
+  "contentClaims": "Origin, rights and references are records or claims, not verified facts. Generated content does not imply a license.",
+  "@contentClaims": {
+    "description": "私有内容管理：claims"
+  },
+  "contentProvenance": "Source links (HTTPS, one per line, up to 8)",
+  "@contentProvenance": {
+    "description": "私有内容管理：provenance"
+  },
+  "contentAttribution": "Attribution",
+  "@contentAttribution": {
+    "description": "私有内容管理：attribution"
+  },
+  "contentRights": "Rights statement",
+  "@contentRights": {
+    "description": "私有内容管理：rights"
+  },
+  "contentReport": "Report a content issue",
+  "@contentReport": {
+    "description": "私有内容管理：report"
+  },
+  "contentReportText": "Issue description (up to 2048 UTF-8 bytes)",
+  "@contentReportText": {
+    "description": "私有内容管理：reportText"
+  },
+  "contentReportSent": "Report saved against the observed revision.",
+  "@contentReportSent": {
+    "description": "私有内容管理：reportSent"
+  },
+  "contentReports": "View reports",
+  "@contentReports": {
+    "description": "私有内容管理：reports"
+  },
+  "contentHistory": "View revision history",
+  "@contentHistory": {
+    "description": "私有内容管理：history"
+  },
+  "contentEvidenceMissing": "Historical evidence is unavailable",
+  "@contentEvidenceMissing": {
+    "description": "私有内容管理：evidenceMissing"
+  },
+  "contentCorrected": "Corrected in revision",
+  "@contentCorrected": {
+    "description": "私有内容管理：corrected"
+  },
+  "contentCorrect": "Edit to correct this report",
+  "@contentCorrect": {
+    "description": "私有内容管理：correct"
+  },
+  "contentCorrecting": "Saving will also resolve report",
+  "@contentCorrecting": {
+    "description": "私有内容管理：correcting"
+  },
+  "contentError": "The operation did not complete. Check connection, permissions or input and retry. Server content is never overwritten automatically.",
+  "@contentError": {
+    "description": "私有内容管理：error"
+  },
+  "contentAgentRecipe": "'1. deck_create {\"title\":\"My topic\",\"language\":\"zh-CN\"}\n2. card_upsert {\"content_lifecycle\":true,\"auto_tts\":false,\"cards\":[{\"deck_id\":\"<deck_id>\",\"front\":{\"title\":\"Question\"},\"back\":{\"title\":\"Answer\"}}]}\n3. card_get {\"card_id\":\"<card_id>\"}\n4. card_publish {\"card_id\":\"<card_id>\",\"expected_revision\":1,\"publish\":true}'",
+  "@contentAgentRecipe": {
+    "description": "私有内容管理：agentRecipe"
+  },
+  "contentServerGeneration": "Server generation record: {value}",
+  "@contentServerGeneration": {
+    "description": "私有内容管理：serverGeneration",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contentImportedGeneration": "Imported generation claim: {value}",
+  "@contentImportedGeneration": {
+    "description": "私有内容管理：importedGeneration",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accessTitle": "Manage access",
+  "accessHint": "Review this account’s sessions, API tokens and Agent grants. Revoke only the selected access.",
+  "accessSessions": "Sessions",
+  "accessTokens": "API tokens",
+  "accessGrants": "Agent grants",
+  "accessActive": "Active",
+  "accessRevoked": "Revoked",
+  "accessExpired": "Expired",
+  "accessInactive": "Inactive",
+  "accessUnknown": "Unknown status",
+  "accessCurrent": "Current session",
+  "accessEmpty": "No access records in this category",
+  "accessRevoke": "Revoke access",
+  "accessConfirm": "Revoke selected access?",
+  "accessConfirmHint": "This access will no longer work or refresh. Revoking the current session signs you out.",
+  "accessError": "Could not load or revoke access. Refresh to check its current status.",
+  "accessChanged": "Your session changed. Reopen this page from your account.",
+  "accessNext": "Next page",
+  "accessRefresh": "Refresh list",
+  "accessExpiry": "Expires: {date}",
+  "@accessExpiry": {
+    "description": "访问管理界面 accessExpiry",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accessAuthTime": "Signed in: {date}",
+  "@accessAuthTime": {
+    "description": "访问管理界面 accessAuthTime",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accessTenant": "Workspace: {tenant}",
+  "@accessTenant": {
+    "description": "访问管理界面 accessTenant",
+    "placeholders": {
+      "tenant": {
+        "type": "String"
+      }
+    }
+  },
+  "accessScopesLimited": "Some requested permissions are no longer granted by your current role.",
+  "@accessScopesLimited": {
+    "description": "访问管理界面的角色权限受限提示"
+  },
+  "accessScopes": "Scopes: {scopes}",
+  "@accessScopes": {
+    "description": "访问管理界面 accessScopes",
+    "placeholders": {
+      "scopes": {
+        "type": "String"
+      }
+    }
+  },
+  "@accessTitle": {
+    "description": "访问管理界面 accessTitle"
+  },
+  "@accessHint": {
+    "description": "访问管理界面 accessHint"
+  },
+  "@accessSessions": {
+    "description": "访问管理界面 accessSessions"
+  },
+  "@accessTokens": {
+    "description": "访问管理界面 accessTokens"
+  },
+  "@accessGrants": {
+    "description": "访问管理界面 accessGrants"
+  },
+  "@accessActive": {
+    "description": "访问管理界面 accessActive"
+  },
+  "@accessRevoked": {
+    "description": "访问管理界面 accessRevoked"
+  },
+  "@accessExpired": {
+    "description": "访问管理界面 accessExpired"
+  },
+  "@accessInactive": {
+    "description": "访问管理界面 accessInactive"
+  },
+  "@accessUnknown": {
+    "description": "访问管理界面 accessUnknown"
+  },
+  "@accessCurrent": {
+    "description": "访问管理界面 accessCurrent"
+  },
+  "@accessEmpty": {
+    "description": "访问管理界面 accessEmpty"
+  },
+  "@accessRevoke": {
+    "description": "访问管理界面 accessRevoke"
+  },
+  "@accessConfirm": {
+    "description": "访问管理界面 accessConfirm"
+  },
+  "@accessConfirmHint": {
+    "description": "访问管理界面 accessConfirmHint"
+  },
+  "@accessError": {
+    "description": "访问管理界面 accessError"
+  },
+  "@accessChanged": {
+    "description": "访问管理界面 accessChanged"
+  },
+  "@accessNext": {
+    "description": "访问管理界面 accessNext"
+  },
+  "@accessRefresh": {
+    "description": "访问管理界面 accessRefresh"
+  },
+  "libraryTitle": "Library",
+  "@libraryTitle": {
+    "description": "资料库与耐久待办界面"
+  },
+  "reviewHistory": "Review history",
+  "@reviewHistory": {
+    "description": "资料库与耐久待办界面"
+  },
+  "deliveryHistory": "Local delivery",
+  "@deliveryHistory": {
+    "description": "资料库与耐久待办界面"
+  },
+  "librarySearch": "Search titles, tags and text",
+  "@librarySearch": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryUnsupported": "This server does not support the library. Learning feedback can still sync.",
+  "@libraryUnsupported": {
+    "description": "资料库与耐久待办界面"
+  },
+  "librarySyncError": "Sync could not finish. Saved work is retained; favorite conflicts need reconciliation.",
+  "@librarySyncError": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryEmpty": "No records",
+  "@libraryEmpty": {
+    "description": "资料库与耐久待办界面"
+  },
+  "libraryNext": "Next page",
+  "@libraryNext": {
+    "description": "资料库与耐久待办界面"
+  },
+  "archivedCard": "Archived card",
+  "@archivedCard": {
+    "description": "资料库与耐久待办界面"
+  },
+  "reviewDisposition": "{kind, select, scheduled{Review applied} late_not_scheduled{Late feedback; not scheduled} future_not_scheduled{Future time, not scheduled} not_rated{Not rated} legacy_unknown{Legacy record; application unknown} other{Application unknown}}",
+  "@reviewDisposition": {
+    "description": "资料库与耐久待办界面",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryState": "{kind, select, pending{Pending sync} delivered{Delivered to server} rejected{Rejected by server} failed{Saved failure} conflict{Favorite revision conflict} other{Unknown delivery state}}",
+  "@deliveryState": {
+    "description": "资料库与耐久待办界面",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "learningControls": "Learning controls",
+  "retentionLabel": "Desired retention",
+  "retentionHelp": "Applies to future issuance without changing history. No daily limits; at most 4 new cards per page and one delivery per card per page.",
+  "controlsUnavailable": "Learning controls unavailable. Reconnect and retry; changes are not saved.",
+  "controlsUnsaved": "Changes are not confirmed saved. Reload to check; mutations are never retried automatically.",
+  "controlsSaved": "Saved for future issuance",
+  "controlsSaving": "Saving, please wait",
+  "controlsReload": "Reload",
+  "controlsSave": "Save retention",
+  "controlsDefault": "Use server default",
+  "hiddenCards": "Hidden cards",
+  "hiddenEmpty": "No hidden cards",
+  "suspendCard": "Suspend this card",
+  "buryCard": "Bury for 24 hours",
+  "resumeCard": "Resume learning",
+  "hiddenSuspended": "Suspended until resumed",
+  "hiddenBuried": "Buried; returns after 24 elapsed hours",
+  "hiddenMore": "Load more hidden cards",
+  "hideChoice": "Hide this card",
+  "controlsCancel": "Cancel",
+  "@learningControls": {
+    "description": "Learning scheduling control: learningControls"
+  },
+  "@retentionLabel": {
+    "description": "Learning scheduling control: retentionLabel"
+  },
+  "@retentionHelp": {
+    "description": "Learning scheduling control: retentionHelp"
+  },
+  "@controlsUnavailable": {
+    "description": "Learning scheduling control: controlsUnavailable"
+  },
+  "@controlsUnsaved": {
+    "description": "Learning scheduling control: controlsUnsaved"
+  },
+  "@controlsSaved": {
+    "description": "Learning scheduling control: controlsSaved"
+  },
+  "@controlsSaving": {
+    "description": "Learning scheduling control: controlsSaving"
+  },
+  "@controlsReload": {
+    "description": "Learning scheduling control: controlsReload"
+  },
+  "@controlsSave": {
+    "description": "Learning scheduling control: controlsSave"
+  },
+  "@controlsDefault": {
+    "description": "Learning scheduling control: controlsDefault"
+  },
+  "@hiddenCards": {
+    "description": "Learning scheduling control: hiddenCards"
+  },
+  "@hiddenEmpty": {
+    "description": "Learning scheduling control: hiddenEmpty"
+  },
+  "@suspendCard": {
+    "description": "Learning scheduling control: suspendCard"
+  },
+  "@buryCard": {
+    "description": "Learning scheduling control: buryCard"
+  },
+  "@resumeCard": {
+    "description": "Learning scheduling control: resumeCard"
+  },
+  "@hiddenSuspended": {
+    "description": "Learning scheduling control: hiddenSuspended"
+  },
+  "@hiddenBuried": {
+    "description": "Learning scheduling control: hiddenBuried"
+  },
+  "@hiddenMore": {
+    "description": "Learning scheduling control: hiddenMore"
+  },
+  "@hideChoice": {
+    "description": "Learning scheduling control: hideChoice"
+  },
+  "@controlsCancel": {
+    "description": "Learning scheduling control: controlsCancel"
+  },
+  "hudAudio": "State {lifecycle} · Duck {duck} · BGM {bgm}",
+  "@hudAudio": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "lifecycle": {
+        "type": "String"
+      },
+      "duck": {
+        "type": "double",
+        "format": "percentPattern"
+      },
+      "bgm": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "hudPrefetch": "Prefetch window −{before}/+{after} · Resident {resident} · Hit {rate}",
+  "@hudPrefetch": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "before": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "after": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "resident": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "rate": {
+        "type": "double",
+        "format": "percentPattern"
+      }
+    }
+  },
+  "hudFeedback": "Queued {pending} · Emitted {emitted}",
+  "@hudFeedback": {
+    "description": "调试面板本地化状态",
+    "placeholders": {
+      "pending": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "emitted": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "serverProtocol": "Protocol {version}",
+  "@serverProtocol": {
+    "description": "服务器协议版本标签",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRole": "{role, select, owner{'Owner'} member{'Member'} learner{'Learner'} other{{role}}}",
+  "@accountRole": {
+    "description": "账户角色显示，不改变权限判断",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "localLearningPolicyPending": "Current policy is unavailable. Read saved cards locally. New learning events, audio and server actions require a current policy check.",
+  "@localLearningPolicyPending": {
+    "description": "政策等待期间的本地学习恢复"
+  },
+  "localLearningEmpty": "No saved cards for this connection. Retry policy discovery or disconnect to choose a server.",
+  "@localLearningEmpty": {
+    "description": "政策等待期间的本地学习恢复"
+  },
+  "themeMode": "Theme",
+  "@themeMode": {
+    "description": "UI1 appearance control themeMode"
+  },
+  "themeSystem": "Follow system",
+  "@themeSystem": {
+    "description": "UI1 appearance control themeSystem"
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "UI1 appearance control themeLight"
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "UI1 appearance control themeDark"
+  },
+  "customBackground": "Background",
+  "@customBackground": {
+    "description": "UI1 appearance control customBackground"
+  },
+  "backgroundDefault": "Theme default",
+  "@backgroundDefault": {
+    "description": "UI1 appearance control backgroundDefault"
+  },
+  "backgroundRose": "Rose gradient",
+  "@backgroundRose": {
+    "description": "UI1 appearance control backgroundRose"
+  },
+  "backgroundOcean": "Ocean gradient",
+  "@backgroundOcean": {
+    "description": "UI1 appearance control backgroundOcean"
+  },
+  "backgroundForest": "Forest green",
+  "@backgroundForest": {
+    "description": "UI1 appearance control backgroundForest"
+  },
+  "backgroundImage": "Device image",
+  "@backgroundImage": {
+    "description": "UI1 appearance control backgroundImage"
+  },
+  "backgroundPick": "Choose an image",
+  "@backgroundPick": {
+    "description": "UI1 appearance control backgroundPick"
+  },
+  "backgroundLocalOnly": "Saved only on this device. Removed when you reset the background, sign out or switch profiles.",
+  "@backgroundLocalOnly": {
+    "description": "UI1 appearance control backgroundLocalOnly"
+  },
+  "backgroundDim": "Extra dimming",
+  "@backgroundDim": {
+    "description": "UI1 appearance control backgroundDim"
+  },
+  "backgroundBlur": "Blur",
+  "@backgroundBlur": {
+    "description": "UI1 appearance control backgroundBlur"
+  },
+  "backgroundBlurValue": "{value} blur units",
+  "@backgroundBlurValue": {
+    "description": "UI1 appearance control backgroundBlurValue",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "backgroundReset": "Reset background",
+  "@backgroundReset": {
+    "description": "UI1 appearance control backgroundReset"
+  },
+  "appearanceError": "Could not update appearance. Try again.",
+  "@appearanceError": {
+    "description": "UI1 appearance control appearanceError"
+  },
+  "commercialAppName": "{name} Commercial Reference",
+  "@commercialAppName": {
+    "description": "商业参考版本应用名，沿用唯一基础名称",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteHttpsRequired": "Use HTTPS to send credentials to a remote server.",
+  "@remoteHttpsRequired": {
+    "description": "远程服务器凭据传输被拒绝时的提示"
+  }
+}

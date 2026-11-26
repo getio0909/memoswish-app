@@ -1,0 +1,50 @@
+package com.memoswish.app
+
+import android.content.Intent
+import android.os.Bundle
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    private val backgroundPicker by lazy { BackgroundPicker(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val pending = savedInstanceState?.takeIf { it.containsKey(BackgroundPicker.PENDING) }
+            ?.getInt(BackgroundPicker.PENDING)
+        backgroundPicker.restore(pending)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        backgroundPicker.pendingRequest()?.let { outState.putInt(BackgroundPicker.PENDING, it) }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (backgroundPicker.ownsRequest(requestCode)) {
+            backgroundPicker.onResult(requestCode, resultCode, data)
+        } else {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
+            .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
+        // 使用安装包身份与实际回调资源，先于 Dart 凭据恢复完成核验。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/edition")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "identity") {
+                    result.success(mapOf(
+                        "edition" to getString(R.string.memoswish_edition),
+                        "applicationId" to applicationContext.packageName,
+                        "callbackScheme" to getString(R.string.memoswish_callback_scheme),
+                        "namespace" to getString(R.string.memoswish_namespace)
+                    ))
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+}

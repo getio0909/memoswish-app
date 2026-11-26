@@ -1,0 +1,905 @@
+/// 信息流控制器：驱动 [reduceFeed] 状态机并执行副作用。
+///
+/// 职责边界：
+/// - 只做“事件 → 纯函数转移 → 执行副作用”的处理，
+/// - 业务算法全部在 `lib/engine`（预加载、混音闪避、埋点、状态机），这里不写算法。
+library;
+
+import 'dart:async';
+import 'dart:collection';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/config.dart';
+import '../../core/errors.dart';
+import '../../core/logging.dart';
+import '../../domain/domain.dart';
+import '../../engine/audio/audio_coordinator.dart';
+import '../../engine/audio/dual_track_mixer.dart';
+import '../../engine/feedback/feedback_uploader.dart';
+import '../../engine/feedback/implicit_feedback_tracker.dart';
+import '../../engine/feedback/pending_favorites.dart';
+import '../../engine/lifecycle/feed_lifecycle.dart';
+import '../../engine/prefetch/prefetch_ring_buffer.dart';
+import '../providers.dart';
+
+/// 信息流页面状态。
+class FeedViewState {
+  /// 构造。
+  const FeedViewState({
+    this.items = const [],
+    this.decks = const [],
+    this.selectedDeckId,
+    this.provenance,
+    this.decksError,
+    this.decksLoading = false,
+    this.lifecycle = const FeedIdle(),
+    this.currentIndex = 0,
+    this.baseOffset = 0,
+    this.favorites = const {},
+    this.loadingMore = false,
+    this.prefetchHasMore = true,
+    this.error,
+    this.audioInterrupted = false,
+    this.stats = const PrefetchStats(),
+    this.emittedFeedback = 0,
+  });
+
+  /// 已加载卡片。
+  final List<FeedItem> items;
+
+  /// 可选卡组列表。
+  final List<Deck> decks;
+
+  /// 当前过滤的卡组 ID（为空表示全部卡组）。
+  final String? selectedDeckId;
+
+  /// 是否处于离线缓存恢复模式。
+  final RepositoryData<FeedPage>? provenance;
+  bool get offlineMode => provenance is Cached<FeedPage>;
+  bool get demoMode => provenance is Demo<FeedPage>;
+  final Object? decksError;
+  final bool decksLoading;
+
+  /// 生命周期状态。
+  final FeedState lifecycle;
+
+  /// 当前页码。
+  final int currentIndex;
+
+  /// 列表首项的逻辑位置，生命周期下标始终使用稳定逻辑位置。
+  final int baseOffset;
+
+  /// 已双击收藏的 slot。
+  final Set<int> favorites;
+
+  /// 是否正在加载下一页。
+  final bool loadingMore;
+
+  /// 预加载池是否仍有后续卡片可拉取。
+  final bool prefetchHasMore;
+
+  /// 原始类型化错误仅在展示时翻译。
+  final Object? error;
+  final bool audioInterrupted;
+
+  /// 预加载统计。
+  final PrefetchStats stats;
+
+  /// 已产出的埋点条数（调试面板 / 测试观察）。
+  final int emittedFeedback;
+
+  /// 当前选中卡组的展示名称（未选时为“全部卡组”）。
+  String? get selectedDeckTitle {
+    if (selectedDeckId == null) {
+      return null;
+    }
+    for (final d in decks) {
+      if (d.id == selectedDeckId) {
+        return d.title;
+      }
+    }
+    return selectedDeckId!;
+  }
+
+  /// TTS 是否正在发声（用于字幕高亮与 UI 动效）。
+  bool get speaking => switch (lifecycle) {
+    FeedPlaying(:final speaking) => speaking,
+    FeedSettling(resumeTo: FeedPlaying(:final speaking)) => speaking,
+    _ => false,
+  };
+
+  /// 当前卡是否处于缓冲（预加载未命中）。
+  bool get buffering => lifecycle is FeedBuffering;
+
+  /// 复制并修改。
+  FeedViewState copyWith({
+    List<FeedItem>? items,
+    List<Deck>? decks,
+    String? selectedDeckId,
+    bool clearSelectedDeck = false,
+    RepositoryData<FeedPage>? provenance,
+    bool clearProvenance = false,
+    Object? decksError,
+    bool clearDecksError = false,
+    bool? decksLoading,
+    FeedState? lifecycle,
+    int? currentIndex,
+    int? baseOffset,
+    Set<int>? favorites,
+    bool? loadingMore,
+    bool? prefetchHasMore,
+    Object? error,
+    bool? audioInterrupted,
+    bool clearError = false,
+    PrefetchStats? stats,
+    int? emittedFeedback,
+  }) => FeedViewState(
+    items: items ?? this.items,
+    decks: decks ?? this.decks,
+    selectedDeckId: clearSelectedDeck ? null : (selectedDeckId ?? this.selectedDeckId),
+    provenance: clearProvenance ? null : (provenance ?? this.provenance),
+    decksError: clearDecksError ? null : (decksError ?? this.decksError),
+    decksLoading: decksLoading ?? this.decksLoading,
+    lifecycle: lifecycle ?? this.lifecycle,
+    currentIndex: currentIndex ?? this.currentIndex,
+    baseOffset: baseOffset ?? this.baseOffset,
+    favorites: favorites ?? this.favorites,
+    loadingMore: loadingMore ?? this.loadingMore,
+    prefetchHasMore: prefetchHasMore ?? this.prefetchHasMore,
+    error: clearError ? null : (error ?? this.error),
+    audioInterrupted: clearError || error != null ? false : (audioInterrupted ?? this.audioInterrupted),
+    stats: stats ?? this.stats,
+    emittedFeedback: emittedFeedback ?? this.emittedFeedback,
+  );
+}
+
+/// 信息流控制器 Provider。
+///
+/// 使用 autoDispose：离开信息流页面（登出 / 切换服务器）后立即释放播放器与定时器。
+final feedControllerProvider = NotifierProvider.autoDispose<FeedController, FeedViewState>(FeedController.new);
+
+/// 信息流控制器。
+class FeedController extends Notifier<FeedViewState> {
+  static const _log = Logger('feed');
+  // 进程内统一分配，控制器重建和播放重试都不会复用曝光样本身份。
+  static int _nextExposureId = 0;
+  int? _exposureId;
+
+  late FeedRepository _feedRepo;
+  late FeedbackUploader _uploader;
+  late PrefetchRingBuffer _ring;
+  late DualTrackMixer _mixer;
+  late ImplicitFeedbackTracker _tracker;
+  late AudioCoordinator _audio;
+  // 回调捕获固定持有者，重试替换池时仍能退役本世代最后使用的池。
+  late List<PrefetchRingBuffer> _ringOwner;
+  final Queue<FeedEvent> _pendingEvents = Queue<FeedEvent>();
+  final Map<int, int> _tokenToIndex = {};
+  late PendingFavorites _favoritesProjection;
+
+  /// 独立于视觉历史的待提交收藏，队列恢复后缺少正文时仍保留 ID。
+  Map<String, LearnCard?> get pendingFavorites => _favoritesProjection.snapshot(_uploader.pending);
+
+  AudioPreparationStats? get audioPreparationStats => _mixer.preparation?.stats;
+
+  String _preparationIdentity(FeedItem item) => '$_generation/${item.deliveryId}/${item.slot}/${item.card.cacheKey}';
+
+  /// 当前播放事件身份的有界观测值。
+  int get playbackIdentityCount => _tokenToIndex.length;
+
+  bool _dispatching = false;
+  bool _controlPending = false;
+  // 确认隐藏的卡跨页面世代排除；仅服务端确认恢复或到期后解除。
+  Map<String, LearnerCardControl> _hiddenCards = {};
+  bool _disposed = false;
+  Object _audioOwner = Object();
+  int _readers = 0;
+  String? _sessionId;
+  String? _nextCursor;
+  String? _firstRequestId;
+  int _generation = 0;
+  // 卡组列表独立于信息流重试；重建、退役或更新的卡组请求使旧响应失效。
+  int _decksGeneration = 0;
+
+  @override
+  FeedViewState build() {
+    _disposed = false;
+    final owner = _audioOwner = Object();
+    _readers = 0;
+    final generation = ++_generation;
+    _decksGeneration++;
+    _sessionId = null;
+    _nextCursor = null;
+    _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+    _pendingEvents.clear();
+    _hiddenCards = {};
+    _exposureId = null;
+    _tokenToIndex.clear();
+    _feedRepo = ref.watch(feedRepositoryProvider);
+    _uploader = ref.watch(feedbackUploaderProvider);
+    _favoritesProjection = PendingFavorites(capacity: _uploader.maxQueueLength);
+    final assets = ref.watch(assetRepositoryProvider);
+    final clock = ref.watch(clockProvider);
+    final scheduler = ref.watch(schedulerProvider);
+    final settings = ref.read(settingsProvider);
+
+    _ring = PrefetchRingBuffer(assets: assets);
+    _ringOwner = [_ring];
+    _tracker = ImplicitFeedbackTracker(clock: clock, newEventId: ref.watch(eventIdGeneratorProvider))
+      ..setMuted(settings.muted);
+    _mixer = DualTrackMixer(
+      playerFactory: ref.watch(audioPlayerFactoryProvider)(),
+      clock: clock,
+      scheduler: scheduler,
+      observe: ref.watch(audioTimingObserverProvider),
+      resolveSource: (asset, {durationHint}) async => AudioSourceSpec(
+        uri: assets.resolveUrl(asset),
+        localPath: await assets.fetch(asset),
+        durationHint: durationHint,
+        debugLabel: asset.key,
+        assetDigest: asset.sha256,
+      ),
+    );
+    _audio = AudioCoordinator(
+      session: ref.watch(audioSessionProvider),
+      onBlocked: (blocked) {
+        if (_disposed || !identical(_audioOwner, owner)) return;
+        dispatch(blocked ? const AppPaused() : const AppResumed());
+        if (blocked) {
+          _tracker.pause();
+          _runAudio(_mixer.pause());
+        }
+      },
+      onFailure: (error) {
+        _log.warning('Audio session failed', error);
+        if (!_disposed && identical(_audioOwner, owner)) state = state.copyWith(audioInterrupted: true);
+      },
+    );
+    _runAudio(_mixer.pause());
+    _runAudio(_mixer.setMuted(settings.muted));
+    _mixer.setUserBgmVolume(settings.bgmVolume);
+    final mixer = _mixer;
+    final mixerSub = mixer.events.listen((event) {
+      if (!_disposed && identical(_audioOwner, owner)) _onMixerEvent(event);
+    });
+    final preparation = _mixer.preparation;
+    final invalidations = assets is AssetReadinessSource
+        ? (assets as AssetReadinessSource).invalidatedAssets.listen((digest) {
+            // 请求重试不替换资源；只有账户退役或资源重建才撤销此订阅。
+            if (preparation == null || _disposed || !identical(_mixer, mixer)) return;
+            preparation.invalidateAsset(digest);
+          })
+        : null;
+
+    ref.listen<AppSettings>(settingsProvider, (prev, next) {
+      _runAudio(_mixer.setMuted(next.muted));
+      _mixer.setUserBgmVolume(next.bgmVolume);
+      _tracker.setMuted(next.muted);
+    });
+
+    final resources = ref.read(sessionResourcesProvider);
+    final ringOwner = _ringOwner;
+    final audio = _audio;
+    final tracker = _tracker;
+    final uploader = _uploader;
+    final favorites = _favoritesProjection;
+    Future<void>? closing;
+    Future<void> close() {
+      if (closing != null) return closing!;
+      final sessionId = _sessionId;
+      final feedback = tracker.end(direction: SwipeDirection.none, velocity: 0);
+      if (sessionId != null && feedback != null) favorites.admit(feedback);
+      favorites.endExposure();
+      _disposed = true;
+      ringOwner.single.retire();
+      _generation++;
+      _decksGeneration++;
+      final saved = sessionId == null || feedback == null
+          ? Future<void>.value()
+          : uploader.enqueue(sessionId, feedback).whenComplete(() {
+              favorites.settled(feedback.eventId);
+              favorites.snapshot(uploader.pending);
+            });
+      return closing = Future.wait<void>([
+        saved,
+        mixerSub.cancel(),
+        if (invalidations != null) invalidations.cancel(),
+        audio.dispose(),
+        mixer.dispose(),
+      ]);
+    }
+
+    resources.register(close);
+    ref.onDispose(() {
+      resources.unregister(close);
+      if (_generation == generation) _disposed = true;
+      unawaited(
+        close().catchError((Object error, StackTrace stack) {
+          _log.warning('Failed to retire feed', error, stack);
+        }),
+      );
+    });
+
+    return const FeedViewState();
+  }
+
+  // ───────────── 对外 API（由 UI 调用） ─────────────
+
+  /// 混音器 TTS 位置流（卡拉 OK 字幕订阅）。
+  Stream<Duration> get ttsPositionStream => _mixer.ttsPositionStream;
+
+  /// 当前 TTS 位置。
+  Duration get ttsPosition => _mixer.ttsPosition;
+
+  /// 预加载池（只读用途）。
+  PrefetchRingBuffer get prefetch => _ring;
+  int get viewportGeneration => _generation;
+
+  /// 混音器（只读用途：调试 / 测试）。
+  DualTrackMixer get mixer => _mixer;
+
+  /// 埋点采集器（只读用途：调试 / 测试）。
+  ImplicitFeedbackTracker get tracker => _tracker;
+
+  /// 进入信息流页面时调用。
+  void start() {
+    dispatch(const FeedRequested());
+    unawaited(loadDecks());
+  }
+
+  /// 重试首屏加载或刷完后重新洗牌。
+  void retry() {
+    _generation++;
+    if (state.lifecycle is FeedEmpty || state.lifecycle is FeedError) {
+      if (state.lifecycle is FeedEmpty) _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+      _ring.retire();
+      _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
+      _ringOwner[0] = _ring;
+      state = state.copyWith(
+        items: const [],
+        clearProvenance: true,
+        prefetchHasMore: true,
+        loadingMore: false,
+        clearError: true,
+      );
+      dispatch(const RetryRequested());
+      return;
+    }
+    dispatch(const FeedStopped());
+    _sessionId = null;
+    _nextCursor = null;
+    _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+    _tokenToIndex.clear();
+    _ring.retire();
+    _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
+    _ringOwner[0] = _ring;
+    state = state.copyWith(
+      items: const [],
+      clearProvenance: true,
+      currentIndex: 0,
+      baseOffset: 0,
+      favorites: const {},
+      prefetchHasMore: true,
+      loadingMore: false,
+      clearError: true,
+    );
+    dispatch(const FeedRequested());
+  }
+
+  /// 隐藏只修改服务端控制；成功后退役当前曝光与预取页，不伪造复习。
+  Future<void> hideCard(String cardId, String action, {required int generation}) async {
+    if (_controlPending || _disposed || generation != _generation || state.offlineMode || state.demoMode) {
+      throw const NetworkException('Learning controls unavailable');
+    }
+    final api = ref.read(apiProvider);
+    if (api == null) throw const NetworkException('Learning controls unavailable');
+    final snapshots = ref.read(feedSnapshotStoreProvider);
+    final hiddenCards = _hiddenCards;
+    _controlPending = true;
+    try {
+      final control = await api.cardControl(cardId);
+      if (_disposed || generation != _generation) return;
+      final confirmed = await api.setCardControl(
+        cardId,
+        CardControlCommand(expectedRevision: control.revision, action: action),
+      );
+      final invalidating = snapshots.invalidateCachedPages();
+      // POST 成功对当前账户的所有页面生效，切卡组不能取消已提交的隐藏。
+      if (!_disposed && identical(hiddenCards, _hiddenCards)) {
+        hiddenCards[cardId] = confirmed;
+        if (_tracker.currentCardId == cardId) _tracker.discard();
+        // 离开信息流后的确认只更新排除与缓存，显式 start 才能恢复加载和播放。
+        if (state.lifecycle is! FeedIdle) retry();
+      }
+      await invalidating;
+    } finally {
+      _controlPending = false;
+    }
+  }
+
+  /// 用户手指开始拖动。
+  void onSwipeStarted({int? generation}) {
+    if ((generation != null && generation != _generation) || _audio.blocked) return;
+    dispatch(const SwipeStarted());
+  }
+
+  /// 页面吸附完成（[velocity] 单位：视口高度/秒）。
+  void onSwipeSettled(int toIndex, double velocity, {int? generation}) {
+    if (generation != null && generation != _generation) return;
+    if (_itemAt(toIndex) == null || state.lifecycle is FeedPaused) return;
+    if (toIndex != state.currentIndex) {
+      state = state.copyWith(currentIndex: toIndex);
+    }
+    dispatch(SwipeSettled(toIndex: toIndex, velocity: velocity));
+  }
+
+  /// 显式控件拒绝已退役或已替换卡片的旧回调。
+  bool canInteract(int index, {required int generation}) =>
+      !_disposed && generation == _generation && index == state.currentIndex && _itemAt(index) != null;
+
+  /// 双击：点赞 / 加入重点记忆库。
+  void onDoubleTap(int index, {int? generation}) {
+    if (generation != null && generation != _generation) return;
+    final item = _itemAt(index);
+    if (index != state.currentIndex || item == null) {
+      return;
+    }
+    final library = ref.read(libraryCoordinatorProvider);
+    if (library != null) {
+      final known = ref.read(favoriteStatesProvider)[item.card.id];
+      final desired = !(known?.starred ?? false);
+      final currentGeneration = _generation;
+      unawaited(() async {
+        try {
+          final favorite = await library.set(item.card.id, desired);
+          if (_disposed || currentGeneration != _generation) return;
+          ref.read(favoriteStatesProvider.notifier).put(favorite);
+          final result = await _uploader.flush(force: true);
+          if (result.error != null && !_disposed && currentGeneration == _generation) {
+            state = state.copyWith(error: result.error);
+          }
+        } catch (e) {
+          if (!_disposed && currentGeneration == _generation) state = state.copyWith(error: e);
+        }
+      }());
+      return;
+    }
+    _tracker.markDoubleTapped();
+    _favoritesProjection.mark(item.card, _uploader.pending);
+    state = state.copyWith(favorites: {...state.favorites, item.slot});
+  }
+
+  /// 翻转到背面。
+  void onFlipped(int index, {required bool toBack, int? generation}) {
+    if (generation != null && generation != _generation) return;
+    if (index == state.currentIndex && toBack) {
+      _tracker.markFlipped();
+    }
+  }
+
+  /// 长按呼出 AI 解析抽屉。
+  void onLongPress(int index, {int? generation}) {
+    if (generation != null && generation != _generation) return;
+    if (index == state.currentIndex) {
+      _tracker.markLongPressed();
+    }
+  }
+
+  /// 重播当前卡发音。
+  Future<void> replay() async {
+    _audio.resumeExplicitly();
+    await _mixer.replay();
+  }
+
+  /// 路由丢失或未知中断结束后，由用户明确恢复。
+  void resumeAudio() {
+    final retryPlayback = state.audioInterrupted;
+    state = state.copyWith(clearError: true);
+    _audio.resumeExplicitly();
+    if (retryPlayback && _itemAt(state.currentIndex) != null) {
+      _run(StartPlayback(state.currentIndex));
+    }
+  }
+
+  /// 阅读器绑定资源所有者，普通刷新保留阻塞，关闭回调只释放一次。
+  void Function() openReader() {
+    if (_disposed) return () {};
+    final audio = _audio;
+    _readers++;
+    audio.setReader(true);
+    var closed = false;
+    return () {
+      if (closed) return;
+      closed = true;
+      if (_disposed || !identical(audio, _audio)) return;
+      _readers--;
+      if (_readers == 0) audio.setReader(false);
+    };
+  }
+
+  /// App 生命周期：进入后台。
+  void onAppPaused() => _audio.setBackground(true);
+
+  /// App 生命周期：回到前台。
+  void onAppResumed() => _audio.setBackground(false);
+
+  /// 离开信息流（登出前调用）。
+  void stop() {
+    _generation++;
+    _decksGeneration++;
+    dispatch(const FeedStopped());
+    _ring.retire();
+    _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
+    _ringOwner[0] = _ring;
+    _sessionId = null;
+    _nextCursor = null;
+    _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+    state = state.copyWith(items: const [], currentIndex: 0, baseOffset: 0, favorites: const {}, loadingMore: false);
+  }
+
+  /// 切换卡组过滤并重新拉取首屏信息流（[deckId] 为 null 表示全部卡组）。
+  void selectDeck(String? deckId) {
+    if (deckId == state.selectedDeckId) {
+      return;
+    }
+    _generation++;
+    dispatch(const FeedStopped());
+    _sessionId = null;
+    _nextCursor = null;
+    _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+    _tokenToIndex.clear();
+    _ring.retire();
+    _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
+    _ringOwner[0] = _ring;
+    state = state.copyWith(
+      selectedDeckId: deckId,
+      clearSelectedDeck: deckId == null,
+      items: const [],
+      clearProvenance: true,
+      loadingMore: false,
+      currentIndex: 0,
+      baseOffset: 0,
+      favorites: const {},
+      prefetchHasMore: true,
+      clearError: true,
+    );
+    dispatch(const FeedRequested());
+  }
+
+  /// 派发事件（可重入：嵌套派发会排队，保证副作用按顺序执行）。
+  void dispatch(FeedEvent event) {
+    if (_disposed) {
+      return;
+    }
+    _pendingEvents.add(event);
+    if (_dispatching) {
+      return;
+    }
+    _dispatching = true;
+    try {
+      while (_pendingEvents.isNotEmpty) {
+        final e = _pendingEvents.removeFirst();
+        final t = reduceFeed(state.lifecycle, e);
+        if (t.state != state.lifecycle) {
+          _log.debug('${e.runtimeType}: ${state.lifecycle} -> ${t.state}');
+          state = state.copyWith(lifecycle: t.state);
+        }
+        for (final effect in t.effects) {
+          _run(effect);
+        }
+      }
+    } finally {
+      _dispatching = false;
+    }
+  }
+
+  // ───────────── 副作用执行 ─────────────
+
+  void _run(FeedEffect effect) {
+    switch (effect) {
+      case FetchFirstPage():
+        unawaited(_fetchFirstPage());
+      case EndExposure(:final direction, :final velocity):
+        _emitFeedback(_tracker.end(direction: direction, velocity: velocity));
+        _favoritesProjection.endExposure();
+        _exposureId = null;
+      case BeginExposure(:final index):
+        final exposureId = _exposureId = ++_nextExposureId;
+        ref.read(audioTimingObserverProvider)?.call(exposureId, 'settled', ref.read(clockProvider).monotonicMs());
+        _tokenToIndex.clear();
+        final arriving = _itemAt(index);
+        if (arriving != null) _mixer.retainPreparation(arriving.card, _preparationIdentity(arriving));
+        _runAudio(_mixer.leaveCard());
+        _audio.beginCard(exposureId);
+        _favoritesProjection.beginExposure();
+        final item = _itemAt(index);
+        if (item != null) {
+          final library = ref.read(libraryCoordinatorProvider);
+          if (library != null) {
+            final currentGeneration = _generation;
+            unawaited(
+              library
+                  .hydrate(item.card.id)
+                  .then((value) {
+                    if (value != null && !_disposed && currentGeneration == _generation) {
+                      ref.read(favoriteStatesProvider.notifier).put(value);
+                    }
+                  })
+                  .catchError((Object _) {}),
+            );
+          }
+          _emitFeedback(_tracker.begin(cardId: item.card.id, slot: item.slot, deliveryId: item.deliveryId));
+          if (_audio.blockers.isNotEmpty) _tracker.pause();
+        }
+      case MoveWindow(:final index):
+        _ring.setCurrentIndex(index);
+        _ring.compactForNextPage();
+        final slots = _ring.items.map((item) => item.slot).toSet();
+        state = state.copyWith(
+          items: _ring.items,
+          baseOffset: _ring.baseOffset,
+          favorites: state.favorites.intersection(slots),
+        );
+        if (_ring.needsNextPage) {
+          unawaited(_loadMore());
+        }
+      case CheckPrefetch(:final index):
+        final outcome = _ring.recordArrival(index);
+        state = state.copyWith(stats: _ring.stats);
+        dispatch(outcome == PrefetchOutcome.hit ? PrefetchHit(index) : PrefetchMiss(index));
+      case AwaitAssets(:final index):
+        final generation = _generation;
+        final exposureId = _exposureId;
+        unawaited(
+          _ring.ensureReady(index).then((ok) {
+            if (!_disposed && generation == _generation && exposureId == _exposureId) {
+              dispatch(AssetsReady(index, timedOut: !ok));
+            }
+          }),
+        );
+      case StartPlayback(:final index):
+        final item = _itemAt(index);
+        final exposureId = _exposureId;
+        if (item != null && exposureId != null) {
+          _audio.setIntent(true, generation: exposureId);
+          if (_audio.blocked) dispatch(const AppPaused());
+          // enterCard 在第一个 await 之前同步递增令牌，因此可立即建立“令牌 → 下标”映射
+          final future = _mixer.enterCard(
+            item.card,
+            sampleId: exposureId,
+            preparationIdentity: _preparationIdentity(item),
+          );
+          _tokenToIndex.clear();
+          _tokenToIndex[_mixer.cardToken] = index;
+          if (_audio.canResume(exposureId)) _runAudio(_mixer.resume());
+          unawaited(
+            future
+                .then((_) {
+                  if (_disposed || exposureId != _exposureId) return;
+                  final next = _itemAt(index + 1);
+                  if (next != null) unawaited(_mixer.prepareNext(next.card, _preparationIdentity(next)));
+                })
+                .catchError((Object e, StackTrace st) {
+                  _log.warning('enterCard failed for index $index', e, st);
+                }),
+          );
+        }
+      case RecordLoop():
+        _tracker.markLoopCompleted();
+      case PauseAll():
+        _tracker.pause();
+        _runAudio(_mixer.pause());
+      case ResumeAll():
+        _tracker.resume();
+        final exposureId = _exposureId;
+        if (exposureId != null && _audio.canResume(exposureId)) _runAudio(_mixer.resume());
+      case StopAudio():
+        _audio.setIntent(false);
+        _tokenToIndex.clear();
+        _runAudio(_mixer.stopAll());
+      case FlushFeedback():
+        unawaited(_uploader.onAppPaused());
+    }
+  }
+
+  void _runAudio(Future<void> operation) {
+    final generation = _generation;
+    final token = _mixer.cardToken;
+    unawaited(
+      operation.catchError((Object error, StackTrace stack) {
+        _log.warning('Audio operation failed', error, stack);
+        if (!_disposed && generation == _generation && token == _mixer.cardToken) _audio.fail(error);
+      }),
+    );
+  }
+
+  void _onMixerEvent(MixerEvent event) {
+    final index = _tokenToIndex[event.cardToken];
+    if (index == null) {
+      return;
+    }
+    switch (event) {
+      case TtsSpeechStarted():
+        dispatch(SpeechStarted(index));
+      case TtsSpeechEnded():
+        dispatch(SpeechEnded(index));
+      case TtsLoopCompleted():
+        dispatch(SpeechLoopCompleted(index));
+      case BgmChanged():
+        break;
+      case PlaybackFailed(:final error):
+        _audio.fail(error);
+    }
+  }
+
+  void _emitFeedback(ImplicitFeedback? fb) {
+    final sessionId = _sessionId;
+    if (fb == null || sessionId == null) {
+      return;
+    }
+    final generation = _generation;
+    unawaited(
+      _enqueueFeedback(sessionId, fb).catchError((Object error, StackTrace stack) {
+        _log.warning('Failed to persist feedback exposure', error, stack);
+        if (!_disposed && generation == _generation) state = state.copyWith(error: error);
+      }),
+    );
+    if (!_disposed) {
+      state = state.copyWith(emittedFeedback: state.emittedFeedback + 1);
+    }
+  }
+
+  Future<void> _enqueueFeedback(String sessionId, ImplicitFeedback fb) async {
+    final projection = _favoritesProjection;
+    final uploader = _uploader;
+    projection.admit(fb);
+    try {
+      await uploader.enqueue(sessionId, fb);
+    } finally {
+      projection.settled(fb.eventId);
+      projection.snapshot(uploader.pending);
+    }
+  }
+
+  FeedItem? _itemAt(int index) => _ring.itemAt(index);
+
+  Future<void> _refreshHiddenCards(FeedPage page, {required int generation}) async {
+    final api = ref.read(apiProvider);
+    if (api == null) return;
+    final hidden = Map.of(_hiddenCards);
+    // 回执和缓存可以包含旧卡；实时控制读与服务端页面时间共同确认恢复或到期。
+    final candidates = page.items.map((item) => item.card.id).toSet().intersection(hidden.keys.toSet());
+    for (final cardId in candidates) {
+      try {
+        final control = await api.cardControl(cardId);
+        if (_disposed || generation != _generation) return;
+        final deadline = control.buriedUntil;
+        if (identical(_hiddenCards[cardId], hidden[cardId]) &&
+            control.revision >= hidden[cardId]!.revision &&
+            !control.suspended &&
+            (deadline == null || !page.generatedAt.isBefore(deadline))) {
+          _hiddenCards.remove(cardId);
+        }
+      } catch (error, stack) {
+        _log.warning('Failed to confirm hidden card eligibility', error, stack);
+      }
+    }
+  }
+
+  Future<void> _fetchFirstPage() async {
+    final deckId = state.selectedDeckId;
+    final generation = _generation;
+    try {
+      final result = await _feedRepo.fetchPage(
+        requestId: _firstRequestId,
+        limit: AppConfig.feedPageLimit,
+        deckId: deckId,
+      );
+      final page = result.requireValue();
+      if (_disposed || generation != _generation) {
+        return;
+      }
+      if (result case Live<FeedPage>(persistenceFailure: final failure?)) {
+        _log.warning('Failed to save feed snapshot', failure.error, failure.stackTrace);
+      }
+      if (result is Live<FeedPage> && _hiddenCards.isNotEmpty) {
+        await _refreshHiddenCards(page, generation: generation);
+        if (_disposed || generation != _generation) return;
+      }
+      _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
+      _sessionId = page.sessionId;
+      _nextCursor = page.nextCursor;
+      state = state.copyWith(
+        items: _ring.items,
+        currentIndex: 0,
+        baseOffset: 0,
+        provenance: result as RepositoryData<FeedPage>,
+        prefetchHasMore: result is Live<FeedPage> && _ring.hasMore,
+        clearError: true,
+      );
+      dispatch(PageLoaded(_ring.length));
+    } catch (e, st) {
+      _log.warning('Failed to load first feed page', e, st);
+      if (_disposed || generation != _generation) {
+        return;
+      }
+      if (e is ApiException && e.code == 'session_expired') {
+        _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
+      }
+      state = state.copyWith(error: e);
+      dispatch(PageFailed(e.toString()));
+      if (e is ApiException && e.isUnauthorized) {
+        final current = ref.read(sessionProvider);
+        if (current != null && !current.isOpaque) {
+          await ref.read(sessionProvider.notifier).logout(reason: e);
+        }
+      }
+    }
+  }
+
+  Future<void> loadDecks() async {
+    final generation = ++_decksGeneration;
+    state = state.copyWith(decksLoading: true, clearDecksError: true);
+    final result = await _feedRepo.fetchDecks();
+    if (_disposed || generation != _decksGeneration) return;
+    switch (result) {
+      case RepositoryData<List<Deck>>(:final value):
+        state = state.copyWith(decks: value, decksLoading: false, clearDecksError: true);
+      case Failed<List<Deck>>(:final error):
+        state = state.copyWith(decksLoading: false, decksError: error);
+    }
+  }
+
+  /// 分页失败后重试原游标，终止的会话通过显式操作开始新上下文。
+  void retryMore() {
+    if (!state.prefetchHasMore) {
+      retry();
+      return;
+    }
+    unawaited(_loadMore());
+  }
+
+  Future<void> _loadMore() async {
+    if (!state.prefetchHasMore || state.provenance is! Live<FeedPage> || !_ring.needsNextPage || _sessionId == null) {
+      return;
+    }
+    final generation = _generation;
+    _ring.markNextPageRequested();
+    state = state.copyWith(loadingMore: true);
+    try {
+      final result = await _feedRepo.fetchPage(
+        sessionId: _sessionId,
+        cursor: _nextCursor,
+        limit: AppConfig.feedPageLimit,
+        deckId: state.selectedDeckId,
+      );
+      if (_disposed || generation != _generation) {
+        return;
+      }
+      final page = result.requireValue();
+      if (page.sessionId != _sessionId || result is! Live<FeedPage> || result.scope != state.provenance?.scope) {
+        throw const FormatException('Continuation must preserve session, scope and live provenance');
+      }
+      if (_hiddenCards.isNotEmpty) {
+        await _refreshHiddenCards(page, generation: generation);
+        if (_disposed || generation != _generation) return;
+      }
+      _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
+      _nextCursor = page.nextCursor;
+      // 新卡进入窗口后重新排队下载
+      _ring.setCurrentIndex(state.currentIndex);
+      state = state.copyWith(items: _ring.items, loadingMore: false, prefetchHasMore: _ring.hasMore, clearError: true);
+    } catch (e, st) {
+      _log.warning('Failed to load next feed page', e, st);
+      if (_disposed || generation != _generation) return;
+      _ring.markNextPageFailed();
+      // 过期后关闭续页准入，保留已展示内容的反馈身份，显式重启时统一退役旧上下文。
+      state = state.copyWith(
+        loadingMore: false,
+        prefetchHasMore: e is ApiException && e.code == 'session_expired' ? false : state.prefetchHasMore,
+        error: e,
+      );
+    }
+  }
+}
