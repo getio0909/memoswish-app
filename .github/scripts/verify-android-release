@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+version=${1:?Pass the release version}
+commit=${2:?Pass the tag commit}
+packages=("memoswish-$version-commercial.apk" "memoswish-$version-community.apk" "memoswish-$version-community.aab")
+bundle="memoswish-$version.sigstore.json"
+if ! jq -e --args '
+  .draft == false or (
+    .draft == true and
+    (.assets | all(.state == "uploaded")) and
+    ([.assets[].name] | sort) == ($ARGS.positional | sort)
+  )
+' -- SHA256SUMS "$bundle" "${packages[@]}" >/dev/null; then
+  echo "::error::Android draft v$version must contain exactly the expected uploaded assets: SHA256SUMS $bundle ${packages[*]}."
+  exit 1
+fi
+
+scratch=$(mktemp -d "$RUNNER_TEMP/android-release.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+cd -- "$scratch"
+
+patterns=(--pattern SHA256SUMS --pattern "$bundle")
+for package in "${packages[@]}"; do patterns+=(--pattern "$package"); done
+if ! gh release download "v$version" --repo "$GITHUB_REPOSITORY" "${patterns[@]}"; then
+  echo "::error::Could not download the existing Android release v$version assets."
+  exit 1
+fi
+
+if ! gh attestation verify SHA256SUMS --bundle "$bundle" --repo "$GITHUB_REPOSITORY" \
+  --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "$GITHUB_REF" \
+  --source-digest "$commit"; then
+  echo "::error::Existing Android release v$version checksum provenance does not match tag commit $commit."
+  exit 1
+fi
+
+# 校验清单列出的文件和摘要，避免使用清单中的路径读取文件。
+if ! expected=$(sha256sum -- "${packages[@]}" | LC_ALL=C sort) ||
+   ! published=$(LC_ALL=C sort SHA256SUMS) || [[ $expected != "$published" ]]; then
+  echo "::error::Existing Android release v$version assets do not match the signed SHA256SUMS."
+  exit 1
+fi
+echo "Verified existing Android release v$version against tag commit $commit."

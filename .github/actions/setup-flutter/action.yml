@@ -1,0 +1,20 @@
+name: Set up Flutter
+description: Restore the Flutter SDK and locked pub dependencies
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/flutter-sdk
+        key: flutter-${{ runner.os }}-${{ runner.arch }}-3.47.9
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ runner.arch }}-3.47.9-${{ hashFiles('**/pubspec.lock') }}
+    - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        channel: stable
+        flutter-version: '3.47.9'
+        cache-path: ${{ runner.temp }}/flutter-sdk
+        cache: false
+        pub-cache: false

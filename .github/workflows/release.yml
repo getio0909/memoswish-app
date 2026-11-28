@@ -1,0 +1,145 @@
+name: Android release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  signing:
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          READY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [[ $READY != true ]]; then
+            echo '::notice::Android signing secrets are incomplete. Skipping both APKs, the AAB and the GitHub Release.'
+          fi
+
+  build:
+    needs: signing
+    if: needs.signing.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tag
+        run: |
+          package=$(yq -er '.version' pubspec.yaml)
+          .github/scripts/release-version "${package%%+*}"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: ./.github/actions/setup-flutter
+      - run: flutter config --jdk-dir="$JAVA_HOME" && flutter pub get --enforce-lockfile
+      - name: Sign and package Android releases
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          GRADLE_OPTS: >-
+            -Dorg.gradle.daemon=false
+            -Dorg.gradle.jvmargs="-Xmx8G -XX:MaxMetaspaceSize=4G -XX:ReservedCodeCacheSize=512m -XX:-HeapDumpOnOutOfMemoryError"
+        run: |
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/android-signing.XXXXXXXX")
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$signing_dir/source.keystore"
+          unset KEYSTORE
+          export ANDROID_KEYSTORE_PATH="$signing_dir/release.p12"
+          keytool -importkeystore -noprompt \
+            -srckeystore "$signing_dir/source.keystore" -srcstorepass:env ANDROID_KEYSTORE_PASSWORD \
+            -srcalias "$ANDROID_KEY_ALIAS" -srckeypass:env ANDROID_KEY_PASSWORD \
+            -destkeystore "$ANDROID_KEYSTORE_PATH" -deststoretype PKCS12 \
+            -destalias memoswish-release -deststorepass:env ANDROID_KEYSTORE_PASSWORD \
+            -destkeypass:env ANDROID_KEYSTORE_PASSWORD
+          rm -f -- "$signing_dir/source.keystore"
+          export ANDROID_KEY_ALIAS=memoswish-release ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          mkdir dist
+          for flavor in community commercial; do
+            flutter build apk --no-pub --release --flavor "$flavor" --build-name "$VERSION"
+            cp "build/app/outputs/flutter-apk/app-$flavor-release.apk" "dist/memoswish-$VERSION-$flavor.apk"
+          done
+          flutter build appbundle --no-pub --release --flavor community --build-name "$VERSION"
+          cp build/app/outputs/bundle/communityRelease/app-community-release.aab "dist/memoswish-$VERSION-community.aab"
+          (cd dist && sha256sum -- *.apk *.aab > SHA256SUMS)
+      - if: always()
+        run: rm -rf -- "$RUNNER_TEMP"/android-signing.*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check for an existing release
+        id: release
+        run: |
+          record=$(.github/scripts/release-record "$VERSION")
+          state=$(jq -r 'if . == null then "new" elif .draft then "draft" else "published" end' <<< "$record")
+          if [[ $state != new ]]; then
+            .github/scripts/verify-android-release "$VERSION" "$(git rev-parse HEAD)" <<< "$record"
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+      - name: Publish a verified draft from an interrupted run
+        if: steps.release.outputs.state == 'draft'
+        run: |
+          flags=()
+          if [[ $PRERELEASE == true ]]; then flags+=(--prerelease --latest=false); fi
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false "${flags[@]}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.release.outputs.state == 'new'
+        with:
+          name: android-release
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: provenance
+        if: steps.release.outputs.state == 'new'
+        with:
+          subject-path: dist/*
+      - name: Publish signed packages
+        if: steps.release.outputs.state == 'new'
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp -- "$BUNDLE" "dist/memoswish-$VERSION.sigstore.json"
+          flags=()
+          if [[ $PRERELEASE == true ]]; then flags+=(--prerelease --latest=false); fi
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Download both APKs, the community AAB and SHA256SUMS. Run `gh attestation verify SHA256SUMS --repo getio0909/memoswish-app`, then `sha256sum -c SHA256SUMS`. See the [changelog](https://getio0909.github.io/memoswish-website/changelog/).
+          NOTES
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Memoswish App $VERSION" "${flags[@]}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
