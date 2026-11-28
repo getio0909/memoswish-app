@@ -184,7 +184,7 @@ void main() {
   });
 
   for (final (input, expected) in [
-    ('${192}.168.1.5:8787/', 'http://${192}.168.1.5:8787'),
+    ('192.168.1.5:8787/', 'http://192.168.1.5:8787'),
     ('Learn.Example.com/api/', 'https://learn.example.com/api'),
   ]) {
     testWidgets('connect screen: single-user server at $input connects without login', (tester) async {

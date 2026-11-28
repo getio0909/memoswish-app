@@ -246,7 +246,7 @@ void main() {
     for (final url in [
       'javascript:alert(1)',
       'data:text/plain,x',
-      Uri.file('/tmp/private').toString(),
+      'file:///tmp/private',
       '//example.com',
       'https://user:pass@example.com',
       'http://example.com',
@@ -280,7 +280,7 @@ void main() {
   });
 
   testWidgets('Markdown image URLs never create remote or local image providers', (tester) async {
-    await pump(tester, LiteMarkdown('![remote](https://example.com/a.png)\n\n![local](${Uri.file('/tmp/a.png')})'));
+    await pump(tester, const LiteMarkdown('![remote](https://example.com/a.png)\n\n![local](file:///tmp/a.png)'));
     expect(find.byType(Image), findsNothing);
     expect(find.textContaining('remote'), findsOneWidget);
     expect(find.textContaining('local'), findsOneWidget);

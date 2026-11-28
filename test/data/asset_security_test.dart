@@ -75,7 +75,7 @@ void main() {
     for (final bad in [
       '//evil.example/a',
       'https://user:pass@api.example/a',
-      Uri.file('/synthetic/asset').toString(),
+      'file:///etc/passwd',
       'https://api.example/a%2fb',
       '/assets/../secret',
       '/a\\b',

@@ -25,21 +25,21 @@ void main() {
   test('infers schemes from local address ranges and literal host names without lookup', () {
     for (final host in [
       '127.255.1.2',
-      '${10}.0.2.2:8787',
-      '${172}.16.0.0',
-      '${172}.31.255.255',
-      '${192}.168.255.1',
+      '10.0.2.2:8787',
+      '172.16.0.0',
+      '172.31.255.255',
+      '192.168.255.1',
       '169.254.0.1',
       '100.64.0.0',
       '100.127.255.255:443',
       'LOCALHOST.:8787',
-      ['Desk', 'LOCAL', ''].join('.'),
+      'Desk.LOCAL.',
       '[::1]:8787',
       '0:0:0:0:0:0:0:1',
-      ['FE80', '', 'abcd'].join(':'),
-      ['[FEBF', '', '1]', '443'].join(':'),
-      ['FC00', '', '1'].join(':'),
-      ['[fdff', '', '1]'].join(':'),
+      'FE80::abcd',
+      '[FEBF::1]:443',
+      'FC00::1',
+      '[fdff::1]',
     ]) {
       final uri = Uri.parse(AccountScope.canonicalServer(host));
       expect(uri.scheme, 'http', reason: host);
@@ -48,7 +48,7 @@ void main() {
     for (final host in [
       'example.org:80',
       'localhost.example',
-      ['desk', 'local', 'example', ''].join('.'),
+      'desk.local.example.',
       'printer',
       'local',
       '172.15.255.255',
@@ -82,7 +82,7 @@ void main() {
       'u@[::1]:8787',
       'https://example.com?q=1',
       'https://example.com#secret',
-      Uri.file('/tmp').toString(),
+      'file:///tmp',
       'https:///path',
       r'https://example.com\private',
       'https://example.com/a%2fb',

@@ -40,7 +40,7 @@ abstract final class AppConfig {
   static const String defaultDevServerUrl = 'http://127.0.0.1:$defaultServerPort';
 
   /// Android 模拟器访问宿主机的默认地址。
-  static const String androidEmulatorServerUrl = 'http://${10}.0.2.2:$defaultServerPort';
+  static const String androidEmulatorServerUrl = 'http://10.0.2.2:$defaultServerPort';
 
   /// 编译期注入的自托管服务器地址（release 为空时须手动输入）。
   static const String serverUrlOverride = String.fromEnvironment('MEMOSWISH_SERVER_URL');

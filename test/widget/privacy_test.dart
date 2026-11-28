@@ -156,7 +156,7 @@ void main() {
   test('policy destinations reject unsafe schemes, credentials and malformed destinations', () {
     for (final url in [
       'javascript:alert(1)',
-      Uri.file('/privacy').toString(),
+      'file:///privacy',
       '//operator.example/privacy',
       'http://operator.example/privacy',
       'https://secret@operator.example/privacy',
