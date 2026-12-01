@@ -739,6 +739,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentImportPublish => 'Import and publish';
 
   @override
+  String get contentImportedCardsError => 'Deck imported. Could not load cards.';
+
+  @override
   String contentAgentHint(String brand) {
     return 'Use the steps below with an Agent configured for $brand MCP. This does not connect an Agent or include credentials.';
   }

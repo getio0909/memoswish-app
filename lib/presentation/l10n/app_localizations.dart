@@ -1424,6 +1424,12 @@ abstract class AppLocalizations {
   /// **'导入并发布'**
   String get contentImportPublish;
 
+  /// 私有内容管理：卡组已导入，首次读取导入卡片失败
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组已导入，但卡片加载失败。'**
+  String get contentImportedCardsError;
+
   /// 私有内容管理：agentHint
   ///
   /// In zh, this message translates to:

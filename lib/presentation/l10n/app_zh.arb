@@ -931,6 +931,10 @@
   "@contentImportPublish": {
     "description": "私有内容管理：importPublish"
   },
+  "contentImportedCardsError": "卡组已导入，但卡片加载失败。",
+  "@contentImportedCardsError": {
+    "description": "私有内容管理：卡组已导入，首次读取导入卡片失败"
+  },
   "contentAgentHint": "在已配置 {brand} MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。",
   "@contentAgentHint": {
     "description": "私有内容管理：agentHint",

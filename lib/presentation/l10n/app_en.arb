@@ -931,6 +931,10 @@
   "@contentImportPublish": {
     "description": "私有内容管理：importPublish"
   },
+  "contentImportedCardsError": "Deck imported. Could not load cards.",
+  "@contentImportedCardsError": {
+    "description": "私有内容管理：卡组已导入，首次读取导入卡片失败"
+  },
   "contentAgentHint": "Use the steps below with an Agent configured for {brand} MCP. This does not connect an Agent or include credentials.",
   "@contentAgentHint": {
     "description": "私有内容管理：agentHint",

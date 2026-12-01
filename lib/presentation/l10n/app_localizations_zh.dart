@@ -714,6 +714,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentImportPublish => '导入并发布';
 
   @override
+  String get contentImportedCardsError => '卡组已导入，但卡片加载失败。';
+
+  @override
   String contentAgentHint(String brand) {
     return '在已配置 $brand MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。';
   }

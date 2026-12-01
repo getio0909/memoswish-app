@@ -128,18 +128,18 @@ class _WorkspaceState extends State<_Workspace> {
     });
   }
 
-  Future<void> _openDeck(Deck value, {int start = 0}) async {
-    await _run(() async {
-      final result = await widget.repository.cards(value.id, offset: start);
-      if (mounted) {
-        setState(() {
-          deck = value;
-          cards = result;
-          offset = start;
-          mode = 'deck';
-        });
-      }
-    });
+  Future<void> _openDeck(Deck value, {int start = 0}) => _run(() => _readDeckCards(value, start));
+
+  Future<void> _readDeckCards(Deck value, int start) async {
+    final result = await widget.repository.cards(value.id, offset: start);
+    if (mounted) {
+      setState(() {
+        deck = value;
+        cards = result;
+        offset = start;
+        mode = 'deck';
+      });
+    }
   }
 
   void _back() {
@@ -179,8 +179,7 @@ class _WorkspaceState extends State<_Workspace> {
     final children = <Widget>[
       Text(s.contentPrivate),
       if (busy) const LinearProgressIndicator(),
-      if (failed) Text(s.contentError),
-      if (failed) _button(s.contentRetry, _load),
+      if (failed && mode != 'import-result') ...[Text(s.contentError), _button(s.contentRetry, _load)],
     ];
     switch (mode) {
       case 'home':
@@ -220,6 +219,14 @@ class _WorkspaceState extends State<_Workspace> {
               onTap: busy ? null : () => _openDeck(item),
             ),
           _button(s.contentRetry, _load),
+        ]);
+      case 'import-result':
+        children.addAll([
+          Text(deck!.title, style: Theme.of(context).textTheme.headlineSmall),
+          if (failed) ...[
+            Semantics(liveRegion: true, child: Text(s.contentImportedCardsError)),
+            _button(s.contentRetry, () => _openDeck(deck!)),
+          ],
         ]);
       case 'deck':
         children.addAll([
@@ -431,13 +438,13 @@ class _WorkspaceState extends State<_Workspace> {
                         ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish),
                       );
                     }
-                    if (mounted) {
-                      setState(() {
-                        deck = result;
-                        mode = 'deck';
-                        cards = [];
-                      });
-                    }
+                    if (!mounted) return;
+                    // 导入已成功，接下来的读取失败只允许重试卡片请求。
+                    setState(() {
+                      deck = result;
+                      mode = 'import-result';
+                    });
+                    await _readDeckCards(result, 0);
                   }),
                 ),
             ],
@@ -456,7 +463,7 @@ class _WorkspaceState extends State<_Workspace> {
                 onPressed: busy
                     ? null
                     : () {
-                        if (mode == 'deck') {
+                        if (mode == 'deck' || mode == 'import-result') {
                           setState(() {
                             deck = null;
                             mode = 'home';
@@ -470,6 +477,7 @@ class _WorkspaceState extends State<_Workspace> {
       ),
       body: SafeArea(
         child: ScreenList(
+          key: ValueKey(mode == 'import' ? 'import' : 'workspace'),
           padding: const EdgeInsets.all(20),
           children: [for (final child in children) Padding(padding: const EdgeInsets.only(bottom: 16), child: child)],
         ),
