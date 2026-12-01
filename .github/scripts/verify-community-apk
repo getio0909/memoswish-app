@@ -9,39 +9,62 @@ pin=$(cat "$(dirname -- "$0")/../release-signer.sha256")
 fail() { echo "::error::$*" >&2; exit 1; }
 
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is required}}
-tools_version=$(
-  for candidate in "$sdk"/build-tools/*; do
-    revision=${candidate##*/}
-    [[ $revision =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || continue
-    [[ -f $candidate/apksigner && -x $candidate/apksigner &&
-       -f $candidate/aapt2 && -x $candidate/aapt2 ]] || continue
-    # 让同一版本的正式版排在候选版之后。
-    printf '%s\n' "${revision/-rc/~rc}"
-  done | sort -V | tail -n 1
-)
-tools_version=${tools_version/~rc/-rc}
-[[ -n $tools_version ]] || fail "No Android SDK build-tools installation contains executable apksigner and aapt2."
+revision_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$'
+has_build_tools() {
+  [[ -f $1/apksigner && -x $1/apksigner && -f $1/aapt2 && -x $1/aapt2 ]]
+}
+
+# 设置 ANDROID_BUILD_TOOLS_VERSION 可指定已安装的精确版本，默认选择最新的完整版本。
+tools_version=${ANDROID_BUILD_TOOLS_VERSION:-}
+if [[ -n $tools_version ]]; then
+  [[ $tools_version =~ $revision_pattern ]] || fail "Invalid ANDROID_BUILD_TOOLS_VERSION: $tools_version"
+  has_build_tools "$sdk/build-tools/$tools_version" ||
+    fail "Android SDK build-tools $tools_version must contain executable apksigner and aapt2."
+else
+  tools_version=$(
+    for candidate in "$sdk"/build-tools/*; do
+      revision=${candidate##*/}
+      [[ $revision =~ $revision_pattern ]] || continue
+      has_build_tools "$candidate" || continue
+      # 让同一版本的正式版排在候选版之后。
+      printf '%s\n' "${revision/-rc/~rc}"
+    done | sort -V | tail -n 1
+  )
+  tools_version=${tools_version/~rc/-rc}
+  [[ -n $tools_version ]] || fail "No Android SDK build-tools installation contains executable apksigner and aapt2."
+fi
 tools="$sdk/build-tools/$tools_version"
 tools_message="apksigner build-tools version: $tools_version"
 
 fail_signer() {
   local details
-  details=$(
-    printf '%s\n' "$tools_message"
-    grep -E '^Number of signers:|^Signer #[0-9]+ certificate (DN|SHA-256 digest):' <<< "$certs" || :
-    printf 'Pinned SHA-256 fingerprint: %s\n' "$pin"
-  )
+  printf -v details '%s\nPinned SHA-256 fingerprint: %s\n%s' "$tools_message" "$pin" "$certs"
   printf '%s\n' "$details" >&2
   printf '\n%s\n\n~~~text\n%s\n~~~\n' "$1" "$details" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || :
   fail "$1"
 }
 
-certs=$("$tools/apksigner" verify --verbose --print-certs "$apk") || fail_signer "APK signature verification failed."
-grep -Fxq 'Number of signers: 1' <<< "$certs" || fail_signer "Expected exactly one APK signer."
-grep -Eq '^Verified using v(2|3(\.1)?|4) scheme .*: true$' <<< "$certs" || fail_signer "APK needs a verified v2 or newer signature."
-digest=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: (.*)$/\1/p' <<< "$certs")
-digest=${digest//:/}
-[[ $pin =~ ^[[:xdigit:]]{64}$ && ${digest,,} == "${pin,,}" ]] || fail_signer "APK signer does not match the pinned SHA-256 fingerprint."
+certs=$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1) || fail_signer "APK signature verification failed."
+[[ $(sed -n '/^Number of signers:/p' <<< "$certs") == 'Number of signers: 1' ]] ||
+  fail_signer "Expected exactly one APK signer."
+grep -Eq '^Verified using v(2|3(\.[12])?|4) scheme \(APK Signature Scheme v\1\): true$' <<< "$certs" ||
+  fail_signer "APK needs a verified v2 or newer signature."
+
+# 37.x 会按签名方案标记证书，轮换签名还会标记适用的 SDK 范围。
+signer_label='^(Signer #1|V([12]|3\.0) Signer:|V3\.([01]|2 Hybrid (Classical|PQC)) Signer: \(minSdkVersion=[0-9]+( \(dev release=true\))?, maxSdkVersion=[0-9]+\))$'
+found_digest=false
+while IFS= read -r line; do
+  [[ $line == *' certificate SHA-256 digest:'* ]] || continue
+  signer=${line%% certificate SHA-256 digest:*}
+  [[ $signer == 'Source Stamp Signer' || $signer == 'Source Stamp Signer:' ]] && continue
+  [[ $signer =~ $signer_label ]] || fail_signer "Unrecognized APK signer certificate label."
+  digest=${line#* certificate SHA-256 digest:}
+  digest=${digest//[:[:space:]]/}
+  [[ $pin =~ ^[[:xdigit:]]{64}$ && ${digest,,} == "${pin,,}" ]] ||
+    fail_signer "APK signer does not match the pinned SHA-256 fingerprint."
+  found_digest=true
+done <<< "$certs"
+[[ $found_digest == true ]] || fail_signer "APK signer certificate SHA-256 fingerprint is missing."
 printf '%s\n' "$tools_message"
 
 badging=$("$tools/aapt2" dump badging "$apk") || fail "Could not read APK badging."
