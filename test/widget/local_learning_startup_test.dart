@@ -252,8 +252,8 @@ void main() {
         expect(find.byKey(const ValueKey('privacy-logout')).hitTestable(), findsOneWidget);
       }
       expect(networkBusiness, 0);
-      expect(c.exists(feedControllerProvider), isFalse);
-      expect(c.exists(feedbackUploaderProvider), isFalse);
+      expect(c.read(feedControllerProvider.exists), isFalse);
+      expect(c.read(feedbackUploaderProvider.exists), isFalse);
       expect((await tester.runAsync(outbox.load))!.single.toJson(), queued.toJson());
       expect(find.byKey(const ValueKey('privacy-reload')), findsOneWidget);
       if (hardFailures.containsKey(scenario)) {
@@ -265,7 +265,7 @@ void main() {
         expect(find.byKey(const ValueKey('local-learning-screen')), findsOneWidget);
         expect(find.byType(ReaderScreen, skipOffstage: false), findsNothing);
         expect(networkBusiness, 0);
-        expect(c.exists(feedbackUploaderProvider), isFalse);
+        expect(c.read(feedbackUploaderProvider.exists), isFalse);
       }
       if (scenario == 'waits') {
         // 当前托管政策拒绝准入时不能把旧本地状态升级成在线授权。

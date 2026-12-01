@@ -94,7 +94,7 @@ class PrivacyController extends AsyncNotifier<PrivacyView> {
     // 不乐观更新，不自动重试 CAS；失败后必须重新读取服务器证据。
     state = const AsyncLoading();
     try {
-      if (ref.exists(diagnosticControllerProvider)) {
+      if (ref.read(diagnosticControllerProvider.exists)) {
         await ref.read(diagnosticControllerProvider.notifier).privacyChanging(kind, decision);
       }
       final result = await _command(
