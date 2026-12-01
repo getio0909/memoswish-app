@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+scripts=$(cd -- "$(dirname -- "$0")" && pwd -P)
+version=${1:?Pass the release version}
+build=${2:?Pass the pubspec build number}
+commit=${3:?Pass the source commit}
+ref=${4:?Pass the source ref}
+cd -- "${5:?Pass the asset directory}"
+apk="memoswish-$version-community.apk"
+if ! sha256sum -- "$apk" | cmp -s - SHA256SUMS; then
+  echo '::error::APK does not match the single expected SHA256SUMS entry.' >&2
+  exit 1
+fi
+gh attestation verify SHA256SUMS --bundle "memoswish-$version.sigstore.json" --repo "$GITHUB_REPOSITORY" \
+  --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "$ref" --source-digest "$commit"
+"$scripts/verify-community-apk" "$apk" "$version" "$build"

@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode=${1:?Pass recover, stage or promote}
+version=${2:?Pass the release version}
+commit=${3:?Pass the tag commit}
+build=${4:?Pass the pubspec build number}
+scripts=$(cd -- "$(dirname -- "$0")" && pwd -P)
+tag="v$version"
+case $mode in
+  recover|stage) ;;
+  promote) [[ $version != *-* ]] || { echo '::error::Only final releases can be promoted.' >&2; exit 1; } ;;
+  *) exit 2 ;;
+esac
+
+record=$("$scripts/release-record" "$version")
+if [[ $record == null ]]; then
+  if [[ $mode == recover ]]; then echo 'new=true' >> "$GITHUB_OUTPUT"; exit 0; fi
+  if [[ $mode == promote ]]; then echo "::error::No staged release for $tag." >&2; exit 1; fi
+  "$scripts/verify-android-assets" "$version" "$build" "$commit" "refs/tags/$tag" dist
+  gh release create "$tag" "dist/memoswish-$version-community.apk" dist/SHA256SUMS "dist/memoswish-$version.sigstore.json" \
+    --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Memoswish App $version" \
+    --notes-file - <<'NOTES'
+Download the community APK, SHA256SUMS and Sigstore bundle. Verify checksum provenance with `gh attestation verify SHA256SUMS --repo getio0909/memoswish-app`, then run `sha256sum -c SHA256SUMS`. See the [changelog](https://getio0909.github.io/memoswish-website/changelog/).
+NOTES
+  record=$("$scripts/release-record" "$version")
+fi
+
+"$scripts/verify-android-release" "$version" "$commit" "$build" <<< "$record"
+if [[ $(jq -r '.draft' <<< "$record") == false ]]; then
+  echo "Verified already published release $tag."
+  exit 0
+elif [[ $mode == promote ]]; then
+  prerelease=false
+  latest=true
+elif [[ $version == *-* ]]; then
+  prerelease=true
+  latest=false
+else
+  echo "Verified draft $tag. Dispatch Promote Android release to publish it."
+  exit 0
+fi
+
+release_id=$(jq -r '.id' <<< "$record")
+endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id"
+snapshot() {
+  jq -ce '{id, tag_name, draft, assets: (.assets | map({id, name, size, digest, state}) | sort_by(.id))}'
+}
+verified=$(snapshot <<< "$record")
+current=$(gh api "$endpoint" | snapshot)
+if [[ $current != "$verified" ]]; then
+  echo "::error::Draft $release_id or its assets changed after verification." >&2
+  exit 1
+fi
+gh api --method PATCH "$endpoint" -F draft=false -F "prerelease=$prerelease" -f "make_latest=$latest" --silent

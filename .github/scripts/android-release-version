@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+package=$(yq -er '.version' "${1:?Pass pubspec.yaml}")
+build=${package##*+}
+if [[ $package != *+* || ! $build =~ ^[1-9][0-9]*$ ]]; then
+  echo '::error::pubspec.yaml must include a positive Android build number after the +.' >&2
+  exit 1
+fi
+"$(dirname -- "$0")/release-version" "${package%+*}"
+printf 'build=%s\n' "$build" >> "$GITHUB_OUTPUT"

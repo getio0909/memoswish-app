@@ -36,12 +36,17 @@ GitHub Releases on `getio0909/memoswish-app` remain the download location for si
 
 ### Verifying a downloaded release
 
-The release contains community and commercial APKs, the community AAB, and `SHA256SUMS`. Download all four files into one directory. Run `gh attestation verify SHA256SUMS --repo getio0909/memoswish-app`, followed by `sha256sum -c SHA256SUMS`. To verify an individual package's provenance, pass its filename to the same `gh attestation verify` command.
+Download the community APK, `SHA256SUMS` and `memoswish-<version>.sigstore.json` from the release into one directory. For version 1.0.0, run the following commands.
 
-The release also includes the Sigstore provenance bundle. To use the downloaded attestation, add `--bundle memoswish-<version>.sigstore.json` to the verification command.
+```sh
+gh attestation verify SHA256SUMS --bundle memoswish-1.0.0.sigstore.json --repo getio0909/memoswish-app
+sha256sum -c SHA256SUMS
+```
 
 ### Maintainer release workflow
 
-Configure four repository Actions secrets before tagging a signed release: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The workflow decodes the keystore into the runner's temporary directory for the signing step and removes it afterward. An incomplete secret set produces a notice and skips building and publishing.
+Configure four repository Actions secrets. `ANDROID_KEYSTORE_BASE64` holds the base64-encoded release keystore, `ANDROID_KEYSTORE_PASSWORD` opens it, `ANDROID_KEY_ALIAS` selects the key and `ANDROID_KEY_PASSWORD` unlocks it. An incomplete set fails the build. The community APK must match the certificate fingerprint in `.github/release-signer.sha256`.
 
-Use the version in `pubspec.yaml` before the `+`, and increment its build number for a new Android upload. Tag the tested public commit (for example `v1.0.0-rc.1` for a pre-release, or `v1.0.0` for a final release) and push the tag explicitly.
+Dispatch **Android release** with `dry_run` enabled to build and verify the workflow artifacts. Download `android-release` for the release candidate and `android-profile` for device measurements.
+
+Use the version before the `+` in `pubspec.yaml` for the tag and increment the build number for a new Android upload. Pushing `v1.0.0-rc.1`, for example, publishes a verified prerelease with Android version name `1.0.0-rc.1`. Pushing `v1.0.0` stages a draft. To publish it as latest, dispatch **Promote Android release** from the default branch with the exact final tag. Promotion downloads and verifies the staged files. A retry checks the existing assets and fails if the draft is incomplete.

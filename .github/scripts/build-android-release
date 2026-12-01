@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+signing_dir=$(mktemp -d "$RUNNER_TEMP/android-signing.XXXXXXXX")
+trap 'rm -rf -- "$signing_dir"' EXIT
+printf '%s' "$KEYSTORE" | base64 --decode > "$signing_dir/source.keystore"
+unset KEYSTORE
+export ANDROID_KEYSTORE_PATH="$signing_dir/release.p12"
+keytool -importkeystore -noprompt \
+  -srckeystore "$signing_dir/source.keystore" -srcstorepass:env ANDROID_KEYSTORE_PASSWORD \
+  -srcalias "$ANDROID_KEY_ALIAS" -srckeypass:env ANDROID_KEY_PASSWORD \
+  -destkeystore "$ANDROID_KEYSTORE_PATH" -deststoretype PKCS12 \
+  -destalias memoswish-release -deststorepass:env ANDROID_KEYSTORE_PASSWORD \
+  -destkeypass:env ANDROID_KEYSTORE_PASSWORD
+rm -f -- "$signing_dir/source.keystore"
+export ANDROID_KEY_ALIAS=memoswish-release ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+
+# Flutter 的 profile 默认继承 debug，仅在当前构建工作区调整签名和调试标志。
+cat >> android/app/build.gradle.kts <<'GRADLE'
+
+android.buildTypes.named("profile") {
+    isDebuggable = false
+    signingConfig = android.signingConfigs.getByName("release")
+}
+GRADLE
+
+mkdir dist profile
+for mode in release profile; do
+  flutter build apk --no-pub "--$mode" --flavor community --build-name "$VERSION" --build-number "$BUILD_NUMBER"
+  apk="build/app/outputs/flutter-apk/app-community-$mode.apk"
+  .github/scripts/verify-community-apk "$apk" "$VERSION" "$BUILD_NUMBER"
+  if [[ $mode == release ]]; then
+    cp -- "$apk" "dist/memoswish-$VERSION-community.apk"
+  else
+    cp -- "$apk" "profile/memoswish-$VERSION-community-profile.apk"
+  fi
+done
+(cd dist && sha256sum -- "memoswish-$VERSION-community.apk" > SHA256SUMS)
