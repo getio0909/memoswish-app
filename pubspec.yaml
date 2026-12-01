@@ -115,5 +115,8 @@ flutter:
 
 hooks:
   user_defines:
+    sqlite3:
+      source: source
+      path: third_party/sqlite/sqlite3.c
     flutter_soloud:
       no_xiph_libs: true

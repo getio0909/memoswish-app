@@ -1,0 +1,13 @@
+{
+  "name": "SQLite",
+  "version": "3.53.4",
+  "hookVersion": "3.5.2",
+  "sourceId": "bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc",
+  "source": "https://sqlite.org/2026/sqlite-src-3530400.zip",
+  "sourceSha256": "d18fa15aec74d8c17e1463f861095adc01b5ad190256acb4f91d22f0368d232b",
+  "amalgamation": "https://sqlite.org/2026/sqlite-amalgamation-3530400.zip",
+  "amalgamationSha256": "1e71ddf93849c6a6ecf58b827c0692073d2dd7ee40196158068f7b29f422e87d",
+  "cSha3_256": "67f423e9ebbbdc473cbc4772c872ee6b89f31fde4ed0279a5c25d5f65c043a16",
+  "licenseMember": "sqlite-src-3530400/LICENSE.md",
+  "licenseSha256": "ee6af51062b30d532991face5164136ae6f84e265ecf8abe89dc69dac45ca1e7"
+}
