@@ -4,11 +4,15 @@
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/` synced from the canonical repository [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Open all issues, discussions of changes, pull requests, and security reports in [getio0909/memoswish](https://github.com/getio0909/memoswish)—direct changes here are overwritten on sync. [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) in this repository remain the download location for Android APK packages.
+
 Website and docs: <https://getio0909.github.io/memoswish-website/>
 
-The Flutter client for Memoswish (忆刷), a swipe-based microlearning app.
+The Flutter client for Memoswish (忆刷), a swipe-based microlearning app, currently in its 1.0 release candidate phase. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
 
-The project is in pre-1.0 development. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
+## Downloads
+
+Signed Android release packages will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) once available; the first signed release is currently being prepared. Until then, build from source—see the [website download guide](https://getio0909.github.io/memoswish-website/download/) and [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for current availability and build instructions.
 
 ## Requirements
 
@@ -16,7 +20,7 @@ Use Flutter 3.47.9 with Dart 3.13.7. On Linux, tests and builds with native asse
 
 ## Quick start
 
-Start a local [Memoswish server](https://github.com/getio0909/memoswish-server) with its default SQLite and demo configuration. Then, from this repository’s root, fetch dependencies and start the app on a Linux desktop.
+Start a local [Memoswish server](https://github.com/getio0909/memoswish-server) (or build from the [full repository](https://github.com/getio0909/memoswish)) with its default SQLite and demo configuration. Then, from this repository's root, fetch dependencies and start the app on a Linux desktop.
 
 ```sh
 flutter pub get
@@ -49,9 +53,9 @@ The last command compiles the Flutter asset bundle. Live tests are in `e2e/`. Th
 - `test/`, `protocol/`, and `compatibility/` contain tests and their wire fixtures.
 - `brand/`, `assets/brand/`, and `tool/` contain brand inputs and development tools.
 
-## Contributing and security
+## Contributing, support, and security
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Open issues and pull requests in the canonical repository [getio0909/memoswish](https://github.com/getio0909/memoswish). Read [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md), [MAINTAINERS.md](MAINTAINERS.md), and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
