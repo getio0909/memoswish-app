@@ -1,26 +1,26 @@
 # Contributing to Memoswish App
 
-> **Read-only mirror:** `getio0909/memoswish-app` is a read-only mirror synced from the canonical repository [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Do not open issues or pull requests in this repository—changes made directly here are overwritten on sync.
+> **Read-only mirror:** `getio0909/memoswish-app` is a read-only component mirror. Do not open issues or pull requests in this repository—changes made directly here are overwritten on sync.
 
-Submit all bug reports, feature requests, discussions of changes, and pull requests in the canonical repository:
+Submit all bug reports, feature requests, and discussions of changes in the canonical public repository. Until the single public-upstream cutover (OPEN7), all code changes land through the single writable upstream and are synced out—do not open direct pull requests on the public code repositories before cutover (website-only pull requests are welcome on [`getio0909/memoswish-website`](https://github.com/getio0909/memoswish-website)):
 
 - Issues: <https://github.com/getio0909/memoswish/issues>
-- Pull requests and full contributor guide: <https://github.com/getio0909/memoswish/blob/main/CONTRIBUTING.md>
+- Discussions: <https://github.com/getio0909/memoswish/discussions>
+- Full contributor guide (including Apache-2.0 licensing and voluntary DCO): <https://github.com/getio0909/memoswish/blob/main/CONTRIBUTING.md>
 - Private security reports: [SECURITY.md](SECURITY.md) (<https://github.com/getio0909/memoswish/security/advisories/new>)
 
-Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in all issues and reviews. See [SUPPORT.md](SUPPORT.md) and [MAINTAINERS.md](MAINTAINERS.md) for maintenance scope.
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in all issues and discussions. See [SUPPORT.md](SUPPORT.md) and [MAINTAINERS.md](MAINTAINERS.md) for maintenance scope (single-maintainer best-effort support for the latest `1.x` release).
 
 ## Local app checks (mirror checkout)
 
-The commands below verify the app tree locally. Make actual code changes and open pull requests against [`getio0909/memoswish`](https://github.com/getio0909/memoswish), where server, app, and wire-contract changes are reviewed together.
+The commands below verify the app tree locally. Until the single public-upstream cutover (OPEN7), propose changes through issues or discussions in [`getio0909/memoswish`](https://github.com/getio0909/memoswish); direct public pull requests open on `getio0909/memoswish` after cutover, where server, app, and wire-contract changes are reviewed together.
 
 - Keep HTTP transport and platform integrations behind the existing client interfaces, add focused tests for behavior changes, and update both language catalogs for new interface text.
 - Run the format check, analyzer, unit tests, and bundle build listed in [README.md](README.md).
-- With JDK 21 and the Android SDK installed, run `flutter pub get`, then build both debug APKs from the repository root:
+- With JDK 21 and the Android SDK installed, run `flutter pub get`, then build the Android debug APK (`com.memoswish.app`) from the repository root:
 
 ```sh
 flutter build apk --debug --flavor community
-flutter build apk --debug --flavor commercial
 ```
 
 - For live tests against a local server mirror checked out alongside this repository as `../memoswish-server`, run:
@@ -32,7 +32,7 @@ tool/live-e2e ../memoswish-server/server/target/debug/memoswishd
 
 ## Android releases and verification (maintainer reference)
 
-GitHub Releases on `getio0909/memoswish-app` remain the download location for signed Android packages.
+There is no public release on `getio0909/memoswish-app` yet. After qualification and promotion, the final `1.0.0` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending; no Google Play, F-Droid, or App Store distribution) will be published under GitHub Releases here.
 
 ### Verifying a downloaded release
 

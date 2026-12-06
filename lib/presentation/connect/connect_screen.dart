@@ -1,4 +1,4 @@
-/// 连接页：选择自托管 / 官方云端，输入服务器地址、登录或自助注册账号。
+/// 连接页：选择服务器，发现其登录与注册方式。
 library;
 
 import 'package:flutter/foundation.dart';
@@ -24,6 +24,7 @@ class ConnectScreen extends ConsumerStatefulWidget {
 }
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
+  bool _enterCustomUrl = false;
   late final TextEditingController _url;
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
@@ -51,11 +52,23 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     super.dispose();
   }
 
+  void _chooseServer({bool custom = false}) {
+    ref.read(connectControllerProvider.notifier).reset();
+    _email.clear();
+    _password.clear();
+    _displayName.clear();
+    _tenantName.clear();
+    setState(() => _enterCustomUrl = custom);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(connectControllerProvider);
     final controller = ref.read(connectControllerProvider.notifier);
     final browserSupported = ref.watch(authBrowserProvider).supported;
+    final publicUrl = ref.watch(publicServerUrlProvider);
+    final usePublic = publicUrl != null && !_enterCustomUrl;
+    final strings = stringsOf(context);
     final cloudReady = ref.watch(officialCloudUrlProvider).isNotEmpty;
     final sessionError = ref.read(sessionProvider.notifier).restorationError;
     final error = state.error ?? sessionError;
@@ -113,7 +126,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     onSelectionChanged: state.busy ? null : (s) => controller.setMode(s.first),
                   ),
                 const SizedBox(height: 24),
-                if (state.mode == ConnectionMode.selfHosted && state.pendingInfo == null) ...[
+                if (usePublic && state.pendingInfo == null) ...[
+                  FilledButton(
+                    onPressed: state.busy ? null : controller.discoverPublicServer,
+                    child: Text(state.busy ? strings.connecting : strings.usePublicServer(strings.appName)),
+                  ),
+                  OutlinedButton(onPressed: () => _chooseServer(custom: true), child: Text(strings.useOwnServer)),
+                ] else if (state.mode == ConnectionMode.selfHosted && state.pendingInfo == null) ...[
                   TextField(
                     key: const ValueKey('server-url-field'),
                     controller: _url,
@@ -131,6 +150,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     onPressed: state.busy ? null : () => controller.probe(_url.text),
                     child: Text(state.busy ? stringsOf(context).connecting : stringsOf(context).connect),
                   ),
+                  if (publicUrl != null) TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
                 ],
                 if (state.privacyPolicy case final policy?) ...[
                   PolicyLinks(key: ValueKey('policy-${state.pendingBaseUrl}'), policy: policy),
@@ -146,18 +166,23 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     child: Text(stringsOf(context).privacyStartLearning),
                   ),
                   TextButton(
-                    onPressed: state.busy ? null : controller.reset,
+                    onPressed: state.busy ? null : _chooseServer,
                     child: Text(stringsOf(context).changeServer),
                   ),
                 ],
                 if (state.needsLogin && !state.policyReady) ...[
                   Text(stringsOf(context).privacyUnavailable),
                   TextButton(
-                    onPressed: state.mode == ConnectionMode.cloud
-                        ? controller.discoverCloud
-                        : () => controller.probe(_url.text),
+                    onPressed: state.busy
+                        ? null
+                        : switch (state.mode) {
+                            ConnectionMode.cloud => controller.discoverCloud,
+                            _ when usePublic => controller.discoverPublicServer,
+                            _ => () => controller.probe(state.pendingBaseUrl ?? _url.text),
+                          },
                     child: Text(stringsOf(context).privacyRefresh),
                   ),
+                  if (publicUrl != null) TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
                 ],
                 if (state.needsLogin && state.policyReady) ...[
                   if (state.mode == ConnectionMode.cloud && !cloudReady)
@@ -260,10 +285,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       ),
                     ),
                   if (state.pendingInfo != null)
-                    TextButton(onPressed: controller.reset, child: Text(stringsOf(context).changeServer)),
+                    TextButton(onPressed: _chooseServer, child: Text(stringsOf(context).changeServer)),
                 ],
                 const SizedBox(height: 16),
-                OutlinedButton(
+                TextButton(
                   key: const ValueKey('select-demo-button'),
                   onPressed: state.busy ? null : controller.selectDemo,
                   child: Text(stringsOf(context).selectDemo),

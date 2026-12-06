@@ -45,6 +45,9 @@ abstract final class AppConfig {
   /// 编译期注入的自托管服务器地址（release 为空时须手动输入）。
   static const String serverUrlOverride = String.fromEnvironment('MEMOSWISH_SERVER_URL');
 
+  /// 社区构建的公共服务器地址；源码构建默认为空。
+  static const String defaultServerUrl = String.fromEnvironment('MEMOSWISH_DEFAULT_SERVER_URL');
+
   /// 编译期注入的官方云端地址（为空表示云端模式不可用）。
   static const String cloudUrl = String.fromEnvironment('MEMOSWISH_CLOUD_URL');
 

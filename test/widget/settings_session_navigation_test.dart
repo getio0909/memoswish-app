@@ -9,6 +9,7 @@ import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/presentation/account/workspace_screen.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
+import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
@@ -31,12 +32,27 @@ void main() {
     appearancePrefs = await SharedPreferences.getInstance();
   });
   for (final app in [false, true]) {
-    for (final action in ['workspace', 'logout', 'offline']) {
+    for (final action in ['workspace', 'logout', 'offline', 'switch']) {
       testWidgets('Feed Settings $action reaches RootGate; app navigation=$app', (tester) async {
         final clock = FakeClock();
         final network = SessionNetwork();
         if (action == 'offline') network.revocationError = const NetworkException('Offline');
-        final store = NavigationSessionStore(session: opaque(clock, workspace: true));
+        final original = opaque(clock, workspace: true);
+        const publicUrl = 'https://example.com/memoswish';
+        const customUrl = 'https://example.com/private';
+        final startUrl = app ? publicUrl : customUrl;
+        final store = NavigationSessionStore(
+          session: action == 'switch'
+              ? Session(
+                  mode: ConnectionMode.selfHosted,
+                  baseUrl: startUrl,
+                  serverInfo: original.serverInfo,
+                  accountCredentials: original.accountCredentials,
+                  workspaceCredentials: original.workspaceCredentials,
+                )
+              : original,
+        );
+        await store.saveLastServerUrl(customUrl);
         final players = FakePlayerFactory();
         var privateActivations = 0;
         final container = ProviderContainer(
@@ -44,6 +60,7 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(appearancePrefs),
             appearanceStoreProvider.overrideWithValue(testAppearanceStore(appearancePrefs)),
             sessionStoreProvider.overrideWithValue(store),
+            if (action == 'switch') publicServerUrlProvider.overrideWithValue(publicUrl),
             clockProvider.overrideWithValue(clock),
             schedulerProvider.overrideWithValue(ManualScheduler(clock)),
             apiFactoryProvider.overrideWithValue(
@@ -78,7 +95,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SettingsScreen), findsOneWidget);
         final activationsBefore = privateActivations;
-        final target = find.byKey(ValueKey(action == 'workspace' ? 'choose-workspace' : 'logout-everywhere'));
+        if (action == 'switch') {
+          expect(find.textContaining(startUrl), findsOneWidget);
+          expect(find.text(testZh.publicServer(testZh.appName)), app ? findsOneWidget : findsNothing);
+        }
+        final target = find.byKey(
+          ValueKey(switch (action) {
+            'workspace' => 'choose-workspace',
+            'switch' => 'switch-server',
+            _ => 'logout-everywhere',
+          }),
+        );
         await tester.ensureVisible(target);
         await tester.tap(target);
         // 持续驱动卸载和异步流关闭，以实际写入完成为边界而非动画帧数。
@@ -98,7 +125,34 @@ void main() {
         } else {
           expect(find.byType(ConnectScreen), findsOneWidget);
           expect(store.session, isNull);
-          expect(network.revocations, [('Bearer access-root-a', true)]);
+          expect(network.revocations, [('Bearer access-root-a', action != 'switch')]);
+          if (action == 'switch') {
+            await tester.tap(find.text(app ? testZh.useOwnServer : testZh.usePublicServer(testZh.appName)));
+            await tester.pumpAndSettle();
+            if (app) {
+              expect(
+                tester.widget<TextField>(find.byKey(const ValueKey('server-url-field'))).controller!.text,
+                customUrl,
+              );
+              await tester.tap(find.byKey(const ValueKey('connect-button')));
+              await tester.pumpAndSettle();
+            }
+            final state = container.read(connectControllerProvider);
+            expect(state.pendingBaseUrl, app ? customUrl : publicUrl);
+            expect(state.policyReady, isTrue);
+            expect(store.session, isNull);
+            await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
+            await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
+            final submit = find.byKey(const ValueKey('auth-submit-button'));
+            await tester.ensureVisible(submit);
+            await tester.tap(submit);
+            await tester.pumpAndSettle();
+            expect(network.logins, 1);
+            expect(store.session?.baseUrl, app ? customUrl : publicUrl);
+            expect(store.session?.isAccountOnly, isTrue);
+            expect(store.session?.accessToken, 'access-login');
+            expect(container.read(accountScopeProvider), isNull);
+          }
           if (action == 'offline') {
             expect(container.read(sessionNoticeProvider), isA<SessionRevocationException>());
             expect(
@@ -120,7 +174,7 @@ class NavigationSessionStore extends MemorySessionStore {
   @override
   Future<void> saveSession(Session session) async {
     await super.saveSession(session);
-    transitioned.complete();
+    if (!transitioned.isCompleted) transitioned.complete();
   }
 
   @override

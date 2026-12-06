@@ -63,6 +63,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION: ${{ steps.tag.outputs.version }}
           BUILD_NUMBER: ${{ steps.tag.outputs.build }}
+          MEMOSWISH_DEFAULT_SERVER_URL: ${{ vars.MEMOSWISH_DEFAULT_SERVER_URL }}
           GRADLE_OPTS: >-
             -Dorg.gradle.daemon=false
             -Dorg.gradle.jvmargs="-Xmx8G -XX:MaxMetaspaceSize=4G -XX:ReservedCodeCacheSize=512m -XX:-HeapDumpOnOutOfMemoryError"

@@ -280,9 +280,9 @@
   "@demoModeBadge": {
     "description": "界面文案 demoModeBadge"
   },
-  "selectDemo": "体验演示模式",
+  "selectDemo": "离线预览应用",
   "@selectDemo": {
-    "description": "界面文案 selectDemo"
+    "description": "进入离线演示预览"
   },
   "snapshotSaveFailed": "在线内容已加载，离线快照保存失败",
   "@snapshotSaveFailed": {
@@ -1504,5 +1504,31 @@
   "remoteHttpsRequired": "连接远程服务器时，请使用 HTTPS 传输凭据。",
   "@remoteHttpsRequired": {
     "description": "远程服务器凭据传输被拒绝时的提示"
+  },
+  "usePublicServer": "使用 {name} 公共服务器",
+  "@usePublicServer": {
+    "description": "连接到构建时配置的公共服务器",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useOwnServer": "使用自己的服务器",
+  "@useOwnServer": {
+    "description": "打开自托管服务器地址输入框"
+  },
+  "publicServer": "{name} 公共服务器",
+  "@publicServer": {
+    "description": "设置页的公共服务器名称",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectToSwitch": "断开连接并更换服务器",
+  "@disconnectToSwitch": {
+    "description": "退出当前会话并返回服务器选择页"
   }
 }

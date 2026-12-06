@@ -4,15 +4,15 @@
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/` synced from the canonical repository [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Open all issues, discussions of changes, pull requests, and security reports in [getio0909/memoswish](https://github.com/getio0909/memoswish)—direct changes here are overwritten on sync. [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) in this repository remain the download location for Android APK packages.
+> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/`. For the full public source, see [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Use the Issues and Discussions links below for feedback and [SECURITY.md](SECURITY.md) for private vulnerability reports. Until the single public-upstream cutover (OPEN7), code changes land through the single writable upstream rather than direct pull requests on the public repositories. There are no public releases in this repository yet; the final `1.0.0` signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion.
 
 Website and docs: <https://getio0909.github.io/memoswish-website/>
 
-The Flutter client for Memoswish (忆刷), a swipe-based microlearning app, currently in its 1.0 release candidate phase. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
+The Flutter client for Memoswish (忆刷), a single Apache-2.0 open-source swipe-based microlearning app currently in its 1.0 release candidate phase and under continuous public development. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
 
 ## Downloads
 
-Signed Android release packages will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) once available; the first signed release is currently being prepared. Until then, build from source—see the [website download guide](https://getio0909.github.io/memoswish-website/download/) and [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for current availability and build instructions.
+No public Android release is available yet. The final `1.0.0` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion. Official packages will be distributed only through GitHub Releases (no Google Play, F-Droid, App Store, or other app-store distribution). Until then, build from source—see the [website download guide](https://getio0909.github.io/memoswish-website/download/) and [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for current availability and build instructions.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ On the same machine, connect to `http://127.0.0.1:8787`. The Android emulator us
 
 ## Configuration
 
-The connection screen accepts a self-hosted server URL. To set a build-time default, pass [config.example.json](config.example.json) to Flutter with `--dart-define-from-file`, and adjust `MEMOSWISH_SERVER_URL` for your device. Setting `MEMOSWISH_CLOUD_URL` enables the hosted connection option. Keep credentials out of build-time settings. Android and iOS builds select the `community` or `commercial` flavor.
+The connection screen accepts a self-hosted server URL. To prefill that field, pass [config.example.json](config.example.json) to Flutter with `--dart-define-from-file` and set `MEMOSWISH_SERVER_URL` for your device. A community build can also offer a public HTTPS server through `MEMOSWISH_DEFAULT_SERVER_URL`, which may include a deployment path prefix. The app discovers that server when the user selects it. If the setting is empty or invalid, the app opens the self-hosted connection screen. Keep credentials out of both build settings. Memoswish ships as one open-source app (`com.memoswish.app`).
 
 ## Build and test
 
@@ -55,7 +55,7 @@ The last command compiles the Flutter asset bundle. Live tests are in `e2e/`. Th
 
 ## Contributing, support, and security
 
-Open issues and pull requests in the canonical repository [getio0909/memoswish](https://github.com/getio0909/memoswish). Read [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md), [MAINTAINERS.md](MAINTAINERS.md), and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Open [Issues](https://github.com/getio0909/memoswish/issues) or [Discussions](https://github.com/getio0909/memoswish/discussions) in the canonical public repository [getio0909/memoswish](https://github.com/getio0909/memoswish); until the single public-upstream cutover (OPEN7), code changes land through the single writable upstream rather than direct pull requests on the public repositories. Read [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md), [MAINTAINERS.md](MAINTAINERS.md), and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

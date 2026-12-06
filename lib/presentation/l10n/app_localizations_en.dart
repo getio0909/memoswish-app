@@ -227,7 +227,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoModeBadge => 'Demo mode';
 
   @override
-  String get selectDemo => 'Try demo mode';
+  String get selectDemo => 'Preview the app offline';
 
   @override
   String get snapshotSaveFailed => 'Online content loaded. Could not save the offline snapshot.';
@@ -1174,4 +1174,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteHttpsRequired => 'Use HTTPS to send credentials to a remote server.';
+
+  @override
+  String usePublicServer(String name) {
+    return 'Use the $name public server';
+  }
+
+  @override
+  String get useOwnServer => 'Use my own server';
+
+  @override
+  String publicServer(String name) {
+    return '$name public server';
+  }
+
+  @override
+  String get disconnectToSwitch => 'Sign out and change server';
 }

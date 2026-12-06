@@ -280,9 +280,9 @@
   "@demoModeBadge": {
     "description": "界面文案 demoModeBadge"
   },
-  "selectDemo": "Try demo mode",
+  "selectDemo": "Preview the app offline",
   "@selectDemo": {
-    "description": "界面文案 selectDemo"
+    "description": "进入离线演示预览"
   },
   "snapshotSaveFailed": "Online content loaded. Could not save the offline snapshot.",
   "@snapshotSaveFailed": {
@@ -1504,5 +1504,31 @@
   "remoteHttpsRequired": "Use HTTPS to send credentials to a remote server.",
   "@remoteHttpsRequired": {
     "description": "远程服务器凭据传输被拒绝时的提示"
+  },
+  "usePublicServer": "Use the {name} public server",
+  "@usePublicServer": {
+    "description": "连接到构建时配置的公共服务器",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useOwnServer": "Use my own server",
+  "@useOwnServer": {
+    "description": "打开自托管服务器地址输入框"
+  },
+  "publicServer": "{name} public server",
+  "@publicServer": {
+    "description": "设置页的公共服务器名称",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectToSwitch": "Sign out and change server",
+  "@disconnectToSwitch": {
+    "description": "退出当前会话并返回服务器选择页"
   }
 }

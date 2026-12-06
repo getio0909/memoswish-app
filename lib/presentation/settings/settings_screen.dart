@@ -8,6 +8,7 @@ import '../../domain/domain.dart';
 import '../account/account_screen.dart';
 import '../appearance/appearance_settings.dart';
 import '../brand_mark.dart';
+import '../connect/connect_controller.dart';
 import '../diagnostics/diagnostic_control.dart';
 import '../feed/feed_controller.dart';
 import '../l10n/localization.dart';
@@ -35,6 +36,25 @@ class SettingsScreen extends ConsumerWidget {
     final uploader = ref.watch(feedbackUploaderProvider);
     final isMultiTenant = session.serverInfo.mode == DeploymentMode.multiTenant || session.accessToken != null;
 
+    final publicUrl = ref.watch(publicServerUrlProvider);
+    final isPublic =
+        publicUrl != null &&
+        session.mode != ConnectionMode.demo &&
+        AccountScope.canonicalServer(session.baseUrl) == publicUrl;
+
+    Future<void> disconnect() async {
+      final sessions = ref.read(sessionProvider.notifier);
+      ref.read(feedControllerProvider.notifier).stop();
+      await uploader.flush(force: true);
+      if (!context.mounted || !identical(ref.read(sessionProvider), session)) return;
+      ref.invalidate(connectControllerProvider);
+      final navigator = Navigator.of(context);
+      try {
+        await sessions.logout();
+      } catch (_) {}
+      if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
+    }
+
     return Scaffold(
       appBar: ReadingLayout.appBar(context, title: strings.settings),
       body: ScreenList(
@@ -52,12 +72,19 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.dns_outlined),
-            title: Text(strings.server),
+            title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
             subtitle: Text(
               '${session.baseUrl}\n${session.serverInfo.name} ${session.serverInfo.version} · '
               '${strings.serverProtocol(session.serverInfo.protocolVersion)}',
             ),
           ),
+          if (publicUrl != null)
+            ListTile(
+              key: const ValueKey('switch-server'),
+              leading: const Icon(Icons.swap_horiz),
+              title: Text(strings.disconnectToSwitch),
+              onTap: disconnect,
+            ),
           ListTile(
             leading: const Icon(Icons.apartment_outlined),
             title: Text(strings.deploymentMode),
@@ -196,16 +223,7 @@ class SettingsScreen extends ConsumerWidget {
             child: OutlinedButton.icon(
               icon: const Icon(Icons.logout),
               label: Text(strings.logout),
-              onPressed: () async {
-                ref.read(feedControllerProvider.notifier).stop();
-                await uploader.flush(force: true);
-                try {
-                  await ref.read(sessionProvider.notifier).logout();
-                } catch (_) {}
-                if (context.mounted) {
-                  Navigator.of(context).popUntil((r) => r.isFirst);
-                }
-              },
+              onPressed: disconnect,
             ),
           ),
         ],

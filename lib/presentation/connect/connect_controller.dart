@@ -1,10 +1,11 @@
-/// 连接页控制器：自托管（输入 Server URL）与官方云端（账号登录 / 注册）双模式。
+/// 发现服务器的账户与隐私策略，管理登录、注册和连接。
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/config.dart';
+import '../../core/edition.dart';
 import '../../core/errors.dart';
 import '../../core/logging.dart';
 import '../../data/api/api_repositories.dart';
@@ -17,6 +18,33 @@ import '../providers.dart';
 
 /// 官方地址由发行配置提供，是否支持云入口独立由 edition 决定。
 final officialCloudUrlProvider = Provider<String>((ref) => AppConfig.cloudUrl);
+
+/// 编译参数必须显式指定 HTTPS；无效值只保留自托管入口。
+String? parsePublicServerUrl(String value) {
+  final input = value.trim();
+  try {
+    final uri = Uri.parse(input);
+    if (uri.scheme != 'https' ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.host.contains('%') ||
+        RegExp(r'\s').hasMatch(input) ||
+        uri.port < 1 ||
+        uri.port > 65535) {
+      return null;
+    }
+    return normalizeBaseUrl(input);
+  } on FormatException {
+    return null;
+  }
+}
+
+final publicServerUrlProvider = Provider<String?>(
+  (ref) => ref.watch(editionProvider).name == EditionConfiguration.community.name
+      ? parsePublicServerUrl(AppConfig.defaultServerUrl)
+      : null,
+);
 
 /// 连接页状态。
 enum ConnectIssue { privacyUnavailable, socialError, cloudUnavailable }
@@ -115,19 +143,34 @@ class ConnectController extends Notifier<ConnectState> {
       state = state.copyWith(error: ConnectIssue.cloudUnavailable, clearPending: true);
       return;
     }
+    await _discoverAccountServer(ref.read(officialCloudUrlProvider));
+  }
+
+  Future<void> discoverPublicServer() async {
+    final url = ref.read(publicServerUrlProvider);
+    if (url != null) await _discoverAccountServer(url, requireAccounts: true);
+  }
+
+  Future<void> _discoverAccountServer(String address, {bool requireAccounts = false}) async {
     final operation = ++_operation;
-    state = state.copyWith(busy: true, clearPending: true, clearError: true);
+    state = state.copyWith(busy: true, clearPending: true, clearError: true, isRegister: false);
     try {
-      final url = normalizeBaseUrl(ref.read(officialCloudUrlProvider));
+      final url = normalizeBaseUrl(address);
       final info = await ref.read(authRepositoryProvider).fetchServerInfo(url);
       if (!ref.mounted || operation != _operation) return;
+      if (requireAccounts && !info.requiresLogin) {
+        state = state.copyWith(error: const IncompatibleServerException('Public server requires account sign-in'));
+        return;
+      }
       state = state.copyWith(pendingInfo: info, pendingBaseUrl: url);
       final policy = await _policy(url, info);
       if (!ref.mounted || operation != _operation) return;
       state = state.copyWith(pendingInfo: info, pendingBaseUrl: url, privacyPolicy: policy);
-    } catch (_) {
+    } catch (error) {
       if (ref.mounted && operation == _operation) {
-        state = state.copyWith(error: ConnectIssue.privacyUnavailable);
+        state = state.copyWith(
+          error: requireAccounts && state.pendingInfo == null ? error : ConnectIssue.privacyUnavailable,
+        );
       }
     } finally {
       if (ref.mounted && operation == _operation) state = state.copyWith(busy: false);
@@ -341,9 +384,7 @@ class ConnectController extends Notifier<ConnectState> {
     if (state.busy || !state.policyReady) return;
     final operation = ++_operation;
     final mode = state.mode;
-    final baseUrl = state.mode == ConnectionMode.cloud
-        ? normalizeBaseUrl(ref.read(officialCloudUrlProvider))
-        : state.pendingBaseUrl;
+    final baseUrl = state.pendingBaseUrl;
     if (baseUrl == null || baseUrl.isEmpty) {
       state = state.copyWith(error: ConnectIssue.cloudUnavailable);
       return;
@@ -425,9 +466,7 @@ class ConnectController extends Notifier<ConnectState> {
     if (state.busy || !state.policyReady || !state.canRegister) return;
     final operation = ++_operation;
     final mode = state.mode;
-    final baseUrl = state.mode == ConnectionMode.cloud
-        ? normalizeBaseUrl(ref.read(officialCloudUrlProvider))
-        : state.pendingBaseUrl;
+    final baseUrl = state.pendingBaseUrl;
     if (baseUrl == null || baseUrl.isEmpty) {
       state = state.copyWith(error: ConnectIssue.cloudUnavailable);
       return;

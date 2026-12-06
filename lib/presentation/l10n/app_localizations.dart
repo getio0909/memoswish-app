@@ -512,10 +512,10 @@ abstract class AppLocalizations {
   /// **'演示模式'**
   String get demoModeBadge;
 
-  /// 界面文案 selectDemo
+  /// 进入离线演示预览
   ///
   /// In zh, this message translates to:
-  /// **'体验演示模式'**
+  /// **'离线预览应用'**
   String get selectDemo;
 
   /// 界面文案 snapshotSaveFailed
@@ -2125,6 +2125,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'连接远程服务器时，请使用 HTTPS 传输凭据。'**
   String get remoteHttpsRequired;
+
+  /// 连接到构建时配置的公共服务器
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 {name} 公共服务器'**
+  String usePublicServer(String name);
+
+  /// 打开自托管服务器地址输入框
+  ///
+  /// In zh, this message translates to:
+  /// **'使用自己的服务器'**
+  String get useOwnServer;
+
+  /// 设置页的公共服务器名称
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 公共服务器'**
+  String publicServer(String name);
+
+  /// 退出当前会话并返回服务器选择页
+  ///
+  /// In zh, this message translates to:
+  /// **'断开连接并更换服务器'**
+  String get disconnectToSwitch;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

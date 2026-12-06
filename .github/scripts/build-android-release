@@ -26,7 +26,8 @@ GRADLE
 
 mkdir dist profile
 for mode in release profile; do
-  flutter build apk --no-pub "--$mode" --flavor community --build-name "$VERSION" --build-number "$BUILD_NUMBER"
+  flutter build apk --no-pub "--$mode" --flavor community --build-name "$VERSION" --build-number "$BUILD_NUMBER" \
+    --dart-define="MEMOSWISH_DEFAULT_SERVER_URL=${MEMOSWISH_DEFAULT_SERVER_URL:-}"
   apk="build/app/outputs/flutter-apk/app-community-$mode.apk"
   .github/scripts/verify-community-apk "$apk" "$VERSION" "$BUILD_NUMBER"
   if [[ $mode == release ]]; then

@@ -222,7 +222,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get demoModeBadge => '演示模式';
 
   @override
-  String get selectDemo => '体验演示模式';
+  String get selectDemo => '离线预览应用';
 
   @override
   String get snapshotSaveFailed => '在线内容已加载，离线快照保存失败';
@@ -1132,4 +1132,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteHttpsRequired => '连接远程服务器时，请使用 HTTPS 传输凭据。';
+
+  @override
+  String usePublicServer(String name) {
+    return '使用 $name 公共服务器';
+  }
+
+  @override
+  String get useOwnServer => '使用自己的服务器';
+
+  @override
+  String publicServer(String name) {
+    return '$name 公共服务器';
+  }
+
+  @override
+  String get disconnectToSwitch => '断开连接并更换服务器';
 }

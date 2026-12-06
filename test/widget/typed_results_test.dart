@@ -624,7 +624,7 @@ void main() {
     expect(container.read(accountScopeProvider), isNull);
     expect(prefs.containsKey('ltk.feedback_queue.v2.${scopeKey(AccountScope.fromSession(session))}'), false);
     expect(tester.widget<FilledButton>(find.byKey(const ValueKey('connect-button'))).onPressed, isNotNull);
-    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('select-demo-button'))).onPressed, isNotNull);
+    expect(tester.widget<TextButton>(find.byKey(const ValueKey('select-demo-button'))).onPressed, isNotNull);
     expect(find.byType(SegmentedButton<ConnectionMode>), findsNothing);
     expect(container.read(connectControllerProvider).mode, ConnectionMode.selfHosted);
     final controller = container.read(connectControllerProvider.notifier);
