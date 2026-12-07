@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../account/account_screen.dart';
 import '../appearance/appearance_settings.dart';
 import '../brand_mark.dart';
@@ -60,40 +61,7 @@ class SettingsScreen extends ConsumerWidget {
       appBar: ReadingLayout.appBar(context, title: strings.settings),
       body: ScreenList(
         children: [
-          ListTile(
-            leading: const BrandMark(),
-            title: Text(strings.applicationName(ref.watch(editionProvider))),
-            subtitle: Text(
-              '${strings.brand} · ${strings.slogan}',
-              // 标题已播报应用名，副标题仅播报标语，避免英文品牌名重复。
-              semanticsLabel: strings.slogan,
-            ),
-          ),
-          const CommunityPreferenceTile(),
-          const AppearanceSettings(),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.dns_outlined),
-            title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
-            subtitle: Text(
-              '${session.baseUrl}\n${session.serverInfo.name} ${session.serverInfo.version} · '
-              '${strings.serverProtocol(session.serverInfo.protocolVersion)}',
-            ),
-          ),
-          if (publicUrl != null)
-            ListTile(
-              key: const ValueKey('switch-server'),
-              leading: const Icon(Icons.swap_horiz),
-              title: Text(strings.disconnectToSwitch),
-              onTap: disconnect,
-            ),
-          ListTile(
-            leading: const Icon(Icons.apartment_outlined),
-            title: Text(strings.deploymentMode),
-            subtitle: Text(
-              session.serverInfo.mode == DeploymentMode.singleUser ? strings.singleUser : strings.multiTenant,
-            ),
-          ),
+          _SettingsHeading(strings.settingsAccount),
           if (session.user != null)
             ListTile(
               leading: const Icon(Icons.person_outline),
@@ -105,13 +73,15 @@ class SettingsScreen extends ConsumerWidget {
               key: const ValueKey('manage-account'),
               title: Text(strings.accountTitle),
               leading: const Icon(Icons.manage_accounts_outlined),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen())),
+              onTap: () =>
+                  Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AccountScreen())),
             ),
           ListTile(
             key: const ValueKey('privacy-settings'),
             title: Text(strings.privacyTitle),
             leading: const Icon(Icons.privacy_tip_outlined),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+            onTap: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const PrivacyScreen())),
           ),
           if (isMultiTenant)
             Padding(
@@ -125,12 +95,12 @@ class SettingsScreen extends ConsumerWidget {
                     await ref.read(sessionProvider.notifier).refreshSession();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
+                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
                     }
                   } catch (e) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
+                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
                     }
                   }
                 },
@@ -161,15 +131,58 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ],
-          const DiagnosticControl(),
+          if (publicUrl != null)
+            ListTile(
+              key: const ValueKey('switch-server'),
+              leading: const Icon(Icons.swap_horiz),
+              title: Text(strings.disconnectToSwitch),
+              onTap: disconnect,
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.logout),
+              label: Text(strings.logout),
+              onPressed: disconnect,
+            ),
+          ),
+          _SettingsHeading(strings.settingsLearning),
+          const CommunityPreferenceTile(),
           if (supportsLearningControls(session))
             ListTile(
               leading: const Icon(Icons.school_outlined),
               title: Text(strings.learningControls),
               onTap: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LearningControlsScreen())),
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
             ),
-          const Divider(),
+          SwitchListTile(
+            secondary: const Icon(Icons.volume_off_outlined),
+            title: Text(strings.muteAll),
+            value: settings.muted,
+            onChanged: (v) => ref.read(settingsProvider.notifier).setMuted(v),
+          ),
+          ListTile(
+            leading: const Icon(Icons.music_note_outlined),
+            title: Text(strings.bgmVolume),
+            subtitle: Semantics(
+              label: strings.bgmVolume,
+              child: Slider(
+                value: settings.bgmVolume,
+                label: strings.hitRate(settings.bgmVolume),
+                semanticFormatterCallback: strings.hitRate,
+                onChanged: (v) => ref.read(settingsProvider.notifier).setBgmVolume(v),
+              ),
+            ),
+          ),
+          if (ref.watch(debugHudAvailableProvider))
+            SwitchListTile(
+              secondary: const Icon(Icons.bug_report_outlined),
+              title: Text(strings.debugHud),
+              value: settings.showDebugHud,
+              onChanged: (v) => ref.read(settingsProvider.notifier).setShowDebugHud(v),
+            ),
+          _SettingsHeading(strings.settingsAppearance),
           ListTile(
             key: const ValueKey('locale-toggle-tile'),
             leading: const Icon(Icons.language_outlined),
@@ -182,30 +195,33 @@ class SettingsScreen extends ConsumerWidget {
               ref.read(settingsProvider.notifier).setLocale(next);
             },
           ),
-          SwitchListTile(
-            secondary: const Icon(Icons.volume_off_outlined),
-            title: Text(strings.muteAll),
-            value: settings.muted,
-            onChanged: (v) => ref.read(settingsProvider.notifier).setMuted(v),
+          const AppearanceSettings(),
+          _SettingsHeading(strings.settingsAbout),
+          ListTile(
+            leading: const BrandMark(),
+            title: Text(strings.applicationName(ref.watch(editionProvider))),
+            subtitle: Text(
+              '${strings.brand} · ${strings.slogan}',
+              // 标题已播报应用名，副标题仅播报标语，避免英文品牌名重复。
+              semanticsLabel: strings.slogan,
+            ),
           ),
           ListTile(
-            leading: const Icon(Icons.music_note_outlined),
-            title: Text(strings.bgmVolume),
-            subtitle: Slider(
-              value: settings.bgmVolume,
-              label: strings.hitRate(settings.bgmVolume),
-              semanticFormatterCallback: strings.hitRate,
-              onChanged: (v) => ref.read(settingsProvider.notifier).setBgmVolume(v),
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
+            subtitle: Text(
+              '${session.baseUrl}\n${session.serverInfo.name} ${session.serverInfo.version} · '
+              '${strings.serverProtocol(session.serverInfo.protocolVersion)}',
             ),
           ),
-          if (ref.watch(debugHudAvailableProvider))
-            SwitchListTile(
-              secondary: const Icon(Icons.bug_report_outlined),
-              title: Text(strings.debugHud),
-              value: settings.showDebugHud,
-              onChanged: (v) => ref.read(settingsProvider.notifier).setShowDebugHud(v),
+          ListTile(
+            leading: const Icon(Icons.apartment_outlined),
+            title: Text(strings.deploymentMode),
+            subtitle: Text(
+              session.serverInfo.mode == DeploymentMode.singleUser ? strings.singleUser : strings.multiTenant,
             ),
-          const Divider(),
+          ),
+          const DiagnosticControl(),
           ListTile(
             leading: const Icon(Icons.speed_outlined),
             title: Text(strings.prefetchHitRate),
@@ -219,17 +235,20 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(strings.pendingFeedback),
             subtitle: Text(localizedNumber(context, uploader.pendingCount)),
           ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: Text(strings.logout),
-              onPressed: disconnect,
-            ),
-          ),
         ],
       ),
     );
   }
+}
+
+class _SettingsHeading extends StatelessWidget {
+  const _SettingsHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+    child: Semantics(header: true, child: Text(label, style: Theme.of(context).textTheme.titleLarge)),
+  );
 }

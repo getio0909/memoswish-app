@@ -313,7 +313,7 @@ void main() {
                 }
                 if (screen == 'history') expect(find.textContaining('r1\n'), findsOneWidget);
                 if (screen == 'feed') {
-                  await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+                  await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
                   await tester.pumpAndSettle();
                 }
                 final targetFinder = screen == 'explanation'
@@ -566,7 +566,14 @@ void main() {
         await tester.pumpAndSettle();
         final feedBounds = tester.getRect(find.byType(PageView));
         if (!viaStats) {
-          await _tapVisible(tester, find.byTooltip(s.hideCard).first);
+          await _tapVisible(tester, find.byTooltip(s.cardMoreActions));
+          final hide = find.widgetWithText(ListTile, s.hideCard);
+          await tester.scrollUntilVisible(
+            hide,
+            100,
+            scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
+          );
+          await _tapVisible(tester, hide);
           for (final label in [s.suspendCard, s.buryCard]) {
             await tester.ensureVisible(find.text(label));
             await tester.pumpAndSettle();
@@ -581,7 +588,14 @@ void main() {
             find.descendant(of: find.byType(StatsAndStarredSheet), matching: find.byType(ListTile)).first,
           );
         } else {
-          await _tapVisible(tester, find.byTooltip(s.deepExplainTitle).first);
+          await _tapVisible(tester, find.byTooltip(s.cardMoreActions));
+          final explain = find.widgetWithText(ListTile, s.deepExplainTitle);
+          await tester.scrollUntilVisible(
+            explain,
+            100,
+            scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
+          );
+          await _tapVisible(tester, explain);
         }
         expect(find.byType(DeepExplainDrawer), findsOneWidget);
         expect(feed.explainRequests, hasLength(1));

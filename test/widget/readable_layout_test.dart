@@ -59,8 +59,9 @@ void main() {
       expect(find.byType(PlainSource), findsOneWidget);
       expect(find.text(entry.value), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Read full content'));
-      await tester.tap(find.text('Read full content'));
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
       await tester.pumpAndSettle();
       expect(find.byType(ReaderScreen), findsOneWidget);
       expect(tester.widget<Switch>(find.byType(Switch)).value, false);
@@ -114,8 +115,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('Read full content'));
-        await tester.tap(find.text('Read full content'));
+        await tester.tap(find.byTooltip('More actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
         await tester.pumpAndSettle();
         expect(find.byType(ReaderScreen), findsOneWidget);
         await tester.scrollUntilVisible(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../l10n/localization.dart';
 import '../providers.dart';
 import 'community_common.dart';
@@ -10,6 +12,7 @@ import 'preview_card.dart';
 
 Future<void> openPublishSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
+  sheetAnimationStyle: motionStyleOf(context),
   isScrollControlled: true,
   useSafeArea: true,
   builder: (_) => const PublishSheet(),
@@ -185,8 +188,8 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
             if (_decks.isEmpty)
               Text(s.communityNoSource)
             else
-              DropdownButtonFormField<Deck>(
-                initialValue: _deck,
+              MotionDropdown<Deck>(
+                value: _deck,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: s.selectDeck),
                 items: [for (final d in _decks) DropdownMenuItem(value: d, child: Text(d.title))],

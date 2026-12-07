@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
+import '../../core/json.dart';
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../account/mcp_help_screen.dart';
 import '../l10n/localization.dart';
 import '../providers.dart';
@@ -19,7 +23,7 @@ String communityError(BuildContext context, Object error) =>
     : localizedError(stringsOf(context), error);
 
 void communityToast(BuildContext context, String message) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(message)));
 
 Future<void> copyCommunityLink(BuildContext context, Uri url) async {
   await Clipboard.setData(ClipboardData(text: url.toString()));
@@ -27,10 +31,15 @@ Future<void> copyCommunityLink(BuildContext context, Uri url) async {
 }
 
 Future<void> showAgentEndpoint(BuildContext context, Session session) async {
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => McpHelpScreen(session: session)));
+  await Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session)));
 }
 
-Future<void> addCommunityDeck(BuildContext context, WidgetRef ref, CommunityFork command) async {
+Future<void> addCommunityDeck(
+  BuildContext context,
+  WidgetRef ref,
+  CommunityFork command, {
+  bool acknowledgeVersion = false,
+}) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final session = container.read(sessionProvider)!;
   final sessions = container.read(sessionProvider.notifier);
@@ -45,6 +54,7 @@ Future<void> addCommunityDeck(BuildContext context, WidgetRef ref, CommunityFork
       ? members.single
       : await showDialog<MembershipSummary>(
           context: context,
+          animationStyle: motionStyleOf(context),
           builder: (ctx) => SimpleDialog(
             title: Text(s.communityDestination),
             children: [
@@ -65,14 +75,63 @@ Future<void> addCommunityDeck(BuildContext context, WidgetRef ref, CommunityFork
     return;
   }
   try {
-    await container.read(communityRepositoryProvider).fork(command);
+    final receipt = await container.read(communityRepositoryProvider).fork(command);
     if (!identical(current, container.read(sessionProvider))) return;
+    container.read(communityCopiesProvider.notifier).remember(receipt);
+    if (acknowledgeVersion) {
+      unawaited(
+        container
+            .read(communityVersionNoticesProvider.notifier)
+            .acknowledge(container.read(accountScopeProvider), receipt.publicDeckId, receipt.publicVersion),
+      );
+    }
     container.invalidate(subscriptionsProvider);
     container.read(communityRevisionProvider.notifier).changed();
-    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(s.communityAdded)));
+    if (messenger.mounted) messenger.showMotionSnackBar(SnackBar(content: Text(s.communityAdded)));
   } catch (error) {
     if (messenger.mounted && identical(current, container.read(sessionProvider))) {
-      messenger.showSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
+      messenger.showMotionSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
     }
+  }
+}
+
+CommunityFork? cardCommunityOrigin(LearnCard card) {
+  final raw = card.attributes['community_origin'];
+  if (raw is! JsonMap) return null;
+  try {
+    final origin = CommunityFork.fromJson(raw);
+    if (origin.publicDeckId.trim().isNotEmpty && origin.publicVersion > 0) return origin;
+  } on ProtocolException {
+    return null;
+  }
+  return null;
+}
+
+Future<void> offerCommunityVersion(
+  BuildContext context,
+  WidgetRef ref, {
+  required CommunityFork command,
+  required String title,
+}) async {
+  final session = ref.read(sessionProvider);
+  final s = stringsOf(context);
+  final accepted = await showDialog<bool>(
+    context: context,
+    animationStyle: motionStyleOf(context),
+    builder: (dialog) => AlertDialog(
+      scrollable: true,
+      title: Text(s.catalogUpdateTo(title, command.publicVersion)),
+      content: Text(s.catalogUpdateCopyHint),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
+        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.catalogAddVersion)),
+      ],
+    ),
+  );
+  if (accepted == true &&
+      context.mounted &&
+      identical(session, ref.read(sessionProvider)) &&
+      ref.read(communityVisibleProvider)) {
+    await addCommunityDeck(context, ref, command, acknowledgeVersion: true);
   }
 }

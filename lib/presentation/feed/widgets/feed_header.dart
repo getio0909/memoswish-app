@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../accessibility/motion.dart';
 import '../../brand_mark.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
@@ -12,16 +13,16 @@ class FeedHeader extends StatelessWidget {
     required this.brand,
     required this.deck,
     required this.selectDeck,
-    required this.library,
     required this.stats,
     required this.menu,
+    this.trailing,
   });
   final String brand;
   final String deck;
   final VoidCallback selectDeck;
-  final VoidCallback library;
   final VoidCallback stats;
   final List<HeaderAction> menu;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -59,41 +60,38 @@ class FeedHeader extends StatelessWidget {
             ),
             const SizedBox(width: ReadingLayout.gap),
             IconButton(
-              style: ReadingLayout.buttonStyle,
-              tooltip: s.libraryTitle,
-              icon: Icon(Icons.local_library_outlined, semanticLabel: s.libraryTitle),
-              onPressed: library,
-            ),
-            const SizedBox(width: ReadingLayout.gap),
-            IconButton(
               key: const ValueKey('stats-starred-button'),
               style: ReadingLayout.buttonStyle,
               tooltip: s.learningStatsTitle,
               icon: Icon(Icons.insights_outlined, semanticLabel: s.learningStatsTitle),
               onPressed: stats,
             ),
-            const SizedBox(width: ReadingLayout.gap),
-            PopupMenuButton<VoidCallback>(
-              key: const ValueKey('feed-overflow'),
-              style: ReadingLayout.buttonStyle,
-              tooltip: s.navigationMenu,
-              icon: Icon(Icons.more_vert, semanticLabel: s.navigationMenu),
-              onSelected: (callback) => callback(),
-              itemBuilder: (_) => [
-                for (final (label, icon, action, key) in menu)
-                  PopupMenuItem(
-                    key: key,
-                    value: action,
-                    child: Row(
-                      children: [
-                        Icon(icon),
-                        const SizedBox(width: 12),
-                        Flexible(child: Text(label)),
-                      ],
+            if (trailing != null) ...[const SizedBox(width: ReadingLayout.gap), trailing!],
+            if (menu.isNotEmpty) ...[
+              const SizedBox(width: ReadingLayout.gap),
+              PopupMenuButton<VoidCallback>(
+                popUpAnimationStyle: motionStyleOf(context),
+                key: const ValueKey('feed-overflow'),
+                style: ReadingLayout.buttonStyle,
+                tooltip: s.navigationMenu,
+                icon: Icon(Icons.more_vert, semanticLabel: s.navigationMenu),
+                onSelected: (callback) => callback(),
+                itemBuilder: (_) => [
+                  for (final (label, icon, action, key) in menu)
+                    PopupMenuItem(
+                      key: key,
+                      value: action,
+                      child: Row(
+                        children: [
+                          Icon(icon),
+                          const SizedBox(width: 12),
+                          Flexible(child: Text(label)),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         );
       },

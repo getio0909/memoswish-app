@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../../../domain/entities/card.dart';
+import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
 import '../../privacy/privacy_controller.dart';
@@ -53,7 +54,7 @@ class ContentBlockView extends StatelessWidget {
 
 bool isShellLanguage(String language) => const {'shell', 'sh', 'bash'}.contains(language.toLowerCase());
 
-/// 等宽代码块保留行号、强调行和横向滚动。
+/// 等宽代码块换行显示，保留行号、强调行及原样复制。
 class CodeBlockView extends StatefulWidget {
   const CodeBlockView({super.key, required this.block, required this.accent});
   final CodeBlock block;
@@ -95,10 +96,7 @@ class _CodeBlockViewState extends State<CodeBlockView> {
     final foreground = palette['root']!.color!;
     final shell = isShellLanguage(block.language);
     if (!RenderingBudget.code(block.source)) {
-      final fallback = SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: PlainSource(block.source, budgetExceeded: true),
-      );
+      final fallback = PlainSource(block.source, budgetExceeded: true);
       return shell ? _CopyableCode(content: fallback, source: block.source, surface: surface) : fallback;
     }
     final display = block.source.replaceFirst(RegExp(r'\r?\n$'), '');
@@ -106,16 +104,13 @@ class _CodeBlockViewState extends State<CodeBlockView> {
       return _CopyableCode(
         source: block.source,
         surface: block.highlightLines.contains(1) ? codeHighlightSurface(brightness) : surface,
-        content: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Text.rich(
-            display.endsWith('\r') || block.source.endsWith('\r\n')
-                ? TextSpan(text: display)
-                : _lines?.first ?? TextSpan(text: display),
-            style: ReadingLayout.stripCode.copyWith(color: foreground),
-            softWrap: false,
-            semanticsLabel: block.source,
-          ),
+        content: Text.rich(
+          display.endsWith('\r') || block.source.endsWith('\r\n')
+              ? TextSpan(text: display)
+              : _lines?.first ?? TextSpan(text: display),
+          style: ReadingLayout.stripCode.copyWith(color: foreground),
+          textDirection: TextDirection.ltr,
+          semanticsLabel: block.source,
         ),
       );
     }
@@ -123,35 +118,33 @@ class _CodeBlockViewState extends State<CodeBlockView> {
     final highlight = block.highlightLines.toSet();
     final numbered = DecoratedBox(
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12)),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Semantics(
-          label: block.source,
-          excludeSemantics: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(block.language, style: TextStyle(color: readableAccent(widget.accent, surface))),
-              ),
-              for (var i = 0; i < lines.length; i++)
-                Container(
-                  key: ValueKey('code-line-${i + 1}'),
-                  color: highlight.contains(i + 1) ? codeHighlightSurface(brightness) : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '${i + 1}  '),
-                        _lines?[i] ?? TextSpan(text: lines[i]),
-                      ],
-                    ),
-                    style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: foreground, height: 1.4),
+      child: Semantics(
+        label: block.source,
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(block.language, style: TextStyle(color: readableAccent(widget.accent, surface))),
+            ),
+            for (var i = 0; i < lines.length; i++)
+              Container(
+                key: ValueKey('code-line-${i + 1}'),
+                color: highlight.contains(i + 1) ? codeHighlightSurface(brightness) : null,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '${i + 1}  '),
+                      _lines?[i] ?? TextSpan(text: lines[i]),
+                    ],
                   ),
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: foreground, height: 1.4),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -172,24 +165,30 @@ class _CopyableCode extends StatelessWidget {
     child: Row(
       children: [
         Expanded(child: content),
-        IconButton(
-          constraints: const BoxConstraints.tightFor(
-            width: ReadingLayout.touchTarget,
-            height: ReadingLayout.touchTarget,
+        const SizedBox(width: ReadingLayout.gap),
+        Tooltip(
+          message: stringsOf(context).cardCopyExact(source.trim()),
+          excludeFromSemantics: true,
+          child: IconButton(
+            constraints: const BoxConstraints.tightFor(
+              width: ReadingLayout.touchTarget,
+              height: ReadingLayout.touchTarget,
+            ),
+
+            icon: Icon(
+              Icons.content_copy,
+              semanticLabel: stringsOf(context).cardCopyExact(source.trim()),
+              size: ReadingLayout.actionIcon,
+              color: readableAccent(Theme.of(context).colorScheme.primary, surface),
+            ),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: source));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context)
+                    .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).cardCopied)));
+              }
+            },
           ),
-          tooltip: stringsOf(context).cardCopyCommand,
-          icon: Icon(
-            Icons.content_copy,
-            semanticLabel: stringsOf(context).cardCopyCommand,
-            size: ReadingLayout.actionIcon,
-            color: readableAccent(Theme.of(context).colorScheme.primary, surface),
-          ),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: source));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stringsOf(context).cardCopied)));
-            }
-          },
         ),
       ],
     ),
@@ -436,7 +435,7 @@ Future<void> openContentLink(BuildContext context, WidgetRef ref, String raw) as
     opened = false;
   }
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)));
+    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)));
   }
 }
 

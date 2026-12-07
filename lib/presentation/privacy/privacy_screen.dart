@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../account/account_screen.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
@@ -78,7 +80,7 @@ class _AgeRoutingChoiceState extends State<AgeRoutingChoice> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(stringsOf(context).privacyAge),
-      DropdownButton<String>(
+      MotionDropdown<String>(
         itemHeight: null,
         key: const ValueKey('privacy-region'),
         hint: Text(stringsOf(context).privacyRegion),
@@ -90,7 +92,7 @@ class _AgeRoutingChoiceState extends State<AgeRoutingChoice> {
         ],
         onChanged: (v) => setState(() => region = v ?? ''),
       ),
-      DropdownButton<String>(
+      MotionDropdown<String>(
         itemHeight: null,
         key: const ValueKey('privacy-age'),
         hint: Text(stringsOf(context).privacyAge),
@@ -233,7 +235,8 @@ class PrivacyScreen extends ConsumerWidget {
             ),
           TextButton(
             key: const ValueKey('privacy-account-rights'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen())),
+            onPressed: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AccountScreen())),
             child: Text(stringsOf(context).privacyRights),
           ),
           TextButton(

@@ -36,10 +36,7 @@ class CardFaceTitle extends StatelessWidget {
                   children: [
                     for (final token in commandTokens(command))
                       if (ReadingLayout.textWidth(context, token, floor) > constraints.maxWidth)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Text(token, softWrap: false, style: floor),
-                        )
+                        Text(token, style: floor, textDirection: TextDirection.ltr)
                       else
                         Text(token, softWrap: false, style: floor),
                   ],

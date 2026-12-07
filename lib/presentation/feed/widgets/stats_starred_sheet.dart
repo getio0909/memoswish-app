@@ -17,7 +17,7 @@ import 'deep_explain_drawer.dart';
 Future<void> showStatsAndStarredSheet(BuildContext context, {String? deckId}) {
   return showModalBottomSheet<void>(
     context: context,
-    sheetAnimationStyle: reduceMotionOf(context) ? AnimationStyle.noAnimation : null,
+    sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),

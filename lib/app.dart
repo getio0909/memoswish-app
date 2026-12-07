@@ -32,7 +32,8 @@ class MemoswishApp extends ConsumerStatefulWidget {
   ConsumerState<MemoswishApp> createState() => _MemoswishAppState();
 }
 
-class _MemoswishAppState extends ConsumerState<MemoswishApp> {
+class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBindingObserver {
+  bool _nativeReduceMotion = false;
   final _navigator = GlobalKey<NavigatorState>();
   late final SessionResources _resources;
   late final DiagnosticHooks _diagnosticHooks;
@@ -40,11 +41,19 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> {
   @override
   void initState() {
     super.initState();
+    _nativeReduceMotion = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.reduceMotion;
+    WidgetsBinding.instance.addObserver(this);
     _diagnosticHooks = DiagnosticHooks(
       (category, error, stack) => ref.read(diagnosticControllerProvider.notifier).capture(category, error, stack),
     )..install();
     _resources = ref.read(sessionResourcesProvider);
     _resources.register(_closeRoutes);
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    final reduceMotion = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.reduceMotion;
+    if (reduceMotion != _nativeReduceMotion) setState(() => _nativeReduceMotion = reduceMotion);
   }
 
   Future<void> _closeRoutes() async {
@@ -54,6 +63,7 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _diagnosticHooks.dispose();
     _resources.unregister(_closeRoutes);
     super.dispose();
@@ -72,7 +82,11 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> {
       theme: buildMemoswishTheme(brightness: Brightness.light),
       darkTheme: buildMemoswishTheme(),
       themeMode: ref.watch(appearanceProvider).mode,
-      builder: (context, child) => AppearanceBackground(child: child!),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: _nativeReduceMotion || MediaQuery.disableAnimationsOf(context)),
+        child: AppearanceBackground(child: child!),
+      ),
       themeAnimationDuration: Duration.zero,
       home: const _AppearanceGate(),
     );

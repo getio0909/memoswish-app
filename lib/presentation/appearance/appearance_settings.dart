@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../l10n/localization.dart';
 import 'appearance_controller.dart';
 
@@ -16,7 +18,9 @@ class AppearanceSettings extends ConsumerWidget {
       try {
         await action();
       } catch (_) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.appearanceError)));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.appearanceError)));
+        }
       }
     }
 
@@ -27,7 +31,7 @@ class AppearanceSettings extends ConsumerWidget {
           title: Text(s.themeMode),
           subtitle: Semantics(
             label: s.themeMode,
-            child: DropdownButton<ThemeMode>(
+            child: MotionDropdown<ThemeMode>(
               key: const ValueKey('theme-mode'),
               isExpanded: true,
               value: state.mode,
@@ -46,7 +50,7 @@ class AppearanceSettings extends ConsumerWidget {
           title: Text(s.customBackground),
           subtitle: Semantics(
             label: s.customBackground,
-            child: DropdownButton<String>(
+            child: MotionDropdown<String>(
               key: const ValueKey('background-choice'),
               isExpanded: true,
               value: state.background,

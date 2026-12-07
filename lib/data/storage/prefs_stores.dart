@@ -45,13 +45,33 @@ class PrefsSessionStore implements SessionStore {
   final SharedPreferences _prefs;
   Future<void> _snapshotWrite = Future.value();
 
-  /// 仅清除确定归属的 v2 快照，旧版数据保持逻辑隔离。
+  String _communityVersionPrefix(AccountScope scope) => '${prefix}ltk.community_version.v1.${scopeKey(scope)}.';
+
+  int acknowledgedCommunityVersion(AccountScope scope, String id) =>
+      switch (_prefs.get('${_communityVersionPrefix(scope)}$id')) {
+        final int version when version > 0 => version,
+        _ => 0,
+      };
+
+  Future<void> acknowledgeCommunityVersion(AccountScope scope, String id, int version) async {
+    if (version <= acknowledgedCommunityVersion(scope, id)) return;
+    final saved = await Future.wait([
+      PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope).then((_) => true),
+      _prefs.setInt('${_communityVersionPrefix(scope)}$id', version),
+    ]);
+    if (!saved.last) throw StateError('Could not save community version notice');
+  }
+
+  /// 仅清除确定归属的本机缓存和版本提醒，旧版数据保持逻辑隔离。
   @override
   Future<void> eraseCachedData(AccountScope scope) async {
     await _snapshotWrite;
     final snapshotPrefix = '${prefix}ltk.feed_snapshot.v2.${scopeKey(scope)}.';
-    for (final key in _prefs.getKeys().where((key) => key.startsWith(snapshotPrefix)).toList()) {
-      if (!await _prefs.remove(key)) throw StateError('Could not clear feed snapshot');
+    final versionPrefix = _communityVersionPrefix(scope);
+    for (final key in _prefs.getKeys().where(
+      (key) => key.startsWith(snapshotPrefix) || key.startsWith(versionPrefix),
+    )) {
+      if (!await _prefs.remove(key)) throw StateError('Could not clear scoped feed data');
     }
   }
 

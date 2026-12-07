@@ -159,6 +159,7 @@ void main() {
     final page = FeedPage.fromJson(loadFixture('feed-page.json'));
     for (final scope in scopes) {
       await storage.saveCachedFeedPage(page, scope: scope, deckId: '../deck', acquiredAt: DateTime.utc(2026));
+      await storage.acknowledgeCommunityVersion(scope, 'public-deck', 2);
       expect(storage.loadCachedFeedPage(scope: scope), isNull);
       expect(storage.loadCachedFeedPage(scope: scope, deckId: '../deck'), isNotNull);
     }
@@ -166,10 +167,16 @@ void main() {
     await demoQueue.save([
       QueuedFeedback(sessionId: 'demo', event: FeedbackBatch.fromJson(loadFixture('feedback-batch.json')).events.first),
     ]);
+    final restarted = PrefsSessionStore(prefs);
+    await restarted.acknowledgeCommunityVersion(a, 'public-deck', 1);
+    expect(restarted.acknowledgedCommunityVersion(a, 'public-deck'), 2);
+    expect(restarted.acknowledgedCommunityVersion(a, 'other-deck'), 0);
     await storage.eraseCachedData(a);
+    expect(restarted.acknowledgedCommunityVersion(a, 'public-deck'), 0);
     expect(await demoQueue.load(), hasLength(1));
     expect(storage.loadCachedFeedPage(scope: a, deckId: '../deck'), isNull);
     for (final scope in scopes.skip(1)) {
+      expect(restarted.acknowledgedCommunityVersion(scope, 'public-deck'), 2);
       expect(storage.loadCachedFeedPage(scope: scope, deckId: '../deck'), isNotNull);
     }
   });

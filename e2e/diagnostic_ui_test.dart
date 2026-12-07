@@ -157,12 +157,20 @@ diagnostics = "diagnostics-v1"
     await tester.runAsync(() async {
       expect((await api.exportAccountData())['diagnostic_reports'], isEmpty);
     });
-    await until(tester, () => find.byTooltip(testZh.settings).evaluate().isNotEmpty);
-    await tester.tap(find.byTooltip(testZh.settings));
+    final profile = find.widgetWithText(NavigationDestination, testZh.navProfile);
+    await until(tester, () => profile.hitTestable().evaluate().isNotEmpty);
+    await tester.tap(profile);
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    final settings = find.widgetWithText(ListTile, testZh.settings);
+    await tester.ensureVisible(settings);
+    await tester.tap(settings.hitTestable());
+    await tester.pumpAndSettle();
+    final screen = find.byType(SettingsScreen);
+    expect(screen, findsOneWidget);
+    expect(find.descendant(of: screen, matching: find.text(testZh.settingsAbout)), findsOneWidget);
     final control = find.byKey(const ValueKey('diagnostic-consent'));
     await tester.ensureVisible(control);
+    expect(control.hitTestable(), findsOneWidget);
     if (lateGrant) {
       // 屏障在真实异步区创建，确保服务端响应可在不绘帧时完成。
       await tester.runAsync(() async {

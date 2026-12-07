@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/errors.dart';
 import '../../../core/json.dart';
 import '../../../domain/domain.dart';
+import '../../accessibility/motion.dart';
 import '../../community/community_common.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
@@ -82,26 +83,23 @@ class _VerifiedCredits extends Notifier<Map<_NoticeKey, PublicAttribution>> {
 }
 
 class CardCommunityCredit extends ConsumerWidget {
-  const CardCommunityCredit({super.key, required this.card, this.onOpened, this.sectionHeading});
+  const CardCommunityCredit({super.key, required this.card, this.onOpened, this.sectionHeading, this.compact = false});
   final LearnCard card;
   final String? sectionHeading;
+  final bool compact;
   final VoidCallback Function()? onOpened;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final raw = card.attributes['community_attribution'];
-    final rawOrigin = card.attributes['community_origin'];
-    if (rawOrigin is! JsonMap) return const SizedBox.shrink();
-
-    final CommunityFork origin;
+    final origin = cardCommunityOrigin(card);
+    if (origin == null) return const SizedBox.shrink();
     final PublicAttribution? inline;
     try {
-      origin = CommunityFork.fromJson(rawOrigin);
       inline = raw is JsonMap ? PublicAttribution.fromJson(raw) : null;
     } on ProtocolException {
       return const SizedBox.shrink();
     }
-    if (origin.publicDeckId.trim().isEmpty || origin.publicVersion < 1) return const SizedBox.shrink();
     final digest = raw is String && _attributionDigest.hasMatch(raw) ? raw : null;
     if (inline == null && digest == null || inline?.author.pseudonym.trim().isEmpty == true) {
       return const SizedBox.shrink();
@@ -112,6 +110,48 @@ class CardCommunityCredit extends ConsumerWidget {
         : (deckId: card.deckId, publicDeckId: origin.publicDeckId, version: origin.publicVersion, digest: digest);
     final cached = key == null ? null : ref.watch(_verifiedCreditsProvider.select((credits) => credits[key]));
     final attribution = inline ?? cached;
+    Future<void> open() async {
+      final session = ref.read(sessionProvider);
+      final scope = ref.read(accountScopeProvider);
+      final online = session != null && !session.isAccountOnly && session.mode != ConnectionMode.demo;
+      final load = attribution == null && key != null && online
+          ? ref.read(_verifiedCreditsProvider.notifier).load(key)
+          : null;
+      final release = onOpened?.call();
+      try {
+        await showModalBottomSheet<void>(
+          context: context,
+          sheetAnimationStyle: motionStyleOf(context),
+          useSafeArea: true,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (context) => Consumer(
+            builder: (context, ref, _) {
+              if (ref.watch(accountScopeProvider) != scope) return const SizedBox.shrink();
+              return _CreditSheet(
+                origin: origin,
+                knownAttribution: attribution,
+                load: load,
+                currentBaseUrl: online ? session.baseUrl : null,
+              );
+            },
+          ),
+        );
+      } finally {
+        release?.call();
+      }
+    }
+
+    final s = stringsOf(context);
+    final byline = attribution == null ? null : _byline(context, attribution, origin.publicVersion);
+    if (compact) {
+      return IconButton(
+        style: ReadingLayout.buttonStyle,
+        tooltip: byline == null ? s.communityAttribution : s.catalogDeckAction(s.communityAttribution, byline),
+        icon: const Icon(Icons.info_outline),
+        onPressed: open,
+      );
+    }
     final button = TextButton(
       style: TextButton.styleFrom(
         alignment: AlignmentDirectional.centerStart,
@@ -119,40 +159,9 @@ class CardCommunityCredit extends ConsumerWidget {
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      onPressed: () async {
-        final session = ref.read(sessionProvider);
-        final scope = ref.read(accountScopeProvider);
-        final online = session != null && !session.isAccountOnly && session.mode != ConnectionMode.demo;
-        final load = attribution == null && key != null && online
-            ? ref.read(_verifiedCreditsProvider.notifier).load(key)
-            : null;
-        final release = onOpened?.call();
-        try {
-          await showModalBottomSheet<void>(
-            context: context,
-            useSafeArea: true,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (context) => Consumer(
-              builder: (context, ref, _) {
-                if (ref.watch(accountScopeProvider) != scope) return const SizedBox.shrink();
-                return _CreditSheet(
-                  origin: origin,
-                  knownAttribution: attribution,
-                  load: load,
-                  currentBaseUrl: online ? session.baseUrl : null,
-                );
-              },
-            ),
-          );
-        } finally {
-          release?.call();
-        }
-      },
+      onPressed: open,
       child: Text(
-        attribution == null
-            ? stringsOf(context).communityCreditButton
-            : _byline(context, attribution, origin.publicVersion),
+        byline ?? s.communityCreditButton,
         style: ReadingLayout.metadata,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

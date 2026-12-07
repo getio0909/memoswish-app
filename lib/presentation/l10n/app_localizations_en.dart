@@ -1459,4 +1459,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navigationMenu => 'Navigation menu';
+
+  @override
+  String get navStudy => 'Study';
+
+  @override
+  String get navProfile => 'My space';
+
+  @override
+  String get navUnavailable => 'Community is unavailable for this connection.';
+
+  @override
+  String get navSignInStudy => 'Sign in to start your own study feed.';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsLearning => 'Learning preferences';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get closeDeckPicker => 'Close deck picker';
+
+  @override
+  String get catalogAllLanguages => 'All languages';
+
+  @override
+  String get catalogOtherLanguage => 'Other language';
+
+  @override
+  String get catalogSearch => 'Search community decks';
+
+  @override
+  String get catalogNoSearchResults => 'No matching decks.';
+
+  @override
+  String get catalogJoin => 'Add to study';
+
+  @override
+  String deckCardCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count cards', one: '$count card');
+    return '$_temp0';
+  }
+
+  @override
+  String catalogLearners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count learners', one: '$count learner');
+    return '$_temp0';
+  }
+
+  @override
+  String cardMoreExamples(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more examples',
+      one: '$count more example',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cardCopyExact(String command) {
+    return 'Copy: $command';
+  }
+
+  @override
+  String get profileLibraryHint => 'Review history and favorites';
+
+  @override
+  String get profileContentHint => 'Create and edit decks';
+
+  @override
+  String profileMetric(String metric, int count) {
+    return '$metric $count';
+  }
+
+  @override
+  String get catalogContinue => 'Joined · Keep studying';
+
+  @override
+  String get catalogUpdate => 'New version · Update';
+
+  @override
+  String catalogUpdateTo(String title, int version) {
+    return '$title has a new version · Update to v$version';
+  }
+
+  @override
+  String get catalogAddVersion => 'Add new version';
+
+  @override
+  String get catalogUpdateCopyHint =>
+      'The new version is added as a separate deck. Your earlier deck and its review history stay available.';
+
+  @override
+  String get cardMore => 'More';
+
+  @override
+  String get communityUpdateAction => 'Update';
+
+  @override
+  String get communityDismissUpdate => 'Dismiss version notice';
+
+  @override
+  String catalogDeckAction(String action, String deck) {
+    return '$action: $deck';
+  }
 }

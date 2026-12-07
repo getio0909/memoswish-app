@@ -1886,5 +1886,169 @@
   "navigationMenu": "Navigation menu",
   "@navigationMenu": {
     "description": "导航菜单"
+  },
+  "navStudy": "Study",
+  "@navStudy": {
+    "description": "navStudy"
+  },
+  "navProfile": "My space",
+  "@navProfile": {
+    "description": "navProfile"
+  },
+  "navUnavailable": "Community is unavailable for this connection.",
+  "@navUnavailable": {
+    "description": "navUnavailable"
+  },
+  "navSignInStudy": "Sign in to start your own study feed.",
+  "@navSignInStudy": {
+    "description": "navSignInStudy"
+  },
+  "settingsAccount": "Account",
+  "@settingsAccount": {
+    "description": "settingsAccount"
+  },
+  "settingsLearning": "Learning preferences",
+  "@settingsLearning": {
+    "description": "settingsLearning"
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "settingsAbout"
+  },
+  "closeDeckPicker": "Close deck picker",
+  "@closeDeckPicker": {
+    "description": "closeDeckPicker"
+  },
+  "catalogAllLanguages": "All languages",
+  "@catalogAllLanguages": {
+    "description": "catalogAllLanguages"
+  },
+  "catalogOtherLanguage": "Other language",
+  "@catalogOtherLanguage": {
+    "description": "catalogOtherLanguage"
+  },
+  "catalogSearch": "Search community decks",
+  "@catalogSearch": {
+    "description": "catalogSearch"
+  },
+  "catalogNoSearchResults": "No matching decks.",
+  "@catalogNoSearchResults": {
+    "description": "catalogNoSearchResults"
+  },
+  "catalogJoin": "Add to study",
+  "@catalogJoin": {
+    "description": "catalogJoin"
+  },
+  "deckCardCount": "{count, plural, one{{count} card} other{{count} cards}}",
+  "@deckCardCount": {
+    "description": "deckCardCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogLearners": "{count, plural, one{{count} learner} other{{count} learners}}",
+  "@catalogLearners": {
+    "description": "catalogLearners",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardMoreExamples": "{count, plural, one{{count} more example} other{{count} more examples}}",
+  "@cardMoreExamples": {
+    "description": "cardMoreExamples",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCopyExact": "Copy: {command}",
+  "@cardCopyExact": {
+    "description": "cardCopyExact",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "profileLibraryHint": "Review history and favorites",
+  "@profileLibraryHint": {
+    "description": "界面文案 profileLibraryHint"
+  },
+  "profileContentHint": "Create and edit decks",
+  "@profileContentHint": {
+    "description": "界面文案 profileContentHint"
+  },
+  "profileMetric": "{metric} {count}",
+  "@profileMetric": {
+    "description": "界面文案 profileMetric",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogContinue": "Joined · Keep studying",
+  "@catalogContinue": {
+    "description": "界面文案 catalogContinue"
+  },
+  "catalogUpdate": "New version · Update",
+  "@catalogUpdate": {
+    "description": "界面文案 catalogUpdate"
+  },
+  "catalogUpdateTo": "{title} has a new version · Update to v{version}",
+  "@catalogUpdateTo": {
+    "description": "界面文案 catalogUpdateTo",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddVersion": "Add new version",
+  "@catalogAddVersion": {
+    "description": "界面文案 catalogAddVersion"
+  },
+  "catalogUpdateCopyHint": "The new version is added as a separate deck. Your earlier deck and its review history stay available.",
+  "@catalogUpdateCopyHint": {
+    "description": "界面文案 catalogUpdateCopyHint"
+  },
+  "cardMore": "More",
+  "@cardMore": {
+    "description": "cardMore"
+  },
+  "communityUpdateAction": "Update",
+  "@communityUpdateAction": {
+    "description": "communityUpdateAction"
+  },
+  "communityDismissUpdate": "Dismiss version notice",
+  "@communityDismissUpdate": {
+    "description": "communityDismissUpdate"
+  },
+  "catalogDeckAction": "{action}: {deck}",
+  "@catalogDeckAction": {
+    "description": "catalogDeckAction",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
   }
 }

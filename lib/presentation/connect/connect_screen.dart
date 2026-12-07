@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../account/password_screen.dart';
 import '../brand_mark.dart';
 import '../l10n/localization.dart';
@@ -273,7 +274,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       onPressed: state.busy
                           ? null
                           : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
+                              motionPageRoute<void>(
+                                context,
                                 builder: (_) => PasswordScreen(baseUrl: state.pendingBaseUrl!, email: _email.text),
                               ),
                             ),

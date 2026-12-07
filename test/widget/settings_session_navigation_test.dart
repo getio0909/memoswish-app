@@ -91,7 +91,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(FeedScreen), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+        await tester.tap(find.widgetWithText(NavigationDestination, testZh.navProfile));
         await tester.pumpAndSettle();
         await tester.tap(find.text(testZh.settings));
         await tester.pumpAndSettle();

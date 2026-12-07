@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../domain/ports/learning_store.dart';
+import '../accessibility/motion.dart';
 import '../accessibility/study_actions.dart';
 import '../feed/reader_screen.dart';
 import '../l10n/localization.dart';
@@ -229,7 +230,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             onTap: () {
                               final closeReader = widget.onReaderOpened?.call();
                               Navigator.of(context)
-                                  .push(MaterialPageRoute<void>(builder: (_) => ReaderScreen(card: entry.card)))
+                                  .push(motionPageRoute<void>(context, builder: (_) => ReaderScreen(card: entry.card)))
                                   .whenComplete(() => closeReader?.call());
                             },
                             trailing: StudyActionButton(

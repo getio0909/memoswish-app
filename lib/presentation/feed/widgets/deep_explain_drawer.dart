@@ -19,7 +19,7 @@ import 'code_block.dart';
 Future<void> showDeepExplainDrawer(BuildContext context, LearnCard card) {
   return showModalBottomSheet<void>(
     context: context,
-    sheetAnimationStyle: reduceMotionOf(context) ? AnimationStyle.noAnimation : null,
+    sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),

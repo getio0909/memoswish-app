@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/domain.dart';
 import '../brand_mark.dart';
 import '../connect/connect_controller.dart';
+import '../feed/widgets/study_loading_card.dart';
 import '../feed/widgets/tiktok_viewport.dart';
 import '../l10n/localization.dart';
+import '../layout/main_navigation.dart';
+import '../layout/screen_list.dart';
 import '../providers.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
@@ -24,6 +27,7 @@ class GuestFeed extends ConsumerStatefulWidget {
 }
 
 class _GuestFeedState extends ConsumerState<GuestFeed> {
+  MainDestination _destination = MainDestination.community;
   final _pages = PageController();
   final _items = <_Position>[];
   int _base = 0, _current = 0;
@@ -123,7 +127,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
   Widget build(BuildContext context) {
     ref.watch(guestRepositoryProvider);
     final s = stringsOf(context);
-    return Scaffold(
+    final preview = Scaffold(
       appBar: AppBar(
         leadingWidth: 44,
         leading: const Center(child: BrandMark(size: 28)),
@@ -131,26 +135,16 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         title: Text(s.communityTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            tooltip: s.communityPublish,
-            onPressed: () => _connect(CommunityAction.publish),
-            icon: const Icon(Icons.publish),
+            tooltip: s.selectDemo,
+            onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
+            icon: const Icon(Icons.play_circle_outline),
           ),
-          IconButton(
-            tooltip: s.communityAgent,
-            onPressed: () => _connect(CommunityAction.agent),
-            icon: const Icon(Icons.hub_outlined),
-          ),
-          IconButton(tooltip: s.communitySignIn, onPressed: _connect, icon: const Icon(Icons.login)),
         ],
       ),
-      extendBodyBehindAppBar: true,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_items.isEmpty)
-            Center(
+      body: _items.isEmpty
+          ? Center(
               child: _busy
-                  ? const CircularProgressIndicator()
+                  ? const StudyLoadingCard()
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -162,8 +156,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                       ],
                     ),
             )
-          else
-            TikTokViewport(
+          : TikTokViewport(
               controller: _pages,
               itemCount: _items.length,
               baseOffset: _base,
@@ -174,43 +167,79 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                 final p = _items[i].preview;
                 return SafeArea(
                   key: ValueKey(_base + i),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: kToolbarHeight, bottom: kMinInteractiveDimension),
-                    child: Column(
-                      children: [
-                        if (_error != null) Text(communityError(context, _error!)),
-                        if (_error != null || (i == _items.length - 1 && _next != null))
-                          TextButton(
-                            onPressed: _busy ? null : () => _load(_next),
-                            child: Text(_error == null ? s.communityMore : s.retry),
-                          ),
-                        Expanded(
-                          child: CommunityPreviewCard(
-                            showCommunityLabel: false,
-                            active: _current == _base + i,
-                            preview: p,
-                            previous: i > 0 ? () => _pages.jumpToPage(i - 1) : null,
-                            next: i + 1 < _items.length ? () => _pages.jumpToPage(i + 1) : null,
-                            onAction: (a) => _connect(a, p),
-                          ),
+                  child: Column(
+                    children: [
+                      if (_error != null) Text(communityError(context, _error!)),
+                      if (_error != null || (i == _items.length - 1 && _next != null))
+                        TextButton(
+                          onPressed: _busy ? null : () => _load(_next),
+                          child: Text(_error == null ? s.communityMore : s.retry),
                         ),
-                      ],
-                    ),
+                      Expanded(
+                        child: CommunityPreviewCard(
+                          showCommunityLabel: false,
+                          active: _destination == MainDestination.community && _current == _base + i,
+                          preview: p,
+                          previous: i > 0 ? () => _pages.jumpToPage(i - 1) : null,
+                          next: i + 1 < _items.length ? () => _pages.jumpToPage(i + 1) : null,
+                          onAction: (a) => _connect(a, p),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SafeArea(
-              top: false,
-              child: TextButton(
-                onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
-                child: Text(s.selectDemo),
+    );
+    return PopScope<void>(
+      canPop: _destination == MainDestination.community,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _destination != MainDestination.community) {
+          setState(() => _destination = MainDestination.community);
+        }
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _destination.index,
+          children: [
+            Scaffold(
+              appBar: AppBar(title: Text(s.navStudy)),
+              body: ScreenList(
+                children: [
+                  Text(s.navSignInStudy),
+                  FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
+                  TextButton(
+                    onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
+                    child: Text(s.selectDemo),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            preview,
+            Scaffold(
+              appBar: AppBar(title: Text(s.navProfile)),
+              body: ScreenList(
+                children: [
+                  ListTile(leading: const Icon(Icons.login), title: Text(s.communitySignIn), onTap: _connect),
+                  ListTile(
+                    leading: const Icon(Icons.publish),
+                    title: Text(s.communityPublish),
+                    onTap: () => _connect(CommunityAction.publish),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.hub_outlined),
+                    title: Text(s.communityAgent),
+                    onTap: () => _connect(CommunityAction.agent),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: MainNavigation(
+          selected: _destination,
+          onSelected: (value) => setState(() => _destination = value),
+        ),
       ),
     );
   }

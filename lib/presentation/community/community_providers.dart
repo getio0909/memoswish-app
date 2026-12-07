@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logging.dart';
 import '../../data/api/memoswish_api.dart';
+import '../../data/storage/prefs_stores.dart';
 import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
 import '../providers.dart';
@@ -96,3 +98,51 @@ final subscriptionsProvider = FutureProvider.autoDispose<Map<String, CommunitySu
   } while (cursor != null && ref.mounted);
   return entries;
 });
+
+typedef CommunityCopy = ({String deckId, int version});
+
+final communityCopiesProvider = NotifierProvider<CommunityCopies, Map<String, CommunityCopy>>(CommunityCopies.new);
+
+class CommunityCopies extends Notifier<Map<String, CommunityCopy>> {
+  @override
+  Map<String, CommunityCopy> build() {
+    ref.watch(accountScopeProvider);
+    return const {};
+  }
+
+  void remember(CommunityForkReceipt receipt) {
+    final id = receipt.publicDeckId;
+    if ((state[id]?.version ?? 0) <= receipt.publicVersion) {
+      state = {...state, id: (deckId: receipt.deckId, version: receipt.publicVersion)};
+    }
+  }
+}
+
+final communityVersionNoticesProvider = NotifierProvider<CommunityVersionNotices, int>(CommunityVersionNotices.new);
+
+class CommunityVersionNotices extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  PrefsSessionStore get _store =>
+      PrefsSessionStore(ref.read(sharedPreferencesProvider), prefix: ref.read(editionProvider).preferencePrefix);
+
+  int acknowledged(AccountScope? scope, String id) =>
+      scope == null ? 0 : _store.acknowledgedCommunityVersion(scope, id);
+
+  Future<void> acknowledge(AccountScope? scope, String id, int version) async {
+    if (scope == null || scope != ref.read(accountScopeProvider) || version <= acknowledged(scope, id)) return;
+    final saved = _store.acknowledgeCommunityVersion(scope, id, version);
+    state++;
+    try {
+      await saved;
+    } catch (_) {
+      const Logger('community').warning('Could not persist community version notice');
+    }
+  }
+}
+
+final publicSourceProvider = FutureProvider.autoDispose.family<PublicDeckDetail, String>((ref, id) {
+  ref.watch(communityRevisionProvider);
+  return ref.watch(communityRepositoryProvider).detail(id);
+}, retry: (_, _) => null);

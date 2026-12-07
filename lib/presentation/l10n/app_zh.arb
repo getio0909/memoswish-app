@@ -1518,7 +1518,7 @@
   "@useOwnServer": {
     "description": "打开自托管服务器地址输入框"
   },
-  "publicServer": "{name} 公共服务器",
+  "publicServer": "{name}公共服务器",
   "@publicServer": {
     "description": "设置页的公共服务器名称",
     "placeholders": {
@@ -1886,5 +1886,169 @@
   "navigationMenu": "导航菜单",
   "@navigationMenu": {
     "description": "导航菜单"
+  },
+  "navStudy": "学习",
+  "@navStudy": {
+    "description": "navStudy"
+  },
+  "navProfile": "我的",
+  "@navProfile": {
+    "description": "navProfile"
+  },
+  "navUnavailable": "当前连接无法浏览社区。",
+  "@navUnavailable": {
+    "description": "navUnavailable"
+  },
+  "navSignInStudy": "登录后开始自己的学习。",
+  "@navSignInStudy": {
+    "description": "navSignInStudy"
+  },
+  "settingsAccount": "账户",
+  "@settingsAccount": {
+    "description": "settingsAccount"
+  },
+  "settingsLearning": "学习偏好",
+  "@settingsLearning": {
+    "description": "settingsLearning"
+  },
+  "settingsAppearance": "外观",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAbout": "关于",
+  "@settingsAbout": {
+    "description": "settingsAbout"
+  },
+  "closeDeckPicker": "关闭卡组选择",
+  "@closeDeckPicker": {
+    "description": "closeDeckPicker"
+  },
+  "catalogAllLanguages": "全部语言",
+  "@catalogAllLanguages": {
+    "description": "catalogAllLanguages"
+  },
+  "catalogOtherLanguage": "其他语言",
+  "@catalogOtherLanguage": {
+    "description": "catalogOtherLanguage"
+  },
+  "catalogSearch": "搜索社区卡组",
+  "@catalogSearch": {
+    "description": "catalogSearch"
+  },
+  "catalogNoSearchResults": "没有找到匹配的卡组。",
+  "@catalogNoSearchResults": {
+    "description": "catalogNoSearchResults"
+  },
+  "catalogJoin": "加入学习",
+  "@catalogJoin": {
+    "description": "catalogJoin"
+  },
+  "deckCardCount": "{count} 张卡片",
+  "@deckCardCount": {
+    "description": "deckCardCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogLearners": "{count} 人在学",
+  "@catalogLearners": {
+    "description": "catalogLearners",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardMoreExamples": "还有 {count} 个示例",
+  "@cardMoreExamples": {
+    "description": "cardMoreExamples",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCopyExact": "复制：{command}",
+  "@cardCopyExact": {
+    "description": "cardCopyExact",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "profileLibraryHint": "复习记录与收藏",
+  "@profileLibraryHint": {
+    "description": "界面文案 profileLibraryHint"
+  },
+  "profileContentHint": "创建和编辑卡组",
+  "@profileContentHint": {
+    "description": "界面文案 profileContentHint"
+  },
+  "profileMetric": "{metric} {count}",
+  "@profileMetric": {
+    "description": "界面文案 profileMetric",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogContinue": "已加入 · 继续学习",
+  "@catalogContinue": {
+    "description": "界面文案 catalogContinue"
+  },
+  "catalogUpdate": "有新版本 · 更新",
+  "@catalogUpdate": {
+    "description": "界面文案 catalogUpdate"
+  },
+  "catalogUpdateTo": "{title} 有新版本 · 更新到 v{version}",
+  "@catalogUpdateTo": {
+    "description": "界面文案 catalogUpdateTo",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddVersion": "加入新版",
+  "@catalogAddVersion": {
+    "description": "界面文案 catalogAddVersion"
+  },
+  "catalogUpdateCopyHint": "新版会加入为单独的卡组。旧卡组及其复习记录会保留。",
+  "@catalogUpdateCopyHint": {
+    "description": "界面文案 catalogUpdateCopyHint"
+  },
+  "cardMore": "更多",
+  "@cardMore": {
+    "description": "cardMore"
+  },
+  "communityUpdateAction": "更新",
+  "@communityUpdateAction": {
+    "description": "communityUpdateAction"
+  },
+  "communityDismissUpdate": "关闭版本提醒",
+  "@communityDismissUpdate": {
+    "description": "communityDismissUpdate"
+  },
+  "catalogDeckAction": "{action}：{deck}",
+  "@catalogDeckAction": {
+    "description": "catalogDeckAction",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -307,7 +308,7 @@ void main() {
     await pump(tester, ContentBlockView(block: block, accent: Colors.cyan));
     expect(find.text(contentBlockSource(block)), findsOneWidget);
   });
-  testWidgets('long code and tables scroll horizontally at 200 percent narrow width', (tester) async {
+  testWidgets('long code reflows and wide tables scroll at 200 percent narrow width', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -338,18 +339,21 @@ void main() {
     final horizontal = find.byWidgetPredicate(
       (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.right,
     );
-    expect(horizontal, findsNWidgets(2));
-    for (final element in horizontal.evaluate()) {
-      final state = (element as StatefulElement).state as ScrollableState;
-      expect(state.position.maxScrollExtent, greaterThan(0));
-    }
-    final line = tester.widget<Container>(find.byKey(const ValueKey('code-line-1')));
-    expect(line.color, isNotNull);
+    expect(horizontal, findsOneWidget);
+    expect(tester.state<ScrollableState>(horizontal).position.maxScrollExtent, greaterThan(0));
+    final line = find.byKey(const ValueKey('code-line-1'));
+    expect(tester.widget<Container>(line).color, isNotNull);
+    final text = find.descendant(of: line, matching: find.byType(RichText));
+    final paragraph = tester.renderObject<RenderParagraph>(text);
+    final boxes = paragraph.getBoxesForSelection(const TextSelection(baseOffset: 3, extentOffset: 303));
+    expect(boxes.length, greaterThan(1));
+    expect(boxes.every((box) => box.right <= paragraph.size.width), isTrue);
     final sourceSemantics = find.byWidgetPredicate(
       (widget) => widget is Semantics && widget.properties.label == 'x' * 300,
     );
     expect(sourceSemantics, findsOneWidget);
-    await tester.drag(horizontal.first, const Offset(-200, 0));
+    await tester.ensureVisible(horizontal);
+    await tester.drag(horizontal, const Offset(-200, 0));
     await tester.pumpAndSettle();
     expect(tester.state<ScrollableState>(horizontal.first).position.pixels, greaterThan(0));
     expect(tester.takeException(), isNull);

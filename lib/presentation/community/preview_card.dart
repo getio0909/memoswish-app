@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
+import '../layout/reading_layout.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
 
@@ -108,38 +109,52 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.showCommunityLabel) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(8)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(s.communityTitle, style: TextStyle(color: scheme.onSecondaryContainer)),
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          Text(
-            p.snapshot.title,
-            style: Theme.of(context).textTheme.titleLarge,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            '${p.snapshot.attribution.author.pseudonym} · ${s.communityVersion(p.publicVersion)}'
-            ' · ${communityLicenseLabel(p.snapshot.attribution.license)}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (widget.newVersion) Text(s.communityNew),
           Expanded(
-            child: Center(
-              child: SingleChildScrollView(child: Text(text, style: Theme.of(context).textTheme.headlineSmall)),
+            child: SingleChildScrollView(
+              key: const ValueKey('community-preview-body'),
+              primary: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.showCommunityLabel) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Text(s.communityTitle, style: TextStyle(color: scheme.onSecondaryContainer)),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    p.snapshot.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${p.snapshot.attribution.author.pseudonym} · ${s.communityVersion(p.publicVersion)}'
+                    ' · ${communityLicenseLabel(p.snapshot.attribution.license)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (widget.newVersion) Text(s.communityNew),
+                  const SizedBox(height: 12),
+                  Text(text, style: Theme.of(context).textTheme.headlineSmall),
+                ],
+              ),
             ),
           ),
           Wrap(
+            spacing: 8,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton(
+                style: ReadingLayout.buttonStyle,
                 onPressed: () => setState(() {
                   stop();
                   back = !back;
@@ -148,6 +163,7 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
               ),
               if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)
                 IconButton(
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   tooltip: s.communityRead,
                   icon: const Icon(Icons.volume_up_outlined),
                   onPressed: widget.active
@@ -162,31 +178,37 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
                       : null,
                 ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: widget.previous,
                 tooltip: s.communityPrevious,
                 icon: const Icon(Icons.keyboard_arrow_up),
               ),
-              IconButton(onPressed: widget.next, tooltip: s.communityNext, icon: const Icon(Icons.keyboard_arrow_down)),
-            ],
-          ),
-          Wrap(
-            children: [
+              IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: widget.next,
+                tooltip: s.communityNext,
+                icon: const Icon(Icons.keyboard_arrow_down),
+              ),
               FilledButton.tonalIcon(
+                style: ReadingLayout.buttonStyle,
                 onPressed: () => action(CommunityAction.add),
                 icon: const Icon(Icons.add),
                 label: Text(s.communityAdd),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 tooltip: s.communitySave,
                 onPressed: () => action(CommunityAction.save),
                 icon: const Icon(Icons.bookmark_add_outlined),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 tooltip: widget.followed ? s.communityUnfollow : s.communityFollow,
                 onPressed: () => action(widget.followed ? CommunityAction.unfollow : CommunityAction.follow),
                 icon: const Icon(Icons.notifications_outlined),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 tooltip: s.communityPreview,
                 onPressed: () => action(CommunityAction.detail),
                 icon: const Icon(Icons.menu_book_outlined),

@@ -612,7 +612,7 @@ void main() {
     final raw = prefs.getString(PrefsKeys.session)!;
     expect(Session.fromJson(jsonDecode(raw) as Map<String, dynamic>).mode, ConnectionMode.demo);
     expect(prefs.getKeys().where((key) => key.startsWith('ltk.feed_snapshot.v2.')), isEmpty);
-    await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+    await tester.tap(find.widgetWithText(NavigationDestination, testZh.navProfile));
     await tester.pumpAndSettle();
     await tester.tap(find.text(testZh.settings));
     await tester.pumpAndSettle();

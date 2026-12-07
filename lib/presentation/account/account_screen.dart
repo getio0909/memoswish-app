@@ -6,6 +6,7 @@ import '../../domain/entities/account_lifecycle.dart';
 import '../../domain/entities/server.dart';
 import '../../domain/entities/session.dart';
 import '../../engine/auth/social_login.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -93,6 +94,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final session = ref.read(sessionProvider);
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: motionStyleOf(context),
       builder: (context) => AlertDialog(
         scrollable: true,
         title: LocalizedText((s) => s.eraseAction),
@@ -119,7 +121,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final result = await actions.erase();
       final current = ref.read(sessionProvider);
       if (current != null && !identical(current, session)) return;
-      messenger.showSnackBar(
+      messenger.showMotionSnackBar(
         SnackBar(
           content: LocalizedText((s) {
             final notice = result.status == 202 ? s.erasePending : s.eraseDone;
@@ -150,6 +152,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       setState(() => _confirming = true);
       final confirmed = await showDialog<bool>(
         context: context,
+        animationStyle: motionStyleOf(context),
         builder: (context) => AlertDialog(
           scrollable: true,
           title: LocalizedText(
@@ -193,7 +196,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       };
       final current = ref.read(sessionProvider);
       if (current != null && !identical(current, session)) return;
-      messenger.showSnackBar(
+      messenger.showMotionSnackBar(
         SnackBar(
           content: LocalizedText((s) {
             final notice = result.status == 202 ? s.lifecyclePending : s.lifecycleDone;
@@ -218,21 +221,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           if (session.serverInfo.requiresLogin && session.user != null && session.mode != ConnectionMode.demo)
             OutlinedButton(
               onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => McpHelpScreen(session: session))),
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session))),
               child: Text(stringsOf(context).mcpHelpTitle),
             ),
           if (ref.watch(sessionProvider) case final session?
               when session.isOpaque && session.serverInfo.supportsAccessInventory)
             OutlinedButton(
               onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AccessScreen(session: session))),
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => AccessScreen(session: session))),
               child: Text(stringsOf(context).accessTitle),
             ),
           if (ref.watch(sessionProvider) case final session?
               when session.isOpaque && session.serverInfo.supportsPasswordLifecycle)
             OutlinedButton(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                motionPageRoute<void>(
+                  context,
                   builder: (_) => PasswordScreen(
                     baseUrl: session.baseUrl,
                     session: session,
@@ -286,7 +292,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     await ref.read(accountActionsProvider).export();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: LocalizedText((s) => s.exportSaved)));
+                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.exportSaved)));
                     }
                   }),
             child: Text(stringsOf(context).exportAction),

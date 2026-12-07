@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -61,14 +62,16 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               when session.isOpaque && session.serverInfo.supportsAccessInventory)
             OutlinedButton(
               onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AccessScreen(session: session))),
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => AccessScreen(session: session))),
               child: Text(stringsOf(context).accessTitle),
             ),
           if (ref.watch(sessionProvider) case final session?
               when session.isOpaque && session.serverInfo.supportsPasswordLifecycle)
             OutlinedButton(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                motionPageRoute<void>(
+                  context,
                   builder: (_) => PasswordScreen(
                     baseUrl: session.baseUrl,
                     session: session,

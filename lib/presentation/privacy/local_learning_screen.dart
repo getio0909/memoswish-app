@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config.dart';
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../feed/reader_screen.dart';
 import '../l10n/localization.dart';
 import '../layout/screen_list.dart';
@@ -70,7 +72,8 @@ class _LocalLearningScreenState extends ConsumerState<LocalLearningScreen> {
                 // 点击时再次核对截止，不能依赖定时回调已经执行。
                 if (!_revalidate(session)) return;
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  motionPageRoute<void>(
+                    context,
                     builder: (_) => _LocalReaderRoute(session: session, card: item.card),
                   ),
                 );
@@ -101,8 +104,8 @@ class _LocalLearningScreenState extends ConsumerState<LocalLearningScreen> {
             },
             child: Text(s.privacyRefresh),
           ),
-          DropdownButtonFormField<String>(
-            initialValue: resolveAppLocale(settings.locale).languageCode,
+          MotionDropdown<String>(
+            value: resolveAppLocale(settings.locale).languageCode,
             decoration: InputDecoration(labelText: s.languageLabel),
             items: [
               DropdownMenuItem(value: 'zh', child: Text(s.localeZh)),
@@ -114,7 +117,8 @@ class _LocalLearningScreenState extends ConsumerState<LocalLearningScreen> {
           ),
           TextButton(
             key: const ValueKey('privacy-account-rights'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+            onPressed: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const PrivacyScreen())),
             child: Text(s.privacyRights),
           ),
           TextButton(

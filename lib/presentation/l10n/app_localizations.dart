@@ -2141,7 +2141,7 @@ abstract class AppLocalizations {
   /// 设置页的公共服务器名称
   ///
   /// In zh, this message translates to:
-  /// **'{name} 公共服务器'**
+  /// **'{name}公共服务器'**
   String publicServer(String name);
 
   /// 退出当前会话并返回服务器选择页
@@ -2659,6 +2659,186 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导航菜单'**
   String get navigationMenu;
+
+  /// navStudy
+  ///
+  /// In zh, this message translates to:
+  /// **'学习'**
+  String get navStudy;
+
+  /// navProfile
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get navProfile;
+
+  /// navUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'当前连接无法浏览社区。'**
+  String get navUnavailable;
+
+  /// navSignInStudy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后开始自己的学习。'**
+  String get navSignInStudy;
+
+  /// settingsAccount
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get settingsAccount;
+
+  /// settingsLearning
+  ///
+  /// In zh, this message translates to:
+  /// **'学习偏好'**
+  String get settingsLearning;
+
+  /// settingsAppearance
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get settingsAppearance;
+
+  /// settingsAbout
+  ///
+  /// In zh, this message translates to:
+  /// **'关于'**
+  String get settingsAbout;
+
+  /// closeDeckPicker
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭卡组选择'**
+  String get closeDeckPicker;
+
+  /// catalogAllLanguages
+  ///
+  /// In zh, this message translates to:
+  /// **'全部语言'**
+  String get catalogAllLanguages;
+
+  /// catalogOtherLanguage
+  ///
+  /// In zh, this message translates to:
+  /// **'其他语言'**
+  String get catalogOtherLanguage;
+
+  /// catalogSearch
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索社区卡组'**
+  String get catalogSearch;
+
+  /// catalogNoSearchResults
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的卡组。'**
+  String get catalogNoSearchResults;
+
+  /// catalogJoin
+  ///
+  /// In zh, this message translates to:
+  /// **'加入学习'**
+  String get catalogJoin;
+
+  /// deckCardCount
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张卡片'**
+  String deckCardCount(int count);
+
+  /// catalogLearners
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 人在学'**
+  String catalogLearners(int count);
+
+  /// cardMoreExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 个示例'**
+  String cardMoreExamples(int count);
+
+  /// cardCopyExact
+  ///
+  /// In zh, this message translates to:
+  /// **'复制：{command}'**
+  String cardCopyExact(String command);
+
+  /// 界面文案 profileLibraryHint
+  ///
+  /// In zh, this message translates to:
+  /// **'复习记录与收藏'**
+  String get profileLibraryHint;
+
+  /// 界面文案 profileContentHint
+  ///
+  /// In zh, this message translates to:
+  /// **'创建和编辑卡组'**
+  String get profileContentHint;
+
+  /// 界面文案 profileMetric
+  ///
+  /// In zh, this message translates to:
+  /// **'{metric} {count}'**
+  String profileMetric(String metric, int count);
+
+  /// 界面文案 catalogContinue
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 · 继续学习'**
+  String get catalogContinue;
+
+  /// 界面文案 catalogUpdate
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本 · 更新'**
+  String get catalogUpdate;
+
+  /// 界面文案 catalogUpdateTo
+  ///
+  /// In zh, this message translates to:
+  /// **'{title} 有新版本 · 更新到 v{version}'**
+  String catalogUpdateTo(String title, int version);
+
+  /// 界面文案 catalogAddVersion
+  ///
+  /// In zh, this message translates to:
+  /// **'加入新版'**
+  String get catalogAddVersion;
+
+  /// 界面文案 catalogUpdateCopyHint
+  ///
+  /// In zh, this message translates to:
+  /// **'新版会加入为单独的卡组。旧卡组及其复习记录会保留。'**
+  String get catalogUpdateCopyHint;
+
+  /// cardMore
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get cardMore;
+
+  /// communityUpdateAction
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get communityUpdateAction;
+
+  /// communityDismissUpdate
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭版本提醒'**
+  String get communityDismissUpdate;
+
+  /// catalogDeckAction
+  ///
+  /// In zh, this message translates to:
+  /// **'{action}：{deck}'**
+  String catalogDeckAction(String action, String deck);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6,6 +6,7 @@ import 'package:memoswish/app.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
+import 'package:memoswish/presentation/accessibility/study_actions.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
@@ -119,7 +120,9 @@ void main() {
     expect(find.byType(FeedScreen), findsOneWidget);
     final before = container.read(feedControllerProvider);
     final loads = players.players['tts']!.calls.where((call) => call.startsWith('load:')).length;
-    await tester.tap(find.text('阅读完整内容'));
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '阅读完整内容'));
     await tester.pumpAndSettle();
     final reader = tester.state(find.byType(ReaderScreen));
     await container.read(settingsProvider.notifier).setLocale('en-US');
@@ -141,9 +144,11 @@ void main() {
     expect(container.read(feedControllerProvider).emittedFeedback, before.emittedFeedback + 1);
     expect(queue.saved.single.event.swipeVelocity, 0);
     final staleReaderCallback = tester
-        .widget<TextButton>(find.ancestor(of: find.text('Read full content'), matching: find.byType(TextButton)))
-        .onPressed!;
-    await tester.tap(find.text('Read full content'));
+        .widget<StudyActionScope>(find.byType(StudyActionScope).hitTestable())
+        .callbacks[StudyAction.reader]!;
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
     await tester.pumpAndSettle();
     var retired = false;
     final retiring = container.read(sessionResourcesProvider).retire().then((_) => retired = true);

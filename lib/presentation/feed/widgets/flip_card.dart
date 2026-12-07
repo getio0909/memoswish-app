@@ -28,7 +28,7 @@ class FlipCard extends StatefulWidget {
 class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 200),
     value: widget.showBack ? 1 : 0,
   );
 
@@ -36,7 +36,9 @@ class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin
   void didUpdateWidget(covariant FlipCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.showBack != widget.showBack) {
-      if (widget.showBack) {
+      if (reduceMotionOf(context)) {
+        _controller.value = widget.showBack ? 1 : 0;
+      } else if (widget.showBack) {
         _controller.forward();
       } else {
         _controller.reverse();

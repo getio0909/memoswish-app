@@ -1143,7 +1143,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String publicServer(String name) {
-    return '$name 公共服务器';
+    return '$name公共服务器';
   }
 
   @override
@@ -1413,4 +1413,108 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navigationMenu => '导航菜单';
+
+  @override
+  String get navStudy => '学习';
+
+  @override
+  String get navProfile => '我的';
+
+  @override
+  String get navUnavailable => '当前连接无法浏览社区。';
+
+  @override
+  String get navSignInStudy => '登录后开始自己的学习。';
+
+  @override
+  String get settingsAccount => '账户';
+
+  @override
+  String get settingsLearning => '学习偏好';
+
+  @override
+  String get settingsAppearance => '外观';
+
+  @override
+  String get settingsAbout => '关于';
+
+  @override
+  String get closeDeckPicker => '关闭卡组选择';
+
+  @override
+  String get catalogAllLanguages => '全部语言';
+
+  @override
+  String get catalogOtherLanguage => '其他语言';
+
+  @override
+  String get catalogSearch => '搜索社区卡组';
+
+  @override
+  String get catalogNoSearchResults => '没有找到匹配的卡组。';
+
+  @override
+  String get catalogJoin => '加入学习';
+
+  @override
+  String deckCardCount(int count) {
+    return '$count 张卡片';
+  }
+
+  @override
+  String catalogLearners(int count) {
+    return '$count 人在学';
+  }
+
+  @override
+  String cardMoreExamples(int count) {
+    return '还有 $count 个示例';
+  }
+
+  @override
+  String cardCopyExact(String command) {
+    return '复制：$command';
+  }
+
+  @override
+  String get profileLibraryHint => '复习记录与收藏';
+
+  @override
+  String get profileContentHint => '创建和编辑卡组';
+
+  @override
+  String profileMetric(String metric, int count) {
+    return '$metric $count';
+  }
+
+  @override
+  String get catalogContinue => '已加入 · 继续学习';
+
+  @override
+  String get catalogUpdate => '有新版本 · 更新';
+
+  @override
+  String catalogUpdateTo(String title, int version) {
+    return '$title 有新版本 · 更新到 v$version';
+  }
+
+  @override
+  String get catalogAddVersion => '加入新版';
+
+  @override
+  String get catalogUpdateCopyHint => '新版会加入为单独的卡组。旧卡组及其复习记录会保留。';
+
+  @override
+  String get cardMore => '更多';
+
+  @override
+  String get communityUpdateAction => '更新';
+
+  @override
+  String get communityDismissUpdate => '关闭版本提醒';
+
+  @override
+  String catalogDeckAction(String action, String deck) {
+    return '$action：$deck';
+  }
 }

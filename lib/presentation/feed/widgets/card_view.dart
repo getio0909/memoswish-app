@@ -44,8 +44,10 @@ class LearnCardView extends ConsumerStatefulWidget {
     this.onHide,
     this.canInteract,
     this.positionStream,
+    this.compact = false,
   });
   final FeedItem item;
+  final bool compact;
   final VoidCallback Function()? onReaderOpened;
   final bool isActive;
   final bool isFavorite;
@@ -109,7 +111,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final card = widget.item.card;
     final closeReader = widget.onReaderOpened?.call();
     Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => ReaderScreen(card: card)))
+        .push<void>(motionPageRoute(context, builder: (_) => ReaderScreen(card: card)))
         .whenComplete(() => closeReader?.call());
   }
 
@@ -144,7 +146,10 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final slot = widget.item.slot;
     final command = commandTitle(card);
     final hasExamples = shellExamples(card.back).isNotEmpty;
-    Widget actions(bool side) => CardActionBar(
+    final credit = CardCommunityCredit(card: card, onOpened: widget.onReaderOpened, compact: widget.compact);
+    final actions = CardActionBar(
+      compact: widget.compact,
+      credit: widget.compact ? credit : null,
       callbacks: callbacks,
       isFavorite: widget.isFavorite,
       muted: widget.muted,
@@ -156,7 +161,6 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
           widget.item.slot == slot &&
           widget.item.card.id == card.id &&
           (capturedGuard?.call() ?? true),
-      side: side,
     );
     return ExcludeSemantics(
       excluding: !widget.isActive,
@@ -191,68 +195,83 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                     ),
                   SafeArea(
                     child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final content = Column(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                key: ValueKey('card-gesture-${widget.item.slot}'),
-                                excludeFromSemantics: true,
-                                behavior: HitTestBehavior.opaque,
-                                onTap: _toggleFlip,
-                                onDoubleTapDown: (details) {
-                                  final box = context.findRenderObject() as RenderBox?;
-                                  _lastDoubleTap = box?.globalToLocal(details.globalPosition) ?? details.localPosition;
-                                },
-                                onDoubleTap: () => _favorite(position: _lastDoubleTap),
-                                onLongPress: () {
-                                  if (_available) widget.onLongPress();
-                                },
-                                child: ClipRect(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
-                                    child: FlipCard(
-                                      showBack: _showBack,
-                                      front: _FaceView(
-                                        item: widget.item,
-                                        accent: accent,
-                                        command: command,
-                                        positionStream: widget.isActive ? widget.positionStream : null,
-                                      ),
-                                      back: hasExamples
-                                          ? _CommandBack(card: card, command: command, accent: accent)
-                                          : _FaceView(item: widget.item, accent: accent, back: true),
+                      builder: (context, constraints) => Flex(
+                        direction: widget.compact ? Axis.horizontal : Axis.vertical,
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              key: ValueKey('card-gesture-${widget.item.slot}'),
+                              excludeFromSemantics: true,
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _toggleFlip,
+                              onDoubleTapDown: (details) {
+                                final box = context.findRenderObject() as RenderBox?;
+                                _lastDoubleTap = box?.globalToLocal(details.globalPosition) ?? details.localPosition;
+                              },
+                              onDoubleTap: () => _favorite(position: _lastDoubleTap),
+                              onLongPress: () {
+                                if (_available) widget.onLongPress();
+                              },
+                              child: ClipRect(
+                                // 卡面滚动时，两侧留白仍接收纵向翻页手势。
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
+                                  child: FlipCard(
+                                    showBack: _showBack,
+                                    front: _FaceView(
+                                      item: widget.item,
+                                      accent: accent,
+                                      command: command,
+                                      positionStream: widget.isActive ? widget.positionStream : null,
                                     ),
+                                    back: hasExamples
+                                        ? _CommandBack(card: card, command: command, accent: accent, onRead: _read)
+                                        : _FaceView(item: widget.item, accent: accent, back: true),
                                   ),
                                 ),
                               ),
                             ),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
-                                child: CardCommunityCredit(card: card, onOpened: widget.onReaderOpened),
+                          ),
+                          if (widget.compact)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: ReadingLayout.gap),
+                              child: SizedBox(
+                                width: 2 * ReadingLayout.touchTarget + ReadingLayout.gap,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(child: actions),
+                                    if (widget.buffering && widget.isActive)
+                                      Text(s.buffering, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(ReadingLayout.faceInset, 0, 8, 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [credit, if (widget.buffering && widget.isActive) Text(s.buffering)],
+                                    ),
+                                  ),
+                                  // 仅底部保留操作区，示例滚动区的复制按钮始终可见可点。
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth: constraints.maxWidth * .29,
+                                      maxHeight: constraints.maxHeight * .46,
+                                    ),
+                                    child: actions,
+                                  ),
+                                ],
                               ),
                             ),
-                            if (widget.buffering && widget.isActive) Text(s.buffering),
-                          ],
-                        );
-                        if (ReadingLayout.sideActions(constraints)) {
-                          return Row(
-                            children: [
-                              Expanded(child: content),
-                              const SizedBox(width: 8),
-                              SizedBox(width: 160, child: actions(true)),
-                            ],
-                          );
-                        }
-                        return Column(
-                          children: [
-                            Expanded(child: content),
-                            actions(false),
-                          ],
-                        );
-                      },
+                        ],
+                      ),
                     ),
                   ),
                   Positioned.fill(child: HeartBurstLayer(controller: _hearts)),
@@ -292,12 +311,13 @@ class _FaceView extends StatelessWidget {
       _ => null,
     };
     final large = MediaQuery.textScalerOf(context).scale(12) > 12;
-    final compactSubtitle = !back && !large;
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: SingleChildScrollView(
+        key: ValueKey(back),
         primary: false,
-        physics: back || large ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+        // 实际内容超出可用高度时才接管纵向手势。
+        physics: const ClampingScrollPhysics(),
         child: Focus(
           canRequestFocus: large,
           includeSemantics: false,
@@ -324,12 +344,7 @@ class _FaceView extends StatelessWidget {
               if (face.title.isNotEmpty) CardFaceTitle(title: face.title, command: command),
               if (face.subtitle?.isNotEmpty == true) ...[
                 const SizedBox(height: ReadingLayout.descriptionGap),
-                Text(
-                  face.subtitle!,
-                  maxLines: compactSubtitle ? 1 : null,
-                  overflow: compactSubtitle ? TextOverflow.ellipsis : null,
-                  style: ReadingLayout.description.copyWith(color: scheme.onSurfaceVariant),
-                ),
+                Text(face.subtitle!, style: ReadingLayout.description.copyWith(color: scheme.onSurfaceVariant)),
               ],
               if (!back && card.tags.isNotEmpty) ...[
                 const SizedBox(height: ReadingLayout.gap),
@@ -382,48 +397,126 @@ class _TagRow extends StatelessWidget {
   );
 }
 
-class _CommandBack extends StatelessWidget {
-  const _CommandBack({required this.card, required this.command, required this.accent});
+class _CommandBack extends StatefulWidget {
+  const _CommandBack({required this.card, required this.command, required this.accent, required this.onRead});
   final LearnCard card;
   final String? command;
   final Color accent;
+  final VoidCallback onRead;
+
+  @override
+  State<_CommandBack> createState() => _CommandBackState();
+}
+
+class _CommandBackState extends State<_CommandBack> {
+  bool _fade = false;
+
+  void _updateFade(ScrollMetrics metrics) {
+    if (metrics.axis != Axis.vertical) return;
+    final fade = metrics.extentAfter > 1;
+    if (fade != _fade) setState(() => _fade = fade);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final rows = commandBackContent(card.back, accent).toList();
+    final rows = commandBackContent(widget.card.back, widget.accent).toList();
+    final exampleIndices = [
+      for (final (index, row) in rows.indexed)
+        if (row is CommandExampleRow) index,
+    ];
+    const previewCount = 3;
+    if (exampleIndices.length > previewCount) {
+      rows.removeRange(exampleIndices[previewCount], rows.length);
+      rows.add(
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: widget.onRead,
+            icon: const Icon(Icons.menu_book_outlined),
+            label: Text(stringsOf(context).cardMoreExamples(exampleIndices.length - previewCount)),
+          ),
+        ),
+      );
+    }
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CardFaceTitle(title: widget.card.front.title, command: widget.command, compact: true),
+        Text(stringsOf(context).cardExamples, style: ReadingLayout.metadata),
+      ],
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .35),
-            child: SingleChildScrollView(
-              primary: false,
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CardFaceTitle(title: card.front.title, command: command, compact: true),
-                  Text(stringsOf(context).cardExamples, style: ReadingLayout.metadata),
-                ],
+      builder: (context, constraints) {
+        const swipeGap = 24.0;
+        final headingLimit = constraints.maxHeight * .35;
+        final exampleSpace = constraints.maxHeight - headingLimit - swipeGap;
+        // 高度紧张时合用一个滚动区，保证命令行和复制目标各自有足够空间。
+        final pinHeading =
+            headingLimit >= MediaQuery.textScalerOf(context).scale(24) && exampleSpace >= 2 * ReadingLayout.touchTarget;
+        final content = [if (!pinHeading) heading, ...rows];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pinHeading) ...[
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: headingLimit),
+                child: SingleChildScrollView(primary: false, physics: const ClampingScrollPhysics(), child: heading),
+              ),
+              // 标题和示例均溢出时，仍可从两者之间纵向滑动翻页。
+              const SizedBox(key: ValueKey('command-back-swipe-area'), height: swipeGap),
+            ],
+            Expanded(
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (notification) {
+                  if (notification.depth == 0) _updateFade(notification.metrics);
+                  return false;
+                },
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.depth == 0) _updateFade(notification.metrics);
+                    return false;
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ListView.separated(
+                        key: const ValueKey('command-examples'),
+                        primary: false,
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: ReadingLayout.gap),
+                        itemCount: content.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: ReadingLayout.exampleGap),
+                        itemBuilder: (_, i) => content[i],
+                      ),
+                      if (_fade)
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          height: 12,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+                                    Theme.of(context).colorScheme.surface,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          // 标题和示例均溢出时，仍可从两者之间纵向滑动翻页。
-          const SizedBox(key: ValueKey('command-back-swipe-area'), height: 24),
-          Expanded(
-            child: ListView.separated(
-              key: const ValueKey('command-examples'),
-              primary: false,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: ReadingLayout.gap),
-              itemCount: rows.length,
-              separatorBuilder: (_, _) => const SizedBox(height: ReadingLayout.exampleGap),
-              itemBuilder: (_, i) => rows[i],
-            ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

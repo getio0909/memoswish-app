@@ -20,8 +20,14 @@ abstract final class ReadingLayout {
   );
   static const description = TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.normal);
   static const metadata = TextStyle(fontSize: 12, fontWeight: FontWeight.w500);
-  static const explanation = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
-  static const stripCode = TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.4, letterSpacing: 0);
+  static const explanation = TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w400);
+  static const stripCode = TextStyle(
+    fontFamily: 'monospace',
+    fontSize: 14,
+    height: 1.4,
+    letterSpacing: 0,
+    fontWeight: FontWeight.w600,
+  );
   static double textWidth(BuildContext context, String text, TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
@@ -39,8 +45,6 @@ abstract final class ReadingLayout {
   static const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(touchTarget, touchTarget)));
 
   static EdgeInsets padding(double width) => EdgeInsets.all(width < 400 ? 12 : 24);
-
-  static bool sideActions(BoxConstraints constraints) => constraints.maxWidth > constraints.maxHeight * 1.3;
 
   /// 标题按实际字号换行测量，窄屏不把页面名称裁成不可读的单行。
   static AppBar appBar(BuildContext context, {required String title, Widget? leading}) {

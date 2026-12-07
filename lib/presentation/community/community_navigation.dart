@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../providers.dart';
 import 'catalog_screen.dart';
@@ -31,7 +32,8 @@ Future<void> communityAction(
         }
       case CommunityAction.catalog:
         if (ref.read(communityVisibleProvider)) {
-          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CommunityCatalogScreen()));
+          await Navigator.of(context)
+              .push(motionPageRoute<void>(context, builder: (_) => const CommunityCatalogScreen()));
         }
       case CommunityAction.detail:
         if (id != null && ref.read(communityVisibleProvider)) await openCommunityDetail(context, id);

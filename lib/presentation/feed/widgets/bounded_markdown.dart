@@ -60,25 +60,33 @@ class _ListSource {
   static final _itemMarker = RegExp(r'^ {0,3}(?:[0-9]{1,9}[.)]|[*+-])(?:[ \t]|$)');
   static final _taskMarker = RegExp(r'^ {0,3}\[[ xX]\][ \t]');
 
-  void inherit(md.BlockParser parser) {
+  void inherit(md.BlockParser parser, Expando<List<md.Line>> discarded) {
     if (!identical(parser.parentSyntax, syntax) || identical(parent, parser) || _items[parser] == true) return;
     _items[parser] = true;
     final source = parent.lines;
     final end = parent.isDone ? source.length : source.indexOf(parent.current);
     final children = parser.lines;
-    // 上游按顺序解析列表项，只会从每项边缘移除空行。
+    // 上游会移除空列表头及项间空行，保留的首个空行仍是原始对象。
+    final firstChild = children.first;
     while (nextLine < end) {
       final line = source[nextLine];
+      if (identical(line, firstChild) || line.content.trimLeft() == firstChild.content.trimLeft()) break;
       final marker = _itemMarker.matchAsPrefix(line.content);
       final emptyMarker =
           marker != null && md.Line(line.content.substring(marker.end).replaceFirst(_taskMarker, '')).isBlankLine;
-      if (!line.isBlankLine && (!emptyMarker || children.first.isBlankLine)) break;
+      if (!line.isBlankLine && !emptyMarker) break;
       nextLine++;
     }
     if (nextLine + children.length > end) return;
-    final inherited = _inheritLineEndings(children, source, nextLine);
-    children.setAll(0, inherited);
+    children.setAll(0, _inheritLineEndings(children, source, nextLine));
     nextLine += children.length;
+    final blanks = <md.Line>[];
+    while (nextLine < end && source[nextLine].isBlankLine) {
+      blanks.add(source[nextLine++]);
+    }
+    // 只为抵达列表项末尾的未闭合围栏恢复被外层列表移除的空行。
+    if (nextLine == end) blanks.addAll(discarded[parent] ?? []);
+    discarded[parser] = blanks;
   }
 }
 
@@ -100,11 +108,12 @@ class _SourceList extends md.UnorderedListWithCheckboxSyntax {
 
 class _SourceFence extends md.FencedCodeBlockSyntax {
   _ListSource? listSource;
+  final _discarded = Expando<List<md.Line>>();
   String? _verbatim;
 
   @override
   bool canParse(md.BlockParser parser) {
-    listSource?.inherit(parser);
+    listSource?.inherit(parser, _discarded);
     return super.canParse(parser);
   }
 
@@ -127,15 +136,18 @@ class _SourceFence extends md.FencedCodeBlockSyntax {
       text.write(child.content);
       text.write(line.ending);
     }
-    // 未闭合围栏的末尾空行会被解析器丢弃，复制仍须保留这一行。
-    if (parser.lines.last case _SourceLine(isBlankLine: true, :final content, :final ending)
-        when parser.isDone && first + children.length == parser.lines.length - 1) {
-      var offset = 0;
-      while (offset < indent && offset < content.length && content[offset] == ' ') {
-        offset++;
+    // 已闭合围栏的下一行不属于代码；未闭合时保留解析器剥离的空白。
+    final last = first + children.length;
+    if (parser.isDone && (last == parser.lines.length || parser.lines[last].isBlankLine)) {
+      for (final line in [...parser.lines.skip(last), ...?_discarded[parser]]) {
+        if (line is! _SourceLine) continue;
+        var offset = 0;
+        while (offset < indent && offset < line.content.length && line.content[offset] == ' ') {
+          offset++;
+        }
+        text.write(line.content.substring(offset));
+        text.write(line.ending);
       }
-      text.write(content.substring(offset));
-      text.write(ending);
     }
     _verbatim = text.toString();
     return children;

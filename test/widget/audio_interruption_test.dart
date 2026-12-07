@@ -66,7 +66,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Audio paused. Select Resume audio to continue.'), findsOneWidget);
     expect(find.text('Resume audio'), findsOneWidget);
-    await tester.tap(find.text('Read full content'));
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
     expect(container.read(feedControllerProvider).audioInterrupted, true);
