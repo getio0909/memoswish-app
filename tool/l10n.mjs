@@ -51,33 +51,29 @@ export function checkGenerated(expected, actual) {
 
 // 名称数据独立于两端实现，ARB 与原生显示资源只接受生成结果。
 export function brandCatalog(catalog, names, englishName) {
-  return { ...catalog, appName: names.product, brand: englishName, commercialAppName: names.commercial };
+  return { ...catalog, appName: names.product, brand: englishName };
 }
 export function nativeNames(zh, en) {
   const outputs = {};
   for (const [locale, catalog] of [['en', en], ['zh', zh]]) {
-    for (const edition of ['community', 'commercial']) {
-      const name = edition === 'community' ? catalog.appName : catalog.commercialAppName.replace('{name}', catalog.appName);
-      const qualifier = locale === 'zh' ? '-zh' : '';
-      const xml = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll("'", "\\'");
-      outputs[`android/app/src/${edition}/res/values${qualifier}/product_name.xml`] =
-        `<resources><string name="app_name">${xml}</string></resources>\n`;
-      const appleLocale = locale === 'zh' ? 'zh-Hans' : 'en';
-      const permission = locale === 'zh' ? '选择仅保存在此设备上的学习背景图片。' : 'Choose a learning background saved only on this device.';
-      const localNetwork = locale === 'zh' ? `连接局域网内的自托管 ${name} 服务器` : `Connect to a self-hosted ${name} server on your local network.`;
-      outputs[`ios/Runner/Brand/${edition}/${appleLocale}.lproj/InfoPlist.strings`] =
-        `"CFBundleDisplayName" = ${JSON.stringify(name)};\n"NSPhotoLibraryUsageDescription" = ${JSON.stringify(permission)};\n"NSLocalNetworkUsageDescription" = ${JSON.stringify(localNetwork)};\n`;
-      if (edition === 'community') {
-        outputs[`macos/Runner/Brand/community/${appleLocale}.lproj/InfoPlist.strings`] =
-          `"CFBundleDisplayName" = ${JSON.stringify(name)};\n"CFBundleName" = ${JSON.stringify(name)};\n`;
-      }
-    }
+    const name = catalog.appName;
+    const qualifier = locale === 'zh' ? '-zh' : '';
+    const xml = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll("'", "\\'");
+    outputs[`android/app/src/community/res/values${qualifier}/product_name.xml`] =
+      `<resources><string name="app_name">${xml}</string></resources>\n`;
+    const appleLocale = locale === 'zh' ? 'zh-Hans' : 'en';
+    const permission = locale === 'zh' ? '选择仅保存在此设备上的学习背景图片。' : 'Choose a learning background saved only on this device.';
+    const localNetwork = locale === 'zh' ? `连接局域网内的自托管 ${name} 服务器` : `Connect to a self-hosted ${name} server on your local network.`;
+    outputs[`ios/Runner/Brand/community/${appleLocale}.lproj/InfoPlist.strings`] =
+      `"CFBundleDisplayName" = ${JSON.stringify(name)};\n"NSPhotoLibraryUsageDescription" = ${JSON.stringify(permission)};\n"NSLocalNetworkUsageDescription" = ${JSON.stringify(localNetwork)};\n`;
+    outputs[`macos/Runner/Brand/community/${appleLocale}.lproj/InfoPlist.strings`] =
+      `"CFBundleDisplayName" = ${JSON.stringify(name)};\n"CFBundleName" = ${JSON.stringify(name)};\n`;
   }
   const desktopName = JSON.stringify(en.appName);
   outputs['linux/runner/brand_name.h'] = `#pragma once\n#define MEMOSWISH_PRODUCT_NAME ${desktopName}\n`;
   outputs['windows/runner/brand_name.h'] = `#pragma once\n#define MEMOSWISH_PRODUCT_NAME ${desktopName}\n#define MEMOSWISH_PRODUCT_NAME_W L${desktopName}\n`;
   outputs['ios/Runner/Brand/Names.xcconfig'] =
-    `MEMOSWISH_COMMUNITY_DISPLAY_NAME = ${en.appName}\nMEMOSWISH_COMMERCIAL_DISPLAY_NAME = ${en.commercialAppName.replace('{name}', en.appName)}\n`;
+    `MEMOSWISH_COMMUNITY_DISPLAY_NAME = ${en.appName}\n`;
   return outputs;
 }
 
@@ -90,7 +86,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const catalog = JSON.parse(readFileSync(file));
     const expected = brandCatalog(catalog, names[locale], names.en.product);
     if (generate) writeFileSync(file, JSON.stringify(expected, null, 2) + '\n');
-    else if (catalog.appName !== expected.appName || catalog.brand !== expected.brand || catalog.commercialAppName !== expected.commercialAppName) {
+    else if (catalog.appName !== expected.appName || catalog.brand !== expected.brand) {
       throw Error(`Brand catalog drift: ${locale}. Run node tool/l10n.mjs --generate.`);
     }
   }

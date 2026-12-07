@@ -24,7 +24,8 @@ void main() {
     }
     expect(outputs.keys, contains('windows/runner/resources/app_icon.ico'));
     expect(outputs.keys, contains('linux/runner/resources/app_icon.png'));
-    expect(outputs.keys.any((key) => key.startsWith('ios/Runner/Assets.xcassets/AppIconCommercial.')), isTrue);
+    expect(outputs.keys, contains(startsWith('ios/Runner/Assets.xcassets/AppIcon.appiconset/')));
+    expect(outputs.keys, isNot(contains(contains(RegExp('commercial', caseSensitive: false)))));
   });
 
   test('all nontransparent foreground pixels including stroke fit the 66 dp safe circle', () async {
@@ -62,13 +63,9 @@ void main() {
   });
 
   test('Apple app icons use RGB PNG without an alpha channel', () {
-    for (final catalog in [
-      'ios/Runner/Assets.xcassets/AppIcon.appiconset',
-      'ios/Runner/Assets.xcassets/AppIconCommercial.appiconset',
-    ]) {
-      for (final file in Directory(catalog).listSync().whereType<File>().where((file) => file.path.endsWith('.png'))) {
-        expect(file.readAsBytesSync()[25], 2, reason: file.path);
-      }
+    final catalog = Directory('ios/Runner/Assets.xcassets/AppIcon.appiconset');
+    for (final file in catalog.listSync().whereType<File>().where((file) => file.path.endsWith('.png'))) {
+      expect(file.readAsBytesSync()[25], 2, reason: file.path);
     }
   });
 

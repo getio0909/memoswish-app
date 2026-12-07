@@ -47,7 +47,7 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
-    // AGP 9 默认关闭资源值生成，两个版本均依赖这些原生身份资源。
+    // AGP 9 默认关闭资源值生成，原生构建依赖这些原生身份资源。
     buildFeatures {
         resValues = true
     }
@@ -72,6 +72,7 @@ android {
         versionName = flutter.versionName
     }
 
+    // 保留发布工作流使用的 community 变体名。
     flavorDimensions += "edition"
     productFlavors {
         create("community") {
@@ -79,17 +80,6 @@ android {
             resValue("string", "memoswish_edition", "community")
             resValue("string", "memoswish_namespace", "")
             resValue("string", "memoswish_callback_scheme", "com.memoswish.app")
-
-            manifestPlaceholders["editionIcon"] = "@mipmap/ic_launcher"
-        }
-        create("commercial") {
-            dimension = "edition"
-            applicationIdSuffix = ".commercial"
-            resValue("string", "memoswish_edition", "commercial")
-            resValue("string", "memoswish_namespace", "commercial")
-            resValue("string", "memoswish_callback_scheme", "com.memoswish.app.commercial")
-
-            manifestPlaceholders["editionIcon"] = "@mipmap/ic_launcher"
         }
     }
 

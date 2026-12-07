@@ -17,10 +17,11 @@ The commands below verify the app tree locally. Until the single public-upstream
 
 - Keep HTTP transport and platform integrations behind the existing client interfaces, add focused tests for behavior changes, and update both language catalogs for new interface text.
 - Run the format check, analyzer, unit tests, and bundle build listed in [README.md](README.md).
-- With JDK 21 and the Android SDK installed, run `flutter pub get`, then build the Android debug APK (`com.memoswish.app`) from the repository root:
+- With JDK 21 and the Android SDK installed, run `flutter pub get`, then build the debug and profile APKs for `com.memoswish.app` from the repository root.
 
 ```sh
 flutter build apk --debug --flavor community
+flutter build apk --profile --flavor community
 ```
 
 - For live tests against a local server mirror checked out alongside this repository as `../memoswish-server`, run:

@@ -142,8 +142,6 @@ def generate(source, render):
 
     bg = layers['background'].attrib['fill']
     res = 'android/app/src/main/res'
-    put('android/app/src/commercial/res/drawable/ic_commercial.xml',
-        f'<inset xmlns:android="{ANDROID}" android:drawable="@mipmap/ic_launcher"/>\n')
     put(f'{res}/values/brand_colors.xml',
         f'<resources><color name="brand_background">{bg}</color></resources>\n')
     for kind in ('foreground', 'monochrome'):
@@ -192,7 +190,6 @@ def generate(source, render):
         put(f'{res}/mipmap-{density}/ic_launcher.png', png('icon', size))
     for catalog in (
         'ios/Runner/Assets.xcassets/AppIcon.appiconset',
-        'ios/Runner/Assets.xcassets/AppIconCommercial.appiconset',
         'macos/Runner/Assets.xcassets/AppIcon.appiconset',
     ):
         contents = json.loads((ROOT / catalog / 'Contents.json').read_text())

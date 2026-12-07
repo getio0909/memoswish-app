@@ -2,7 +2,6 @@
   "master_sha256": "a3bd9c7562fc68b028ff37775f8e3d03655d938901df3da99ca40b808fe58bc8",
   "inkscape": "1.4",
   "outputs": {
-    "android/app/src/commercial/res/drawable/ic_commercial.xml": "af19ff93b1823e2477b179d31c4c2976b840fb65b8e8a84cfb3e0ea892aad493",
     "android/app/src/main/res/drawable-v21/launch_background.xml": "9fe7ae19ef89bc79a2adabc62769a1344b83ce6e5dede5450161b66c7e211eda",
     "android/app/src/main/res/drawable/brand_foreground.xml": "1b98c083aed1461d46c667b44fc4677dea26e64e62be11f2c76f1458b5f3f332",
     "android/app/src/main/res/drawable/brand_monochrome.xml": "84d459337e519ad775a6df5d070d2b3b6adf2d314155de40117c5978317c5202",
@@ -38,7 +37,6 @@
     "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png": "0d1a28e76aadec36e442cabd0e8f27e9f6ca7a935beb0b4c6e177c4d835aec33",
     "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png": "1556964f3553af034c3f4f0025074ac8366c8de1bf4ed836d42a3640480912e6",
     "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png": "4d5c9511635a29d65a7122d8ec90ef4b68a98577266974005b9e2501e6ab6a3c",
-    "ios/Runner/Assets.xcassets/AppIconCommercial.appiconset/icon.png": "cf858fa59d35054ed223c9eb11d469d6b4616b3a420fd4fe6d57219ff44b4b73",
     "lib/assets/brand/icon.png": "5c181de5e7f874524e5ba4d15b21e230c5d47bf488c6c1596c91c7362d0c1a88",
     "linux/runner/resources/app_icon.png": "cca0ee8dc8c1fcec36fb60564c44a9354e49b7f004466c696286bb86dda02831",
     "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png": "cf858fa59d35054ed223c9eb11d469d6b4616b3a420fd4fe6d57219ff44b4b73",

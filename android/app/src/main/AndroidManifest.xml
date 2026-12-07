@@ -7,7 +7,7 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
-        android:icon="${editionIcon}">
+        android:icon="@mipmap/ic_launcher">
         <activity android:name="com.linusu.flutter_web_auth_2.CallbackActivity" android:exported="true" android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

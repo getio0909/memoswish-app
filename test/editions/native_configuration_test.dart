@@ -4,44 +4,53 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Android flavor declarations retain community identity and separate reference identity', () {
+  test('Android exposes one release-compatible flavor and preserves the installed identity', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(gradle, contains('applicationId = "com.memoswish.app"'));
-    expect(gradle, contains('create("community")'));
-    expect(gradle, contains('create("commercial")'));
-    expect(gradle, contains('applicationIdSuffix = ".commercial"'));
-    for (final scheme in ['com.memoswish.app', 'com.memoswish.app.commercial']) {
-      expect(gradle, contains('"memoswish_callback_scheme", "$scheme"'));
-    }
+    final flavors = RegExp(r'create\("([^"]+)"\) \{\s+dimension = "edition"').allMatches(gradle);
+    expect(flavors.map((match) => match[1]), ['community']);
+    expect(gradle, isNot(contains('applicationIdSuffix')));
+    expect(Directory('android/app/src/commercial').existsSync(), isFalse);
+    expect(gradle, contains('"memoswish_edition", "community"'));
+    expect(gradle, contains('"memoswish_namespace", ""'));
+    expect(gradle, contains('"memoswish_callback_scheme", "com.memoswish.app"'));
+    expect(gradle, contains('versionCode = flutter.versionCode'));
+    expect(gradle, contains('versionName = flutter.versionName'));
+    expect(gradle, contains('signingConfig = signingConfigs.findByName("release")'));
+    expect(gradle, contains('dependsOn(validateReleaseSigning)'));
     expect(manifest, contains('android:scheme="@string/memoswish_callback_scheme"'));
-    expect(manifest, contains('android:icon="\${editionIcon}"'));
+    expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));
     expect(manifest, contains('android:allowBackup="false"'));
-    expect(RegExp(r'manifestPlaceholders\["editionIcon"\] = "@mipmap/ic_launcher"').allMatches(gradle), hasLength(2));
   });
 
-  test('all iOS scheme actions resolve to edition-qualified configurations', () {
+  test('both iOS entry schemes resolve to the same app identity and signing settings', () {
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     final blocks = RegExp(r'([A-F0-9]{24}) /\* ([^\n]+) \*/ = \{\n\s*isa = XCBuildConfiguration;[\s\S]*?\n\t\t\};')
         .allMatches(project)
         .toList();
     final runnerBlocks = blocks.where((match) => match[0]!.contains('INFOPLIST_FILE = Runner/Info.plist;')).toList();
-    for (final edition in ['community', 'commercial']) {
-      final scheme = File('ios/Runner.xcodeproj/xcshareddata/xcschemes/$edition.xcscheme').readAsStringSync();
+    const schemes = 'ios/Runner.xcodeproj/xcshareddata/xcschemes';
+    expect(
+      Directory(schemes).listSync().map((file) => file.uri.pathSegments.last),
+      unorderedEquals(['Runner.xcscheme', 'community.xcscheme']),
+    );
+    expect(project.toLowerCase(), isNot(contains('commercial')));
+    expect(runnerBlocks, hasLength(6));
+    for (final schemeName in ['Runner', 'community']) {
+      final scheme = File('$schemes/$schemeName.xcscheme').readAsStringSync();
+      final suffix = schemeName == 'community' ? '-community' : '';
       for (final mode in ['Debug', 'Profile', 'Release']) {
-        final name = '$mode-$edition';
+        final name = '$mode$suffix';
         expect(scheme, contains('buildConfiguration = "$name"'));
         final block = runnerBlocks.singleWhere((match) => match[2] == name)[0]!;
-        final id = edition == 'community' ? 'com.memoswish.app' : 'com.memoswish.app.commercial';
-        final callback = edition == 'community' ? 'com.memoswish.app' : 'com.memoswish.app.commercial';
-        expect(block, contains('PRODUCT_BUNDLE_IDENTIFIER = $id;'));
-        expect(block, contains('MEMOSWISH_EDITION = $edition;'));
-        expect(block, contains('MEMOSWISH_CALLBACK_SCHEME = $callback;'));
-        expect(block, contains('MEMOSWISH_NAMESPACE = "${edition == 'community' ? '' : 'commercial'}";'));
-        expect(
-          block,
-          contains('ASSETCATALOG_COMPILER_APPICON_NAME = ${edition == 'community' ? 'AppIcon' : 'AppIconCommercial'};'),
-        );
+        expect(block, contains('PRODUCT_BUNDLE_IDENTIFIER = com.memoswish.app;'));
+        expect(block, contains('MEMOSWISH_EDITION = community;'));
+        expect(block, contains('MEMOSWISH_CALLBACK_SCHEME = com.memoswish.app;'));
+        expect(block, contains('MEMOSWISH_NAMESPACE = "";'));
+        expect(block, contains('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;'));
+        expect(block, contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'));
+        expect(block, contains(r'CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";'));
         // project、应用与测试 target 的配置和引用必须成对存在。
         final matching = blocks.where((match) => match[2] == name).toList();
         expect(matching, hasLength(3));
@@ -50,18 +59,16 @@ void main() {
         }
       }
     }
-    for (final mode in ['Debug', 'Profile', 'Release']) {
-      final block = runnerBlocks.singleWhere((match) => match[2] == mode)[0]!;
-      expect(block, contains('MEMOSWISH_EDITION = community;'));
-      expect(block, contains('PRODUCT_BUNDLE_IDENTIFIER = com.memoswish.app;'));
-    }
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
-    expect(plist, contains('<string>\$(MEMOSWISH_CALLBACK_SCHEME)</string>'));
-    expect(plist, contains('<string>\$(MEMOSWISH_EDITION)</string>'));
-    expect(plist, contains('<string>\$(MEMOSWISH_NAMESPACE)</string>'));
+    expect(plist, contains(r'<string>$(MEMOSWISH_CALLBACK_SCHEME)</string>'));
+    expect(plist, contains(r'<string>$(MEMOSWISH_EDITION)</string>'));
+    expect(plist, contains(r'<string>$(MEMOSWISH_NAMESPACE)</string>'));
     final entitlements = File('ios/Runner/Runner.entitlements').readAsStringSync();
-    expect(entitlements, contains('\$(AppIdentifierPrefix)\$(PRODUCT_BUNDLE_IDENTIFIER)'));
-    final catalog = Directory('ios/Runner/Assets.xcassets/AppIconCommercial.appiconset');
+    expect(entitlements, contains(r'$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)'));
+    const assets = 'ios/Runner/Assets.xcassets';
+    final catalog = Directory('$assets/AppIcon.appiconset');
+    expect(Directory('$assets/AppIconCommercial.appiconset').existsSync(), isFalse);
+    expect(Directory('ios/Runner/Brand/commercial').existsSync(), isFalse);
     final contents = jsonDecode(File('${catalog.path}/Contents.json').readAsStringSync()) as Map<String, dynamic>;
     final images = contents['images'] as List<dynamic>;
     for (final image in images.cast<Map<String, dynamic>>()) {
