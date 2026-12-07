@@ -16,6 +16,15 @@ enum TtsDisposition {
   static TtsDisposition fromWire(String wire) => values.firstWhere((v) => v.wire == wire, orElse: () => unknown);
 }
 
+enum TtsReceiptErrorCode {
+  storageQuotaExceeded('storage_quota_exceeded'),
+  unknown('unknown');
+
+  const TtsReceiptErrorCode(this.wire);
+  final String wire;
+  static TtsReceiptErrorCode fromWire(String wire) => values.firstWhere((v) => v.wire == wire, orElse: () => unknown);
+}
+
 class TtsAttachmentReceipt {
   const TtsAttachmentReceipt({
     required this.itemId,
@@ -24,6 +33,7 @@ class TtsAttachmentReceipt {
     required this.disposition,
     this.resultingRevision,
     this.assetId,
+    this.errorCode,
   });
   final String itemId;
   final String cardId;
@@ -31,6 +41,7 @@ class TtsAttachmentReceipt {
   final TtsDisposition disposition;
   final int? resultingRevision;
   final String? assetId;
+  final TtsReceiptErrorCode? errorCode;
   factory TtsAttachmentReceipt.fromJson(JsonMap j) => TtsAttachmentReceipt(
     itemId: j.reqString('item_id'),
     cardId: j.reqString('card_id'),
@@ -38,6 +49,7 @@ class TtsAttachmentReceipt {
     disposition: TtsDisposition.fromWire(j.reqString('disposition')),
     resultingRevision: j['resulting_revision'] == null ? null : j.reqInt('resulting_revision'),
     assetId: j.optString('asset_id'),
+    errorCode: j['error_code'] == null ? null : TtsReceiptErrorCode.fromWire(j.reqString('error_code')),
   );
   JsonMap toJson() {
     final json = <String, dynamic>{
@@ -48,6 +60,7 @@ class TtsAttachmentReceipt {
     };
     putIfNotNull(json, 'resulting_revision', resultingRevision);
     putIfNotNull(json, 'asset_id', assetId);
+    putIfNotNull(json, 'error_code', errorCode?.wire);
     return json;
   }
 }

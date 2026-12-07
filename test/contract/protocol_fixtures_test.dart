@@ -529,6 +529,13 @@ void main() {
     expect(receipt.disposition, TtsDisposition.unknown);
     expect(receipt.toJson().containsKey('resulting_revision'), isFalse);
     expect(receipt.toJson().containsKey('asset_id'), isFalse);
+    expect(receipt.toJson().containsKey('error_code'), isFalse);
+    final submission = TtsSubmission.fromJson(loadFixture('tts-submission.json'));
+    final failed = submission.items[1].receipt!;
+    expect(failed.disposition, TtsDisposition.failed);
+    expect(failed.errorCode, TtsReceiptErrorCode.storageQuotaExceeded);
+    final future = TtsAttachmentReceipt.fromJson({...failed.toJson(), 'error_code': 'future'});
+    expect(future.errorCode, TtsReceiptErrorCode.unknown);
     final pending = TtsSubmissionItem.fromJson({
       'item_id': 'i',
       'card_id': 'c',
@@ -712,9 +719,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.22.0 single-user', () {
+    test('server-info.json is protocol 2.23.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.22.0');
+      expect(info.protocolVersion, '2.23.0');
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

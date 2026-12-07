@@ -1148,4 +1148,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disconnectToSwitch => '断开连接并更换服务器';
+
+  @override
+  String get mcpHelpTitle => 'AI 助手 / MCP';
+
+  @override
+  String get mcpEndpoint => 'MCP 服务地址';
+
+  @override
+  String get mcpClientHelp =>
+      '如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。';
+
+  @override
+  String get mcpWorkspaceId => '当前工作区 ID';
+
+  @override
+  String get mcpConsentHint => '在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。';
+
+  @override
+  String get mcpUnconfirmed => '此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。';
+
+  @override
+  String get mcpClaude => 'Claude Code（Claude 账户连接器）';
+
+  @override
+  String get mcpCli => 'Codex CLI（终端）';
+
+  @override
+  String get mcpGrantHelp => '打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。';
+
+  @override
+  String get mcpNoInventory => '当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。';
+
+  @override
+  String mcpCopy(String label) {
+    return '复制$label';
+  }
+
+  @override
+  String get mcpCopied => '已复制';
 }

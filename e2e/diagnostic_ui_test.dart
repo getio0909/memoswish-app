@@ -23,9 +23,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/support/appearance.dart';
 import '../test/support/fakes.dart';
+import '../test/support/isolated_learning_daemon.dart';
 import '../test/support/legacy_environment.dart';
 import '../test/support/provider_lifecycle.dart';
-import 'test_daemon.dart';
 
 class RealNetwork extends HttpOverrides {}
 
@@ -48,18 +48,14 @@ final testZh = lookupAppLocalizations(const Locale('zh'));
 void main() {
   rejectLegacyEnvironment(Platform.environment);
   late SharedPreferences appearancePrefs;
+  late MemoswishApi api;
+  late Session session;
+  late FeedPage page;
+
   setUp(() async {
     appearancePrefs = await resetTestPreferences();
-  });
-  Future<void> exercise(WidgetTester tester, {required bool lateGrant}) async {
-    expect(Platform.environment['MEMOSWISH_E2E_URL'], isNotEmpty, reason: 'Run through tool/live-e2e');
-    final url = await tester.runAsync(() async {
-      final dir = await Directory.systemTemp.createTemp('memoswish-diagnostic-ui-');
-      final config = File('${dir.path}/config.toml');
-      await config.writeAsString('''
-[tts]
-default_engine = "placeholder"
-auto_detect_espeak = false
+    final url = await startIsolatedLearningDaemon(
+      extraConfig: '''
 [privacy]
 notice_version = "notice-v1"
 terms_version = "terms-v1"
@@ -68,32 +64,25 @@ terms_url = "https://operator.example/terms"
 allowed_regions = ["example-region"]
 [privacy.purpose_versions]
 diagnostics = "diagnostics-v1"
-''');
-      final address = Completer<String>();
-      final process = await Process.start(
-        testDaemonPath,
-        ['--config', config.path, '--data-dir', '${dir.path}/data', '--bind', '127.0.0.1:0', 'serve'],
-        environment: {'NO_COLOR': '1', 'RUST_LOG': 'info,sqlx=warn,tower_http=warn'},
-        includeParentEnvironment: false,
+''',
+    );
+    api = realApi(url);
+    addTearDown(api.close);
+    for (final (kind, version, value) in [
+      ('notice', 'notice-v1', ''),
+      ('terms', 'terms-v1', ''),
+      ('age', 'notice-v1', 'example-region'),
+    ]) {
+      final state = await api.privacyState();
+      await api.updatePrivacy(
+        PrivacyUpdate(expectedRevision: state.revision, kind: kind, version: version, decision: true, value: value),
       );
-      void observe(String line) {
-        final match = RegExp(r'addr=(127\.0\.0\.1:\d+)').firstMatch(line);
-        if (match != null && !address.isCompleted) address.complete('http://${match[1]}');
-      }
+    }
+    session = Session(mode: ConnectionMode.selfHosted, baseUrl: url, serverInfo: await api.serverInfo());
+    page = await issueFixtureCard(api);
+  });
 
-      final stdout = process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(observe);
-      final stderr = process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen(observe);
-      addTearDown(
-        () => tester.runAsync(() async {
-          process.kill();
-          await process.exitCode;
-          await stdout.cancel();
-          await stderr.cancel();
-          await dir.delete(recursive: true);
-        }),
-      );
-      return address.future.timeout(const Duration(seconds: 20));
-    });
+  Future<void> exercise(WidgetTester tester, {required bool lateGrant}) async {
     Completer<void>? grantReadGate, grantReadReached;
     var withdrawals = 0;
     MemoswishApi fixtureApi(String url, {String? accessToken, ConnectionMode mode = ConnectionMode.selfHosted}) {
@@ -129,30 +118,13 @@ diagnostics = "diagnostics-v1"
     addTearDown(() {
       if (grantReadGate != null && !grantReadGate!.isCompleted) grantReadGate!.complete();
     });
-    final api = realApi(url!);
-    addTearDown(api.close);
-    final setup = await tester.runAsync(() async {
-      for (final (kind, version, value) in [
-        ('notice', 'notice-v1', ''),
-        ('terms', 'terms-v1', ''),
-        ('age', 'notice-v1', 'example-region'),
-      ]) {
-        final state = await api.privacyState();
-        await api.updatePrivacy(
-          PrivacyUpdate(expectedRevision: state.revision, kind: kind, version: version, decision: true, value: value),
-        );
-      }
-      return api.serverInfo();
-    });
-    final session = Session(mode: ConnectionMode.selfHosted, baseUrl: url, serverInfo: setup!);
-    final page = await tester.runAsync(api.feed);
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(appearancePrefs),
         appearanceStoreProvider.overrideWithValue(testAppearanceStore(appearancePrefs)),
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
         apiFactoryProvider.overrideWithValue(fixtureApi),
-        feedRepositoryProvider.overrideWithValue(FakeFeedRepository([page!])),
+        feedRepositoryProvider.overrideWithValue(FakeFeedRepository([page])),
         feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
         assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
         audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
@@ -279,7 +251,7 @@ diagnostics = "diagnostics-v1"
     expect(tester.takeException(), isA<StateError>());
     final switching = container
         .read(sessionProvider.notifier)
-        .connect(Session(mode: ConnectionMode.demo, baseUrl: '', serverInfo: setup));
+        .connect(Session(mode: ConnectionMode.demo, baseUrl: '', serverInfo: session.serverInfo));
     await until(
       tester,
       () => !container.read(sessionBusyProvider) && container.read(sessionProvider)?.mode == ConnectionMode.demo,

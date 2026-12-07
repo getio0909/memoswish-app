@@ -1190,4 +1190,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disconnectToSwitch => 'Sign out and change server';
+
+  @override
+  String get mcpHelpTitle => 'AI agents / MCP';
+
+  @override
+  String get mcpEndpoint => 'MCP server URL';
+
+  @override
+  String get mcpClientHelp =>
+      'For a server reachable from the Claude cloud, add this URL as a custom connector in Claude Desktop or use the Claude Code command below. In other clients, select Streamable HTTP and OAuth. If prompted for a client ID, use the one registered by your server operator.';
+
+  @override
+  String get mcpWorkspaceId => 'Current workspace ID';
+
+  @override
+  String get mcpConsentHint =>
+      'Sign in with your account password in the browser. Paste this workspace ID into the login form. Check the workspace and permissions before approving. The agent stays in that workspace if you switch workspaces in the app.';
+
+  @override
+  String get mcpUnconfirmed =>
+      'This server has not advertised workspace selection for MCP. Ask the operator whether MCP OAuth is enabled. On older servers, check the default workspace shown before approving.';
+
+  @override
+  String get mcpClaude => 'Claude Code (Claude account connector)';
+
+  @override
+  String get mcpCli => 'Codex CLI (shell)';
+
+  @override
+  String get mcpGrantHelp => 'Open Agent grants to review connected clients and revoke their access.';
+
+  @override
+  String get mcpNoInventory =>
+      'This session cannot manage agent grants in the app. Use client-side OAuth revocation if available, or ask your server operator for help.';
+
+  @override
+  String mcpCopy(String label) {
+    return 'Copy $label';
+  }
+
+  @override
+  String get mcpCopied => 'Copied';
 }

@@ -10,14 +10,15 @@ import '../providers.dart';
 
 /// 页面绑定打开时的会话，切换后清空私有摘要并拒绝旧操作。
 class AccessScreen extends ConsumerStatefulWidget {
-  const AccessScreen({super.key, required this.session});
+  const AccessScreen({super.key, required this.session, this.initialKind = AccessKind.sessions});
+  final AccessKind initialKind;
   final Session session;
   @override
   ConsumerState<AccessScreen> createState() => _AccessScreenState();
 }
 
 class _AccessScreenState extends ConsumerState<AccessScreen> {
-  AccessKind _kind = AccessKind.sessions;
+  late AccessKind _kind;
   AccessPage? _page;
   bool _busy = false;
   bool _error = false;
@@ -27,6 +28,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   @override
   void initState() {
     super.initState();
+    _kind = widget.initialKind;
     Future.microtask(_load);
   }
 

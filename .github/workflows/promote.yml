@@ -41,6 +41,9 @@ jobs:
           ref: refs/tags/${{ inputs.tag }}
           path: candidate
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check staged tag ancestry
+        run: .github/scripts/require-release-line candidate
       - id: tag
         env:
           TAG: ${{ inputs.tag }}

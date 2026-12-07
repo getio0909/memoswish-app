@@ -1530,5 +1530,58 @@
   "disconnectToSwitch": "断开连接并更换服务器",
   "@disconnectToSwitch": {
     "description": "退出当前会话并返回服务器选择页"
+  },
+  "mcpHelpTitle": "AI 助手 / MCP",
+  "@mcpHelpTitle": {
+    "description": "AI 助手 / MCP"
+  },
+  "mcpEndpoint": "MCP 服务地址",
+  "@mcpEndpoint": {
+    "description": "MCP 服务地址"
+  },
+  "mcpClientHelp": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。",
+  "@mcpClientHelp": {
+    "description": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。"
+  },
+  "mcpWorkspaceId": "当前工作区 ID",
+  "@mcpWorkspaceId": {
+    "description": "工作区 ID"
+  },
+  "mcpConsentHint": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。",
+  "@mcpConsentHint": {
+    "description": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。"
+  },
+  "mcpUnconfirmed": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。",
+  "@mcpUnconfirmed": {
+    "description": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。"
+  },
+  "mcpClaude": "Claude Code（Claude 账户连接器）",
+  "@mcpClaude": {
+    "description": "使用 Claude 账户的远程连接器命令"
+  },
+  "mcpCli": "Codex CLI（终端）",
+  "@mcpCli": {
+    "description": "Codex CLI（终端）"
+  },
+  "mcpGrantHelp": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。",
+  "@mcpGrantHelp": {
+    "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
+  },
+  "mcpNoInventory": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。",
+  "@mcpNoInventory": {
+    "description": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。"
+  },
+  "mcpCopy": "复制{label}",
+  "@mcpCopy": {
+    "description": "复制{label}",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopied": "已复制",
+  "@mcpCopied": {
+    "description": "已复制"
   }
 }

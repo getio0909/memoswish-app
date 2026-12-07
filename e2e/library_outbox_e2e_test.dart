@@ -1,8 +1,7 @@
 @Tags(['integration'])
+@Timeout(Duration(seconds: 60))
 library;
 
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -17,8 +16,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
 import '../test/support/fakes.dart';
+import '../test/support/isolated_learning_daemon.dart';
 import '../test/support/legacy_environment.dart';
-import 'test_daemon.dart';
 
 class LostResponse implements FeedbackRepository {
   LostResponse(this.repository);
@@ -34,45 +33,13 @@ void main() {
   rejectLegacyEnvironment(Platform.environment);
   for (final action in ['suspend', 'bury']) {
     test('real daemon $action preserves durable feedback across lost response and local restart', () async {
-      final url = Platform.environment['MEMOSWISH_E2E_URL'];
-      if (url == null || url.trim().isEmpty) throw StateError('Integration prerequisite missing: MEMOSWISH_E2E_URL');
-      final fixture = await Directory.systemTemp.createTemp('p3-2-isolated-daemon-');
-      final config = File('${fixture.path}/test.toml');
-      await config.writeAsString('mode = "single_user"\nseed_demo = true\n');
-      final environment = Map<String, String>.of(Platform.environment)
-        ..removeWhere((key, _) => key.startsWith('MEMOSWISH_') || key == 'DATABASE_URL');
-      environment['NO_COLOR'] = '1';
-      environment['RUST_LOG'] = 'info,sqlx=warn';
-      final process = await Process.start(
-        File(testDaemonPath).absolute.path,
-        ['--config', config.path, '--data-dir', fixture.path, '--bind', '127.0.0.1:0', 'serve'],
-        environment: environment,
-        includeParentEnvironment: false,
-      );
-      final ready = Completer<String>();
-      final logs = process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
-        final address = RegExp(r'addr=([0-9.:]+)').firstMatch(line)?.group(1);
-        if (address != null && !ready.isCompleted) ready.complete('http://$address');
-      });
-      final errors = process.stdout.drain<void>();
-      unawaited(
-        process.exitCode.then((code) {
-          if (!ready.isCompleted) ready.completeError(StateError('Isolated daemon exited before readiness: $code'));
-        }),
-      );
-      addTearDown(() async {
-        process.kill();
-        await process.exitCode;
-        await logs.cancel();
-        await errors;
-        await fixture.delete(recursive: true);
-      });
-      final isolatedUrl = await ready.future.timeout(const Duration(seconds: 20));
+      final isolatedUrl = await startIsolatedLearningDaemon();
       final api = MemoswishApi(baseUrl: isolatedUrl);
+      addTearDown(api.close);
       final info = await api.serverInfo();
       expect(info.supportsLibrary, true);
-      final page = await api.feed(limit: 1);
-      final item = page.items.first;
+      final page = await issueFixtureCard(api);
+      final item = page.items.single;
       final favorite = (await api.library(LibraryQuery(cardId: item.card.id, limit: 1))).items.single.favorite;
       await api.setFavorite(
         item.card.id,
@@ -134,7 +101,6 @@ void main() {
       } finally {
         await uploader.dispose();
         await db.close();
-        api.close();
         await directory.delete(recursive: true);
       }
     });

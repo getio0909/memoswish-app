@@ -2149,6 +2149,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'断开连接并更换服务器'**
   String get disconnectToSwitch;
+
+  /// AI 助手 / MCP
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 助手 / MCP'**
+  String get mcpHelpTitle;
+
+  /// MCP 服务地址
+  ///
+  /// In zh, this message translates to:
+  /// **'MCP 服务地址'**
+  String get mcpEndpoint;
+
+  /// 如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。
+  ///
+  /// In zh, this message translates to:
+  /// **'如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。'**
+  String get mcpClientHelp;
+
+  /// 工作区 ID
+  ///
+  /// In zh, this message translates to:
+  /// **'当前工作区 ID'**
+  String get mcpWorkspaceId;
+
+  /// 在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。'**
+  String get mcpConsentHint;
+
+  /// 此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。'**
+  String get mcpUnconfirmed;
+
+  /// 使用 Claude 账户的远程连接器命令
+  ///
+  /// In zh, this message translates to:
+  /// **'Claude Code（Claude 账户连接器）'**
+  String get mcpClaude;
+
+  /// Codex CLI（终端）
+  ///
+  /// In zh, this message translates to:
+  /// **'Codex CLI（终端）'**
+  String get mcpCli;
+
+  /// 打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。'**
+  String get mcpGrantHelp;
+
+  /// 当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。
+  ///
+  /// In zh, this message translates to:
+  /// **'当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。'**
+  String get mcpNoInventory;
+
+  /// 复制{label}
+  ///
+  /// In zh, this message translates to:
+  /// **'复制{label}'**
+  String mcpCopy(String label);
+
+  /// 已复制
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get mcpCopied;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/auth/browser_login.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/social_login.dart';
@@ -87,6 +88,30 @@ void main() {
       expect(gateway.completion!.code, 'handoff');
       expect(gateway.completion!.codeVerifier, 'verifier');
       expect(gateway.linking, provider == 'apple');
+    });
+  }
+  for (final suffix in ['', '/']) {
+    final address = 'https://learn.example.com/team/learn$suffix';
+    test('mounted social login opens only the configured installation at $address', () async {
+      gateway.baseUrl = normalizeBaseUrl(address);
+      const start = '/v1/auth/oidc/google/start?attempt=attempt&launch=secret';
+      const mountedLaunch = 'https://learn.example.com/team/learn$start';
+      Uri? opened;
+      browser.result = (launch) {
+        opened = launch;
+        return Uri.parse('${SocialLogin.returnUri}?code=handoff&state=state');
+      };
+      for (final path in ['', '/team/learn-other']) {
+        gateway.launch = 'https://learn.example.com$path$start';
+        await expectLater(flow.run(gateway, 'google'), throwsA(isA<SocialLoginException>()));
+        expect(opened, isNull);
+        expect(gateway.completion, isNull);
+      }
+      gateway.launch = mountedLaunch;
+      expect((await flow.run(gateway, 'google')).accessToken, gateway.response.accessToken);
+      expect(opened.toString(), mountedLaunch);
+      expect(gateway.completion!.code, 'handoff');
+      expect(gateway.completion!.codeVerifier, 'verifier');
     });
   }
   for (final callbackUri in ['com.memoswish.app:/auth/callback', 'com.memoswish.app.commercial:/auth/callback']) {

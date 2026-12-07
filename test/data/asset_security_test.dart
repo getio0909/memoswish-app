@@ -84,6 +84,60 @@ void main() {
     }
   });
 
+  for (final suffix in ['', '/']) {
+    test('server discovery and relative Location preserve mount (trailing slash: ${suffix.isNotEmpty})', () async {
+      const base = 'https://learn.example.com/team/memoswish';
+      final apiAdapter = ScriptAdapter(
+        (_) => ResponseBody.fromString(
+          '{"name":"Memoswish","version":"1","protocol_version":"2.0","mode":"multi_tenant","registration_open":true,"features":[],"tts_engines":[]}',
+          200,
+        ),
+      );
+      final assetAdapter = ScriptAdapter((request) {
+        if (request.uri.path.endsWith('/start')) {
+          return ResponseBody.fromString(
+            '',
+            302,
+            headers: {
+              'location': ['next.wav'],
+            },
+          );
+        }
+        if (request.uri.path.endsWith('/next.wav')) {
+          return ResponseBody.fromString(
+            '',
+            302,
+            headers: {
+              'location': ['/assets/sibling.wav'],
+            },
+          );
+        }
+        return ResponseBody.fromString('abc', 200);
+      });
+      final api = MemoswishApi(
+        baseUrl: '$base$suffix',
+        accessToken: 'test-token',
+        dio: Dio()..httpClientAdapter = apiAdapter,
+        assetDio: Dio()..httpClientAdapter = assetAdapter,
+      );
+      addTearDown(api.close);
+      await api.serverInfo();
+      expect(api.baseUrl, base);
+      expect(apiAdapter.requests.single.uri.toString(), '$base/v1/server-info');
+      await api.download(api.resolve('/assets/start'), '${dir.path}/mounted', expectedBytes: 3);
+      expect(assetAdapter.requests.map((r) => r.uri.path), [
+        '/team/memoswish/assets/start',
+        '/team/memoswish/assets/next.wav',
+        '/assets/sibling.wav',
+      ]);
+      expect(assetAdapter.requests.map((r) => r.headers['Authorization']), [
+        'Bearer test-token',
+        'Bearer test-token',
+        null,
+      ]);
+    });
+  }
+
   test('real two-origin redirects recompute headers and isolate API defaults', () async {
     final first = await HttpServer.bind('127.0.0.1', 0);
     final foreign = await HttpServer.bind('127.0.0.1', 0);

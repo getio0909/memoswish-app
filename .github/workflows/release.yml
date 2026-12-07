@@ -31,6 +31,18 @@ jobs:
       version: ${{ steps.tag.outputs.version }}
       build: ${{ steps.tag.outputs.build }}
     steps:
+      - name: Require dry run on manual dispatch
+        if: github.event_name == 'workflow_dispatch' && (!inputs.dry_run || github.ref_type != 'branch')
+        run: |
+          echo '::error::Dispatch from a branch with dry_run=true. Use Cut release tag to stage a release.'
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check Android tag ancestry
+        if: github.event_name == 'push'
+        run: .github/scripts/require-release-line
       - name: Require signing secrets
         env:
           READY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
@@ -39,14 +51,6 @@ jobs:
             echo '::error::Android signing requires ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.'
             exit 1
           fi
-      - name: Require dry run on manual dispatch
-        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
-        run: |
-          echo '::error::Manual Android builds require dry_run. Push a version tag to stage a release.'
-          exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - id: tag
         run: .github/scripts/android-release-version pubspec.yaml
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

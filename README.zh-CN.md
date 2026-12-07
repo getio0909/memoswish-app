@@ -31,7 +31,7 @@ flutter run -d linux
 
 ## 配置
 
-在连接页面可输入自托管服务端的 URL。如需预填地址，可用 Flutter 的 `--dart-define-from-file` 参数传入 [config.example.json](config.example.json)，并按设备修改 `MEMOSWISH_SERVER_URL`。社区构建还可通过 `MEMOSWISH_DEFAULT_SERVER_URL` 提供公共 HTTPS 服务器入口，地址可带部署路径前缀。用户选择该入口后，App 才会发现服务器能力。该参数为空或无效时直接显示自托管连接页面。两项构建参数均不可包含凭据。忆刷作为单一开源应用（`com.memoswish.app`）发布。
+在连接页面可输入自托管服务端的 URL。如需预填地址，可用 Flutter 的 `--dart-define-from-file` 参数传入 [config.example.json](config.example.json)，并按设备修改 `MEMOSWISH_SERVER_URL`。社区构建还可通过 `MEMOSWISH_DEFAULT_SERVER_URL` 提供公共 HTTPS 服务器入口，地址可带部署路径前缀。该参数为空或无效时直接显示自托管连接页面。两项构建参数均不可包含凭据。忆刷作为单一开源应用（`com.memoswish.app`）发布。
 
 ## 构建与测试
 
