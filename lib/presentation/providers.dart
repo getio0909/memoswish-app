@@ -47,6 +47,7 @@ import '../engine/auth/social_login.dart';
 import '../engine/feedback/feedback_uploader.dart';
 import '../engine/feedback/implicit_feedback_tracker.dart';
 import '../engine/library/library_coordinator.dart';
+import 'community/community_providers.dart';
 
 /// release 即使保留旧偏好也不能显示 HUD。
 final debugHudAvailableProvider = Provider<bool>((ref) => !kReleaseMode);
@@ -372,6 +373,7 @@ final feedSnapshotStoreProvider = Provider<ScopedFeedStore>((ref) {
 final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
+    community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
   ),

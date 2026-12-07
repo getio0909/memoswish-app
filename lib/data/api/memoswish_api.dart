@@ -16,6 +16,8 @@ import '../../domain/ports/social_login.dart';
 import '../demo/demo_feed.dart';
 import 'credential_transport.dart';
 
+part 'community_repository.dart';
+
 /// 规范化用户输入的服务器地址：去空白，按主机推断缺省协议，去掉末尾 `/`。
 String normalizeBaseUrl(String input) {
   return AccountScope.canonicalServer(input);
@@ -633,13 +635,17 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     }
   }
 
-  Future<Object?> _post(String path, JsonMap body, {Map<String, String>? headers}) async {
+  Future<Object?> _post(String path, JsonMap body, {Map<String, String>? headers}) =>
+      _write('POST', path, body, headers: headers);
+
+  Future<Object?> _write(String method, String path, JsonMap body, {Map<String, String>? headers}) async {
     beforeRequest?.call();
     try {
-      final res = await _dio.postUri<String>(
+      final res = await _dio.requestUri<String>(
         resolve(path),
         data: body,
         options: Options(
+          method: method,
           headers: {...authHeaders, ...?headers},
           contentType: Headers.jsonContentType,
           responseType: ResponseType.plain,

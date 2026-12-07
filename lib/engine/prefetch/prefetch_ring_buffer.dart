@@ -15,6 +15,8 @@ import 'dart:async';
 import '../../core/config.dart';
 import '../../core/logging.dart';
 import '../../domain/entities/card.dart';
+import '../../domain/entities/community.dart';
+import '../../domain/entities/community_feed_page.dart';
 import '../../domain/entities/feed.dart';
 import '../../domain/ports/audio_track_player.dart';
 import '../../domain/repositories/repositories.dart';
@@ -108,7 +110,7 @@ class PrefetchRingBuffer {
   final int capacity;
 
   final AssetRepository _assets;
-  final List<FeedItem> _items = [];
+  final List<MixedFeedItem> _items = [];
   final Map<int, PrefetchEntry> _entriesBySlot = {};
   final Set<int> _slots = {};
   final Map<String, Future<String>> _inFlight = {};
@@ -138,14 +140,17 @@ class PrefetchRingBuffer {
   /// 按稳定逻辑位置读取卡片。
   FeedItem? itemAt(int index) {
     final local = index - _baseOffset;
-    return local >= 0 && local < length ? _items[local] : null;
+    return local >= 0 && local < length && _items[local] is MixedLearningItem
+        ? (_items[local] as MixedLearningItem).learning
+        : null;
   }
 
   /// 仅在吸附后为下一页腾出空间，保留当前卡及全部未读卡。
   void compactForNextPage() {
     if (available >= AppConfig.feedPageLimit) return;
     final remove = (_currentIndex - _baseOffset - _windowBefore).clamp(0, length);
-    for (final item in _items.take(remove)) {
+    for (final entry in _items.take(remove).whereType<MixedLearningItem>()) {
+      final item = entry.learning;
       _slots.remove(item.slot);
       _entriesBySlot.remove(item.slot);
     }
@@ -169,7 +174,8 @@ class PrefetchRingBuffer {
   }
 
   /// 当前保留的信息流项，列表下标与逻辑位置相差 baseOffset。
-  List<FeedItem> get items => List.unmodifiable(_items);
+  List<MixedFeedItem> get entries => List.unmodifiable(_items);
+  List<FeedItem> get items => [for (final item in _items.whereType<MixedLearningItem>()) item.learning];
 
   /// 卡片总数。
   int get length => _items.length;
@@ -221,7 +227,18 @@ class PrefetchRingBuffer {
       previous = item.slot;
     }
     final fresh = page.items.where((item) => item.slot > _lastSlot).toList();
-    final admitted = fresh.where((item) => !excludedCardIds.contains(item.card.id)).toList();
+    final Iterable<MixedFeedItem> source = page is CommunityFeedPage
+        ? page.entries
+        : page.items.map(MixedLearningItem.new);
+    final admitted = source
+        .where(
+          (entry) => switch (entry) {
+            MixedLearningItem(:final learning) =>
+              learning.slot > _lastSlot && !excludedCardIds.contains(learning.card.id),
+            MixedCommunityPreview() => true,
+          },
+        )
+        .toList();
     if (admitted.length > available) throw const FormatException('Feed page exceeds retained capacity');
     final freshBySlot = {for (final item in fresh) item.slot: item};
     for (final entry in page.prefetch.entries) {
@@ -231,14 +248,8 @@ class PrefetchRingBuffer {
       }
     }
     _nextPageInFlight = false;
-    var added = 0;
-    for (final item in admitted) {
-      if (_slots.add(item.slot)) {
-        _items.add(item);
-        added++;
-        _lastSlot = item.slot;
-      }
-    }
+    _items.addAll(admitted);
+    _slots.addAll(admitted.whereType<MixedLearningItem>().map((entry) => entry.learning.slot));
     for (final e in page.prefetch.entries) {
       if (freshBySlot.containsKey(e.slot) && _slots.contains(e.slot)) _entriesBySlot[e.slot] = e;
     }
@@ -249,10 +260,10 @@ class PrefetchRingBuffer {
       _windowAfter = page.prefetch.windowAfter.clamp(0, capacity ~/ 4);
     }
     // 空页说明服务端暂时没有更多卡片
-    if (page.items.isEmpty) {
+    if (source.isEmpty) {
       _hasMore = false;
     }
-    return added;
+    return admitted.length;
   }
 
   /// 标记下一页请求已发出。
@@ -298,7 +309,10 @@ class PrefetchRingBuffer {
 
   /// 某张卡的资产是否全部就绪（无资产的卡视为就绪）。
   bool isReady(int index) =>
-      !_retired && itemAt(index) != null && assetsFor(index).every((a) => isAssetReady(a.sha256));
+      !_retired &&
+      index >= _baseOffset &&
+      index < _baseOffset + length &&
+      assetsFor(index).every((a) => isAssetReady(a.sha256));
 
   /// 用户划到 [index] 时调用：记录命中 / 未命中。
   PrefetchOutcome recordArrival(int index) {
@@ -327,7 +341,7 @@ class PrefetchRingBuffer {
     for (var i = start; i <= end; i++) {
       final d = i - _currentIndex;
       final rank = d >= 0 ? d : _windowAfter + (-d);
-      final entryPriority = _entriesBySlot[itemAt(i)!.slot]?.priority ?? 255;
+      final entryPriority = _entriesBySlot[itemAt(i)?.slot]?.priority ?? 255;
       for (final a in assetsFor(i)) {
         newResident.add(a.sha256);
         ranked.add(_Pending(a, rank, entryPriority, order++));

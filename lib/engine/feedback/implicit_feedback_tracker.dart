@@ -7,6 +7,7 @@
 library;
 
 import '../../core/clock.dart';
+import '../../domain/entities/community.dart';
 import '../../domain/entities/feedback.dart';
 
 /// 生成事件 ID 的函数（生产环境为 UUID v4）。
@@ -49,6 +50,16 @@ class ImplicitFeedbackTracker {
 
   /// 当前曝光的 slot。
   int? get currentSlot => _current?.slot;
+
+  /// 公开预览不分配曝光身份；离开的学习卡仍按原回执结算。
+  ImplicitFeedback? beginItem(MixedFeedItem entry) => switch (entry) {
+    MixedLearningItem(:final learning) => begin(
+      cardId: learning.card.id,
+      slot: learning.slot,
+      deliveryId: learning.deliveryId,
+    ),
+    MixedCommunityPreview() => end(direction: SwipeDirection.none, velocity: 0),
+  };
 
   /// 开始一次曝光；若上一次曝光未结束，会以 `none` 方向结束并返回其埋点。
   ImplicitFeedback? begin({required String cardId, required int slot, String? deliveryId}) {

@@ -1,0 +1,182 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../domain/domain.dart';
+import '../l10n/localization.dart';
+import 'community_common.dart';
+import 'community_providers.dart';
+
+String publicFaceText(List<PublicBlock> blocks) => blocks
+    .map(
+      (block) => switch (block.content) {
+        TextBlock(:final text) => text,
+        CodeBlock(:final source) => source,
+        MathBlock(:final latex) => latex,
+        QuoteBlock(:final text, :final source) => [text, ?source].join('\n'),
+        ListBlock(:final items, :final ordered) => [
+          for (final (i, item) in items.indexed) ordered ? '${i + 1}. $item' : '• $item',
+        ].join('\n'),
+        TableBlock(:final header, :final rows) => [
+          if (header.isNotEmpty) header,
+          ...rows,
+        ].map((r) => r.join('  │  ')).join('\n'),
+        _ => throw const FormatException('Unsupported public content'),
+      },
+    )
+    .join('\n\n');
+
+class CommunityPreviewCard extends StatefulWidget {
+  const CommunityPreviewCard({
+    super.key,
+    required this.preview,
+    required this.active,
+    required this.onAction,
+    this.followed = false,
+    this.newVersion = false,
+    this.previous,
+    this.next,
+  });
+  final CommunityPreview preview;
+  final bool active;
+  final bool followed;
+  final bool newVersion;
+  final ValueChanged<CommunityAction> onAction;
+  final VoidCallback? previous;
+  final VoidCallback? next;
+  @override
+  State<CommunityPreviewCard> createState() => _CommunityPreviewCardState();
+}
+
+class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
+  static const _speech = MethodChannel('com.memoswish.app/community-speech');
+  late final AppLifecycleListener lifecycle;
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onInactive: stop, onHide: stop);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) stop();
+  }
+
+  bool back = false;
+  bool speaking = false;
+  void stop() {
+    if (speaking) {
+      speaking = false;
+      unawaited(_speech.invokeMethod<void>('stop').catchError((Object _) {}));
+    }
+  }
+
+  @override
+  void didUpdateWidget(CommunityPreviewCard old) {
+    super.didUpdateWidget(old);
+    if (!widget.active || old.preview != widget.preview) stop();
+    if (old.preview != widget.preview) back = false;
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.preview;
+    final s = stringsOf(context);
+    final card = p.snapshot.cards.elementAtOrNull(p.cardIndex);
+    if (card == null) return Center(child: Text(s.communityUnavailable));
+    final text = publicFaceText(back ? card.back : card.front);
+    void action(CommunityAction a) {
+      stop();
+      widget.onAction(a);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            p.snapshot.title,
+            style: Theme.of(context).textTheme.titleLarge,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text('${p.snapshot.attribution.author.pseudonym} · ${s.communityVersion(p.publicVersion)} · CC BY-SA 4.0'),
+          if (widget.newVersion) Text(s.communityNew),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(child: Text(text, style: Theme.of(context).textTheme.headlineSmall)),
+            ),
+          ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => setState(() {
+                  stop();
+                  back = !back;
+                }),
+                child: Text(back ? s.communityFront : s.communityBack),
+              ),
+              if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)
+                IconButton(
+                  tooltip: s.communityRead,
+                  icon: const Icon(Icons.volume_up_outlined),
+                  onPressed: widget.active
+                      ? () async {
+                          speaking = true;
+                          try {
+                            await _speech.invokeMethod<void>('speak', {'text': text, 'language': p.snapshot.language});
+                          } catch (e) {
+                            if (context.mounted && speaking) communityToast(context, s.communityUnavailable);
+                          }
+                        }
+                      : null,
+                ),
+              IconButton(
+                onPressed: widget.previous,
+                tooltip: s.communityPrevious,
+                icon: const Icon(Icons.keyboard_arrow_up),
+              ),
+              IconButton(onPressed: widget.next, tooltip: s.communityNext, icon: const Icon(Icons.keyboard_arrow_down)),
+            ],
+          ),
+          Wrap(
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: () => action(CommunityAction.add),
+                icon: const Icon(Icons.add),
+                label: Text(s.communityAdd),
+              ),
+              IconButton(
+                tooltip: s.communitySave,
+                onPressed: () => action(CommunityAction.save),
+                icon: const Icon(Icons.bookmark_add_outlined),
+              ),
+              IconButton(
+                tooltip: widget.followed ? s.communityUnfollow : s.communityFollow,
+                onPressed: () => action(widget.followed ? CommunityAction.unfollow : CommunityAction.follow),
+                icon: const Icon(Icons.notifications_outlined),
+              ),
+              IconButton(
+                tooltip: s.communityPreview,
+                onPressed: () => action(CommunityAction.detail),
+                icon: const Icon(Icons.menu_book_outlined),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

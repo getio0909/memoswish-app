@@ -1530,5 +1530,256 @@
   "disconnectToSwitch": "Sign out and change server",
   "@disconnectToSwitch": {
     "description": "退出当前会话并返回服务器选择页"
+  },
+  "mcpHelpTitle": "AI agents / MCP",
+  "@mcpHelpTitle": {
+    "description": "AI 助手 / MCP"
+  },
+  "mcpEndpoint": "MCP server URL",
+  "@mcpEndpoint": {
+    "description": "MCP 服务地址"
+  },
+  "mcpClientHelp": "For a server reachable from the Claude cloud, add this URL as a custom connector in Claude Desktop or use the Claude Code command below. In other clients, select Streamable HTTP and OAuth. If prompted for a client ID, use the one registered by your server operator.",
+  "@mcpClientHelp": {
+    "description": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。"
+  },
+  "mcpWorkspaceId": "Current workspace ID",
+  "@mcpWorkspaceId": {
+    "description": "工作区 ID"
+  },
+  "mcpConsentHint": "Sign in with your account password in the browser. Paste this workspace ID into the login form. Check the workspace and permissions before approving. The agent stays in that workspace if you switch workspaces in the app.",
+  "@mcpConsentHint": {
+    "description": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。"
+  },
+  "mcpUnconfirmed": "This server has not advertised workspace selection for MCP. Ask the operator whether MCP OAuth is enabled. On older servers, check the default workspace shown before approving.",
+  "@mcpUnconfirmed": {
+    "description": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。"
+  },
+  "mcpClaude": "Claude Code (Claude account connector)",
+  "@mcpClaude": {
+    "description": "使用 Claude 账户的远程连接器命令"
+  },
+  "mcpCli": "Codex CLI (shell)",
+  "@mcpCli": {
+    "description": "Codex CLI（终端）"
+  },
+  "mcpGrantHelp": "Open Agent grants to review connected clients and revoke their access.",
+  "@mcpGrantHelp": {
+    "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
+  },
+  "mcpNoInventory": "This session cannot manage agent grants in the app. Use client-side OAuth revocation if available, or ask your server operator for help.",
+  "@mcpNoInventory": {
+    "description": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。"
+  },
+  "mcpCopy": "Copy {label}",
+  "@mcpCopy": {
+    "description": "复制{label}",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopied": "Copied",
+  "@mcpCopied": {
+    "description": "已复制"
+  },
+  "communityTitle": "Community",
+  "@communityTitle": {
+    "description": "社区"
+  },
+  "communitySignIn": "Sign in or register",
+  "@communitySignIn": {
+    "description": "登录或注册"
+  },
+  "communityOwn": "Only my own knowledge",
+  "@communityOwn": {
+    "description": "只看自己的知识"
+  },
+  "communitySave": "Save to my learning",
+  "@communitySave": {
+    "description": "保存到我的学习"
+  },
+  "communityAdd": "Add to my learning",
+  "@communityAdd": {
+    "description": "加入我的学习"
+  },
+  "communityAdded": "Added to your learning",
+  "@communityAdded": {
+    "description": "已加入我的学习"
+  },
+  "communityFollow": "Follow deck",
+  "@communityFollow": {
+    "description": "关注卡组"
+  },
+  "communityUnfollow": "Unfollow deck",
+  "@communityUnfollow": {
+    "description": "取消关注"
+  },
+  "communityFollowing": "Following",
+  "@communityFollowing": {
+    "description": "已关注"
+  },
+  "communityNew": "New version",
+  "@communityNew": {
+    "description": "有新版本"
+  },
+  "communityHide": "Hide deck",
+  "@communityHide": {
+    "description": "隐藏卡组"
+  },
+  "communityBlock": "Block author",
+  "@communityBlock": {
+    "description": "屏蔽作者"
+  },
+  "communityReport": "Report this version",
+  "@communityReport": {
+    "description": "举报此版本"
+  },
+  "communityReason": "Reason for reporting",
+  "@communityReason": {
+    "description": "举报原因"
+  },
+  "communityDone": "Saved",
+  "@communityDone": {
+    "description": "已保存"
+  },
+  "communityUnavailable": "This feature is unavailable on this server.",
+  "@communityUnavailable": {
+    "description": "此服务器暂未提供该功能。"
+  },
+  "communityBack": "Show answer",
+  "@communityBack": {
+    "description": "查看背面"
+  },
+  "communityFront": "Show question",
+  "@communityFront": {
+    "description": "查看正面"
+  },
+  "communityEmpty": "No public cards here yet.",
+  "@communityEmpty": {
+    "description": "这里暂时没有公开卡片。"
+  },
+  "communityAgent": "Connect an MCP agent",
+  "@communityAgent": {
+    "description": "连接 MCP Agent"
+  },
+  "communityAgentHint": "Add this endpoint to your MCP client and sign in there to authorize access.",
+  "@communityAgentHint": {
+    "description": "在 MCP 客户端中添加此地址，然后登录授权。"
+  },
+  "communityCopy": "Copy link",
+  "@communityCopy": {
+    "description": "复制链接"
+  },
+  "communityLinkCopied": "Link copied",
+  "@communityLinkCopied": {
+    "description": "链接已复制"
+  },
+  "communityPublish": "Publish a deck",
+  "@communityPublish": {
+    "description": "公开发布卡组"
+  },
+  "communityName": "Public pseudonym",
+  "@communityName": {
+    "description": "公开笔名"
+  },
+  "communityRights": "I have the rights to share this version under CC BY-SA 4.0 and allow the instance to store, display and distribute it.",
+  "@communityRights": {
+    "description": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。"
+  },
+  "communityCredits": "Contributors and credits",
+  "@communityCredits": {
+    "description": "贡献者与署名"
+  },
+  "communitySources": "Sources (one per line)",
+  "@communitySources": {
+    "description": "来源（每行一项）"
+  },
+  "communityChanges": "Modifications",
+  "@communityChanges": {
+    "description": "修改说明"
+  },
+  "communityStage": "Review public snapshot",
+  "@communityStage": {
+    "description": "预览待发布快照"
+  },
+  "communityApprove": "Agree and publish this version",
+  "@communityApprove": {
+    "description": "同意并发布此版本"
+  },
+  "communityPending": "Awaiting your approval",
+  "@communityPending": {
+    "description": "待我批准"
+  },
+  "communityOmitted": "Omitted from publication",
+  "@communityOmitted": {
+    "description": "已从公开版中省略"
+  },
+  "communityTag": "Tag",
+  "@communityTag": {
+    "description": "标签"
+  },
+  "communityLanguage": "Language",
+  "@communityLanguage": {
+    "description": "语言"
+  },
+  "communityFilter": "Apply filters",
+  "@communityFilter": {
+    "description": "应用筛选"
+  },
+  "communityMore": "Load more",
+  "@communityMore": {
+    "description": "加载更多"
+  },
+  "communityPreview": "Preview deck",
+  "@communityPreview": {
+    "description": "预览卡组"
+  },
+  "communityAudience": "Public on this instance",
+  "@communityAudience": {
+    "description": "本实例公开"
+  },
+  "communityDestination": "Choose a writable workspace. Its members can see the copy.",
+  "@communityDestination": {
+    "description": "选择可写工作区。该工作区的成员可以看到副本。"
+  },
+  "communityNoWorkspace": "No writable workspace is available.",
+  "@communityNoWorkspace": {
+    "description": "没有可写的工作区。"
+  },
+  "communityRead": "Read aloud on this device",
+  "@communityRead": {
+    "description": "在此设备朗读"
+  },
+  "communityNext": "Next card",
+  "@communityNext": {
+    "description": "下一张"
+  },
+  "communityPrevious": "Previous card",
+  "@communityPrevious": {
+    "description": "上一张"
+  },
+  "communityAddedCount": "Added by {count} learners",
+  "@communityAddedCount": {
+    "description": "已有 {count} 位学习者加入",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityVersion": "Version {version}",
+  "@communityVersion": {
+    "description": "版本 {version}",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "communityNoSource": "No published cards available in this deck.",
+  "@communityNoSource": {
+    "description": "此卡组没有可公开的已发布卡片。"
   }
 }

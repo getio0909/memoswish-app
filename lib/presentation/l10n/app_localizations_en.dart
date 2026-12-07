@@ -1190,4 +1190,192 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disconnectToSwitch => 'Sign out and change server';
+
+  @override
+  String get mcpHelpTitle => 'AI agents / MCP';
+
+  @override
+  String get mcpEndpoint => 'MCP server URL';
+
+  @override
+  String get mcpClientHelp =>
+      'For a server reachable from the Claude cloud, add this URL as a custom connector in Claude Desktop or use the Claude Code command below. In other clients, select Streamable HTTP and OAuth. If prompted for a client ID, use the one registered by your server operator.';
+
+  @override
+  String get mcpWorkspaceId => 'Current workspace ID';
+
+  @override
+  String get mcpConsentHint =>
+      'Sign in with your account password in the browser. Paste this workspace ID into the login form. Check the workspace and permissions before approving. The agent stays in that workspace if you switch workspaces in the app.';
+
+  @override
+  String get mcpUnconfirmed =>
+      'This server has not advertised workspace selection for MCP. Ask the operator whether MCP OAuth is enabled. On older servers, check the default workspace shown before approving.';
+
+  @override
+  String get mcpClaude => 'Claude Code (Claude account connector)';
+
+  @override
+  String get mcpCli => 'Codex CLI (shell)';
+
+  @override
+  String get mcpGrantHelp => 'Open Agent grants to review connected clients and revoke their access.';
+
+  @override
+  String get mcpNoInventory =>
+      'This session cannot manage agent grants in the app. Use client-side OAuth revocation if available, or ask your server operator for help.';
+
+  @override
+  String mcpCopy(String label) {
+    return 'Copy $label';
+  }
+
+  @override
+  String get mcpCopied => 'Copied';
+
+  @override
+  String get communityTitle => 'Community';
+
+  @override
+  String get communitySignIn => 'Sign in or register';
+
+  @override
+  String get communityOwn => 'Only my own knowledge';
+
+  @override
+  String get communitySave => 'Save to my learning';
+
+  @override
+  String get communityAdd => 'Add to my learning';
+
+  @override
+  String get communityAdded => 'Added to your learning';
+
+  @override
+  String get communityFollow => 'Follow deck';
+
+  @override
+  String get communityUnfollow => 'Unfollow deck';
+
+  @override
+  String get communityFollowing => 'Following';
+
+  @override
+  String get communityNew => 'New version';
+
+  @override
+  String get communityHide => 'Hide deck';
+
+  @override
+  String get communityBlock => 'Block author';
+
+  @override
+  String get communityReport => 'Report this version';
+
+  @override
+  String get communityReason => 'Reason for reporting';
+
+  @override
+  String get communityDone => 'Saved';
+
+  @override
+  String get communityUnavailable => 'This feature is unavailable on this server.';
+
+  @override
+  String get communityBack => 'Show answer';
+
+  @override
+  String get communityFront => 'Show question';
+
+  @override
+  String get communityEmpty => 'No public cards here yet.';
+
+  @override
+  String get communityAgent => 'Connect an MCP agent';
+
+  @override
+  String get communityAgentHint => 'Add this endpoint to your MCP client and sign in there to authorize access.';
+
+  @override
+  String get communityCopy => 'Copy link';
+
+  @override
+  String get communityLinkCopied => 'Link copied';
+
+  @override
+  String get communityPublish => 'Publish a deck';
+
+  @override
+  String get communityName => 'Public pseudonym';
+
+  @override
+  String get communityRights =>
+      'I have the rights to share this version under CC BY-SA 4.0 and allow the instance to store, display and distribute it.';
+
+  @override
+  String get communityCredits => 'Contributors and credits';
+
+  @override
+  String get communitySources => 'Sources (one per line)';
+
+  @override
+  String get communityChanges => 'Modifications';
+
+  @override
+  String get communityStage => 'Review public snapshot';
+
+  @override
+  String get communityApprove => 'Agree and publish this version';
+
+  @override
+  String get communityPending => 'Awaiting your approval';
+
+  @override
+  String get communityOmitted => 'Omitted from publication';
+
+  @override
+  String get communityTag => 'Tag';
+
+  @override
+  String get communityLanguage => 'Language';
+
+  @override
+  String get communityFilter => 'Apply filters';
+
+  @override
+  String get communityMore => 'Load more';
+
+  @override
+  String get communityPreview => 'Preview deck';
+
+  @override
+  String get communityAudience => 'Public on this instance';
+
+  @override
+  String get communityDestination => 'Choose a writable workspace. Its members can see the copy.';
+
+  @override
+  String get communityNoWorkspace => 'No writable workspace is available.';
+
+  @override
+  String get communityRead => 'Read aloud on this device';
+
+  @override
+  String get communityNext => 'Next card';
+
+  @override
+  String get communityPrevious => 'Previous card';
+
+  @override
+  String communityAddedCount(int count) {
+    return 'Added by $count learners';
+  }
+
+  @override
+  String communityVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get communityNoSource => 'No published cards available in this deck.';
 }

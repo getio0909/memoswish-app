@@ -31,7 +31,7 @@ On the same machine, connect to `http://127.0.0.1:8787`. The Android emulator us
 
 ## Configuration
 
-The connection screen accepts a self-hosted server URL. To prefill that field, pass [config.example.json](config.example.json) to Flutter with `--dart-define-from-file` and set `MEMOSWISH_SERVER_URL` for your device. A community build can also offer a public HTTPS server through `MEMOSWISH_DEFAULT_SERVER_URL`, which may include a deployment path prefix. The app discovers that server when the user selects it. If the setting is empty or invalid, the app opens the self-hosted connection screen. Keep credentials out of both build settings. Memoswish ships as one open-source app (`com.memoswish.app`).
+The connection screen accepts a self-hosted server URL. To prefill that field, pass [config.example.json](config.example.json) to Flutter with `--dart-define-from-file` and set `MEMOSWISH_SERVER_URL` for your device. A community build can also offer a public HTTPS server through `MEMOSWISH_DEFAULT_SERVER_URL`, which may include a deployment path prefix. If the setting is empty or invalid, the app opens the self-hosted connection screen. Keep credentials out of both build settings. Memoswish ships as one open-source app (`com.memoswish.app`).
 
 ## Build and test
 

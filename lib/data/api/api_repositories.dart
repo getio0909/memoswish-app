@@ -63,7 +63,7 @@ class ApiAuthRepository implements AuthRepository {
 
 /// 信息流仓储统一决定来源与精确查询缓存资格。
 class ApiFeedRepository implements FeedRepository {
-  ApiFeedRepository(this._api, {required ScopedFeedStore sessionStore, required Clock clock})
+  ApiFeedRepository(this._api, {this.community, required ScopedFeedStore sessionStore, required Clock clock})
     : _sessionStore = sessionStore,
       _clock = clock {
     if (_api.isOfflineDemo != (_sessionStore.scope == const AccountScope.demo())) {
@@ -74,6 +74,7 @@ class ApiFeedRepository implements FeedRepository {
   final MemoswishApi _api;
   final ScopedFeedStore _sessionStore;
   final Clock _clock;
+  final CommunityRepository? Function()? community;
   int _firstPageGeneration = 0;
 
   Future<RepositoryResult<T>> _request<T>(Future<T> Function() request) async {
@@ -102,8 +103,11 @@ class ApiFeedRepository implements FeedRepository {
     final firstPage = sessionId == null && cursor == null;
     final snapshotGeneration = _sessionStore.generation;
     final generation = firstPage ? ++_firstPageGeneration : _firstPageGeneration;
+    final mixed = deckId == null ? community?.call() : null;
     final result = await _request(
-      () => _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit, deckId: deckId),
+      () => mixed != null
+          ? mixed.mixedFeed(FeedQuery(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit))
+          : _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit, deckId: deckId),
     );
     // 隐藏前开始的请求不能重新展示或写回旧的服务端回执页。
     if (snapshotGeneration != _sessionStore.generation) {
@@ -113,7 +117,7 @@ class ApiFeedRepository implements FeedRepository {
       case Live<FeedPage>() when firstPage && generation == _firstPageGeneration:
         try {
           await _sessionStore.saveCachedFeedPage(
-            result.value,
+            result.value is CommunityFeedPage ? FeedPage.fromJson(result.value.toJson()) : result.value,
             acquiredAt: result.acquiredAt,
             deckId: deckId,
             limit: requestLimit,

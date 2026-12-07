@@ -199,9 +199,18 @@ class FeedPage {
 
 /// 信息流请求；首次身份由调用方在发送前生成并在重试时保留。
 class FeedQuery {
-  const FeedQuery({this.mode, this.sessionId, this.cursor, this.requestId, this.limit, this.deckId});
+  const FeedQuery({
+    this.includeCommunity,
+    this.mode,
+    this.sessionId,
+    this.cursor,
+    this.requestId,
+    this.limit,
+    this.deckId,
+  });
 
   factory FeedQuery.fromJson(JsonMap json) => FeedQuery(
+    includeCommunity: json['include_community'] == null ? null : json.reqBool('include_community'),
     mode: json.optString('mode'),
     sessionId: json.optString('session_id'),
     cursor: json.optString('cursor'),
@@ -216,6 +225,7 @@ class FeedQuery {
   final String? mode;
   final int? limit;
   final String? deckId;
+  final bool? includeCommunity;
 
   JsonMap toJson() {
     final map = <String, dynamic>{};
@@ -225,6 +235,7 @@ class FeedQuery {
     putIfNotNull(map, 'mode', mode);
     putIfNotNull(map, 'limit', limit);
     putIfNotNull(map, 'deck_id', deckId);
+    putIfNotNull(map, 'include_community', includeCommunity);
     return map;
   }
 }

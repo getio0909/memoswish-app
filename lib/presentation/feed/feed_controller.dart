@@ -27,7 +27,7 @@ import '../providers.dart';
 class FeedViewState {
   /// 构造。
   const FeedViewState({
-    this.items = const [],
+    this.entries = const [],
     this.decks = const [],
     this.selectedDeckId,
     this.provenance,
@@ -46,7 +46,8 @@ class FeedViewState {
   });
 
   /// 已加载卡片。
-  final List<FeedItem> items;
+  final List<MixedFeedItem> entries;
+  List<FeedItem> get items => [for (final entry in entries.whereType<MixedLearningItem>()) entry.learning];
 
   /// 可选卡组列表。
   final List<Deck> decks;
@@ -114,7 +115,7 @@ class FeedViewState {
 
   /// 复制并修改。
   FeedViewState copyWith({
-    List<FeedItem>? items,
+    List<MixedFeedItem>? entries,
     List<Deck>? decks,
     String? selectedDeckId,
     bool clearSelectedDeck = false,
@@ -135,7 +136,7 @@ class FeedViewState {
     PrefetchStats? stats,
     int? emittedFeedback,
   }) => FeedViewState(
-    items: items ?? this.items,
+    entries: entries ?? this.entries,
     decks: decks ?? this.decks,
     selectedDeckId: clearSelectedDeck ? null : (selectedDeckId ?? this.selectedDeckId),
     provenance: clearProvenance ? null : (provenance ?? this.provenance),
@@ -357,7 +358,7 @@ class FeedController extends Notifier<FeedViewState> {
       _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
       _ringOwner[0] = _ring;
       state = state.copyWith(
-        items: const [],
+        entries: const [],
         clearProvenance: true,
         prefetchHasMore: true,
         loadingMore: false,
@@ -375,7 +376,7 @@ class FeedController extends Notifier<FeedViewState> {
     _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
     _ringOwner[0] = _ring;
     state = state.copyWith(
-      items: const [],
+      entries: const [],
       clearProvenance: true,
       currentIndex: 0,
       baseOffset: 0,
@@ -427,7 +428,7 @@ class FeedController extends Notifier<FeedViewState> {
   /// 页面吸附完成（[velocity] 单位：视口高度/秒）。
   void onSwipeSettled(int toIndex, double velocity, {int? generation}) {
     if (generation != null && generation != _generation) return;
-    if (_itemAt(toIndex) == null || state.lifecycle is FeedPaused) return;
+    if (!_hasEntry(toIndex) || state.lifecycle is FeedPaused) return;
     if (toIndex != state.currentIndex) {
       state = state.copyWith(currentIndex: toIndex);
     }
@@ -436,7 +437,7 @@ class FeedController extends Notifier<FeedViewState> {
 
   /// 显式控件拒绝已退役或已替换卡片的旧回调。
   bool canInteract(int index, {required int generation}) =>
-      !_disposed && generation == _generation && index == state.currentIndex && _itemAt(index) != null;
+      !_disposed && generation == _generation && index == state.currentIndex && _hasEntry(index);
 
   /// 双击：点赞 / 加入重点记忆库。
   void onDoubleTap(int index, {int? generation}) {
@@ -535,7 +536,7 @@ class FeedController extends Notifier<FeedViewState> {
     _sessionId = null;
     _nextCursor = null;
     _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
-    state = state.copyWith(items: const [], currentIndex: 0, baseOffset: 0, favorites: const {}, loadingMore: false);
+    state = state.copyWith(entries: const [], currentIndex: 0, baseOffset: 0, favorites: const {}, loadingMore: false);
   }
 
   /// 切换卡组过滤并重新拉取首屏信息流（[deckId] 为 null 表示全部卡组）。
@@ -555,7 +556,7 @@ class FeedController extends Notifier<FeedViewState> {
     state = state.copyWith(
       selectedDeckId: deckId,
       clearSelectedDeck: deckId == null,
-      items: const [],
+      entries: const [],
       clearProvenance: true,
       loadingMore: false,
       currentIndex: 0,
@@ -605,6 +606,15 @@ class FeedController extends Notifier<FeedViewState> {
         _favoritesProjection.endExposure();
         _exposureId = null;
       case BeginExposure(:final index):
+        final entry = state.entries[index - state.baseOffset];
+        if (entry is MixedCommunityPreview) {
+          _exposureId = null;
+          _tokenToIndex.clear();
+          _audio.setIntent(false);
+          _runAudio(_mixer.leaveCard());
+          _emitFeedback(_tracker.beginItem(entry));
+          break;
+        }
         final exposureId = _exposureId = ++_nextExposureId;
         ref.read(audioTimingObserverProvider)?.call(exposureId, 'settled', ref.read(clockProvider).monotonicMs());
         _tokenToIndex.clear();
@@ -614,6 +624,7 @@ class FeedController extends Notifier<FeedViewState> {
         _audio.beginCard(exposureId);
         _favoritesProjection.beginExposure();
         final item = _itemAt(index);
+        _emitFeedback(_tracker.beginItem(entry));
         if (item != null) {
           final library = ref.read(libraryCoordinatorProvider);
           if (library != null) {
@@ -629,7 +640,7 @@ class FeedController extends Notifier<FeedViewState> {
                   .catchError((Object _) {}),
             );
           }
-          _emitFeedback(_tracker.begin(cardId: item.card.id, slot: item.slot, deliveryId: item.deliveryId));
+
           if (_audio.blockers.isNotEmpty) _tracker.pause();
         }
       case MoveWindow(:final index):
@@ -637,7 +648,7 @@ class FeedController extends Notifier<FeedViewState> {
         _ring.compactForNextPage();
         final slots = _ring.items.map((item) => item.slot).toSet();
         state = state.copyWith(
-          items: _ring.items,
+          entries: _ring.entries,
           baseOffset: _ring.baseOffset,
           favorites: state.favorites.intersection(slots),
         );
@@ -762,6 +773,8 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  bool _hasEntry(int index) => index >= state.baseOffset && index < state.baseOffset + state.entries.length;
+
   FeedItem? _itemAt(int index) => _ring.itemAt(index);
 
   Future<void> _refreshHiddenCards(FeedPage page, {required int generation}) async {
@@ -811,7 +824,7 @@ class FeedController extends Notifier<FeedViewState> {
       _sessionId = page.sessionId;
       _nextCursor = page.nextCursor;
       state = state.copyWith(
-        items: _ring.items,
+        entries: _ring.entries,
         currentIndex: 0,
         baseOffset: 0,
         provenance: result as RepositoryData<FeedPage>,
@@ -889,7 +902,12 @@ class FeedController extends Notifier<FeedViewState> {
       _nextCursor = page.nextCursor;
       // 新卡进入窗口后重新排队下载
       _ring.setCurrentIndex(state.currentIndex);
-      state = state.copyWith(items: _ring.items, loadingMore: false, prefetchHasMore: _ring.hasMore, clearError: true);
+      state = state.copyWith(
+        entries: _ring.entries,
+        loadingMore: false,
+        prefetchHasMore: _ring.hasMore,
+        clearError: true,
+      );
     } catch (e, st) {
       _log.warning('Failed to load next feed page', e, st);
       if (_disposed || generation != _generation) return;

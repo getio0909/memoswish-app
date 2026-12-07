@@ -1148,4 +1148,188 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disconnectToSwitch => '断开连接并更换服务器';
+
+  @override
+  String get mcpHelpTitle => 'AI 助手 / MCP';
+
+  @override
+  String get mcpEndpoint => 'MCP 服务地址';
+
+  @override
+  String get mcpClientHelp =>
+      '如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。';
+
+  @override
+  String get mcpWorkspaceId => '当前工作区 ID';
+
+  @override
+  String get mcpConsentHint => '在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。';
+
+  @override
+  String get mcpUnconfirmed => '此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。';
+
+  @override
+  String get mcpClaude => 'Claude Code（Claude 账户连接器）';
+
+  @override
+  String get mcpCli => 'Codex CLI（终端）';
+
+  @override
+  String get mcpGrantHelp => '打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。';
+
+  @override
+  String get mcpNoInventory => '当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。';
+
+  @override
+  String mcpCopy(String label) {
+    return '复制$label';
+  }
+
+  @override
+  String get mcpCopied => '已复制';
+
+  @override
+  String get communityTitle => '社区';
+
+  @override
+  String get communitySignIn => '登录或注册';
+
+  @override
+  String get communityOwn => '只看自己的知识';
+
+  @override
+  String get communitySave => '保存到我的学习';
+
+  @override
+  String get communityAdd => '加入我的学习';
+
+  @override
+  String get communityAdded => '已加入我的学习';
+
+  @override
+  String get communityFollow => '关注卡组';
+
+  @override
+  String get communityUnfollow => '取消关注';
+
+  @override
+  String get communityFollowing => '已关注';
+
+  @override
+  String get communityNew => '有新版本';
+
+  @override
+  String get communityHide => '隐藏卡组';
+
+  @override
+  String get communityBlock => '屏蔽作者';
+
+  @override
+  String get communityReport => '举报此版本';
+
+  @override
+  String get communityReason => '举报原因';
+
+  @override
+  String get communityDone => '已保存';
+
+  @override
+  String get communityUnavailable => '此服务器暂未提供该功能。';
+
+  @override
+  String get communityBack => '查看背面';
+
+  @override
+  String get communityFront => '查看正面';
+
+  @override
+  String get communityEmpty => '这里暂时没有公开卡片。';
+
+  @override
+  String get communityAgent => '连接 MCP Agent';
+
+  @override
+  String get communityAgentHint => '在 MCP 客户端中添加此地址，然后登录授权。';
+
+  @override
+  String get communityCopy => '复制链接';
+
+  @override
+  String get communityLinkCopied => '链接已复制';
+
+  @override
+  String get communityPublish => '公开发布卡组';
+
+  @override
+  String get communityName => '公开笔名';
+
+  @override
+  String get communityRights => '我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。';
+
+  @override
+  String get communityCredits => '贡献者与署名';
+
+  @override
+  String get communitySources => '来源（每行一项）';
+
+  @override
+  String get communityChanges => '修改说明';
+
+  @override
+  String get communityStage => '预览待发布快照';
+
+  @override
+  String get communityApprove => '同意并发布此版本';
+
+  @override
+  String get communityPending => '待我批准';
+
+  @override
+  String get communityOmitted => '已从公开版中省略';
+
+  @override
+  String get communityTag => '标签';
+
+  @override
+  String get communityLanguage => '语言';
+
+  @override
+  String get communityFilter => '应用筛选';
+
+  @override
+  String get communityMore => '加载更多';
+
+  @override
+  String get communityPreview => '预览卡组';
+
+  @override
+  String get communityAudience => '本实例公开';
+
+  @override
+  String get communityDestination => '选择可写工作区。该工作区的成员可以看到副本。';
+
+  @override
+  String get communityNoWorkspace => '没有可写的工作区。';
+
+  @override
+  String get communityRead => '在此设备朗读';
+
+  @override
+  String get communityNext => '下一张';
+
+  @override
+  String get communityPrevious => '上一张';
+
+  @override
+  String communityAddedCount(int count) {
+    return '已有 $count 位学习者加入';
+  }
+
+  @override
+  String communityVersion(int version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get communityNoSource => '此卡组没有可公开的已发布卡片。';
 }

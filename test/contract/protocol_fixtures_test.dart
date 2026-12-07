@@ -29,6 +29,136 @@ final Map<String, Object Function(JsonMap)> _requestEncoders = {
 };
 
 final Map<String, _Codec> _codecs = {
+  'public-deck-snapshot.json': (
+    parse: PublicDeckSnapshot.fromJson,
+    encode: (o) => (o as PublicDeckSnapshot).toJson(),
+    schema: 'public-deck-snapshot',
+  ),
+  'public-deck-detail.json': (
+    parse: PublicDeckDetail.fromJson,
+    encode: (o) => (o as PublicDeckDetail).toJson(),
+    schema: 'public-deck-detail',
+  ),
+  'public-catalog-query.json': (
+    parse: PublicCatalogQuery.fromJson,
+    encode: (o) => (o as PublicCatalogQuery).toJson(),
+    schema: 'public-catalog-query',
+  ),
+  'public-catalog-page.json': (
+    parse: PublicCatalogPage.fromJson,
+    encode: (o) => (o as PublicCatalogPage).toJson(),
+    schema: 'public-catalog-page',
+  ),
+  'community-proposal-request.json': (
+    parse: CommunityProposalRequest.fromJson,
+    encode: (o) => (o as CommunityProposalRequest).toJson(),
+    schema: 'community-proposal-request',
+  ),
+  'community-proposal-receipt.json': (
+    parse: CommunityProposalReceipt.fromJson,
+    encode: (o) => (o as CommunityProposalReceipt).toJson(),
+    schema: 'community-proposal-receipt',
+  ),
+  'community-proposal-preview.json': (
+    parse: CommunityProposalPreview.fromJson,
+    encode: (o) => (o as CommunityProposalPreview).toJson(),
+    schema: 'community-proposal-preview',
+  ),
+  'community-approval.json': (
+    parse: CommunityApproval.fromJson,
+    encode: (o) => (o as CommunityApproval).toJson(),
+    schema: 'community-approval',
+  ),
+  'community-unpublish.json': (
+    parse: CommunityUnpublish.fromJson,
+    encode: (o) => (o as CommunityUnpublish).toJson(),
+    schema: 'community-unpublish',
+  ),
+  'community-fork.json': (
+    parse: CommunityFork.fromJson,
+    encode: (o) => (o as CommunityFork).toJson(),
+    schema: 'community-fork',
+  ),
+  'community-fork-receipt.json': (
+    parse: CommunityForkReceipt.fromJson,
+    encode: (o) => (o as CommunityForkReceipt).toJson(),
+    schema: 'community-fork-receipt',
+  ),
+  'community-list-query.json': (
+    parse: CommunityListQuery.fromJson,
+    encode: (o) => (o as CommunityListQuery).toJson(),
+    schema: 'community-list-query',
+  ),
+  'community-subscriptions-page.json': (
+    parse: CommunitySubscriptionsPage.fromJson,
+    encode: (o) => (o as CommunitySubscriptionsPage).toJson(),
+    schema: 'community-subscriptions-page',
+  ),
+  'community-author-profile.json': (
+    parse: CommunityAuthorProfile.fromJson,
+    encode: (o) => (o as CommunityAuthorProfile).toJson(),
+    schema: 'community-author-profile',
+  ),
+  'community-author-profile-update.json': (
+    parse: CommunityAuthorProfileUpdate.fromJson,
+    encode: (o) => (o as CommunityAuthorProfileUpdate).toJson(),
+    schema: 'community-author-profile-update',
+  ),
+  'community-hidden-decks-page.json': (
+    parse: CommunityHiddenDecksPage.fromJson,
+    encode: (o) => (o as CommunityHiddenDecksPage).toJson(),
+    schema: 'community-hidden-decks-page',
+  ),
+  'community-blocked-authors-page.json': (
+    parse: CommunityBlockedAuthorsPage.fromJson,
+    encode: (o) => (o as CommunityBlockedAuthorsPage).toJson(),
+    schema: 'community-blocked-authors-page',
+  ),
+  'community-subscription.json': (
+    parse: CommunitySubscription.fromJson,
+    encode: (o) => (o as CommunitySubscription).toJson(),
+    schema: 'community-subscription',
+  ),
+  'community-report.json': (
+    parse: CommunityReport.fromJson,
+    encode: (o) => (o as CommunityReport).toJson(),
+    schema: 'community-report',
+  ),
+  'community-hide.json': (
+    parse: CommunityHide.fromJson,
+    encode: (o) => (o as CommunityHide).toJson(),
+    schema: 'community-hide',
+  ),
+  'community-block.json': (
+    parse: CommunityBlock.fromJson,
+    encode: (o) => (o as CommunityBlock).toJson(),
+    schema: 'community-block',
+  ),
+  'account-feed-preferences.json': (
+    parse: AccountFeedPreferences.fromJson,
+    encode: (o) => (o as AccountFeedPreferences).toJson(),
+    schema: 'account-feed-preferences',
+  ),
+  'account-feed-preference-update.json': (
+    parse: AccountFeedPreferenceUpdate.fromJson,
+    encode: (o) => (o as AccountFeedPreferenceUpdate).toJson(),
+    schema: 'account-feed-preference-update',
+  ),
+  'mixed-feed-page.json': (
+    parse: MixedFeedPage.fromJson,
+    encode: (o) => (o as MixedFeedPage).toJson(),
+    schema: 'mixed-feed-page',
+  ),
+  'anonymous-community-feed.json': (
+    parse: AnonymousCommunityFeed.fromJson,
+    encode: (o) => (o as AnonymousCommunityFeed).toJson(),
+    schema: 'anonymous-community-feed',
+  ),
+  'feed-query-community.json': (
+    parse: FeedQuery.fromJson,
+    encode: (o) => (o as FeedQuery).toJson(),
+    schema: 'feed-query',
+  ),
   'speech-diagnostic.json': (
     parse: SpeechDiagnostic.fromJson,
     encode: (o) => (o as SpeechDiagnostic).toJson(),
@@ -426,6 +556,7 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as PortableImportRequest).toJson(),
     schema: 'portable-import-request',
   ),
+  'deck-pack-community.json': (parse: DeckPack.fromJson, encode: (o) => (o as DeckPack).toJson(), schema: 'deck-pack'),
   'deck-pack.json': (parse: DeckPack.fromJson, encode: (o) => (o as DeckPack).toJson(), schema: 'deck-pack'),
   'feedback-ack.json': (
     parse: FeedbackAck.fromJson,
@@ -529,6 +660,13 @@ void main() {
     expect(receipt.disposition, TtsDisposition.unknown);
     expect(receipt.toJson().containsKey('resulting_revision'), isFalse);
     expect(receipt.toJson().containsKey('asset_id'), isFalse);
+    expect(receipt.toJson().containsKey('error_code'), isFalse);
+    final submission = TtsSubmission.fromJson(loadFixture('tts-submission.json'));
+    final failed = submission.items[1].receipt!;
+    expect(failed.disposition, TtsDisposition.failed);
+    expect(failed.errorCode, TtsReceiptErrorCode.storageQuotaExceeded);
+    final future = TtsAttachmentReceipt.fromJson({...failed.toJson(), 'error_code': 'future'});
+    expect(future.errorCode, TtsReceiptErrorCode.unknown);
     final pending = TtsSubmissionItem.fromJson({
       'item_id': 'i',
       'card_id': 'c',
@@ -587,6 +725,121 @@ void main() {
         }
       });
     }
+  });
+
+  group('community projection boundaries', () {
+    test('access to community previews requires an explicit capability and permits account opt-out', () {
+      final defaults = AccountFeedPreferences.fromJson({});
+      expect(defaults.onlyOwnKnowledge, isFalse);
+      expect(FeedQuery.fromJson({}).includeCommunity, isNull);
+      expect(FeedQuery.fromJson({'include_community': false}).includeCommunity, isFalse);
+      expect(() => AccountFeedPreferenceUpdate.fromJson({}), throwsA(isA<ProtocolException>()));
+      final page = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json'));
+      expect(page.items.first, isA<MixedLearningItem>());
+      expect(page.items.last, isA<MixedCommunityPreview>());
+      expect(() => FeedPage.fromJson(loadFixture('mixed-feed-page.json')), throwsA(isA<ProtocolException>()));
+      expect(() => MixedFeedPage.fromJson(loadFixture('feed-page.json')), throwsA(isA<ProtocolException>()));
+    });
+
+    test('community response codecs accept additive fields', () {
+      for (final name in [
+        'public-deck-snapshot.json',
+        'public-deck-detail.json',
+        'public-catalog-page.json',
+        'community-proposal-receipt.json',
+        'community-proposal-preview.json',
+        'community-fork-receipt.json',
+        'account-feed-preferences.json',
+        'mixed-feed-page.json',
+        'anonymous-community-feed.json',
+        'community-author-profile.json',
+        'community-subscriptions-page.json',
+        'community-hidden-decks-page.json',
+        'community-blocked-authors-page.json',
+      ]) {
+        final raw = loadFixture(name);
+        final codec = _codecs[name]!;
+        expect(_normalize(codec.encode(codec.parse!({...raw, 'future_field': true}))), raw, reason: name);
+      }
+    });
+
+    test('2.23 ignores additive response fields and an unknown preset', () {
+      final future = loadFixture('community-proposal-preview.json');
+      future['extra'] = true;
+      asJsonMap(future['target'])['extra'] = true;
+      final snapshot = asJsonMap(future['snapshot']);
+      snapshot['bgm_preset_id'] = 'bgm_future';
+      snapshot['tenant_id'] = 'private';
+      final decoded = CommunityProposalPreview.fromJson(future);
+      expect(decoded.snapshot.bgmPresetId, isNull);
+      final expected = loadFixture('community-proposal-preview.json');
+      asJsonMap(expected['snapshot']).remove('bgm_preset_id');
+      expect(decoded.toJson(), expected);
+      final block = PublicBlock.fromJson({
+        'type': 'text',
+        'text': 'x',
+        'attributes': {'private': true},
+      });
+      expect(block.toJson(), {'type': 'text', 'text': 'x'});
+      final request = loadFixture('community-proposal-request.json');
+      expect(
+        () => CommunityProposalRequest.fromJson({...request, 'bgm_preset_id': 'bgm_future'}),
+        throwsA(isA<ProtocolException>()),
+      );
+    });
+
+    test('account lists provide identifiers for undo and profiles support first use', () {
+      final hidden = CommunityHiddenDecksPage.fromJson(loadFixture('community-hidden-decks-page.json'));
+      final blocked = CommunityBlockedAuthorsPage.fromJson(loadFixture('community-blocked-authors-page.json'));
+      expect(CommunityHide(publicDeckId: hidden.publicDeckIds.single, hidden: false).toJson(), {
+        ...loadFixture('community-hide.json'),
+        'hidden': false,
+      });
+      expect(CommunityBlock(publicAuthorId: blocked.publicAuthorIds.single, blocked: false).toJson(), {
+        ...loadFixture('community-block.json'),
+        'blocked': false,
+      });
+      expect(CommunityAuthorProfile.fromJson({'future': true}).author, isNull);
+      expect(
+        () => CommunityAuthorProfileUpdate.fromJson({'pseudonym': 'name', 'user_id': 'other'}),
+        throwsA(isA<ProtocolException>()),
+      );
+      final page = CommunitySubscriptionsPage.fromJson(loadFixture('community-subscriptions-page.json'));
+      expect(page.items.single.hasNewVersion, isTrue);
+    });
+
+    test('only public blocks and null preview receipts are accepted', () {
+      for (final block in [
+        {'type': 'link', 'url': 'private'},
+        {'type': 'image', 'asset': {}},
+        {
+          'type': 'list',
+          'items': ['text'],
+          'ordered': null,
+        },
+        {'type': 'math', 'latex': 'x', 'display': null},
+        {
+          'type': 'table',
+          'rows': [
+            [4],
+          ],
+        },
+      ]) {
+        expect(() => PublicBlock.fromJson(block), throwsA(isA<ProtocolException>()));
+      }
+      final raw = AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.single.toJson();
+      expect(() => CommunityPreview.fromJson({...raw, 'delivery_id': 'private'}), throwsA(isA<ProtocolException>()));
+      expect(() => CommunityPreview.fromJson(Map.of(raw)..remove('delivery_id')), throwsA(isA<ProtocolException>()));
+      expect(CommunityPreview.fromJson({...raw, 'card_id': 'private'}).toJson(), raw);
+      final approval = loadFixture('community-approval.json');
+      expect(() => CommunityApproval.fromJson({...approval, 'snapshot': {}}), throwsA(isA<ProtocolException>()));
+      expect(() => CommunityApproval.fromJson({...approval, 'license': 'CC0'}), throwsA(isA<ProtocolException>()));
+      expect(
+        () => CommunityApproval.fromJson({...approval, 'snapshot_digest': 'bad'}),
+        throwsA(isA<ProtocolException>()),
+      );
+      expect(PublicationTarget.fromJson({'action': 'publish'}).toJson(), {'action': 'publish'});
+    });
   });
 
   group('schema top-level keys', () {
@@ -712,9 +965,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.22.0 single-user', () {
+    test('server-info.json is protocol 2.24.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.22.0');
+      expect(info.protocolVersion, '2.24.0');
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

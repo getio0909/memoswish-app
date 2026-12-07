@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors.dart';
 import '../../domain/entities/account_lifecycle.dart';
 import '../../domain/entities/server.dart';
+import '../../domain/entities/session.dart';
 import '../../engine/auth/social_login.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
 import 'access_screen.dart';
+import 'mcp_help_screen.dart';
 import 'password_screen.dart';
 
 /// 账户操作独立于刷流生命周期，保持服务端的成员和租户删除语义。
@@ -213,6 +215,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       body: ScreenList(
         padding: const EdgeInsets.all(16),
         children: [
+          if (session.serverInfo.requiresLogin && session.user != null && session.mode != ConnectionMode.demo)
+            OutlinedButton(
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => McpHelpScreen(session: session))),
+              child: Text(stringsOf(context).mcpHelpTitle),
+            ),
           if (ref.watch(sessionProvider) case final session?
               when session.isOpaque && session.serverInfo.supportsAccessInventory)
             OutlinedButton(

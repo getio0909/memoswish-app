@@ -1530,5 +1530,256 @@
   "disconnectToSwitch": "断开连接并更换服务器",
   "@disconnectToSwitch": {
     "description": "退出当前会话并返回服务器选择页"
+  },
+  "mcpHelpTitle": "AI 助手 / MCP",
+  "@mcpHelpTitle": {
+    "description": "AI 助手 / MCP"
+  },
+  "mcpEndpoint": "MCP 服务地址",
+  "@mcpEndpoint": {
+    "description": "MCP 服务地址"
+  },
+  "mcpClientHelp": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。",
+  "@mcpClientHelp": {
+    "description": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。"
+  },
+  "mcpWorkspaceId": "当前工作区 ID",
+  "@mcpWorkspaceId": {
+    "description": "工作区 ID"
+  },
+  "mcpConsentHint": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。",
+  "@mcpConsentHint": {
+    "description": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。"
+  },
+  "mcpUnconfirmed": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。",
+  "@mcpUnconfirmed": {
+    "description": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。"
+  },
+  "mcpClaude": "Claude Code（Claude 账户连接器）",
+  "@mcpClaude": {
+    "description": "使用 Claude 账户的远程连接器命令"
+  },
+  "mcpCli": "Codex CLI（终端）",
+  "@mcpCli": {
+    "description": "Codex CLI（终端）"
+  },
+  "mcpGrantHelp": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。",
+  "@mcpGrantHelp": {
+    "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
+  },
+  "mcpNoInventory": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。",
+  "@mcpNoInventory": {
+    "description": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。"
+  },
+  "mcpCopy": "复制{label}",
+  "@mcpCopy": {
+    "description": "复制{label}",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopied": "已复制",
+  "@mcpCopied": {
+    "description": "已复制"
+  },
+  "communityTitle": "社区",
+  "@communityTitle": {
+    "description": "社区"
+  },
+  "communitySignIn": "登录或注册",
+  "@communitySignIn": {
+    "description": "登录或注册"
+  },
+  "communityOwn": "只看自己的知识",
+  "@communityOwn": {
+    "description": "只看自己的知识"
+  },
+  "communitySave": "保存到我的学习",
+  "@communitySave": {
+    "description": "保存到我的学习"
+  },
+  "communityAdd": "加入我的学习",
+  "@communityAdd": {
+    "description": "加入我的学习"
+  },
+  "communityAdded": "已加入我的学习",
+  "@communityAdded": {
+    "description": "已加入我的学习"
+  },
+  "communityFollow": "关注卡组",
+  "@communityFollow": {
+    "description": "关注卡组"
+  },
+  "communityUnfollow": "取消关注",
+  "@communityUnfollow": {
+    "description": "取消关注"
+  },
+  "communityFollowing": "已关注",
+  "@communityFollowing": {
+    "description": "已关注"
+  },
+  "communityNew": "有新版本",
+  "@communityNew": {
+    "description": "有新版本"
+  },
+  "communityHide": "隐藏卡组",
+  "@communityHide": {
+    "description": "隐藏卡组"
+  },
+  "communityBlock": "屏蔽作者",
+  "@communityBlock": {
+    "description": "屏蔽作者"
+  },
+  "communityReport": "举报此版本",
+  "@communityReport": {
+    "description": "举报此版本"
+  },
+  "communityReason": "举报原因",
+  "@communityReason": {
+    "description": "举报原因"
+  },
+  "communityDone": "已保存",
+  "@communityDone": {
+    "description": "已保存"
+  },
+  "communityUnavailable": "此服务器暂未提供该功能。",
+  "@communityUnavailable": {
+    "description": "此服务器暂未提供该功能。"
+  },
+  "communityBack": "查看背面",
+  "@communityBack": {
+    "description": "查看背面"
+  },
+  "communityFront": "查看正面",
+  "@communityFront": {
+    "description": "查看正面"
+  },
+  "communityEmpty": "这里暂时没有公开卡片。",
+  "@communityEmpty": {
+    "description": "这里暂时没有公开卡片。"
+  },
+  "communityAgent": "连接 MCP Agent",
+  "@communityAgent": {
+    "description": "连接 MCP Agent"
+  },
+  "communityAgentHint": "在 MCP 客户端中添加此地址，然后登录授权。",
+  "@communityAgentHint": {
+    "description": "在 MCP 客户端中添加此地址，然后登录授权。"
+  },
+  "communityCopy": "复制链接",
+  "@communityCopy": {
+    "description": "复制链接"
+  },
+  "communityLinkCopied": "链接已复制",
+  "@communityLinkCopied": {
+    "description": "链接已复制"
+  },
+  "communityPublish": "公开发布卡组",
+  "@communityPublish": {
+    "description": "公开发布卡组"
+  },
+  "communityName": "公开笔名",
+  "@communityName": {
+    "description": "公开笔名"
+  },
+  "communityRights": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。",
+  "@communityRights": {
+    "description": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。"
+  },
+  "communityCredits": "贡献者与署名",
+  "@communityCredits": {
+    "description": "贡献者与署名"
+  },
+  "communitySources": "来源（每行一项）",
+  "@communitySources": {
+    "description": "来源（每行一项）"
+  },
+  "communityChanges": "修改说明",
+  "@communityChanges": {
+    "description": "修改说明"
+  },
+  "communityStage": "预览待发布快照",
+  "@communityStage": {
+    "description": "预览待发布快照"
+  },
+  "communityApprove": "同意并发布此版本",
+  "@communityApprove": {
+    "description": "同意并发布此版本"
+  },
+  "communityPending": "待我批准",
+  "@communityPending": {
+    "description": "待我批准"
+  },
+  "communityOmitted": "已从公开版中省略",
+  "@communityOmitted": {
+    "description": "已从公开版中省略"
+  },
+  "communityTag": "标签",
+  "@communityTag": {
+    "description": "标签"
+  },
+  "communityLanguage": "语言",
+  "@communityLanguage": {
+    "description": "语言"
+  },
+  "communityFilter": "应用筛选",
+  "@communityFilter": {
+    "description": "应用筛选"
+  },
+  "communityMore": "加载更多",
+  "@communityMore": {
+    "description": "加载更多"
+  },
+  "communityPreview": "预览卡组",
+  "@communityPreview": {
+    "description": "预览卡组"
+  },
+  "communityAudience": "本实例公开",
+  "@communityAudience": {
+    "description": "本实例公开"
+  },
+  "communityDestination": "选择可写工作区。该工作区的成员可以看到副本。",
+  "@communityDestination": {
+    "description": "选择可写工作区。该工作区的成员可以看到副本。"
+  },
+  "communityNoWorkspace": "没有可写的工作区。",
+  "@communityNoWorkspace": {
+    "description": "没有可写的工作区。"
+  },
+  "communityRead": "在此设备朗读",
+  "@communityRead": {
+    "description": "在此设备朗读"
+  },
+  "communityNext": "下一张",
+  "@communityNext": {
+    "description": "下一张"
+  },
+  "communityPrevious": "上一张",
+  "@communityPrevious": {
+    "description": "上一张"
+  },
+  "communityAddedCount": "已有 {count} 位学习者加入",
+  "@communityAddedCount": {
+    "description": "已有 {count} 位学习者加入",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityVersion": "版本 {version}",
+  "@communityVersion": {
+    "description": "版本 {version}",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "communityNoSource": "此卡组没有可公开的已发布卡片。",
+  "@communityNoSource": {
+    "description": "此卡组没有可公开的已发布卡片。"
   }
 }

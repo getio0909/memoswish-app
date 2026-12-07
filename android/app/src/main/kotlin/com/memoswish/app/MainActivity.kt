@@ -8,6 +8,12 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val backgroundPicker by lazy { BackgroundPicker(this) }
+    private val communitySpeech by lazy { CommunitySpeech(this) }
+
+    override fun onPause() {
+        communitySpeech.stop()
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val pending = savedInstanceState?.takeIf { it.containsKey(BackgroundPicker.PENDING) }
@@ -30,6 +36,8 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/community-speech")
+            .setMethodCallHandler(communitySpeech::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
             .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
         // 使用安装包身份与实际回调资源，先于 Dart 凭据恢复完成核验。

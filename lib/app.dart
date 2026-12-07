@@ -8,6 +8,9 @@ import 'domain/domain.dart';
 import 'presentation/account/workspace_screen.dart';
 import 'presentation/appearance/appearance_background.dart';
 import 'presentation/appearance/appearance_controller.dart';
+import 'presentation/community/community_providers.dart';
+import 'presentation/community/guest_feed.dart';
+import 'presentation/connect/connect_controller.dart';
 import 'presentation/connect/connect_screen.dart';
 import 'presentation/diagnostics/diagnostic_controller.dart';
 import 'presentation/diagnostics/diagnostic_hooks.dart';
@@ -103,19 +106,58 @@ class _AppearanceGate extends ConsumerWidget {
 }
 
 /// 根路由：未连接显示连接页，已连接显示信息流。
-class RootGate extends ConsumerWidget {
+class RootGate extends ConsumerStatefulWidget {
   /// 构造。
   const RootGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RootGate> createState() => _RootGateState();
+}
+
+class _RootGateState extends ConsumerState<RootGate> {
+  bool _choosingServer = false;
+  bool _fromGuest = false;
+  bool _browseExplicitly = false;
+
+  void _browse() {
+    ref.read(pendingCommunityIntentProvider.notifier).set(null);
+    ref.invalidate(connectControllerProvider);
+    setState(() {
+      _choosingServer = false;
+      _fromGuest = false;
+      _browseExplicitly = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final restoring = ref.watch(sessionRestorationProvider);
     final busy = ref.watch(sessionBusyProvider);
     if (restoring.isLoading || busy) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (session == null) {
-      return const ConnectScreen();
+      final publicUrl = ref.watch(publicServerUrlProvider);
+      final firstRun =
+          publicUrl != null &&
+          ref.watch(sessionNoticeProvider) == null &&
+          ref.read(sessionProvider.notifier).restorationError == null &&
+          ref.read(sessionStoreProvider).lastServerUrl() == null;
+      if (!_choosingServer && publicUrl != null && (_browseExplicitly || firstRun)) {
+        return GuestFeed(
+          onConnect: () => setState(() {
+            _choosingServer = true;
+            _fromGuest = true;
+          }),
+        );
+      }
+      return ConnectScreen(
+        onBack: _fromGuest ? _browse : null,
+        onBrowse: publicUrl != null && !_fromGuest ? _browse : null,
+      );
     }
+    _browseExplicitly = false;
+    _choosingServer = true;
+    _fromGuest = false;
     if (session.isAccountOnly) return WorkspaceScreen(key: ObjectKey(session));
     final feed = FeedScreen(key: ObjectKey(session));
     if (session.mode != ConnectionMode.demo && supportsPrivacy(session.serverInfo)) {

@@ -17,7 +17,9 @@ import 'connect_controller.dart';
 /// 连接页。
 class ConnectScreen extends ConsumerStatefulWidget {
   /// 构造。
-  const ConnectScreen({super.key});
+  const ConnectScreen({super.key, this.onBack, this.onBrowse});
+  final VoidCallback? onBrowse;
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
@@ -81,6 +83,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     };
 
     return Scaffold(
+      appBar: widget.onBack == null ? null : AppBar(leading: BackButton(onPressed: widget.onBack)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -288,6 +291,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     TextButton(onPressed: _chooseServer, child: Text(stringsOf(context).changeServer)),
                 ],
                 const SizedBox(height: 16),
+                if (widget.onBrowse != null)
+                  TextButton(onPressed: state.busy ? null : widget.onBrowse, child: Text(strings.communityTitle)),
                 TextButton(
                   key: const ValueKey('select-demo-button'),
                   onPressed: state.busy ? null : controller.selectDemo,

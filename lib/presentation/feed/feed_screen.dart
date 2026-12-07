@@ -10,6 +10,9 @@ import '../../domain/domain.dart';
 import '../../engine/lifecycle/feed_lifecycle.dart';
 import '../accessibility/motion.dart';
 import '../brand_mark.dart';
+import '../community/community_navigation.dart';
+import '../community/community_providers.dart';
+import '../community/preview_card.dart';
 import '../content/content_screen.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
@@ -34,6 +37,38 @@ class FeedScreen extends ConsumerStatefulWidget {
 class _FeedScreenState extends ConsumerState<FeedScreen> {
   final PageController _pageController = PageController();
   late final AppLifecycleListener _lifecycle;
+  bool _started = false;
+  bool _mixed = false;
+  bool _acting = false;
+
+  Future<void> _start() async {
+    final intent = ref.read(pendingCommunityIntentProvider.notifier).take();
+    final session = ref.read(sessionProvider);
+    if (ref.read(communityAccountProvider)) {
+      try {
+        await ref.read(communityPreferenceProvider.future);
+      } catch (_) {}
+    }
+    if (!mounted || !identical(session, ref.read(sessionProvider))) return;
+    _mixed = ref.read(communityVisibleProvider);
+    _started = true;
+    ref.read(feedControllerProvider.notifier).start();
+    if (intent != null && session?.baseUrl == intent.server && ref.read(communityAccountProvider)) {
+      await _act(intent.action, id: intent.deckId, version: intent.version);
+    }
+  }
+
+  Future<void> _act(CommunityAction action, {String? id, int? version}) async {
+    if (_acting) return;
+    _acting = true;
+    final release = ref.read(feedControllerProvider.notifier).openReader();
+    try {
+      await communityAction(context, ref, action, id: id, version: version);
+    } finally {
+      release();
+      _acting = false;
+    }
+  }
 
   @override
   void initState() {
@@ -42,7 +77,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     // 首帧之后再启动，避免在构建期间修改 Provider 状态
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(feedControllerProvider.notifier).start();
+        _start();
       }
     });
   }
@@ -54,6 +89,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       case AppLifecycleState.hidden:
         controller.onAppPaused();
       case AppLifecycleState.resumed:
+        if (ref.read(communityAccountProvider) && !ref.read(communityPreferenceProvider).isLoading) {
+          ref.invalidate(communityPreferenceProvider);
+        }
         controller.onAppResumed();
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
@@ -166,6 +204,28 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final state = ref.watch(feedControllerProvider);
     final controller = ref.read(feedControllerProvider.notifier);
     final settings = ref.watch(settingsProvider);
+    final session = ref.watch(sessionProvider);
+    bool canRefresh() =>
+        _started &&
+        session != null &&
+        identical(session, ref.read(sessionProvider)) &&
+        ref.read(feedControllerProvider).lifecycle is! FeedIdle;
+    final visible = ref.watch(communityVisibleProvider);
+    final subscriptions = visible && state.entries.any((item) => item is MixedCommunityPreview)
+        ? ref.watch(subscriptionsProvider).asData?.value
+        : null;
+    ref.listen(communityVisibleProvider, (prev, next) {
+      if (canRefresh() && _mixed != next) {
+        _mixed = next;
+        controller.retry();
+      }
+    });
+    ref.listen(communityRevisionProvider, (_, _) {
+      if (canRefresh()) {
+        controller.retry();
+        controller.loadDecks();
+      }
+    });
     final viewportGeneration = controller.viewportGeneration;
     final strings = stringsOf(context);
     final favoriteStates = ref.watch(favoriteStatesProvider);
@@ -179,7 +239,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ref.read(feedControllerProvider).lifecycle is FeedPaused) {
         return;
       }
-      if (index < state.baseOffset || index >= state.baseOffset + state.items.length) return;
+      if (index < state.baseOffset || index >= state.baseOffset + state.entries.length) return;
       controller.onSwipeStarted(generation: viewportGeneration);
       _pageController.jumpToPage(index - state.baseOffset);
     }
@@ -196,28 +256,53 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).controlsReload)),
+            if (ref.watch(sessionProvider)?.accessToken != null)
+              TextButton(onPressed: () => _act(CommunityAction.agent), child: Text(strings.communityAgent)),
             TextButton(onPressed: _openContent, child: Text(stringsOf(context).contentTitle)),
           ],
         ),
       ),
       _ => TikTokViewport(
         controller: _pageController,
-        itemCount: state.items.length,
+        itemCount: state.entries.length,
         baseOffset: state.baseOffset,
         currentIndex: state.currentIndex,
         contextGeneration: viewportGeneration,
         enabled: state.lifecycle is! FeedPaused,
         findChildIndexCallback: (key) {
-          final index = state.items.indexWhere((item) => key == ValueKey('card-$viewportGeneration-${item.slot}'));
+          final index = state.entries.indexed.toList().indexWhere(
+            (row) =>
+                key ==
+                switch (row.$2) {
+                  MixedLearningItem(:final learning) => ValueKey('card-$viewportGeneration-${learning.slot}'),
+                  MixedCommunityPreview() => ValueKey('preview-$viewportGeneration-${state.baseOffset + row.$1}'),
+                },
+          );
           return index < 0 ? null : index;
         },
         onSwipeStarted: () => controller.onSwipeStarted(generation: viewportGeneration),
         onSettled: (index, velocity) => controller.onSwipeSettled(index, velocity, generation: viewportGeneration),
         itemBuilder: (context, index) {
-          final item = state.items[index];
+          final entry = state.entries[index];
           final logicalIndex = index + state.baseOffset;
           final active = logicalIndex == state.currentIndex;
           final canNavigate = active && state.lifecycle is! FeedPaused;
+          if (entry case MixedCommunityPreview(:final preview)) {
+            if (!visible) return const SizedBox.shrink();
+            return CommunityPreviewCard(
+              key: ValueKey('preview-$viewportGeneration-$logicalIndex'),
+              preview: preview,
+              followed: subscriptions?.containsKey(preview.publicDeckId) ?? false,
+              newVersion: subscriptions?[preview.publicDeckId]?.hasNewVersion ?? false,
+              active: canNavigate,
+              previous: canNavigate && index > 0 ? () => navigate(logicalIndex - 1) : null,
+              next: canNavigate && index + 1 < state.entries.length ? () => navigate(logicalIndex + 1) : null,
+              onAction: (a) {
+                if (active) _act(a, id: preview.publicDeckId, version: preview.publicVersion);
+              },
+            );
+          }
+          final item = (entry as MixedLearningItem).learning;
           return LearnCardView(
             onReaderOpened: controller.openReader,
             key: ValueKey('card-$viewportGeneration-${item.slot}'),
@@ -282,7 +367,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               if (controller.canInteract(logicalIndex, generation: viewportGeneration)) controller.replay();
             },
             onPrevious: canNavigate && logicalIndex > state.baseOffset ? () => navigate(logicalIndex - 1) : null,
-            onNext: canNavigate && logicalIndex + 1 < state.baseOffset + state.items.length
+            onNext: canNavigate && logicalIndex + 1 < state.baseOffset + state.entries.length
                 ? () => navigate(logicalIndex + 1)
                 : null,
           );
@@ -359,19 +444,30 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                       Navigator.of(context)
                                           .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
                                 ),
+                                if (visible)
+                                  IconButton(
+                                    tooltip: strings.communityTitle,
+                                    icon: const Icon(Icons.public),
+                                    onPressed: () => _act(CommunityAction.catalog),
+                                  ),
+                                if (ref.watch(communityAccountProvider) &&
+                                    {'owner', 'admin'}.contains(ref.watch(sessionProvider)?.user?.role))
+                                  IconButton(
+                                    tooltip: strings.communityPublish,
+                                    icon: const Icon(Icons.publish),
+                                    onPressed: () => _act(CommunityAction.publish),
+                                  ),
                                 IconButton(
                                   key: const ValueKey('content-entry'),
                                   tooltip: strings.contentTitle,
                                   icon: const Icon(Icons.edit_note),
                                   onPressed: () => _openContent(
-                                    card: state.items.isEmpty
-                                        ? null
-                                        : state
-                                              .items[(state.currentIndex - state.baseOffset).clamp(
-                                                0,
-                                                state.items.length - 1,
-                                              )]
-                                              .card,
+                                    card: switch (state.entries.elementAtOrNull(
+                                      state.currentIndex - state.baseOffset,
+                                    )) {
+                                      MixedLearningItem(:final learning) => learning.card,
+                                      _ => null,
+                                    },
                                   ),
                                 ),
                               ],
@@ -399,7 +495,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                 TextButton(onPressed: controller.retry, child: Text(strings.retry)),
                               ],
                             ),
-                          if (state.items.isNotEmpty && errorMessage != null)
+                          if (state.entries.isNotEmpty && errorMessage != null)
                             Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
@@ -412,8 +508,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                             ),
                           if (ref.watch(debugHudAvailableProvider) && settings.showDebugHud)
                             _DebugHudOverlay(state: state, controller: controller),
-                          if (state.items.isNotEmpty &&
-                              state.currentIndex >= state.baseOffset + state.items.length - 1 &&
+                          if (state.entries.isNotEmpty &&
+                              state.currentIndex >= state.baseOffset + state.entries.length - 1 &&
                               !state.prefetchHasMore)
                             ActionChip(
                               key: const ValueKey('reshuffle-feed-button'),

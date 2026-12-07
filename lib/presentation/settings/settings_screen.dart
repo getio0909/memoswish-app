@@ -8,6 +8,7 @@ import '../../domain/domain.dart';
 import '../account/account_screen.dart';
 import '../appearance/appearance_settings.dart';
 import '../brand_mark.dart';
+import '../community/preference_tile.dart';
 import '../connect/connect_controller.dart';
 import '../diagnostics/diagnostic_control.dart';
 import '../feed/feed_controller.dart';
@@ -69,6 +70,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const AppearanceSettings(),
+          const CommunityPreferenceTile(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.dns_outlined),

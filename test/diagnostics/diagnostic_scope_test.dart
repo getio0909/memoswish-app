@@ -122,7 +122,7 @@ void main() {
             .first;
         expect(const String.fromEnvironment('FLUTTER_BUILD_NAME'), appBuildName);
         expect(reports.single.$2.build, appBuildName);
-        expect(reports.single.$2.build, matches(RegExp(r'^[0-9.]+$')));
+        expect(reports.single.$2.build, matches(RegExp(r'^[0-9]+\.[0-9]+\.[0-9]+(?:-dev)?$')));
       }
     });
   }

@@ -2149,6 +2149,360 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'断开连接并更换服务器'**
   String get disconnectToSwitch;
+
+  /// AI 助手 / MCP
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 助手 / MCP'**
+  String get mcpHelpTitle;
+
+  /// MCP 服务地址
+  ///
+  /// In zh, this message translates to:
+  /// **'MCP 服务地址'**
+  String get mcpEndpoint;
+
+  /// 如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。
+  ///
+  /// In zh, this message translates to:
+  /// **'如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。'**
+  String get mcpClientHelp;
+
+  /// 工作区 ID
+  ///
+  /// In zh, this message translates to:
+  /// **'当前工作区 ID'**
+  String get mcpWorkspaceId;
+
+  /// 在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。'**
+  String get mcpConsentHint;
+
+  /// 此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。'**
+  String get mcpUnconfirmed;
+
+  /// 使用 Claude 账户的远程连接器命令
+  ///
+  /// In zh, this message translates to:
+  /// **'Claude Code（Claude 账户连接器）'**
+  String get mcpClaude;
+
+  /// Codex CLI（终端）
+  ///
+  /// In zh, this message translates to:
+  /// **'Codex CLI（终端）'**
+  String get mcpCli;
+
+  /// 打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。'**
+  String get mcpGrantHelp;
+
+  /// 当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。
+  ///
+  /// In zh, this message translates to:
+  /// **'当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。'**
+  String get mcpNoInventory;
+
+  /// 复制{label}
+  ///
+  /// In zh, this message translates to:
+  /// **'复制{label}'**
+  String mcpCopy(String label);
+
+  /// 已复制
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get mcpCopied;
+
+  /// 社区
+  ///
+  /// In zh, this message translates to:
+  /// **'社区'**
+  String get communityTitle;
+
+  /// 登录或注册
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或注册'**
+  String get communitySignIn;
+
+  /// 只看自己的知识
+  ///
+  /// In zh, this message translates to:
+  /// **'只看自己的知识'**
+  String get communityOwn;
+
+  /// 保存到我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到我的学习'**
+  String get communitySave;
+
+  /// 加入我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'加入我的学习'**
+  String get communityAdd;
+
+  /// 已加入我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入我的学习'**
+  String get communityAdded;
+
+  /// 关注卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'关注卡组'**
+  String get communityFollow;
+
+  /// 取消关注
+  ///
+  /// In zh, this message translates to:
+  /// **'取消关注'**
+  String get communityUnfollow;
+
+  /// 已关注
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注'**
+  String get communityFollowing;
+
+  /// 有新版本
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本'**
+  String get communityNew;
+
+  /// 隐藏卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏卡组'**
+  String get communityHide;
+
+  /// 屏蔽作者
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽作者'**
+  String get communityBlock;
+
+  /// 举报此版本
+  ///
+  /// In zh, this message translates to:
+  /// **'举报此版本'**
+  String get communityReport;
+
+  /// 举报原因
+  ///
+  /// In zh, this message translates to:
+  /// **'举报原因'**
+  String get communityReason;
+
+  /// 已保存
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get communityDone;
+
+  /// 此服务器暂未提供该功能。
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器暂未提供该功能。'**
+  String get communityUnavailable;
+
+  /// 查看背面
+  ///
+  /// In zh, this message translates to:
+  /// **'查看背面'**
+  String get communityBack;
+
+  /// 查看正面
+  ///
+  /// In zh, this message translates to:
+  /// **'查看正面'**
+  String get communityFront;
+
+  /// 这里暂时没有公开卡片。
+  ///
+  /// In zh, this message translates to:
+  /// **'这里暂时没有公开卡片。'**
+  String get communityEmpty;
+
+  /// 连接 MCP Agent
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 MCP Agent'**
+  String get communityAgent;
+
+  /// 在 MCP 客户端中添加此地址，然后登录授权。
+  ///
+  /// In zh, this message translates to:
+  /// **'在 MCP 客户端中添加此地址，然后登录授权。'**
+  String get communityAgentHint;
+
+  /// 复制链接
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get communityCopy;
+
+  /// 链接已复制
+  ///
+  /// In zh, this message translates to:
+  /// **'链接已复制'**
+  String get communityLinkCopied;
+
+  /// 公开发布卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'公开发布卡组'**
+  String get communityPublish;
+
+  /// 公开笔名
+  ///
+  /// In zh, this message translates to:
+  /// **'公开笔名'**
+  String get communityName;
+
+  /// 我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。
+  ///
+  /// In zh, this message translates to:
+  /// **'我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。'**
+  String get communityRights;
+
+  /// 贡献者与署名
+  ///
+  /// In zh, this message translates to:
+  /// **'贡献者与署名'**
+  String get communityCredits;
+
+  /// 来源（每行一项）
+  ///
+  /// In zh, this message translates to:
+  /// **'来源（每行一项）'**
+  String get communitySources;
+
+  /// 修改说明
+  ///
+  /// In zh, this message translates to:
+  /// **'修改说明'**
+  String get communityChanges;
+
+  /// 预览待发布快照
+  ///
+  /// In zh, this message translates to:
+  /// **'预览待发布快照'**
+  String get communityStage;
+
+  /// 同意并发布此版本
+  ///
+  /// In zh, this message translates to:
+  /// **'同意并发布此版本'**
+  String get communityApprove;
+
+  /// 待我批准
+  ///
+  /// In zh, this message translates to:
+  /// **'待我批准'**
+  String get communityPending;
+
+  /// 已从公开版中省略
+  ///
+  /// In zh, this message translates to:
+  /// **'已从公开版中省略'**
+  String get communityOmitted;
+
+  /// 标签
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get communityTag;
+
+  /// 语言
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get communityLanguage;
+
+  /// 应用筛选
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get communityFilter;
+
+  /// 加载更多
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get communityMore;
+
+  /// 预览卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'预览卡组'**
+  String get communityPreview;
+
+  /// 本实例公开
+  ///
+  /// In zh, this message translates to:
+  /// **'本实例公开'**
+  String get communityAudience;
+
+  /// 选择可写工作区。该工作区的成员可以看到副本。
+  ///
+  /// In zh, this message translates to:
+  /// **'选择可写工作区。该工作区的成员可以看到副本。'**
+  String get communityDestination;
+
+  /// 没有可写的工作区。
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可写的工作区。'**
+  String get communityNoWorkspace;
+
+  /// 在此设备朗读
+  ///
+  /// In zh, this message translates to:
+  /// **'在此设备朗读'**
+  String get communityRead;
+
+  /// 下一张
+  ///
+  /// In zh, this message translates to:
+  /// **'下一张'**
+  String get communityNext;
+
+  /// 上一张
+  ///
+  /// In zh, this message translates to:
+  /// **'上一张'**
+  String get communityPrevious;
+
+  /// 已有 {count} 位学习者加入
+  ///
+  /// In zh, this message translates to:
+  /// **'已有 {count} 位学习者加入'**
+  String communityAddedCount(int count);
+
+  /// 版本 {version}
+  ///
+  /// In zh, this message translates to:
+  /// **'版本 {version}'**
+  String communityVersion(int version);
+
+  /// 此卡组没有可公开的已发布卡片。
+  ///
+  /// In zh, this message translates to:
+  /// **'此卡组没有可公开的已发布卡片。'**
+  String get communityNoSource;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

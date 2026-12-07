@@ -5,6 +5,7 @@
 library;
 
 import '../../core/json.dart';
+import 'community.dart';
 import 'content_lifecycle.dart';
 
 /// 默认卡片渲染模板。
@@ -951,7 +952,13 @@ class Deck {
 /// 卡组内容包（Deck Pack）：用于一键导出与跨实例导入卡组及卡片元数据。
 class DeckPack {
   /// 构造卡组内容包。
-  const DeckPack({required this.deck, required this.cards, required this.exportedAt, this.version = '1.0'});
+  const DeckPack({
+    required this.deck,
+    required this.cards,
+    required this.exportedAt,
+    this.communityNotice,
+    this.version = '1.0',
+  });
 
   /// 从 JSON 解析。
   factory DeckPack.fromJson(JsonMap json) => DeckPack(
@@ -959,6 +966,7 @@ class DeckPack {
     deck: json.reqObject('deck', Deck.fromJson),
     cards: json.objectList('cards', LearnCard.fromJson),
     exportedAt: json.reqDateTime('exported_at'),
+    communityNotice: json.optObject('community_notice', CommunityDeckNotice.fromJson),
   );
 
   /// 内容包格式版本（默认 `1.0`）。
@@ -970,6 +978,8 @@ class DeckPack {
   /// 卡组内的卡片列表。
   final List<LearnCard> cards;
 
+  final CommunityDeckNotice? communityNotice;
+
   /// 导出时间（UTC）。
   final DateTime exportedAt;
 
@@ -978,6 +988,7 @@ class DeckPack {
     'cards': cards.map((c) => c.toJson()).toList(),
     'deck': deck.toJson(),
     'exported_at': formatRfc3339(exportedAt),
+    if (communityNotice != null) 'community_notice': communityNotice!.toJson(),
     'version': version,
   };
 }
