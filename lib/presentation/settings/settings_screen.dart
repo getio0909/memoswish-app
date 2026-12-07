@@ -69,8 +69,8 @@ class SettingsScreen extends ConsumerWidget {
               semanticsLabel: strings.slogan,
             ),
           ),
-          const AppearanceSettings(),
           const CommunityPreferenceTile(),
+          const AppearanceSettings(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.dns_outlined),

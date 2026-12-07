@@ -50,6 +50,7 @@ class McpHelpScreen extends ConsumerWidget {
           const Divider(),
           Text(session.serverInfo.features.contains('mcp-oauth-workspace') ? s.mcpConsentHint : s.mcpUnconfirmed),
           copyField(s.mcpWorkspaceId, workspace),
+          Text(s.mcpCommunityPublishHelp),
           const Divider(),
           if (session.isOpaque && session.serverInfo.supportsAccessInventory) ...[
             Text(s.mcpGrantHelp),

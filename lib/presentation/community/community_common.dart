@@ -9,6 +9,10 @@ import '../l10n/localization.dart';
 import '../providers.dart';
 import 'community_providers.dart';
 
+String communityLicenseLabel(CommunityLicense license) => switch (license) {
+  CommunityLicense.ccBySa40 => 'CC BY-SA 4.0',
+};
+
 String communityError(BuildContext context, Object error) =>
     error is ApiException && (error.statusCode == 404 || error.statusCode == 501)
     ? stringsOf(context).communityUnavailable

@@ -4,6 +4,36 @@ import 'package:flutter/material.dart';
 abstract final class ReadingLayout {
   static const maxWidth = 760.0;
   static const touchTarget = 48.0;
+  static const faceInset = 16.0;
+  static const sectionGap = 16.0;
+  static const exampleGap = 12.0;
+  static const actionIcon = 22.0;
+  static const actionGap = 4.0;
+  static const descriptionGap = 6.0;
+  static const commandSizes = [28.0, 26.0, 24.0];
+  static const titleStyle = TextStyle(fontSize: 30, fontWeight: FontWeight.w600);
+  static const commandStyle = TextStyle(
+    fontFamily: 'monospace',
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: 0,
+  );
+  static const description = TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.normal);
+  static const metadata = TextStyle(fontSize: 12, fontWeight: FontWeight.w500);
+  static const explanation = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+  static const stripCode = TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.4, letterSpacing: 0);
+  static double textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      locale: Localizations.maybeLocaleOf(context),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
   static const gap = 8.0;
   static const maxChromeFraction = 0.4;
   static const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(touchTarget, touchTarget)));

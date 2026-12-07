@@ -15,7 +15,9 @@ class CommunityPreferenceTile extends ConsumerWidget {
     return Column(
       children: [
         SwitchListTile(
+          secondary: const Icon(Icons.public),
           title: Text(s.communityOwn),
+          subtitle: Text(s.communityOwnHint),
           value: state.asData?.value ?? true,
           onChanged: state.asData == null ? null : ref.read(communityPreferenceProvider.notifier).save,
         ),

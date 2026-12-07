@@ -91,7 +91,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(FeedScreen), findsOneWidget);
-        await tester.tap(find.byTooltip(testZh.settings));
+        await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(testZh.settings));
         await tester.pumpAndSettle();
         expect(find.byType(SettingsScreen), findsOneWidget);
         final activationsBefore = privateActivations;

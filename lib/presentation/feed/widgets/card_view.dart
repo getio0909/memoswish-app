@@ -15,7 +15,11 @@ import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../../theme.dart';
 import '../reader_screen.dart';
+import 'card_action_bar.dart';
+import 'card_face_title.dart';
+import 'card_metadata.dart';
 import 'code_block.dart';
+import 'command_examples.dart';
 import 'flip_card.dart';
 import 'heart_burst.dart';
 import 'karaoke_text.dart';
@@ -136,35 +140,23 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       StudyAction.hide: widget.onHide == null ? null : () => _invoke(widget.onHide),
       StudyAction.reader: _read,
     };
-    final actions = Wrap(
-      spacing: ReadingLayout.gap,
-      alignment: WrapAlignment.center,
-      children: [
-        StudyActionButton(label: s.previousCard, icon: Icons.arrow_upward, onPressed: callbacks[StudyAction.previous]),
-        StudyActionButton(label: s.nextCard, icon: Icons.arrow_downward, onPressed: callbacks[StudyAction.next]),
-        StudyActionButton(label: s.flip, icon: Icons.flip, onPressed: _toggleFlip),
-        StudyActionButton(
-          label: s.favorite,
-          icon: widget.isFavorite ? Icons.favorite : Icons.favorite_border,
-          selected: widget.isFavorite,
-          onPressed: _favorite,
-        ),
-        StudyActionButton(
-          label: s.deepExplainTitle,
-          icon: Icons.psychology_outlined,
-          onPressed: callbacks[StudyAction.explanation],
-        ),
-        if (widget.onHide != null)
-          StudyActionButton(label: s.hideCard, icon: Icons.visibility_off, onPressed: callbacks[StudyAction.hide]),
-        if (card.tts != null)
-          StudyActionButton(label: s.replay, icon: Icons.replay, onPressed: () => _invoke(widget.onReplay)),
-        StudyActionButton(
-          label: widget.muted ? s.unmute : s.mute,
-          icon: widget.muted ? Icons.volume_off : Icons.volume_up,
-          onPressed: () => _invoke(widget.onToggleMute),
-        ),
-        TextButton.icon(onPressed: _read, icon: const Icon(Icons.menu_book_outlined), label: Text(s.readFullContent)),
-      ],
+    final capturedGuard = widget.canInteract;
+    final slot = widget.item.slot;
+    final command = commandTitle(card);
+    final hasExamples = shellExamples(card.back).isNotEmpty;
+    Widget actions(bool side) => CardActionBar(
+      callbacks: callbacks,
+      isFavorite: widget.isFavorite,
+      muted: widget.muted,
+      onMute: () => _invoke(widget.onToggleMute),
+      onReplay: card.tts == null ? null : () => _invoke(widget.onReplay),
+      canInteract: () =>
+          mounted &&
+          widget.isActive &&
+          widget.item.slot == slot &&
+          widget.item.card.id == card.id &&
+          (capturedGuard?.call() ?? true),
+      side: side,
     );
     return ExcludeSemantics(
       excluding: !widget.isActive,
@@ -198,78 +190,69 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                       ),
                     ),
                   SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 64, 12, 8),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final content = Column(
-                            children: [
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  _ReasonBadge(reason: widget.item.reason, accent: accent),
-                                  _TemplateBadge(template: card.template),
-                                ],
-                              ),
-                              if (widget.item.reason == FeedReason.surprise)
-                                _SurpriseCelebrationBanner(slot: widget.item.slot),
-                              Expanded(
-                                child: GestureDetector(
-                                  key: ValueKey('card-gesture-${widget.item.slot}'),
-                                  excludeFromSemantics: true,
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: _toggleFlip,
-                                  onDoubleTapDown: (details) {
-                                    final box = context.findRenderObject() as RenderBox?;
-                                    _lastDoubleTap =
-                                        box?.globalToLocal(details.globalPosition) ?? details.localPosition;
-                                  },
-                                  onDoubleTap: () => _favorite(position: _lastDoubleTap),
-                                  onLongPress: () {
-                                    if (_available) widget.onLongPress();
-                                  },
-                                  child: ClipRect(
-                                    child: Center(
-                                      child: FlipCard(
-                                        showBack: _showBack,
-                                        front: _FaceView(
-                                          face: card.front,
-                                          accent: accent,
-                                          tts: card.tts,
-                                          positionStream: widget.isActive ? widget.positionStream : null,
-                                          primary: true,
-                                          metadata: [
-                                            ...card.tags.map((tag) => '#$tag'),
-                                            ...card.attributes.entries.map((entry) => '${entry.key}: ${entry.value}'),
-                                          ],
-                                        ),
-                                        back: _FaceView(face: card.back, accent: accent, primary: false),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final content = Column(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                key: ValueKey('card-gesture-${widget.item.slot}'),
+                                excludeFromSemantics: true,
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _toggleFlip,
+                                onDoubleTapDown: (details) {
+                                  final box = context.findRenderObject() as RenderBox?;
+                                  _lastDoubleTap = box?.globalToLocal(details.globalPosition) ?? details.localPosition;
+                                },
+                                onDoubleTap: () => _favorite(position: _lastDoubleTap),
+                                onLongPress: () {
+                                  if (_available) widget.onLongPress();
+                                },
+                                child: ClipRect(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
+                                    child: FlipCard(
+                                      showBack: _showBack,
+                                      front: _FaceView(
+                                        item: widget.item,
+                                        accent: accent,
+                                        command: command,
+                                        positionStream: widget.isActive ? widget.positionStream : null,
                                       ),
+                                      back: hasExamples
+                                          ? _CommandBack(card: card, command: command, accent: accent)
+                                          : _FaceView(item: widget.item, accent: accent, back: true),
                                     ),
                                   ),
                                 ),
                               ),
-                              if (widget.buffering && widget.isActive) Text(s.buffering),
-                            ],
-                          );
-                          if (ReadingLayout.sideActions(constraints)) {
-                            return Row(
-                              children: [
-                                Expanded(child: content),
-                                const SizedBox(width: 8),
-                                SizedBox(width: 160, child: SingleChildScrollView(child: actions)),
-                              ],
-                            );
-                          }
-                          return Column(
+                            ),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
+                                child: CardCommunityCredit(card: card, onOpened: widget.onReaderOpened),
+                              ),
+                            ),
+                            if (widget.buffering && widget.isActive) Text(s.buffering),
+                          ],
+                        );
+                        if (ReadingLayout.sideActions(constraints)) {
+                          return Row(
                             children: [
                               Expanded(child: content),
-                              actions,
+                              const SizedBox(width: 8),
+                              SizedBox(width: 160, child: actions(true)),
                             ],
                           );
-                        },
-                      ),
+                        }
+                        return Column(
+                          children: [
+                            Expanded(child: content),
+                            actions(false),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   Positioned.fill(child: HeartBurstLayer(controller: _hearts)),
@@ -284,125 +267,162 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
 }
 
 class _FaceView extends StatelessWidget {
-  const _FaceView({
-    required this.face,
-    required this.accent,
-    required this.primary,
-    this.tts,
-    this.positionStream,
-    this.metadata = const [],
-  });
-
-  final List<String> metadata;
-  final CardFace face;
+  const _FaceView({required this.item, required this.accent, this.command, this.back = false, this.positionStream});
+  final FeedItem item;
   final Color accent;
-  final bool primary;
-  final TtsTrack? tts;
+  final bool back;
+  final String? command;
   final Stream<Duration>? positionStream;
 
   @override
   Widget build(BuildContext context) {
-    // 禁止卡面内部纵向滚动，保证纵向手势只用于翻页；超长内容通过独立阅读页查看
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (face.title.isNotEmpty)
-            Text(
-              face.title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: primary ? 38 : 26,
-                fontWeight: FontWeight.w900,
-                color: Theme.of(context).colorScheme.onSurface,
-                letterSpacing: primary ? 0.5 : 0,
-              ),
-            ),
-          if (face.subtitle != null && face.subtitle!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              face.subtitle!,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 17, color: accent),
-            ),
-          ],
-          if (tts != null) ...[
-            const SizedBox(height: 24),
-            KaraokeText(track: tts!, accent: accent, positionStream: positionStream),
-          ],
-          for (final label in metadata) Text(label),
-          for (final block in face.blocks) ...[
-            const SizedBox(height: 16),
-            ContentBlockView(block: block, accent: accent, textAlign: primary ? TextAlign.center : TextAlign.start),
-          ],
-        ],
+    final card = item.card;
+    final face = back ? card.back : card.front;
+    final scheme = Theme.of(context).colorScheme;
+    final s = stringsOf(context);
+    final reason = switch (item.reason) {
+      FeedReason.due => s.due,
+      FeedReason.new_ => s.newCard,
+      FeedReason.reinforce => s.reinforce,
+      FeedReason.surprise => s.surprise,
+    };
+    final template = switch (card.template) {
+      'formula' => s.cardFormula,
+      'cloze' => s.cardCloze,
+      _ => null,
+    };
+    final large = MediaQuery.textScalerOf(context).scale(12) > 12;
+    final compactSubtitle = !back && !large;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SingleChildScrollView(
+        primary: false,
+        physics: back || large ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+        child: Focus(
+          canRequestFocus: large,
+          includeSemantics: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!back) ...[
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      reason,
+                      style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w600, color: accent),
+                    ),
+                    if (template != null)
+                      Text(template, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+                if (item.reason == FeedReason.surprise) _SurpriseCelebrationBanner(slot: item.slot),
+                const SizedBox(height: ReadingLayout.gap),
+              ],
+              if (face.title.isNotEmpty) CardFaceTitle(title: face.title, command: command),
+              if (face.subtitle?.isNotEmpty == true) ...[
+                const SizedBox(height: ReadingLayout.descriptionGap),
+                Text(
+                  face.subtitle!,
+                  maxLines: compactSubtitle ? 1 : null,
+                  overflow: compactSubtitle ? TextOverflow.ellipsis : null,
+                  style: ReadingLayout.description.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+              if (!back && card.tags.isNotEmpty) ...[
+                const SizedBox(height: ReadingLayout.gap),
+                _TagRow(tags: card.tags),
+              ],
+              if (!back && card.tts != null) ...[
+                const SizedBox(height: ReadingLayout.sectionGap),
+                KaraokeText(track: card.tts!, accent: accent, positionStream: positionStream),
+              ],
+              if (!back)
+                for (final label in visibleCardAttributes(card))
+                  Text(label, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),
+              for (final block in face.blocks) ...[
+                const SizedBox(height: ReadingLayout.sectionGap),
+                ContentBlockView(block: block, accent: accent, textAlign: TextAlign.start),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _ReasonBadge extends StatelessWidget {
-  const _ReasonBadge({required this.reason, required this.accent});
+class _TagRow extends StatelessWidget {
+  const _TagRow({required this.tags});
+  final List<String> tags;
 
-  final FeedReason reason;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+      for (var n = tags.length.clamp(0, 2); n >= 0; n--) {
+        final labels = [
+          for (final tag in tags.take(n)) '#$tag',
+          if (n < tags.length) stringsOf(context).cardMoreTags(tags.length - n),
+        ];
+        final width =
+            labels.fold<double>(0, (sum, label) => sum + ReadingLayout.textWidth(context, label, style)) +
+            ReadingLayout.gap * (labels.length - 1);
+        if (width <= constraints.maxWidth || n == 0) {
+          return Wrap(
+            spacing: ReadingLayout.gap,
+            children: [for (final label in labels) Text(label, style: style)],
+          );
+        }
+      }
+      return const SizedBox.shrink();
+    },
+  );
+}
+
+class _CommandBack extends StatelessWidget {
+  const _CommandBack({required this.card, required this.command, required this.accent});
+  final LearnCard card;
+  final String? command;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon) = switch (reason) {
-      FeedReason.due => (stringsOf(context).due, Icons.replay),
-      FeedReason.new_ => (stringsOf(context).newCard, Icons.fiber_new),
-      FeedReason.reinforce => (stringsOf(context).reinforce, Icons.bolt),
-      FeedReason.surprise => (stringsOf(context).surprise, Icons.celebration),
-    };
-    final color = readableAccent(
-      reason == FeedReason.surprise ? Theme.of(context).colorScheme.secondary : accent,
-      Theme.of(context).colorScheme.surface,
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final rows = commandBackContent(card.back, accent).toList();
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .35),
+            child: SingleChildScrollView(
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CardFaceTitle(title: card.front.title, command: command, compact: true),
+                  Text(stringsOf(context).cardExamples, style: ReadingLayout.metadata),
+                ],
+              ),
+            ),
+          ),
+          // 标题和示例均溢出时，仍可从两者之间纵向滑动翻页。
+          const SizedBox(key: ValueKey('command-back-swipe-area'), height: 24),
+          Expanded(
+            child: ListView.separated(
+              key: const ValueKey('command-examples'),
+              primary: false,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: ReadingLayout.gap),
+              itemCount: rows.length,
+              separatorBuilder: (_, _) => const SizedBox(height: ReadingLayout.exampleGap),
+              itemBuilder: (_, i) => rows[i],
+            ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TemplateBadge extends StatelessWidget {
-  const _TemplateBadge({required this.template});
-
-  final String template;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-      ),
-      child: Text(
-        template,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-        ),
       ),
     );
   }

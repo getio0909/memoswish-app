@@ -172,6 +172,7 @@ final class PublicAttribution {
     required this.sources,
     required this.rightsStatement,
     required this.modificationNote,
+    this.sourceUrl,
   });
   final PublicAuthor author;
   final CommunityLicense license;
@@ -179,6 +180,7 @@ final class PublicAttribution {
   final List<String> sources;
   final String rightsStatement;
   final String modificationNote;
+  final String? sourceUrl;
 
   factory PublicAttribution.fromJson(JsonMap json) {
     return PublicAttribution(
@@ -188,8 +190,10 @@ final class PublicAttribution {
       sources: _strings(json, 'sources'),
       rightsStatement: json.reqString('rights_statement'),
       modificationNote: json.reqString('modification_note'),
+      sourceUrl: json.optString('source_url'),
     );
   }
+  // 摘要使用 Rust PublicAttribution 的字段顺序和紧凑 JSON。
   JsonMap toJson() => {
     'author': author.toJson(),
     'license': license.wire,
@@ -197,6 +201,7 @@ final class PublicAttribution {
     'sources': sources,
     'rights_statement': rightsStatement,
     'modification_note': modificationNote,
+    if (sourceUrl != null) 'source_url': sourceUrl,
   };
 }
 

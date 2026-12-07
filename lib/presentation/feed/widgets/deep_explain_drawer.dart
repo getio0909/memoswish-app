@@ -12,6 +12,7 @@ import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
 import '../../providers.dart';
 import '../../theme.dart';
+import 'card_metadata.dart';
 import 'code_block.dart';
 
 /// 弹出 AI 深度解析抽屉。
@@ -111,6 +112,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
       Theme.of(context).colorScheme.surface,
     );
     final explanation = _explanation;
+    final points = explanation?.keyPoints.map((point) => visibleExplanationPoint(point, card)).nonNulls.toList();
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -178,6 +180,10 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   const SizedBox(height: 10),
                   ContentBlockView(block: block, accent: accent, textAlign: TextAlign.start),
                 ],
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CardCommunityCredit(card: card),
+                ),
                 const SizedBox(height: 20),
                 if (_askedQuestion != null) ...[
                   Container(
@@ -234,7 +240,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                     child: Text(explanation.summary, style: const TextStyle(fontSize: 15, height: 1.45)),
                   ),
                   const SizedBox(height: 12),
-                  if (explanation.keyPoints.isNotEmpty) ...[
+                  if (points != null && points.isNotEmpty) ...[
                     _SectionCard(
                       icon: Icons.auto_awesome_motion,
                       title: stringsOf(context).explainKeyPoints,
@@ -242,7 +248,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final point in explanation.keyPoints)
+                          for (final point in points)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Row(

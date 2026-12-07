@@ -1219,6 +1219,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mcpCli => 'Codex CLI (shell)';
 
   @override
+  String get communitySavePseudonym => 'Save public pseudonym';
+
+  @override
+  String get mcpCommunityPublishHelp =>
+      'To propose a community deck, the assistant needs explicit community:publish consent. Save your public pseudonym in the publishing screen. Review each proposal in the app or at its browser confirmation link before publishing.';
+
+  @override
   String get mcpGrantHelp => 'Open Agent grants to review connected clients and revoke their access.';
 
   @override
@@ -1377,5 +1384,79 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get communityOwnHint => 'Hide community previews from your learning feed.';
+
+  @override
+  String get communityAttribution => 'Community attribution';
+
+  @override
+  String get communityCreditButton => 'Credits';
+
+  @override
+  String get communitySourceList => 'Sources';
+
+  @override
+  String get communityRightsStatement => 'Rights statement';
+
+  @override
+  String get communityOpenShare => 'Open share page';
+
+  @override
+  String get communityShareOpenFailed => 'Could not open the share page.';
+
+  @override
+  String get communityAttributionUnavailable => 'The full attribution is currently unavailable.';
+
+  @override
+  String get communityFollowingEmpty => 'You haven’t followed any community decks yet.';
+
+  @override
+  String get communityNoMatches => 'No decks match these filters.';
+
+  @override
+  String get communityDeckUnavailable => 'This deck is no longer available in the community.';
+
+  @override
   String get communityNoSource => 'No published cards available in this deck.';
+
+  @override
+  String get cardMoreActions => 'More actions';
+
+  @override
+  String get cardCopyCommand => 'Copy command';
+
+  @override
+  String get cardCopied => 'Copied';
+
+  @override
+  String get cardExamples => 'Usage examples';
+
+  @override
+  String get cardBackExamples => 'Back · Usage examples';
+
+  @override
+  String get cardTags => 'Tags';
+
+  @override
+  String get cardUserAttributes => 'Card attributes';
+
+  @override
+  String get cardCreditSection => 'Attribution';
+
+  @override
+  String get cardFormula => 'Formula';
+
+  @override
+  String get cardCloze => 'Cloze';
+
+  @override
+  String cardMoreTags(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get searchDecks => 'Search decks';
+
+  @override
+  String get navigationMenu => 'Navigation menu';
 }

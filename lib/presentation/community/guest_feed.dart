@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../brand_mark.dart';
 import '../connect/connect_controller.dart';
 import '../feed/widgets/tiktok_viewport.dart';
 import '../l10n/localization.dart';
@@ -124,7 +125,10 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     final s = stringsOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.communityTitle),
+        leadingWidth: 44,
+        leading: const Center(child: BrandMark(size: 28)),
+        titleSpacing: 4,
+        title: Text(s.communityTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             tooltip: s.communityPublish,
@@ -151,12 +155,10 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(_error == null ? s.communityEmpty : communityError(context, _error!)),
-                        if (_error != null || _next != null)
-                          TextButton(
-                            onPressed: () => _load(_next),
-                            child: Text(_error == null ? s.communityMore : s.retry),
-                          ),
-                        TextButton(onPressed: () => _connect(CommunityAction.agent), child: Text(s.communityAgent)),
+                        TextButton(
+                          onPressed: () => _load(_next),
+                          child: Text(_error != null ? s.retry : (_next == null ? s.controlsReload : s.communityMore)),
+                        ),
                       ],
                     ),
             )
@@ -184,6 +186,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                           ),
                         Expanded(
                           child: CommunityPreviewCard(
+                            showCommunityLabel: false,
                             active: _current == _base + i,
                             preview: p,
                             previous: i > 0 ? () => _pages.jumpToPage(i - 1) : null,

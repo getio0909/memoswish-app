@@ -160,7 +160,10 @@ void main() {
     final s = lookupAppLocalizations(const Locale('zh'));
     expect(find.byKey(const ValueKey('debug-hud-button')), findsNothing);
     expect(find.textContaining('PCM'), findsNothing);
-    await tester.tap(find.byTooltip(s.settings));
+    await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('debug-hud-button')), findsNothing);
+    await tester.tap(find.text(s.settings));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text(s.debugHud), findsNothing);

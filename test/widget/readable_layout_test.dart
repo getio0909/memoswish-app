@@ -125,6 +125,8 @@ void main() {
               .descendant(of: find.byKey(const ValueKey('reader-scroll')), matching: find.byType(Scrollable))
               .first,
         );
+        await tester.ensureVisible(find.text('Back'));
+        await tester.pumpAndSettle();
         final back = tester.getRect(find.text('Back'));
         expect(back.top, greaterThanOrEqualTo(0));
         expect(back.bottom, lessThanOrEqualTo(size.height));

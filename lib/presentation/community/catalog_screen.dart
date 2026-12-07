@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
 import '../providers.dart';
@@ -122,13 +123,14 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
               child: Text(s.retry),
             ),
           ],
-          if (list.isEmpty && !_busy && _error == null) ...[
-            Text(s.communityEmpty),
-            TextButton(
-              onPressed: () => showAgentEndpoint(context, ref.read(sessionProvider)!),
-              child: Text(s.communityAgent),
+          if (list.isEmpty && (_following ? subs.asData != null : !_busy && _error == null && _cursor == null))
+            Text(
+              _following
+                  ? s.communityFollowingEmpty
+                  : _filterLanguage != null || _filterTag != null
+                  ? s.communityNoMatches
+                  : s.communityEmpty,
             ),
-          ],
           for (final deck in list)
             ListTile(
               title: Text(deck.title),
@@ -222,7 +224,10 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(communityError(context, snap.error!)),
+                  Text(switch (snap.error!) {
+                    ApiException(statusCode: 404) => s.communityDeckUnavailable,
+                    final error => communityError(context, error),
+                  }),
                   TextButton(onPressed: () => setState(() => _detail = repo.detail(widget.id)), child: Text(s.retry)),
                 ],
               ),

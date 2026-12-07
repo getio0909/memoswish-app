@@ -49,8 +49,8 @@ import '../engine/feedback/implicit_feedback_tracker.dart';
 import '../engine/library/library_coordinator.dart';
 import 'community/community_providers.dart';
 
-/// release 即使保留旧偏好也不能显示 HUD。
-final debugHudAvailableProvider = Provider<bool>((ref) => !kReleaseMode);
+/// 仅调试构建允许显示 HUD。
+final debugHudAvailableProvider = Provider<bool>((ref) => kDebugMode);
 
 /// 发行配置只由宿主注入，账户范围仍由原状态机管理。
 final editionProvider = Provider<EditionConfiguration>((ref) => EditionConfiguration.community);

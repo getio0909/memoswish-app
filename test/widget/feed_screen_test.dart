@@ -146,7 +146,7 @@ void main() {
     expect(find.text('质能方程说了什么？'), findsOneWidget);
     expect(find.text('Albert Einstein · 1905'), findsOneWidget);
     expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
-    expect(find.text('formula'), findsOneWidget);
+    expect(find.text(testZh.cardFormula), findsOneWidget);
     expect(find.text('field: physics'), findsOneWidget);
 
     // 轻点翻转到背面，验证全部 ContentBlock 变体正常渲染
@@ -256,6 +256,8 @@ void main() {
 
     // 1. 切换开启实时调试 HUD，验证指标面板渲染
     expect(find.byKey(const ValueKey('debug-hud-overlay')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('debug-hud-button')));
     await tester.pump();
     expect(find.byKey(const ValueKey('debug-hud-overlay')), findsOneWidget);

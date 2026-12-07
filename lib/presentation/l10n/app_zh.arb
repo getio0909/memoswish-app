@@ -1563,6 +1563,10 @@
   "@mcpCli": {
     "description": "Codex CLI（终端）"
   },
+  "communitySavePseudonym": "保存公开笔名",
+  "@communitySavePseudonym": {"description": "保存本人用于社区提案的工作区公开笔名"},
+  "mcpCommunityPublishHelp": "如需让助手提议发布社区卡组，请在授权时明确授予 community:publish，并在社区发布页保存笔名。每个提案都须由你在 App 待审列表或浏览器确认链接中预览并批准。",
+  "@mcpCommunityPublishHelp": {"description": "社区提案的授权和本人确认流程"},
   "mcpGrantHelp": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。",
   "@mcpGrantHelp": {
     "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
@@ -1778,8 +1782,109 @@
       }
     }
   },
+  "communityOwnHint": "在学习信息流中隐藏社区预览。",
+  "@communityOwnHint": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttribution": "社区作品署名",
+  "@communityAttribution": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityCreditButton": "署名",
+  "@communityCreditButton": {
+    "description": "尚未验证社区作者时的署名按钮文字"
+  },
+  "communitySourceList": "来源",
+  "@communitySourceList": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityRightsStatement": "权利声明",
+  "@communityRightsStatement": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityOpenShare": "打开分享页",
+  "@communityOpenShare": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityShareOpenFailed": "无法打开分享页。",
+  "@communityShareOpenFailed": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttributionUnavailable": "暂时无法查看完整署名。",
+  "@communityAttributionUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityFollowingEmpty": "你还没有关注任何社区卡组。",
+  "@communityFollowingEmpty": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityNoMatches": "没有符合筛选条件的卡组。",
+  "@communityNoMatches": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityDeckUnavailable": "这个卡组已无法在社区查看。",
+  "@communityDeckUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
   "communityNoSource": "此卡组没有可公开的已发布卡片。",
   "@communityNoSource": {
     "description": "此卡组没有可公开的已发布卡片。"
+  },
+  "cardMoreActions": "更多操作",
+  "@cardMoreActions": {
+    "description": "学习卡片界面文案 cardMoreActions"
+  },
+  "cardCopyCommand": "复制命令",
+  "@cardCopyCommand": {
+    "description": "学习卡片界面文案 cardCopyCommand"
+  },
+  "cardCopied": "已复制",
+  "@cardCopied": {
+    "description": "学习卡片界面文案 cardCopied"
+  },
+  "cardExamples": "用法示例",
+  "@cardExamples": {
+    "description": "学习卡片界面文案 cardExamples"
+  },
+  "cardBackExamples": "背面 · 用法示例",
+  "@cardBackExamples": {
+    "description": "学习卡片界面文案 cardBackExamples"
+  },
+  "cardTags": "标签",
+  "@cardTags": {
+    "description": "学习卡片界面文案 cardTags"
+  },
+  "cardUserAttributes": "卡片属性",
+  "@cardUserAttributes": {
+    "description": "学习卡片界面文案 cardUserAttributes"
+  },
+  "cardCreditSection": "署名",
+  "@cardCreditSection": {
+    "description": "学习卡片界面文案 cardCreditSection"
+  },
+  "cardFormula": "公式",
+  "@cardFormula": {
+    "description": "学习卡片界面文案 cardFormula"
+  },
+  "cardCloze": "填空",
+  "@cardCloze": {
+    "description": "学习卡片界面文案 cardCloze"
+  },
+  "cardMoreTags": "+{count}",
+  "@cardMoreTags": {
+    "description": "学习卡片界面文案 cardMoreTags",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDecks": "搜索卡组",
+  "@searchDecks": {
+    "description": "搜索卡组"
+  },
+  "navigationMenu": "导航菜单",
+  "@navigationMenu": {
+    "description": "导航菜单"
   }
 }

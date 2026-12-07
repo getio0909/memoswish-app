@@ -192,8 +192,25 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
                 items: [for (final d in _decks) DropdownMenuItem(value: d, child: Text(d.title))],
                 onChanged: _busy ? null : (d) => setState(() => _deck = d),
               ),
+            TextField(
+              controller: _name,
+              enabled: !_busy,
+              decoration: InputDecoration(
+                labelText: s.communityName,
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.save_outlined),
+                  tooltip: s.communitySavePseudonym,
+                  onPressed: _busy || _name.text.trim().isEmpty
+                      ? null
+                      : () => _run(() async {
+                          await ref.read(communityRepositoryProvider).rememberAuthor(_name.text.trim());
+                          if (context.mounted) communityToast(context, s.contentSaved);
+                        }),
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
             for (final field in [
-              (_name, s.communityName),
               (_credits, s.communityCredits),
               (_sources, s.communitySources),
               (_changes, s.communityChanges),

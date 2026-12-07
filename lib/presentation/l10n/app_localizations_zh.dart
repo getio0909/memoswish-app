@@ -1175,6 +1175,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpCli => 'Codex CLI（终端）';
 
   @override
+  String get communitySavePseudonym => '保存公开笔名';
+
+  @override
+  String get mcpCommunityPublishHelp =>
+      '如需让助手提议发布社区卡组，请在授权时明确授予 community:publish，并在社区发布页保存笔名。每个提案都须由你在 App 待审列表或浏览器确认链接中预览并批准。';
+
+  @override
   String get mcpGrantHelp => '打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。';
 
   @override
@@ -1331,5 +1338,79 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get communityOwnHint => '在学习信息流中隐藏社区预览。';
+
+  @override
+  String get communityAttribution => '社区作品署名';
+
+  @override
+  String get communityCreditButton => '署名';
+
+  @override
+  String get communitySourceList => '来源';
+
+  @override
+  String get communityRightsStatement => '权利声明';
+
+  @override
+  String get communityOpenShare => '打开分享页';
+
+  @override
+  String get communityShareOpenFailed => '无法打开分享页。';
+
+  @override
+  String get communityAttributionUnavailable => '暂时无法查看完整署名。';
+
+  @override
+  String get communityFollowingEmpty => '你还没有关注任何社区卡组。';
+
+  @override
+  String get communityNoMatches => '没有符合筛选条件的卡组。';
+
+  @override
+  String get communityDeckUnavailable => '这个卡组已无法在社区查看。';
+
+  @override
   String get communityNoSource => '此卡组没有可公开的已发布卡片。';
+
+  @override
+  String get cardMoreActions => '更多操作';
+
+  @override
+  String get cardCopyCommand => '复制命令';
+
+  @override
+  String get cardCopied => '已复制';
+
+  @override
+  String get cardExamples => '用法示例';
+
+  @override
+  String get cardBackExamples => '背面 · 用法示例';
+
+  @override
+  String get cardTags => '标签';
+
+  @override
+  String get cardUserAttributes => '卡片属性';
+
+  @override
+  String get cardCreditSection => '署名';
+
+  @override
+  String get cardFormula => '公式';
+
+  @override
+  String get cardCloze => '填空';
+
+  @override
+  String cardMoreTags(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get searchDecks => '搜索卡组';
+
+  @override
+  String get navigationMenu => '导航菜单';
 }

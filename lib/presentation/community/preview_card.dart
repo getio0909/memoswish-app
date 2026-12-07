@@ -34,6 +34,7 @@ class CommunityPreviewCard extends StatefulWidget {
     required this.preview,
     required this.active,
     required this.onAction,
+    this.showCommunityLabel = true,
     this.followed = false,
     this.newVersion = false,
     this.previous,
@@ -41,6 +42,7 @@ class CommunityPreviewCard extends StatefulWidget {
   });
   final CommunityPreview preview;
   final bool active;
+  final bool showCommunityLabel;
   final bool followed;
   final bool newVersion;
   final ValueChanged<CommunityAction> onAction;
@@ -94,6 +96,7 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
     final s = stringsOf(context);
     final card = p.snapshot.cards.elementAtOrNull(p.cardIndex);
     if (card == null) return Center(child: Text(s.communityUnavailable));
+    final scheme = Theme.of(context).colorScheme;
     final text = publicFaceText(back ? card.back : card.front);
     void action(CommunityAction a) {
       stop();
@@ -105,13 +108,28 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.showCommunityLabel) ...[
+            DecoratedBox(
+              decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(8)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(s.communityTitle, style: TextStyle(color: scheme.onSecondaryContainer)),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
           Text(
             p.snapshot.title,
             style: Theme.of(context).textTheme.titleLarge,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          Text('${p.snapshot.attribution.author.pseudonym} · ${s.communityVersion(p.publicVersion)} · CC BY-SA 4.0'),
+          Text(
+            '${p.snapshot.attribution.author.pseudonym} · ${s.communityVersion(p.publicVersion)}'
+            ' · ${communityLicenseLabel(p.snapshot.attribution.license)}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           if (widget.newVersion) Text(s.communityNew),
           Expanded(
             child: Center(

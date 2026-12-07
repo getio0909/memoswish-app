@@ -1563,6 +1563,10 @@
   "@mcpCli": {
     "description": "Codex CLI（终端）"
   },
+  "communitySavePseudonym": "Save public pseudonym",
+  "@communitySavePseudonym": {"description": "保存本人用于社区提案的工作区公开笔名"},
+  "mcpCommunityPublishHelp": "To propose a community deck, the assistant needs explicit community:publish consent. Save your public pseudonym in the publishing screen. Review each proposal in the app or at its browser confirmation link before publishing.",
+  "@mcpCommunityPublishHelp": {"description": "社区提案的授权和本人确认流程"},
   "mcpGrantHelp": "Open Agent grants to review connected clients and revoke their access.",
   "@mcpGrantHelp": {
     "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
@@ -1778,8 +1782,109 @@
       }
     }
   },
+  "communityOwnHint": "Hide community previews from your learning feed.",
+  "@communityOwnHint": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttribution": "Community attribution",
+  "@communityAttribution": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityCreditButton": "Credits",
+  "@communityCreditButton": {
+    "description": "Button label before the community author has been verified"
+  },
+  "communitySourceList": "Sources",
+  "@communitySourceList": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityRightsStatement": "Rights statement",
+  "@communityRightsStatement": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityOpenShare": "Open share page",
+  "@communityOpenShare": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityShareOpenFailed": "Could not open the share page.",
+  "@communityShareOpenFailed": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttributionUnavailable": "The full attribution is currently unavailable.",
+  "@communityAttributionUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityFollowingEmpty": "You haven’t followed any community decks yet.",
+  "@communityFollowingEmpty": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityNoMatches": "No decks match these filters.",
+  "@communityNoMatches": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityDeckUnavailable": "This deck is no longer available in the community.",
+  "@communityDeckUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
   "communityNoSource": "No published cards available in this deck.",
   "@communityNoSource": {
     "description": "此卡组没有可公开的已发布卡片。"
+  },
+  "cardMoreActions": "More actions",
+  "@cardMoreActions": {
+    "description": "学习卡片界面文案 cardMoreActions"
+  },
+  "cardCopyCommand": "Copy command",
+  "@cardCopyCommand": {
+    "description": "学习卡片界面文案 cardCopyCommand"
+  },
+  "cardCopied": "Copied",
+  "@cardCopied": {
+    "description": "学习卡片界面文案 cardCopied"
+  },
+  "cardExamples": "Usage examples",
+  "@cardExamples": {
+    "description": "学习卡片界面文案 cardExamples"
+  },
+  "cardBackExamples": "Back · Usage examples",
+  "@cardBackExamples": {
+    "description": "学习卡片界面文案 cardBackExamples"
+  },
+  "cardTags": "Tags",
+  "@cardTags": {
+    "description": "学习卡片界面文案 cardTags"
+  },
+  "cardUserAttributes": "Card attributes",
+  "@cardUserAttributes": {
+    "description": "学习卡片界面文案 cardUserAttributes"
+  },
+  "cardCreditSection": "Attribution",
+  "@cardCreditSection": {
+    "description": "学习卡片界面文案 cardCreditSection"
+  },
+  "cardFormula": "Formula",
+  "@cardFormula": {
+    "description": "学习卡片界面文案 cardFormula"
+  },
+  "cardCloze": "Cloze",
+  "@cardCloze": {
+    "description": "学习卡片界面文案 cardCloze"
+  },
+  "cardMoreTags": "+{count}",
+  "@cardMoreTags": {
+    "description": "学习卡片界面文案 cardMoreTags",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDecks": "Search decks",
+  "@searchDecks": {
+    "description": "搜索卡组"
+  },
+  "navigationMenu": "Navigation menu",
+  "@navigationMenu": {
+    "description": "导航菜单"
   }
 }

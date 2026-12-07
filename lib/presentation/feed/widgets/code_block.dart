@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:markdown/markdown.dart' as md;
 
 import '../../../domain/entities/card.dart';
 import '../../l10n/localization.dart';
+import '../../layout/reading_layout.dart';
 import '../../privacy/privacy_controller.dart';
 import '../../providers.dart';
 import '../../theme.dart';
@@ -48,6 +50,8 @@ class ContentBlockView extends StatelessWidget {
     };
   }
 }
+
+bool isShellLanguage(String language) => const {'shell', 'sh', 'bash'}.contains(language.toLowerCase());
 
 /// 等宽代码块保留行号、强调行和横向滚动。
 class CodeBlockView extends StatefulWidget {
@@ -89,15 +93,35 @@ class _CodeBlockViewState extends State<CodeBlockView> {
     final palette = codeTheme(brightness);
     final surface = palette['root']!.backgroundColor!;
     final foreground = palette['root']!.color!;
+    final shell = isShellLanguage(block.language);
     if (!RenderingBudget.code(block.source)) {
-      return SingleChildScrollView(
+      final fallback = SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: PlainSource(block.source, budgetExceeded: true),
+      );
+      return shell ? _CopyableCode(content: fallback, source: block.source, surface: surface) : fallback;
+    }
+    final display = block.source.replaceFirst(RegExp(r'\r?\n$'), '');
+    if (shell && !display.contains('\n')) {
+      return _CopyableCode(
+        source: block.source,
+        surface: block.highlightLines.contains(1) ? codeHighlightSurface(brightness) : surface,
+        content: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Text.rich(
+            display.endsWith('\r') || block.source.endsWith('\r\n')
+                ? TextSpan(text: display)
+                : _lines?.first ?? TextSpan(text: display),
+            style: ReadingLayout.stripCode.copyWith(color: foreground),
+            softWrap: false,
+            semanticsLabel: block.source,
+          ),
+        ),
       );
     }
     final lines = block.source.split('\n');
     final highlight = block.highlightLines.toSet();
-    return DecoratedBox(
+    final numbered = DecoratedBox(
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12)),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -131,7 +155,45 @@ class _CodeBlockViewState extends State<CodeBlockView> {
         ),
       ),
     );
+    return shell ? _CopyableCode(content: numbered, source: block.source, surface: surface) : numbered;
   }
+}
+
+class _CopyableCode extends StatelessWidget {
+  const _CopyableCode({required this.content, required this.source, required this.surface});
+  final Widget content;
+  final String source;
+  final Color surface;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(8)),
+    padding: const EdgeInsetsDirectional.only(start: 10),
+    child: Row(
+      children: [
+        Expanded(child: content),
+        IconButton(
+          constraints: const BoxConstraints.tightFor(
+            width: ReadingLayout.touchTarget,
+            height: ReadingLayout.touchTarget,
+          ),
+          tooltip: stringsOf(context).cardCopyCommand,
+          icon: Icon(
+            Icons.content_copy,
+            semanticLabel: stringsOf(context).cardCopyCommand,
+            size: ReadingLayout.actionIcon,
+            color: readableAccent(Theme.of(context).colorScheme.primary, surface),
+          ),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: source));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stringsOf(context).cardCopied)));
+            }
+          },
+        ),
+      ],
+    ),
+  );
 }
 
 /// 公式语义读取原文，按 TextScaler 缩放基准字号并关闭依赖的重复缩放。
@@ -413,10 +475,17 @@ class PlainSource extends StatelessWidget {
 
 /// Markdown 使用受控图片、链接、代码与可横向滚动的表格。
 class LiteMarkdown extends ConsumerWidget {
-  const LiteMarkdown(this.source, {super.key, this.fontSize = 16, this.textAlign = TextAlign.center});
+  const LiteMarkdown(
+    this.source, {
+    super.key,
+    this.fontSize = 16,
+    this.textAlign = TextAlign.center,
+    this.paragraphStyle,
+  });
   final String source;
   final double fontSize;
   final TextAlign textAlign;
+  final TextStyle? paragraphStyle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -430,7 +499,9 @@ class LiteMarkdown extends ConsumerWidget {
       imageBuilder: (_, _, alt) => Text(stringsOf(context).inlineImage(alt ?? '')),
       builders: {'pre': _FencedCodeBuilder()},
       styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-        p: TextStyle(fontSize: fontSize, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
+        p:
+            paragraphStyle ??
+            TextStyle(fontSize: fontSize, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
         textAlign: textAlign == TextAlign.center ? WrapAlignment.center : WrapAlignment.start,
         tableColumnWidth: const FixedColumnWidth(180),
         code: TextStyle(fontFamily: 'monospace', color: Theme.of(context).colorScheme.secondary),
@@ -453,7 +524,12 @@ class _FencedCodeBuilder extends MarkdownElementBuilder {
     final code = element.children?.whereType<md.Element>().firstOrNull;
     final language = code?.attributes['class']?.replaceFirst('language-', '') ?? '';
     return CodeBlockView(
-      block: CodeBlock(language: language, source: element.textContent),
+      block: CodeBlock(
+        language: language,
+        source: isShellLanguage(language)
+            ? element.attributes['data-source'] ?? element.textContent
+            : element.textContent,
+      ),
       accent: Theme.of(context).colorScheme.secondary,
     );
   }

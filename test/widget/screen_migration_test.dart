@@ -312,7 +312,11 @@ void main() {
                   expect(find.text(s.contentCorrect), findsOneWidget);
                 }
                 if (screen == 'history') expect(find.textContaining('r1\n'), findsOneWidget);
-                final targetFinder = screen == 'feed' || screen == 'explanation'
+                if (screen == 'feed') {
+                  await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+                  await tester.pumpAndSettle();
+                }
+                final targetFinder = screen == 'explanation'
                     ? find.byTooltip(target)
                     : screen == 'stats'
                     ? find.byWidgetPredicate((w) => w is Text && (w.data?.startsWith('$target (') ?? false))
@@ -353,7 +357,7 @@ void main() {
                 } else {
                   expect(targetFinder.hitTestable(), findsOneWidget);
                 }
-                if (screen == 'feed' || screen == 'explanation') {
+                if (screen == 'explanation') {
                   expect(tester.getSemantics(targetFinder).getSemanticsData().tooltip, target);
                 } else if (screen == 'content-agent') {
                   expect(tester.getSemantics(targetFinder).getSemanticsData().attributedValue.string, target);

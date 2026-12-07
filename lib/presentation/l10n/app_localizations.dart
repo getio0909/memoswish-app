@@ -2198,6 +2198,18 @@ abstract class AppLocalizations {
   /// **'Codex CLI（终端）'**
   String get mcpCli;
 
+  /// 保存本人用于社区提案的工作区公开笔名
+  ///
+  /// In zh, this message translates to:
+  /// **'保存公开笔名'**
+  String get communitySavePseudonym;
+
+  /// 社区提案的授权和本人确认流程
+  ///
+  /// In zh, this message translates to:
+  /// **'如需让助手提议发布社区卡组，请在授权时明确授予 community:publish，并在社区发布页保存笔名。每个提案都须由你在 App 待审列表或浏览器确认链接中预览并批准。'**
+  String get mcpCommunityPublishHelp;
+
   /// 打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。
   ///
   /// In zh, this message translates to:
@@ -2498,11 +2510,155 @@ abstract class AppLocalizations {
   /// **'版本 {version}'**
   String communityVersion(int version);
 
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'在学习信息流中隐藏社区预览。'**
+  String get communityOwnHint;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'社区作品署名'**
+  String get communityAttribution;
+
+  /// 尚未验证社区作者时的署名按钮文字
+  ///
+  /// In zh, this message translates to:
+  /// **'署名'**
+  String get communityCreditButton;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'来源'**
+  String get communitySourceList;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'权利声明'**
+  String get communityRightsStatement;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'打开分享页'**
+  String get communityOpenShare;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开分享页。'**
+  String get communityShareOpenFailed;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法查看完整署名。'**
+  String get communityAttributionUnavailable;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有关注任何社区卡组。'**
+  String get communityFollowingEmpty;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合筛选条件的卡组。'**
+  String get communityNoMatches;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'这个卡组已无法在社区查看。'**
+  String get communityDeckUnavailable;
+
   /// 此卡组没有可公开的已发布卡片。
   ///
   /// In zh, this message translates to:
   /// **'此卡组没有可公开的已发布卡片。'**
   String get communityNoSource;
+
+  /// 学习卡片界面文案 cardMoreActions
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get cardMoreActions;
+
+  /// 学习卡片界面文案 cardCopyCommand
+  ///
+  /// In zh, this message translates to:
+  /// **'复制命令'**
+  String get cardCopyCommand;
+
+  /// 学习卡片界面文案 cardCopied
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get cardCopied;
+
+  /// 学习卡片界面文案 cardExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'用法示例'**
+  String get cardExamples;
+
+  /// 学习卡片界面文案 cardBackExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'背面 · 用法示例'**
+  String get cardBackExamples;
+
+  /// 学习卡片界面文案 cardTags
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get cardTags;
+
+  /// 学习卡片界面文案 cardUserAttributes
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片属性'**
+  String get cardUserAttributes;
+
+  /// 学习卡片界面文案 cardCreditSection
+  ///
+  /// In zh, this message translates to:
+  /// **'署名'**
+  String get cardCreditSection;
+
+  /// 学习卡片界面文案 cardFormula
+  ///
+  /// In zh, this message translates to:
+  /// **'公式'**
+  String get cardFormula;
+
+  /// 学习卡片界面文案 cardCloze
+  ///
+  /// In zh, this message translates to:
+  /// **'填空'**
+  String get cardCloze;
+
+  /// 学习卡片界面文案 cardMoreTags
+  ///
+  /// In zh, this message translates to:
+  /// **'+{count}'**
+  String cardMoreTags(int count);
+
+  /// 搜索卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索卡组'**
+  String get searchDecks;
+
+  /// 导航菜单
+  ///
+  /// In zh, this message translates to:
+  /// **'导航菜单'**
+  String get navigationMenu;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

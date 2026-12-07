@@ -612,7 +612,9 @@ void main() {
     final raw = prefs.getString(PrefsKeys.session)!;
     expect(Session.fromJson(jsonDecode(raw) as Map<String, dynamic>).mode, ConnectionMode.demo);
     expect(prefs.getKeys().where((key) => key.startsWith('ltk.feed_snapshot.v2.')), isEmpty);
-    await tester.tap(find.byTooltip(testZh.settings));
+    await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(testZh.settings));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(testZh.logout), 300);
     await tester.ensureVisible(find.text(testZh.logout));

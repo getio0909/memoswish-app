@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/domain.dart';
 import '../../engine/lifecycle/feed_lifecycle.dart';
 import '../accessibility/motion.dart';
-import '../brand_mark.dart';
 import '../community/community_navigation.dart';
 import '../community/community_providers.dart';
 import '../community/preview_card.dart';
@@ -23,6 +22,7 @@ import '../settings/settings_screen.dart';
 import 'feed_controller.dart';
 import 'widgets/card_view.dart';
 import 'widgets/deep_explain_drawer.dart';
+import 'widgets/feed_header.dart';
 import 'widgets/stats_starred_sheet.dart';
 import 'widgets/tiktok_viewport.dart';
 
@@ -107,79 +107,95 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _openDeckPicker(BuildContext context, FeedController controller) async {
+    var query = '';
     await showModalBottomSheet<void>(
       context: context,
       sheetAnimationStyle: reduceMotionOf(context) ? AnimationStyle.noAnimation : null,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Consumer(
-        builder: (context, ref, child) {
-          final state = ref.watch(feedControllerProvider);
-          final decks = state.decks;
-          return SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  child: Text(
-                    stringsOf(context).selectDeck,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                ListTile(
-                  key: const ValueKey('deck-option-all'),
-                  leading: Icon(
-                    state.selectedDeckId == null ? Icons.radio_button_checked : Icons.radio_button_off,
-                    color: state.selectedDeckId == null
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  title: Text(stringsOf(context).allDecks),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    controller.selectDeck(null);
-                  },
-                ),
-                if (state.decksLoading) const Center(child: CircularProgressIndicator()),
-                if (state.decksError != null) ...[
-                  Text(localizedError(stringsOf(context), state.decksError!)),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      controller.loadDecks();
-                    },
-                    child: Text(stringsOf(context).retry),
-                  ),
-                ] else if (!state.decksLoading && decks.isEmpty)
-                  Text(stringsOf(context).emptyDecks),
-                for (final deck in decks)
-                  ListTile(
-                    key: ValueKey('deck-option-${deck.id}'),
-                    leading: Icon(
-                      state.selectedDeckId == deck.id ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: state.selectedDeckId == deck.id
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, update) => Consumer(
+          builder: (context, ref, child) {
+            final state = ref.watch(feedControllerProvider);
+            final decks = state.decks.where((deck) => deck.title.toLowerCase().contains(query));
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      child: Text(
+                        stringsOf(context).selectDeck,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      ),
                     ),
-                    title: Text(deck.title),
-                    subtitle: deck.description.isNotEmpty
-                        ? Text(deck.description, maxLines: 1, overflow: TextOverflow.ellipsis)
-                        : null,
-                    trailing: Text(
-                      localizedNumber(context, deck.cardCount),
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    if (state.decks.length > 7)
+                      TextField(
+                        decoration: InputDecoration(
+                          labelText: stringsOf(context).searchDecks,
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                        onChanged: (value) => update(() => query = value.trim().toLowerCase()),
+                      ),
+                    ListTile(
+                      key: const ValueKey('deck-option-all'),
+                      leading: Icon(
+                        state.selectedDeckId == null ? Icons.radio_button_checked : Icons.radio_button_off,
+                        color: state.selectedDeckId == null
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text(stringsOf(context).allDecks),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        controller.selectDeck(null);
+                      },
                     ),
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      controller.selectDeck(deck.id);
-                    },
-                  ),
-              ],
-            ),
-          );
-        },
+                    if (state.decksLoading) const Center(child: CircularProgressIndicator()),
+                    if (state.decksError != null) ...[
+                      Text(localizedError(stringsOf(context), state.decksError!)),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          controller.loadDecks();
+                        },
+                        child: Text(stringsOf(context).retry),
+                      ),
+                    ] else if (!state.decksLoading && decks.isEmpty)
+                      Text(stringsOf(context).emptyDecks),
+                    for (final deck in decks)
+                      ListTile(
+                        key: ValueKey('deck-option-${deck.id}'),
+                        leading: Icon(
+                          state.selectedDeckId == deck.id ? Icons.radio_button_checked : Icons.radio_button_off,
+                          color: state.selectedDeckId == deck.id
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(deck.title),
+                        subtitle: deck.description.isNotEmpty
+                            ? Text(deck.description, maxLines: 1, overflow: TextOverflow.ellipsis)
+                            : null,
+                        trailing: Text(
+                          localizedNumber(context, deck.cardCount),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          controller.selectDeck(deck.id);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -383,6 +399,55 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) => Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: FeedHeader(
+                  brand: strings.applicationName(ref.watch(editionProvider)),
+                  deck: state.selectedDeckTitle ?? strings.allDecks,
+                  selectDeck: () => _openDeckPicker(context, controller),
+                  library: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(onReaderOpened: controller.openReader))),
+                  stats: () => showStatsAndStarredSheet(context, deckId: state.selectedDeckId),
+                  menu: [
+                    (
+                      strings.settings,
+                      Icons.tune,
+                      () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                      null,
+                    ),
+                    (
+                      strings.languageLabel,
+                      Icons.language_outlined,
+                      () => ref
+                          .read(settingsProvider.notifier)
+                          .setLocale(resolveAppLocale(settings.locale).languageCode == 'en' ? 'zh' : 'en'),
+                      null,
+                    ),
+                    if (visible) (strings.communityTitle, Icons.public, () => _act(CommunityAction.catalog), null),
+                    if (ref.watch(communityAccountProvider) && {'owner', 'admin'}.contains(session?.user?.role))
+                      (strings.communityPublish, Icons.publish, () => _act(CommunityAction.publish), null),
+                    (
+                      strings.contentTitle,
+                      Icons.edit_note,
+                      () => _openContent(
+                        card: switch (state.entries.elementAtOrNull(state.currentIndex - state.baseOffset)) {
+                          MixedLearningItem(:final learning) => learning.card,
+                          _ => null,
+                        },
+                      ),
+                      const ValueKey('content-entry'),
+                    ),
+                    if (ref.watch(debugHudAvailableProvider))
+                      (
+                        strings.debugHud,
+                        Icons.bug_report_outlined,
+                        () => ref.read(settingsProvider.notifier).setShowDebugHud(!settings.showDebugHud),
+                        const ValueKey('debug-hud-button'),
+                      ),
+                  ],
+                ),
+              ),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: constraints.maxHeight * ReadingLayout.maxChromeFraction),
                 child: SingleChildScrollView(
@@ -392,87 +457,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                const BrandMark(size: 28),
-                                const SizedBox(width: 8),
-                                Text(
-                                  strings.applicationName(ref.watch(editionProvider)),
-                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(width: 8),
-                                ActionChip(
-                                  key: const ValueKey('deck-filter-button'),
-                                  avatar: const Icon(Icons.layers_outlined),
-                                  label: Text(state.selectedDeckTitle ?? strings.allDecks),
-                                  onPressed: () => _openDeckPicker(context, controller),
-                                ),
-                                IconButton(
-                                  tooltip: strings.libraryTitle,
-                                  icon: const Icon(Icons.local_library_outlined),
-                                  onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => LibraryScreen(onReaderOpened: controller.openReader),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  key: const ValueKey('stats-starred-button'),
-                                  tooltip: strings.learningStatsTitle,
-                                  icon: const Icon(Icons.insights_outlined),
-                                  onPressed: () => showStatsAndStarredSheet(context, deckId: state.selectedDeckId),
-                                ),
-                                if (ref.watch(debugHudAvailableProvider))
-                                  IconButton(
-                                    key: const ValueKey('debug-hud-button'),
-                                    tooltip: strings.debugHud,
-                                    icon: Icon(
-                                      Icons.bug_report_outlined,
-                                      color: settings.showDebugHud
-                                          ? Theme.of(context).colorScheme.secondary
-                                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                                    ),
-                                    onPressed: () =>
-                                        ref.read(settingsProvider.notifier).setShowDebugHud(!settings.showDebugHud),
-                                  ),
-                                IconButton(
-                                  tooltip: strings.settings,
-                                  icon: const Icon(Icons.tune),
-                                  onPressed: () =>
-                                      Navigator.of(context)
-                                          .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
-                                ),
-                                if (visible)
-                                  IconButton(
-                                    tooltip: strings.communityTitle,
-                                    icon: const Icon(Icons.public),
-                                    onPressed: () => _act(CommunityAction.catalog),
-                                  ),
-                                if (ref.watch(communityAccountProvider) &&
-                                    {'owner', 'admin'}.contains(ref.watch(sessionProvider)?.user?.role))
-                                  IconButton(
-                                    tooltip: strings.communityPublish,
-                                    icon: const Icon(Icons.publish),
-                                    onPressed: () => _act(CommunityAction.publish),
-                                  ),
-                                IconButton(
-                                  key: const ValueKey('content-entry'),
-                                  tooltip: strings.contentTitle,
-                                  icon: const Icon(Icons.edit_note),
-                                  onPressed: () => _openContent(
-                                    card: switch (state.entries.elementAtOrNull(
-                                      state.currentIndex - state.baseOffset,
-                                    )) {
-                                      MixedLearningItem(:final learning) => learning.card,
-                                      _ => null,
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           if (state.demoMode) Text(strings.demoModeBadge),
                           if (state.lifecycle is FeedPaused && !state.audioInterrupted)
                             TextButton(onPressed: controller.resumeAudio, child: Text(strings.resumeAudio)),
