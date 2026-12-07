@@ -1,6 +1,8 @@
 package com.memoswish.app
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -40,6 +42,23 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(communitySpeech::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
             .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/appearance")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "themeMode") {
+                    result.notImplemented()
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        // 系统保存应用夜间配置，供下一次创建启动窗口使用。
+                        val mode = when (call.arguments) {
+                            "light" -> UiModeManager.MODE_NIGHT_NO
+                            "dark" -> UiModeManager.MODE_NIGHT_YES
+                            else -> UiModeManager.MODE_NIGHT_AUTO
+                        }
+                        getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+                    }
+                    result.success(null)
+                }
+            }
         // 使用安装包身份与实际回调资源，先于 Dart 凭据恢复完成核验。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/edition")
             .setMethodCallHandler { call, result ->

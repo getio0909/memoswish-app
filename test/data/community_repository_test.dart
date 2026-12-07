@@ -58,6 +58,7 @@ void main() {
     final tracker = ImplicitFeedbackTracker(clock: clock, newEventId: () => '${++count}');
     final entries = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json')).items;
     tracker.beginItem(entries.first);
+    clock.advance(const Duration(seconds: 1));
     final previous = tracker.beginItem(entries.last);
     expect(previous?.deliveryId, (entries.first as MixedLearningItem).learning.deliveryId);
     expect(tracker.isActive, isFalse);

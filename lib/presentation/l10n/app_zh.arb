@@ -1,4 +1,12 @@
 {
+  "startupSavedCard": "本机卡片",
+  "@startupSavedCard": {
+    "description": "启动时显示本机快照卡片的状态"
+  },
+  "startupPolicyUnavailable": "暂时无法确认当前政策",
+  "@startupPolicyUnavailable": {
+    "description": "当前隐私政策无法验证时的学习状态"
+  },
   "@@locale": "zh",
   "privacyTitle": "隐私与数据用途",
   "@privacyTitle": {
@@ -108,7 +116,7 @@
   "@privacyHeuristic": {
     "description": "界面文案 privacyHeuristic"
   },
-  "startupUnavailable": "启动失败，请检查发行配置和安全存储后重试",
+  "startupUnavailable": "启动失败，请检查应用安装和安全存储后重试",
   "@startupUnavailable": {
     "description": "界面文案 startupUnavailable"
   },
@@ -135,14 +143,6 @@
   "slogan": "刷着刷着就学会",
   "@slogan": {
     "description": "界面文案 slogan"
-  },
-  "modeSelfHosted": "自托管服务器",
-  "@modeSelfHosted": {
-    "description": "界面文案 modeSelfHosted"
-  },
-  "modeCloud": "官方云端",
-  "@modeCloud": {
-    "description": "界面文案 modeCloud"
   },
   "serverUrl": "服务器地址",
   "@serverUrl": {
@@ -191,10 +191,6 @@
   "loginRequired": "该服务器为多租户模式，请登录",
   "@loginRequired": {
     "description": "界面文案 loginRequired"
-  },
-  "cloudUnavailable": "官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。",
-  "@cloudUnavailable": {
-    "description": "界面文案 cloudUnavailable"
   },
   "connecting": "正在连接…",
   "@connecting": {
@@ -272,7 +268,7 @@
   "@surpriseBanner": {
     "description": "界面文案 surpriseBanner"
   },
-  "offlineModeBadge": "离线缓存",
+  "offlineModeBadge": "离线",
   "@offlineModeBadge": {
     "description": "界面文案 offlineModeBadge"
   },
@@ -1411,11 +1407,7 @@
       }
     }
   },
-  "localLearningPolicyPending": "正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。",
-  "@localLearningPolicyPending": {
-    "description": "政策等待期间的本地学习恢复"
-  },
-  "localLearningEmpty": "此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。",
+  "localLearningEmpty": "暂无可离线阅读的卡片。",
   "@localLearningEmpty": {
     "description": "政策等待期间的本地学习恢复"
   },
@@ -1491,15 +1483,6 @@
   "appearanceError": "无法更新外观，请重试。",
   "@appearanceError": {
     "description": "UI1 appearance control appearanceError"
-  },
-  "commercialAppName": "{name}商业参考",
-  "@commercialAppName": {
-    "description": "商业参考版本应用名，沿用唯一基础名称",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "remoteHttpsRequired": "连接远程服务器时，请使用 HTTPS 传输凭据。",
   "@remoteHttpsRequired": {
@@ -2027,6 +2010,20 @@
   "@catalogUpdateCopyHint": {
     "description": "界面文案 catalogUpdateCopyHint"
   },
+  "catalogUpdateHint": "会更新现有卡组并保留复习记录。你修改过的卡片会保留原样。作者移除的卡片会离开学习流。",
+  "@catalogUpdateHint": {
+    "description": "卡组原地更新的确认提示"
+  },
+  "catalogUpdateSummary": "已更新 {updated} 张，新增 {added} 张，归档 {archived} 张，保留本地版本 {keptLocal} 张。",
+  "@catalogUpdateSummary": {
+    "description": "原地更新结果计数",
+    "placeholders": {
+      "updated": { "type": "int" },
+      "added": { "type": "int" },
+      "archived": { "type": "int" },
+      "keptLocal": { "type": "int" }
+    }
+  },
   "cardMore": "更多",
   "@cardMore": {
     "description": "cardMore"
@@ -2050,5 +2047,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedEnd": "暂时刷完了。",
+  "@feedEnd": {"description": "界面文案 feedEnd"},
+  "communityJoin": "加入学习",
+  "@communityJoin": {"description": "界面文案 communityJoin"},
+  "communityDeckDetails": "社区卡组详情",
+  "@communityDeckDetails": {"description": "界面文案 communityDeckDetails"}
 }

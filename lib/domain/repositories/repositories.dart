@@ -112,6 +112,12 @@ abstract interface class SessionStore {
   /// 保存上次使用的自托管服务器地址。
   Future<void> saveLastServerUrl(String url);
 
+  /// 读取服务端与账户对应的学习禁读标记。
+  bool cachedStudyDenied(AccountScope scope);
+
+  /// 撤回前持久化禁读，直到服务端确认当前政策已接受。
+  Future<void> saveCachedStudyDecision(AccountScope scope, {required bool denied});
+
   /// 读取最近一次缓存的信息流首页快照（用于断网离线恢复）。
   FeedSnapshot? loadCachedFeedPage({required AccountScope scope, String? deckId, int? limit});
 

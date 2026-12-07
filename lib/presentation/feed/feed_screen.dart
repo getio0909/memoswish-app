@@ -3,10 +3,12 @@ library;
 
 /// 信息流页面。
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/config.dart';
+import '../../core/errors.dart';
 import '../../domain/domain.dart';
 import '../../engine/lifecycle/feed_lifecycle.dart';
 import '../accessibility/motion.dart';
@@ -24,6 +26,8 @@ import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../library/library_screen.dart';
+import '../privacy/local_recovery_access.dart';
+import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 import '../settings/learning_controls_screen.dart';
 import 'feed_controller.dart';
@@ -31,6 +35,7 @@ import 'widgets/card_view.dart';
 import 'widgets/community_update_banner.dart';
 import 'widgets/deck_picker.dart';
 import 'widgets/deep_explain_drawer.dart';
+import 'widgets/feed_end_card.dart';
 import 'widgets/feed_header.dart';
 import 'widgets/stats_starred_sheet.dart';
 import 'widgets/study_loading_card.dart';
@@ -48,11 +53,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   final PageController _pageController = PageController();
   late final AppLifecycleListener _lifecycle;
   bool _started = false;
+  bool _openingLive = false;
+  bool _onlineStarted = false;
   bool _mixed = false;
   bool _acting = false;
   MainDestination _destination = MainDestination.study;
   bool _catalogVisited = false;
   VoidCallback? _resumeStudy;
+  VoidCallback? _resumeAfterPolicy;
 
   void _selectDestination(MainDestination destination) {
     if (destination == _destination) return;
@@ -69,20 +77,44 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     });
   }
 
-  Future<void> _start() async {
-    final intent = ref.read(pendingCommunityIntentProvider.notifier).take();
-    final session = ref.read(sessionProvider);
-    if (ref.read(communityAccountProvider)) {
-      try {
-        await ref.read(communityPreferenceProvider.future);
-      } catch (_) {}
-    }
-    if (!mounted || !identical(session, ref.read(sessionProvider))) return;
-    _mixed = ref.read(communityVisibleProvider);
+  void _start() {
+    final access = ref.read(studyAccessProvider);
     _started = true;
-    ref.read(feedControllerProvider.notifier).start();
-    if (intent != null && session?.baseUrl == intent.server && ref.read(communityAccountProvider)) {
-      await _act(intent.action, id: intent.deckId, version: intent.version);
+    ref
+        .read(feedControllerProvider.notifier)
+        .beginStartup(
+          allowCache:
+              access != StudyAccess.unavailable &&
+              access != StudyAccess.decision &&
+              ref.read(cachedReadingSessionProvider) != null,
+        );
+    if (access == StudyAccess.confirmed) _openLive();
+  }
+
+  Future<void> _openLive() async {
+    if (_openingLive || !_started || ref.read(studyAccessProvider) != StudyAccess.confirmed) return;
+    _openingLive = true;
+    final session = ref.read(sessionProvider);
+    try {
+      if (ref.read(communityAccountProvider)) {
+        try {
+          await ref.read(communityPreferenceProvider.future);
+        } catch (_) {}
+      }
+      if (!mounted ||
+          !identical(session, ref.read(sessionProvider)) ||
+          ref.read(studyAccessProvider) != StudyAccess.confirmed) {
+        return;
+      }
+      _mixed = ref.read(communityVisibleProvider);
+      _onlineStarted = true;
+      ref.read(feedControllerProvider.notifier).loadStartupPage();
+      final intent = ref.read(pendingCommunityIntentProvider.notifier).take();
+      if (intent != null && session?.baseUrl == intent.server && ref.read(communityAccountProvider)) {
+        await _act(intent.action, id: intent.deckId, version: intent.version);
+      }
+    } finally {
+      _openingLive = false;
     }
   }
 
@@ -120,12 +152,22 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       case AppLifecycleState.hidden:
         controller.onAppPaused();
       case AppLifecycleState.resumed:
-        if (ref.read(communityAccountProvider) && !ref.read(communityPreferenceProvider).isLoading) {
+        final session = ref.read(sessionProvider);
+        final access = ref.read(studyAccessProvider);
+        if (session != null && (access == StudyAccess.offline || access == StudyAccess.unavailable)) {
+          refreshStudyPolicy(ref, session);
+        }
+        if (_onlineStarted &&
+            access == StudyAccess.confirmed &&
+            ref.read(communityAccountProvider) &&
+            !ref.read(communityPreferenceProvider).isLoading) {
           ref.invalidate(communityPreferenceProvider);
           ref.invalidate(subscriptionsProvider);
           ref.invalidate(publicSourceProvider);
         }
         controller.onAppResumed();
+        // 即使尾页未持有音频，也要重新检查当前视口。
+        if (mounted) setState(() {});
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
         break;
@@ -135,6 +177,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   void dispose() {
     _resumeStudy?.call();
+    _resumeAfterPolicy?.call();
     _lifecycle.dispose();
     _pageController.dispose();
     super.dispose();
@@ -176,18 +219,92 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = stringsOf(context);
-    final state = ref.watch(feedControllerProvider);
+    // 朗读循环和预加载统计分别由字幕和调试面板订阅。
+    ref.watch(
+      feedControllerProvider.select(
+        (s) => (
+          s.entries,
+          s.decks,
+          s.selectedDeckId,
+          s.provenance,
+          s.currentIndex,
+          s.baseOffset,
+          s.favorites,
+          s.prefetchHasMore,
+          s.loadingMore,
+          s.error,
+          s.audioInterrupted,
+          s.lifecycle is FeedIdle,
+          s.lifecycle is FeedLoading,
+          s.lifecycle is FeedError,
+          s.lifecycle is FeedEmpty,
+          s.lifecycle is FeedPaused,
+          s.isSettlingFromEnd,
+          s.buffering,
+        ),
+      ),
+    );
+    final state = ref.read(feedControllerProvider);
     final controller = ref.read(feedControllerProvider.notifier);
     final settings = ref.watch(settingsProvider);
     final session = ref.watch(sessionProvider);
+    final access = ref.watch(studyAccessProvider);
+    final online = access == StudyAccess.confirmed;
+    final canRead = ref.watch(studyReadingAllowedProvider);
+    final snapshotDate = controller.currentSnapshotDate;
+    final cachedAt = snapshotDate ?? (state.provenance is Cached<FeedPage> ? state.provenance?.acquiredAt : null);
+    final offline =
+        access == StudyAccess.offline ||
+        state.offlineMode ||
+        (state.provenance == null && state.error is NetworkException);
+    final statusLabel = offline
+        ? strings.offlineModeBadge
+        : cachedAt == null || !canRead
+        ? null
+        : strings.startupSavedCard;
+    void retryStartup() {
+      if (!online) {
+        if (session != null) refreshStudyPolicy(ref, session);
+      } else {
+        controller.retry();
+      }
+    }
+
+    ref.listen(studyAccessProvider, (_, next) {
+      if (next == StudyAccess.decision || next == StudyAccess.unavailable) {
+        _resumeAfterPolicy ??= controller.openReader();
+      } else if (next == StudyAccess.confirmed || next == StudyAccess.offline) {
+        _resumeAfterPolicy?.call();
+        _resumeAfterPolicy = null;
+      }
+      if (next == StudyAccess.confirmed) _openLive();
+      if (next == StudyAccess.unavailable && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(studyAccessProvider) == StudyAccess.unavailable) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          }
+        });
+      }
+    });
+    ref.listen(cachedReadingSessionProvider, (previous, next) {
+      if (previous != null && next == null && !online) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(studyAccessProvider) != StudyAccess.confirmed) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          }
+        });
+      }
+    });
     bool canRefresh() =>
-        _started &&
+        _onlineStarted &&
+        online &&
         session != null &&
         identical(session, ref.read(sessionProvider)) &&
         ref.read(feedControllerProvider).lifecycle is! FeedIdle;
-    final visible = ref.watch(communityVisibleProvider);
+    final visible = online && ref.watch(communityVisibleProvider);
     final current = state.entries.elementAtOrNull(state.currentIndex - state.baseOffset);
     final studySelected = _destination == MainDestination.study;
+    final studyRoute = ModalRoute.of(context);
     final origin = visible && studySelected && current is MixedLearningItem
         ? cardCommunityOrigin(current.learning.card)
         : null;
@@ -195,13 +312,24 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         ? ref.watch(subscriptionsProvider)
         : null;
     final subscriptions = subscriptionState?.asData?.value;
-    final receipts = visible ? ref.watch(communityCopiesProvider) : const <String, CommunityCopy>{};
     final observedCopies = visible && (_catalogVisited || origin != null)
         ? ref.watch(_observedCommunityCopiesProvider)
         : const <String, CommunityCopy>{};
     CommunityUpdateBanner Function({required bool compact})? sourceUpdate;
-    if (origin != null && !state.offlineMode && subscriptionState?.isLoading == false) {
+    if (origin != null && current is MixedLearningItem && !state.offlineMode && subscriptionState?.isLoading == false) {
       final id = origin.publicDeckId;
+      final canLookup = ref.watch(communityForkLookupProvider);
+      final canUpdate = ref.watch(communityForkUpdatesProvider);
+      final deckId = current.learning.card.deckId;
+      final copy = canLookup
+          ? ref.watch(currentCommunityForkProvider((publicDeckId: id, deckId: deckId))).asData?.value
+          : null;
+      final latestCopy = canLookup
+          ? (copy?.deckId == deckId ? copy?.publicVersion : null)
+          : max(
+              ref.watch(communityCopiesProvider)[id]?.version ?? 0,
+              observedCopies[id]?.version ?? origin.publicVersion,
+            );
       final scope = ref.watch(accountScopeProvider);
       ref.watch(communityVersionNoticesProvider);
       final notices = ref.read(communityVersionNoticesProvider.notifier);
@@ -212,8 +340,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       if (version != null &&
           title != null &&
           version > notices.acknowledged(scope, id) &&
-          version > (receipts[id]?.version ?? 0) &&
-          version > (observedCopies[id]?.version ?? origin.publicVersion)) {
+          latestCopy != null &&
+          version > latestCopy) {
         final label = shortDeckTitle(context, title);
         sourceUpdate = ({required compact}) => CommunityUpdateBanner(
           compact: compact,
@@ -225,6 +353,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 context,
                 ref,
                 command: CommunityFork(publicDeckId: id, publicVersion: version),
+                updateDeckId: canUpdate ? copy?.deckId : null,
                 title: label,
               );
             } catch (error) {
@@ -234,8 +363,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         );
       }
     }
-    ref.listen(communityVisibleProvider, (prev, next) {
-      if (canRefresh() && _mixed != next) {
+    ref.listen(communityVisibleProvider, (_, next) {
+      if (!_openingLive && canRefresh() && _mixed != next) {
         _mixed = next;
         controller.retry();
       }
@@ -253,25 +382,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         : (state.error == null ? null : localizedError(strings, state.error!));
 
     void navigate(int index) {
-      if (!_pageController.hasClients ||
-          !controller.canInteract(state.currentIndex, generation: viewportGeneration) ||
-          ref.read(feedControllerProvider).lifecycle is FeedPaused) {
-        return;
-      }
-      if (index < state.baseOffset || index >= state.baseOffset + state.entries.length) return;
+      if (!_pageController.hasClients || controller.viewportGeneration != viewportGeneration) return;
+      if (index < state.baseOffset || index >= state.endIndex + (state.hasEndCard ? 1 : 0)) return;
       controller.onSwipeStarted(generation: viewportGeneration);
       _pageController.jumpToPage(index - state.baseOffset);
     }
 
-    Widget buildBody({required bool compact}) => switch (state.lifecycle) {
-      FeedIdle() || FeedLoading() => StudyLoadingCard(
-        // 渲染当前会话的快照预览，不为离开的页面订阅私有存储。
-        snapshot: session == null || session.isAccountOnly || session.mode == ConnectionMode.demo
-            ? null
-            : ref
-                  .read(feedSnapshotStoreProvider)
-                  .loadCachedFeedPage(deckId: state.selectedDeckId, limit: AppConfig.feedPageLimit),
-      ),
+    final endKey = ValueKey('end-$viewportGeneration');
+    Key entryKey(MixedFeedItem entry, int logicalIndex) => switch (entry) {
+      MixedLearningItem(:final learning) => ValueKey(('card', viewportGeneration, controller.favoriteSlot(learning))),
+      MixedCommunityPreview() => ValueKey(('preview', viewportGeneration, logicalIndex)),
+    };
+
+    Widget buildStudyContent({required bool compact}) => switch (state.lifecycle) {
+      FeedIdle() || FeedLoading() => const StudyLoadingCard(),
       FeedError() => _CenteredMessage(
         text: errorMessage ?? strings.genericError,
         action: FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).retry)),
@@ -290,69 +414,98 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       ),
       _ => TikTokViewport(
         controller: _pageController,
-        itemCount: state.entries.length,
+        itemCount: state.entries.length + (state.hasEndCard ? 1 : 0),
         baseOffset: state.baseOffset,
         currentIndex: state.currentIndex,
         contextGeneration: viewportGeneration,
-        enabled: state.lifecycle is! FeedPaused,
         findChildIndexCallback: (key) {
-          final index = state.entries.indexed.toList().indexWhere(
-            (row) =>
-                key ==
-                switch (row.$2) {
-                  MixedLearningItem(:final learning) => ValueKey('card-$viewportGeneration-${learning.slot}'),
-                  MixedCommunityPreview() => ValueKey('preview-$viewportGeneration-${state.baseOffset + row.$1}'),
-                },
-          );
-          return index < 0 ? null : index;
+          if (key == endKey) return state.hasEndCard ? state.entries.length : null;
+          for (final (index, entry) in state.entries.indexed) {
+            if (key == entryKey(entry, state.baseOffset + index)) return index;
+          }
+          return null;
         },
         onSwipeStarted: () => controller.onSwipeStarted(generation: viewportGeneration),
         onSettled: (index, velocity) => controller.onSwipeSettled(index, velocity, generation: viewportGeneration),
+        onIdlePage: studySelected && studyRoute?.isCurrent == true
+            ? (index) {
+                if (_destination != MainDestination.study || studyRoute?.isCurrent != true) return;
+                final entry = state.entries.elementAtOrNull(index - state.baseOffset);
+                if (entry != null) controller.onStudyPageVisible(index, entry, generation: viewportGeneration);
+              }
+            : null,
         itemBuilder: (context, index) {
-          final entry = state.entries[index];
           final logicalIndex = index + state.baseOffset;
-          final active = logicalIndex == state.currentIndex;
-          final previewActive = active && studySelected;
-          final canNavigate = previewActive && state.lifecycle is! FeedPaused;
+          final settled = logicalIndex == state.currentIndex && !state.isSettlingFromEnd;
+          final active = settled && studySelected;
+          if (logicalIndex == state.endIndex) {
+            return FeedEndCard(
+              key: endKey,
+              loading: state.loadingMore,
+              hasMore: state.prefetchHasMore,
+              error: state.audioInterrupted ? null : errorMessage,
+              onRefresh: active && online && !state.loadingMore ? controller.retryMore : null,
+              onPrevious: active ? () => navigate(logicalIndex - 1) : null,
+            );
+          }
+          final entry = state.entries[index];
+          final previous = active && index > 0 ? () => navigate(logicalIndex - 1) : null;
+          final next = active && (logicalIndex + 1 < state.endIndex || state.hasEndCard)
+              ? () => navigate(logicalIndex + 1)
+              : null;
           if (entry case MixedCommunityPreview(:final preview)) {
             if (!visible) return const SizedBox.shrink();
             return CommunityPreviewCard(
-              key: ValueKey('preview-$viewportGeneration-$logicalIndex'),
+              key: entryKey(entry, logicalIndex),
+              compact: compact,
               preview: preview,
               followed: subscriptions?.containsKey(preview.publicDeckId) ?? false,
               newVersion: subscriptions?[preview.publicDeckId]?.hasNewVersion ?? false,
-              active: previewActive,
-              previous: canNavigate && index > 0 ? () => navigate(logicalIndex - 1) : null,
-              next: canNavigate && index + 1 < state.entries.length ? () => navigate(logicalIndex + 1) : null,
+              active: settled,
+              tabSelected: studySelected,
+              onPrevious: previous,
+              onNext: next,
+              onReaderOpened: controller.openReader,
+              canInteract: () => controller.canInteract(logicalIndex, generation: viewportGeneration),
               onAction: (a) {
-                if (previewActive) _act(a, id: preview.publicDeckId, version: preview.publicVersion);
+                if (_destination == MainDestination.study) {
+                  _act(a, id: preview.publicDeckId, version: preview.publicVersion);
+                }
               },
             );
           }
           final item = (entry as MixedLearningItem).learning;
           return LearnCardView(
             onReaderOpened: controller.openReader,
-            key: ValueKey('card-$viewportGeneration-${item.slot}'),
+            studySession: session,
+            key: entryKey(entry, logicalIndex),
             item: item,
             compact: compact,
             canInteract: () =>
                 _destination == MainDestination.study &&
                 controller.canInteract(logicalIndex, generation: viewportGeneration),
-            isActive: active,
-            isFavorite: favoriteStates[item.card.id]?.starred ?? state.favorites.contains(item.slot),
+            isActive: settled,
+            isFavorite:
+                favoriteStates[item.card.id]?.starred ?? state.favorites.contains(controller.favoriteSlot(item)),
             muted: settings.muted,
             buffering: active && state.buffering,
             positionStream: active ? controller.ttsPositionStream : null,
             onDoubleTap: () => controller.onDoubleTap(logicalIndex, generation: viewportGeneration),
             onFlip: (toBack) => controller.onFlipped(logicalIndex, toBack: toBack, generation: viewportGeneration),
-            onLongPress: () {
-              if (!controller.canInteract(logicalIndex, generation: viewportGeneration)) return;
-              controller.onLongPress(logicalIndex, generation: viewportGeneration);
-              showDeepExplainDrawer(context, item.card);
-            },
+            onLongPress: online
+                ? () {
+                    if (!controller.canInteract(logicalIndex, generation: viewportGeneration)) return;
+                    controller.onLongPress(logicalIndex, generation: viewportGeneration);
+                    showDeepExplainDrawer(context, item.card);
+                  }
+                : null,
             onHide: () async {
               if (!controller.canInteract(logicalIndex, generation: viewportGeneration)) return;
-              if (state.offlineMode || state.demoMode || !supportsLearningControls(ref.read(sessionProvider))) {
+              if (!online ||
+                  (state.provenance is! Live<FeedPage> && !controller.isStartupItem(item)) ||
+                  state.offlineMode ||
+                  state.demoMode ||
+                  !supportsLearningControls(ref.read(sessionProvider))) {
                 ScaffoldMessenger.of(context)
                     .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.controlsUnavailable)));
                 return;
@@ -397,14 +550,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             onReplay: () {
               if (controller.canInteract(logicalIndex, generation: viewportGeneration)) controller.replay();
             },
-            onPrevious: canNavigate && logicalIndex > state.baseOffset ? () => navigate(logicalIndex - 1) : null,
-            onNext: canNavigate && logicalIndex + 1 < state.baseOffset + state.entries.length
-                ? () => navigate(logicalIndex + 1)
-                : null,
+            onPrevious: previous,
+            onNext: next,
           );
         },
       ),
     };
+
+    Widget buildBody({required bool compact}) {
+      if (canRead && (!offline || state.entries.isNotEmpty)) return buildStudyContent(compact: compact);
+      if (access == StudyAccess.checking) return const StudyLoadingCard();
+      return _CenteredMessage(
+        text: offline ? strings.localLearningEmpty : strings.startupPolicyUnavailable,
+        action: FilledButton(onPressed: retryStartup, child: Text(strings.retry)),
+      );
+    }
 
     final study = Scaffold(
       backgroundColor: Colors.transparent,
@@ -416,16 +576,41 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             // 短窗口把更新入口和卡片操作移到横向空间。
             final compact = constraints.maxHeight <= 300;
             final updateNotice = sourceUpdate?.call(compact: compact);
+            final reserveUpdate = ref.watch(communityAccountProvider) || visible;
+            final reserveStatus = session?.mode != ConnectionMode.demo;
+            final headerNotices = compact || !reserveUpdate;
+            final statusIcon = offline ? Icons.cloud_off : Icons.cloud_outlined;
+            final statusDetails = [?statusLabel, if (cachedAt != null) strings.cachedAt(cachedAt)].join(' · ');
+            final statusRetry = access != StudyAccess.checking && (offline || !state.prefetchHasMore)
+                ? retryStartup
+                : null;
+            final statusButton = statusLabel == null
+                ? null
+                : IconButton(
+                    key: const ValueKey('study-status'),
+                    style: ReadingLayout.buttonStyle,
+                    tooltip: statusDetails,
+                    onPressed: statusRetry,
+                    icon: Icon(statusIcon),
+                  );
             return Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: FeedHeader(
-                    brand: strings.applicationName(ref.watch(editionProvider)),
+                    brand: strings.appName,
                     deck: shortDeckTitle(context, state.selectedDeckTitle ?? strings.allDecks),
-                    selectDeck: () => _openDeckPicker(context, controller),
-                    stats: () => showStatsAndStarredSheet(context, deckId: state.selectedDeckId),
-                    trailing: compact ? updateNotice : null,
+                    selectDeck: online ? () => _openDeckPicker(context, controller) : null,
+                    stats: online ? () => showStatsAndStarredSheet(context, deckId: state.selectedDeckId) : null,
+                    trailing: headerNotices && (reserveStatus || reserveUpdate)
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (reserveStatus) SizedBox(width: 48, child: statusButton),
+                              if (reserveUpdate) SizedBox(width: 48, child: updateNotice),
+                            ],
+                          )
+                        : null,
                     menu: [
                       if (ref.watch(debugHudAvailableProvider))
                         (
@@ -437,6 +622,39 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     ],
                   ),
                 ),
+                if (!headerNotices)
+                  SizedBox(
+                    height: 56,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: updateNotice == null
+                          ? Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: statusLabel == null
+                                  ? null
+                                  : Semantics(
+                                      liveRegion: true,
+                                      child: Tooltip(
+                                        message: statusDetails,
+                                        excludeFromSemantics: true,
+                                        child: ActionChip(
+                                          key: const ValueKey('study-status'),
+                                          avatar: Icon(statusIcon),
+                                          label: Text(statusDetails, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                          onPressed: statusRetry,
+                                        ),
+                                      ),
+                                    ),
+                            )
+                          : Row(
+                              spacing: ReadingLayout.gap,
+                              children: [
+                                ?statusButton,
+                                Expanded(child: updateNotice),
+                              ],
+                            ),
+                    ),
+                  ),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: constraints.maxHeight * ReadingLayout.maxChromeFraction),
                   child: SingleChildScrollView(
@@ -446,21 +664,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (!compact) ?updateNotice,
                             if (state.demoMode) Text(strings.demoModeBadge),
-                            if (state.lifecycle is FeedPaused && !state.audioInterrupted)
+                            if (current is MixedLearningItem &&
+                                state.lifecycle is FeedPaused &&
+                                !state.audioInterrupted)
                               TextButton(onPressed: controller.resumeAudio, child: Text(strings.resumeAudio)),
                             if (state.baseOffset > 0 && state.currentIndex == state.baseOffset)
                               Text(strings.oldestHistory),
-                            if (state.offlineMode) Text(strings.offlineModeBadge),
-                            if (state.provenance case Cached<FeedPage>(:final acquiredAt))
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(strings.cachedAt(acquiredAt)),
-                                  TextButton(onPressed: controller.retry, child: Text(strings.retry)),
-                                ],
-                              ),
                             if (state.provenance case Live<FeedPage>(persistenceFailure: Failed<void>()))
                               Wrap(
                                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -469,7 +679,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                   TextButton(onPressed: controller.retry, child: Text(strings.retry)),
                                 ],
                               ),
-                            if (state.entries.isNotEmpty && errorMessage != null)
+                            if (state.entries.isNotEmpty &&
+                                errorMessage != null &&
+                                (state.lifecycle is! FeedEnd || state.audioInterrupted))
                               Wrap(
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
@@ -480,17 +692,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                   ),
                                 ],
                               ),
-                            if (ref.watch(debugHudAvailableProvider) && settings.showDebugHud)
-                              _DebugHudOverlay(state: state, controller: controller),
-                            if (state.entries.isNotEmpty &&
-                                state.currentIndex >= state.baseOffset + state.entries.length - 1 &&
-                                !state.prefetchHasMore)
-                              ActionChip(
-                                key: const ValueKey('reshuffle-feed-button'),
-                                avatar: const Icon(Icons.refresh),
-                                label: Text(strings.reshuffleFeed),
-                                onPressed: controller.retry,
-                              ),
+                            if (ref.watch(debugHudAvailableProvider) && settings.showDebugHud) const _DebugHudOverlay(),
                           ],
                         ),
                       ),
@@ -505,16 +707,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       ),
     );
     final profile = ProfileTab(
-      active: _destination == MainDestination.profile,
-      onLibrary: () => Navigator.of(context)
-          .push(motionPageRoute<void>(context, builder: (_) => LibraryScreen(onReaderOpened: controller.openReader))),
-      onContent: () => _openContent(
-        card: switch (state.entries.elementAtOrNull(state.currentIndex - state.baseOffset)) {
-          MixedLearningItem(:final learning) => learning.card,
-          _ => null,
-        },
-      ),
-      onPublish: ref.watch(communityAccountProvider) && {'owner', 'admin'}.contains(session?.user?.role)
+      active: _destination == MainDestination.profile && online,
+      onLibrary: !online
+          ? null
+          : () => Navigator.of(context).push(
+              motionPageRoute<void>(context, builder: (_) => LibraryScreen(onReaderOpened: controller.openReader)),
+            ),
+      onContent: !online
+          ? null
+          : () => _openContent(
+              card: switch (state.entries.elementAtOrNull(state.currentIndex - state.baseOffset)) {
+                MixedLearningItem(:final learning) => learning.card,
+                _ => null,
+              },
+            ),
+      onPublish: online && ref.watch(communityAccountProvider) && {'owner', 'admin'}.contains(session?.user?.role)
           ? () => _act(CommunityAction.publish)
           : null,
     );
@@ -547,7 +754,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 body: ScreenList(
                   children: [
                     Text(ref.watch(communityAccountProvider) ? strings.communityOwnHint : strings.navUnavailable),
-                    if (ref.watch(communityAccountProvider)) const CommunityPreferenceTile(),
+                    if (online && ref.watch(communityAccountProvider)) const CommunityPreferenceTile(),
                   ],
                 ),
               ),
@@ -574,13 +781,12 @@ final _observedCommunityCopiesProvider = Provider.autoDispose<Map<String, Commun
 });
 
 class _DebugHudOverlay extends ConsumerWidget {
-  const _DebugHudOverlay({required this.state, required this.controller});
-
-  final FeedViewState state;
-  final FeedController controller;
+  const _DebugHudOverlay();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(feedControllerProvider);
+    final controller = ref.read(feedControllerProvider.notifier);
     final clock = ref.watch(clockProvider);
     final uploader = ref.watch(feedbackUploaderProvider);
     final nowMs = clock.monotonicMs();

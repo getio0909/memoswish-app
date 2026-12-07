@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +20,13 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/karaoke_text.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/appearance.dart';
+import '../support/card_finders.dart';
 import '../support/fakes.dart';
 import '../support/session_fakes.dart';
 
@@ -98,6 +101,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(queueStore),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -124,7 +128,7 @@ void main() {
     expect(find.text('finding'), findsOneWidget);
 
     // 双击：爱心动效 + 标记 double_tapped
-    final gesture = find.byKey(const ValueKey('card-gesture-0'));
+    final gesture = activeCardGesture(tester);
     await tester.tap(gesture);
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(gesture);
@@ -150,7 +154,7 @@ void main() {
     expect(find.text('field: physics'), findsOneWidget);
 
     // 轻点翻转到背面，验证全部 ContentBlock 变体正常渲染
-    await tester.tap(find.byKey(const ValueKey('card-gesture-1')));
+    await tester.tap(activeCardGesture(tester));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('质量与能量可以相互转化'), findsOneWidget);
@@ -245,6 +249,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -265,7 +270,7 @@ void main() {
     expect(find.textContaining('待上报 '), findsOneWidget);
 
     // 2. 长按呼出交互式 AI 深度解析抽屉，验证摘要、拆解要点、类比与自定义追问
-    await tester.longPress(find.byKey(const ValueKey('card-gesture-0')));
+    await tester.longPress(activeCardGesture(tester));
     await tester.pumpAndSettle();
     expect(find.text(testZh.deepExplainTitle), findsOneWidget);
     expect(find.text(testZh.explainSummary), findsOneWidget);
@@ -309,7 +314,7 @@ void main() {
       version: '0.5.0',
       protocolVersion: '2.0.0',
       mode: DeploymentMode.multiTenant,
-      features: ['commercial-saas'],
+      features: [],
       registrationOpen: true,
       ttsEngines: ['placeholder'],
     );
@@ -327,6 +332,7 @@ void main() {
         child: const MaterialApp(home: ConnectScreen()),
       ),
     );
+    await tester.enterText(find.byKey(const ValueKey('server-url-field')), 'https://example.com');
     await tester.tap(find.byKey(const ValueKey('connect-button')));
     await tester.pump();
 
@@ -355,9 +361,7 @@ void main() {
     expect(testError(err), '配额已达上限，请在设置中查看套餐用量或升级');
   });
 
-  testWidgets('feed screen: shows reshuffle pill on last card when hasMore is false and reshuffles on tap', (
-    tester,
-  ) async {
+  testWidgets('feed screen: Alt paging enters and leaves the end card before reload', (tester) async {
     final clock = FakeClock();
     final scheduler = ManualScheduler(clock);
     final players = FakePlayerFactory();
@@ -384,6 +388,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -396,15 +401,27 @@ void main() {
     // 在首张卡片时，即使后续页为空，未到末尾也不展示重新洗牌胶囊
     expect(find.byKey(const ValueKey('reshuffle-feed-button')), findsNothing);
 
-    // 划到最后一张卡片（下标 1），此时 prefetchHasMore 为 false，底部浮现重新洗牌按钮
-    await tester.fling(find.byType(PageView), const Offset(0, -600), 2000);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('reshuffle-feed-button')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('reshuffle-feed-button')));
-    await tester.pumpAndSettle();
-
     final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final reload = find.byKey(const ValueKey('reshuffle-feed-button')).hitTestable();
+    Future<void> pageWithAlt(LogicalKeyboardKey arrow, int expectedIndex) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(arrow);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      expect(pages.page, expectedIndex);
+      expect(container.read(feedControllerProvider).currentIndex, expectedIndex);
+    }
+
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 1);
+    expect(reload, findsNothing);
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 2);
+    expect(reload, findsOneWidget);
+    await pageWithAlt(LogicalKeyboardKey.arrowUp, 1);
+    expect(reload, findsNothing);
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 2);
+    await tester.tap(reload);
+    await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).currentIndex, 0);
   });
 
@@ -444,6 +461,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: Consumer(

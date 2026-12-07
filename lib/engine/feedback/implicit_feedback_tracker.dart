@@ -136,6 +136,7 @@ class ImplicitFeedbackTracker {
     }
     final dwell = currentDwellMs();
     _current = null;
+    if (dwell == 0) return null;
     return ImplicitFeedback(
       eventId: _newEventId(),
       cardId: c.cardId,

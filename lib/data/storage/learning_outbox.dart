@@ -54,8 +54,8 @@ class SqlLearningOutbox implements LearningOutbox, FavoriteStore {
     });
   }
 
-  Future<void> insert(Transaction tx, String id, String kind, String payload) async {
-    final bytes = utf8.encode(payload).length;
+  Future<void> insert(Transaction tx, String id, String kind, String payload, {int reservedBytes = 0}) async {
+    final bytes = utf8.encode(payload).length + reservedBytes;
     final old = await tx.query('outbox', where: 'scope=? AND event_id=?', whereArgs: [scope.encoding, id]);
     if (old.isNotEmpty) {
       if (old.single['payload'] != payload || old.single['kind'] != kind) {
@@ -205,30 +205,66 @@ class SqlLearningOutbox implements LearningOutbox, FavoriteStore {
     if (pending.any((r) => asJsonMap(jsonDecode(r['payload'] as String))['card_id'] == state.cardId)) return;
     await _cache(tx, state);
   });
-  @override
-  Future<void> enqueueFavorite(String cardId, FavoriteCommand command) => _run((tx) async {
+  String _favoritePayload(QueuedFavorite item) => jsonEncode({
+    'card_id': item.cardId,
+    'command': {
+      'operation_id': item.operationId,
+      'desired_state': item.desiredState,
+      'expected_revision': item.resolvedCommand?.expectedRevision,
+    },
+  });
+
+  Future<void> _enqueueFavorite(QueuedFavorite item) => _run((tx) async {
     final conflicts = await tx.query(
       'outbox',
       where: "scope=? AND kind='favorite' AND state='conflict'",
       whereArgs: [scope.encoding],
     );
-    if (conflicts.any((r) => asJsonMap(jsonDecode(r['payload'] as String))['card_id'] == cardId)) {
+    if (conflicts.any((r) => asJsonMap(jsonDecode(r['payload'] as String))['card_id'] == item.cardId)) {
       throw const LearningStoreException(LearningStoreFailure.conflict);
     }
     final existing = await tx.query(
       'outbox',
       columns: ['event_id'],
       where: 'scope=? AND event_id=?',
-      whereArgs: [scope.encoding, command.operationId],
+      whereArgs: [scope.encoding, item.operationId],
     );
-    await insert(tx, command.operationId, 'favorite', jsonEncode({'card_id': cardId, 'command': command.toJson()}));
-    if (existing.isEmpty) {
-      await _cache(
-        tx,
-        FavoriteState(cardId: cardId, starred: command.desiredState, revision: command.expectedRevision + 1),
-      );
+    final command = item.resolvedCommand;
+    // null 解析为整数后最多增加 16 字节；入队时预留这部分容量。
+    await insert(tx, item.operationId, 'favorite', _favoritePayload(item), reservedBytes: command == null ? 16 : 0);
+    if (existing.isEmpty && command != null) {
+      await _cache(tx, _favoriteProjection(item.cardId, command));
     }
   });
+
+  FavoriteState _favoriteProjection(String cardId, FavoriteCommand command) =>
+      FavoriteState(cardId: cardId, starred: command.desiredState, revision: command.expectedRevision + 1);
+
+  @override
+  Future<void> enqueueFavorite(String cardId, FavoriteCommand command) =>
+      _enqueueFavorite(QueuedFavorite(cardId, command));
+
+  @override
+  Future<void> enqueueFavoriteIntent(QueuedFavorite item) => _enqueueFavorite(item);
+
+  @override
+  Future<void> resolveFavorite(QueuedFavorite item, FavoriteCommand command) => _run((tx) async {
+    if (item.resolvedCommand != null ||
+        command.operationId != item.operationId ||
+        command.desiredState != item.desiredState) {
+      throw const LearningStoreException(LearningStoreFailure.conflict);
+    }
+    final payload = _favoritePayload(QueuedFavorite(item.cardId, command));
+    final updated = await tx.update(
+      'outbox',
+      {'payload': payload, 'bytes': utf8.encode(payload).length},
+      where: "scope=? AND event_id=? AND kind='favorite' AND state='pending' AND payload=?",
+      whereArgs: [scope.encoding, item.operationId, _favoritePayload(item)],
+    );
+    if (updated != 1) throw const LearningStoreException(LearningStoreFailure.conflict);
+    await _cache(tx, _favoriteProjection(item.cardId, command));
+  });
+
   @override
   Future<List<QueuedFavorite>> pendingFavorites() => _run((tx) async {
     final rows = await tx.query(
@@ -244,23 +280,30 @@ class SqlLearningOutbox implements LearningOutbox, FavoriteStore {
       final card = data.reqString('card_id');
       if (row['state'] == 'conflict') blocked.add(card);
       if (!blocked.contains(card)) {
-        result.add(QueuedFavorite(card, FavoriteCommand.fromJson(asJsonMap(data['command']))));
+        final command = asJsonMap(data['command']);
+        result.add(
+          command.containsKey('expected_revision') && command['expected_revision'] == null
+              ? QueuedFavorite.intent(card, command.reqString('operation_id'), command.reqBool('desired_state'))
+              : QueuedFavorite(card, FavoriteCommand.fromJson(command)),
+        );
       }
     }
     return result;
   });
   @override
   Future<void> settleFavorite(QueuedFavorite item, FavoriteState state) => _run((tx) async {
-    if (state.cardId != item.cardId ||
-        state.starred != item.command.desiredState ||
-        state.revision != item.command.expectedRevision + 1) {
+    final command = item.resolvedCommand;
+    if (command == null ||
+        state.cardId != item.cardId ||
+        state.starred != command.desiredState ||
+        state.revision != command.expectedRevision + 1) {
       throw const LearningStoreException(LearningStoreFailure.conflict);
     }
     await tx.update(
       'outbox',
       {'state': 'delivered'},
       where: "scope=? AND event_id=? AND state='pending'",
-      whereArgs: [scope.encoding, item.command.operationId],
+      whereArgs: [scope.encoding, item.operationId],
     );
     // 后续离线决定已经在缓存中，旧回执不能回滚最新意图。
     final remaining = await tx.query(
@@ -279,7 +322,7 @@ class SqlLearningOutbox implements LearningOutbox, FavoriteStore {
       'outbox',
       {'state': 'conflict'},
       where: "scope=? AND event_id=? AND state='pending'",
-      whereArgs: [scope.encoding, item.command.operationId],
+      whereArgs: [scope.encoding, item.operationId],
     );
   });
 }

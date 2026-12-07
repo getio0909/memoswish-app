@@ -32,12 +32,39 @@ void main() {
   late Session session;
   setUp(() {
     session = Session(
-      mode: ConnectionMode.cloud,
+      mode: ConnectionMode.selfHosted,
       baseUrl: 'https://learn.example',
       serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
       accessToken: 'private-jwt',
     );
   });
+  test('a legacy workspace denial holds the account and clears from another workspace', () async {
+    final a = AccountScope(server: 'https://example.com', tenantId: 'one', userId: 'member');
+    final b = AccountScope(server: a.server, tenantId: 'two', userId: a.userId);
+    final otherAccount = AccountScope(server: a.server, tenantId: a.tenantId, userId: 'other');
+    final otherServer = AccountScope(server: 'https://example.com/other', tenantId: a.tenantId, userId: a.userId);
+    SharedPreferences.setMockInitialValues({
+      'flutter.ltk.scope.v1.${scopeKey(a)}': a.encoding,
+      'flutter.ltk.study_policy_denied.v1.${scopeKey(a)}': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final store = PrefsSessionStore(prefs);
+    expect(store.cachedStudyDenied(b), isTrue);
+    expect(store.cachedStudyDenied(otherAccount), isFalse);
+    expect(store.cachedStudyDenied(otherServer), isFalse);
+    await store.saveCachedStudyDecision(b, denied: false);
+    expect(store.cachedStudyDenied(a), isFalse);
+    expect(store.cachedStudyDenied(b), isFalse);
+
+    await store.saveCachedStudyDecision(b, denied: true);
+    await prefs.reload();
+    final restarted = PrefsSessionStore(prefs);
+    expect(restarted.cachedStudyDenied(a), isTrue);
+    expect(restarted.cachedStudyDenied(b), isTrue);
+    expect(restarted.cachedStudyDenied(otherAccount), isFalse);
+    expect(restarted.cachedStudyDenied(otherServer), isFalse);
+  });
+
   test('pending revocations survive current save clear and restart from secure bytes', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

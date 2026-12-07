@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,13 +121,19 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
     }
   }
 
-  Future<void> _join(PublicDeckSummary deck, {required bool update}) async {
+  Future<void> _join(PublicDeckSummary deck, {required bool update, String? updateDeckId}) async {
     if (_joining || !ref.read(communityVisibleProvider)) return;
     setState(() => _joining = true);
     try {
       final command = CommunityFork(publicDeckId: deck.publicDeckId, publicVersion: deck.publicVersion);
       if (update) {
-        await offerCommunityVersion(context, ref, command: command, title: shortDeckTitle(context, deck.title));
+        await offerCommunityVersion(
+          context,
+          ref,
+          command: command,
+          updateDeckId: updateDeckId,
+          title: shortDeckTitle(context, deck.title),
+        );
       } else {
         await addCommunityDeck(context, ref, command);
       }
@@ -279,27 +286,48 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
       final id = deck.publicDeckId;
       final observed = widget.observedCopies[id];
       final receipt = receipts[id];
-      final copy = (observed?.version ?? 0) > (receipt?.version ?? 0) ? observed : receipt;
+      final cachedCopy = (observed?.version ?? 0) > (receipt?.version ?? 0) ? observed : receipt;
+      final canLookup = ref.watch(communityForkLookupProvider);
+      final canUpdate = ref.watch(communityForkUpdatesProvider);
       final subscription = subs.asData?.value[id];
       final latest = subscription != null && subscription.deck.publicVersion > deck.publicVersion
           ? subscription.deck
           : deck;
-      final hasNewVersion = copy == null ? subscription?.hasNewVersion ?? false : latest.publicVersion > copy.version;
-      final resume = widget.onContinue;
-      final canContinue = copy != null && !hasNewVersion && resume != null;
       final name = titleCounts[deck.title] == 1 ? deck.title : '${deck.title} · ${deck.author.pseudonym}';
       var uniqueName = name;
       // 同名作者也可能发布多个同名卡组。
       for (var suffix = 2; !actionNames.add(uniqueName); suffix++) {
         uniqueName = '$name ($suffix)';
       }
-      return _CatalogDeckCard(
-        deck: deck,
-        actionName: uniqueName,
-        primaryLabel: hasNewVersion ? s.catalogUpdate : (canContinue ? s.catalogContinue : s.catalogJoin),
-        onPrimary: _joining
-            ? null
-            : (canContinue ? () => resume(copy.deckId) : () => _join(latest, update: hasNewVersion)),
+      return Consumer(
+        builder: (context, ref, _) {
+          final lookup = canLookup ? ref.watch(currentCommunityForkProvider((publicDeckId: id, deckId: null))) : null;
+          final found = lookup?.asData?.value;
+          final copy = canLookup
+              ? (found == null ? null : (deckId: found.deckId, version: found.publicVersion))
+              : cachedCopy;
+          final update = copy != null
+              ? latest.publicVersion > copy.version
+              : !canLookup && subscription?.hasNewVersion == true;
+          final resume = widget.onContinue;
+          final canContinue = copy != null && !update && resume != null;
+          final failed = lookup?.hasError == true;
+          return _CatalogDeckCard(
+            deck: deck,
+            actionName: uniqueName,
+            onPreview: () => openCommunityDetail(context, id, observedCopy: cachedCopy),
+            primaryLabel: failed
+                ? s.retry
+                : (update ? s.catalogUpdate : (canContinue ? s.catalogContinue : s.catalogJoin)),
+            onPrimary: _joining || lookup?.isLoading == true
+                ? null
+                : failed
+                ? () => ref.invalidate(currentCommunityForkProvider((publicDeckId: id, deckId: null)))
+                : canContinue
+                ? () => resume(copy.deckId)
+                : () => _join(latest, update: update, updateDeckId: canUpdate && update ? copy?.deckId : null),
+          );
+        },
       );
     }
 
@@ -361,12 +389,14 @@ class _CatalogDeckCard extends StatelessWidget {
     required this.actionName,
     required this.primaryLabel,
     required this.onPrimary,
+    required this.onPreview,
   });
 
   final PublicDeckSummary deck;
   final String actionName;
   final String primaryLabel;
   final VoidCallback? onPrimary;
+  final VoidCallback onPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -415,7 +445,7 @@ class _CatalogDeckCard extends StatelessWidget {
                   excludeFromSemantics: true,
                   child: IconButton(
                     style: ReadingLayout.buttonStyle,
-                    onPressed: () => openCommunityDetail(context, deck.publicDeckId),
+                    onPressed: onPreview,
                     icon: Icon(Icons.menu_book_outlined, semanticLabel: previewLabel),
                   ),
                 ),
@@ -428,12 +458,18 @@ class _CatalogDeckCard extends StatelessWidget {
   }
 }
 
-Future<void> openCommunityDetail(BuildContext context, String id) =>
-    Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => CommunityDeckScreen(id: id)));
+Future<void> openCommunityDetail(BuildContext context, String id, {CommunityCopy? observedCopy}) =>
+    Navigator.of(context).push(
+      motionPageRoute<void>(
+        context,
+        builder: (_) => CommunityDeckScreen(id: id, observedCopy: observedCopy),
+      ),
+    );
 
 class CommunityDeckScreen extends ConsumerStatefulWidget {
-  const CommunityDeckScreen({super.key, required this.id});
+  const CommunityDeckScreen({super.key, required this.id, this.observedCopy});
   final String id;
+  final CommunityCopy? observedCopy;
   @override
   ConsumerState<CommunityDeckScreen> createState() => _CommunityDeckState();
 }
@@ -513,6 +549,16 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
           if (deck == null) return const Center(child: CircularProgressIndicator());
           final id = deck.publicDeckId, version = deck.publicVersion;
           final followed = subs.asData?.value[id];
+          final lookup = ref.watch(communityForkLookupProvider)
+              ? ref.watch(currentCommunityForkProvider((publicDeckId: id, deckId: null)))
+              : null;
+          final copy = lookup?.asData?.value;
+          final cachedVersion = ref.watch(communityCopiesProvider)[id]?.version;
+          final knownVersion = max(widget.observedCopy?.version ?? 0, cachedVersion ?? 0);
+          final update = lookup != null
+              ? copy != null && copy.publicVersion < version
+              : (knownVersion > 0 ? knownVersion < version : followed?.hasNewVersion == true);
+          final canUpdate = ref.watch(communityForkUpdatesProvider);
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -526,13 +572,28 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
               Wrap(
                 children: [
                   FilledButton(
-                    onPressed: _busy
+                    onPressed: _busy || lookup?.isLoading == true
                         ? null
+                        : lookup?.hasError == true
+                        ? () => ref.invalidate(currentCommunityForkProvider((publicDeckId: id, deckId: null)))
                         : () => _run(
-                            () =>
-                                addCommunityDeck(context, ref, CommunityFork(publicDeckId: id, publicVersion: version)),
+                            () => update
+                                ? offerCommunityVersion(
+                                    context,
+                                    ref,
+                                    command: CommunityFork(publicDeckId: id, publicVersion: version),
+                                    updateDeckId: canUpdate ? copy?.deckId : null,
+                                    title: shortDeckTitle(context, deck.snapshot.title),
+                                  )
+                                : addCommunityDeck(
+                                    context,
+                                    ref,
+                                    CommunityFork(publicDeckId: id, publicVersion: version),
+                                  ),
                           ),
-                    child: Text(s.communityAdd),
+                    child: Text(
+                      lookup?.hasError == true ? s.retry : (update ? s.communityUpdateAction : s.communityAdd),
+                    ),
                   ),
                   OutlinedButton(
                     onPressed: _busy || !subs.hasValue

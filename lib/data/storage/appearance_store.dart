@@ -7,30 +7,29 @@ import 'package:uuid/uuid.dart';
 
 /// 外观数据只进入本机私有目录，不复用上传、导出或资产仓储。
 class AppearanceStore {
-  AppearanceStore(this.prefs, this.directory, this.prefix);
+  AppearanceStore(this.prefs, this.directory);
   final SharedPreferences prefs;
   final Future<Directory> Function() directory;
-  final String prefix;
 
   Map<String, dynamic> read() {
     try {
-      return jsonDecode(prefs.getString('${prefix}appearance.v1') ?? '{}') as Map<String, dynamic>;
+      return jsonDecode(prefs.getString('appearance.v1') ?? '{}') as Map<String, dynamic>;
     } catch (_) {
       return {};
     }
   }
 
   Future<void> save(Map<String, dynamic> value) async {
-    if (!await prefs.setString('${prefix}appearance.v1', jsonEncode(value))) {
+    if (!await prefs.setString('appearance.v1', jsonEncode(value))) {
       throw const FileSystemException('Appearance preferences could not be saved');
     }
   }
 
-  String? get pendingScope => prefs.getString('${prefix}background-picker-scope');
+  String? get pendingScope => prefs.getString('background-picker-scope');
   Future<void> pending(String? scope) async {
     final ok = scope == null
-        ? await prefs.remove('${prefix}background-picker-scope')
-        : await prefs.setString('${prefix}background-picker-scope', scope);
+        ? await prefs.remove('background-picker-scope')
+        : await prefs.setString('background-picker-scope', scope);
     if (!ok) throw const FileSystemException('Picker ownership could not be saved');
   }
 

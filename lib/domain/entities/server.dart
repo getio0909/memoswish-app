@@ -65,7 +65,7 @@ class ServerInfo {
   /// 部署模式。
   final DeploymentMode mode;
 
-  /// 启用的特性（如 `self-hosted`、`commercial-saas`）。
+  /// 启用的特性（如 `self-hosted`、`oidc`）。
   final List<String> features;
 
   /// 是否开放注册。

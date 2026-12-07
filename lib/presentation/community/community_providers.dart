@@ -5,6 +5,7 @@ import '../../data/api/memoswish_api.dart';
 import '../../data/storage/prefs_stores.dart';
 import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
+import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 
 final communityAccountProvider = Provider<bool>((ref) {
@@ -13,6 +14,26 @@ final communityAccountProvider = Provider<bool>((ref) {
   final version = session.serverInfo.protocolVersion.split('.');
   return session.serverInfo.protocolMajor == 2 && (int.tryParse(version.elementAtOrNull(1) ?? '') ?? 0) >= 23;
 });
+
+final communityForkLookupProvider = Provider<bool>((ref) {
+  if (!ref.watch(communityAccountProvider)) return false;
+  final version = ref.watch(sessionProvider)!.serverInfo.protocolVersion.split('.');
+  return (int.tryParse(version.elementAtOrNull(1) ?? '') ?? 0) >= 26;
+});
+
+final communityForkUpdatesProvider = Provider<bool>(
+  (ref) => ref.watch(communityForkLookupProvider) && ref.watch(sessionProvider)?.user?.role == 'owner',
+);
+
+typedef CommunityCopyLookup = ({String publicDeckId, String? deckId});
+
+final currentCommunityForkProvider = FutureProvider.autoDispose.family<CommunityForkReceipt?, CommunityCopyLookup>((
+  ref,
+  key,
+) {
+  ref.watch(communityRevisionProvider);
+  return ref.watch(communityRepositoryProvider).currentFork(key.publicDeckId, deckId: key.deckId);
+}, retry: (_, _) => null);
 
 final communityRepositoryProvider = Provider<CommunityRepository>(
   (ref) => CommunityRepository(ref.watch(apiProvider)!),
@@ -32,7 +53,7 @@ final communityPreferenceProvider = AsyncNotifierProvider.autoDispose<CommunityP
 class CommunityPreference extends AsyncNotifier<bool> {
   @override
   Future<bool> build() async {
-    if (!ref.watch(communityAccountProvider)) return true;
+    if (!ref.watch(communityAccountProvider) || ref.watch(studyAccessProvider) != StudyAccess.confirmed) return true;
     return (await ref.watch(communityRepositoryProvider).preferences()).onlyOwnKnowledge;
   }
 
@@ -53,7 +74,10 @@ class CommunityPreference extends AsyncNotifier<bool> {
 }
 
 final communityVisibleProvider = Provider<bool>(
-  (ref) => ref.watch(communityAccountProvider) && ref.watch(communityPreferenceProvider).asData?.value == false,
+  (ref) =>
+      ref.watch(communityAccountProvider) &&
+      ref.watch(studyAccessProvider) == StudyAccess.confirmed &&
+      ref.watch(communityPreferenceProvider).asData?.value == false,
 );
 
 enum CommunityAction { save, add, follow, unfollow, publish, agent, catalog, detail }
@@ -124,8 +148,7 @@ class CommunityVersionNotices extends Notifier<int> {
   @override
   int build() => 0;
 
-  PrefsSessionStore get _store =>
-      PrefsSessionStore(ref.read(sharedPreferencesProvider), prefix: ref.read(editionProvider).preferencePrefix);
+  PrefsSessionStore get _store => PrefsSessionStore(ref.read(sharedPreferencesProvider));
 
   int acknowledged(AccountScope? scope, String id) =>
       scope == null ? 0 : _store.acknowledgedCommunityVersion(scope, id);

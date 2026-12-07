@@ -118,6 +118,7 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MemoswishApp()));
     await tester.pumpAndSettle();
     expect(find.byType(FeedScreen), findsOneWidget);
+    clock.advance(const Duration(seconds: 1));
     final before = container.read(feedControllerProvider);
     final loads = players.players['tts']!.calls.where((call) => call.startsWith('load:')).length;
     await tester.tap(find.byTooltip('更多操作'));

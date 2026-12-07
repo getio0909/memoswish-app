@@ -10,9 +10,6 @@ enum ConnectionMode {
   /// 直连自托管 `memoswishd`。
   selfHosted,
 
-  /// 官方云端 SaaS 账号。
-  cloud,
-
   /// 用户显式选择的内置演示。
   demo;
 

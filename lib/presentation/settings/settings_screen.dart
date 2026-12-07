@@ -199,7 +199,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsHeading(strings.settingsAbout),
           ListTile(
             leading: const BrandMark(),
-            title: Text(strings.applicationName(ref.watch(editionProvider))),
+            title: Text(strings.appName),
             subtitle: Text(
               '${strings.brand} · ${strings.slogan}',
               // 标题已播报应用名，副标题仅播报标语，避免英文品牌名重复。

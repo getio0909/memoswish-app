@@ -17,7 +17,7 @@ SessionResponse credential(String label, {String account = 'a', String? tenant})
 Session opaque(FakeClock clock, {String account = 'a', bool workspace = false, bool expired = false}) {
   final now = clock.nowUtc().subtract(Duration(seconds: expired ? 120 : 0));
   return Session(
-    mode: ConnectionMode.cloud,
+    mode: ConnectionMode.selfHosted,
     baseUrl: 'https://learn.example',
     serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'mode': 'multi_tenant'}),
     accountCredentials: SessionCredential.issue(credential('root-$account', account: account), now),

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/domain.dart';
 import '../brand_mark.dart';
 import '../connect/connect_controller.dart';
+import '../feed/widgets/feed_end_card.dart';
 import '../feed/widgets/study_loading_card.dart';
 import '../feed/widgets/tiktok_viewport.dart';
 import '../l10n/localization.dart';
@@ -30,12 +31,12 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
   MainDestination _destination = MainDestination.community;
   final _pages = PageController();
   final _items = <_Position>[];
-  int _base = 0, _current = 0;
+  int _base = 0, _current = 0, _generation = 0;
+  int get _end => _base + _items.length;
   String? _next;
   Object? _error;
   bool _busy = false;
-  String get _key =>
-      '${ref.read(editionProvider).preferencePrefix}.community.position.${ref.read(publicServerUrlProvider)}';
+  String get _key => '.community.position.${ref.read(publicServerUrlProvider)}';
 
   @override
   void initState() {
@@ -58,7 +59,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     if (mounted && cursor != null && _items.isEmpty && _error != null) await _load(null);
   }
 
-  Future<void> _load(String? cursor, {int index = 0}) async {
+  Future<void> _load(String? cursor, {int index = 0, bool refresh = false}) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -69,7 +70,13 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
       if (!mounted) return;
       if (cursor != null && cursor == result.nextCursor) throw const FormatException('Repeated anonymous cursor');
       final initial = _items.isEmpty;
+      final end = _end;
       setState(() {
+        if (refresh && result.items.isNotEmpty) {
+          _items.clear();
+          _base = _current = 0;
+          _generation++;
+        }
         _items.addAll([for (final (i, p) in result.items.indexed) (preview: p, cursor: cursor, index: i)]);
         _next = result.nextCursor;
         if (initial && _items.isNotEmpty) _current = index.clamp(0, _items.length - 1);
@@ -79,9 +86,11 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
           _base += remove;
         }
       });
-      if (initial && _current > 0) {
+      if (!refresh && _current == end && _current < _end) _savePosition(_items[_current - _base]);
+      if (initial && _items.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _pages.hasClients) _pages.jumpToPage(_current - _base);
+          if (mounted && _current > 0 && _pages.hasClients) _pages.jumpToPage(_current - _base);
+          if (mounted && _current - _base >= _items.length - 2 && _next != null) unawaited(_load(_next));
         });
       }
     } catch (e) {
@@ -93,11 +102,14 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
 
   void _settle(int i, double velocity) {
     final local = i - _base;
-    if (local < 0 || local >= _items.length) return;
-    setState(() => _current = i);
-    final p = _items[local];
-    unawaited(ref.read(sharedPreferencesProvider).setString(_key, jsonEncode({'cursor': p.cursor, 'index': p.index})));
+    if (local < 0 || i > _end) return;
+    if (_current != i) setState(() => _current = i);
+    if (i < _end) _savePosition(_items[local]);
     if (local >= _items.length - 2 && _next != null) unawaited(_load(_next));
+  }
+
+  void _savePosition(_Position p) {
+    unawaited(ref.read(sharedPreferencesProvider).setString(_key, jsonEncode({'cursor': p.cursor, 'index': p.index})));
   }
 
   void _connect([CommunityAction? action, CommunityPreview? p]) {
@@ -158,34 +170,46 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
             )
           : TikTokViewport(
               controller: _pages,
-              itemCount: _items.length,
+              itemCount: _items.length + 1,
+              contextGeneration: _generation,
               baseOffset: _base,
               currentIndex: _current,
               onSwipeStarted: () {},
               onSettled: _settle,
+              findChildIndexCallback: (key) {
+                if (key == const ValueKey('guest-end')) return _items.length;
+                if (key case ValueKey<(int, int)>(value: (final generation, final logical))) {
+                  if (generation == _generation && logical >= _base && logical < _end) return logical - _base;
+                }
+                return null;
+              },
               itemBuilder: (ctx, i) {
+                final logical = _base + i;
+                final active = _destination == MainDestination.community && _current == logical;
+                final previous = active && i > 0 ? () => _pages.jumpToPage(logical - 1 - _base) : null;
+                if (logical == _end) {
+                  return FeedEndCard(
+                    key: const ValueKey('guest-end'),
+                    loading: _busy,
+                    hasMore: _next != null,
+                    error: _error == null ? null : communityError(context, _error!),
+                    onRefresh: active && !_busy ? () => _load(_next, refresh: _next == null) : null,
+                    onPrevious: previous,
+                  );
+                }
                 final p = _items[i].preview;
-                return SafeArea(
-                  key: ValueKey(_base + i),
-                  child: Column(
-                    children: [
-                      if (_error != null) Text(communityError(context, _error!)),
-                      if (_error != null || (i == _items.length - 1 && _next != null))
-                        TextButton(
-                          onPressed: _busy ? null : () => _load(_next),
-                          child: Text(_error == null ? s.communityMore : s.retry),
-                        ),
-                      Expanded(
-                        child: CommunityPreviewCard(
-                          showCommunityLabel: false,
-                          active: _destination == MainDestination.community && _current == _base + i,
-                          preview: p,
-                          previous: i > 0 ? () => _pages.jumpToPage(i - 1) : null,
-                          next: i + 1 < _items.length ? () => _pages.jumpToPage(i + 1) : null,
-                          onAction: (a) => _connect(a, p),
-                        ),
-                      ),
-                    ],
+                final next = active ? () => _pages.jumpToPage(logical + 1 - _base) : null;
+                return LayoutBuilder(
+                  key: ValueKey((_generation, logical)),
+                  builder: (_, bounds) => CommunityPreviewCard(
+                    compact: bounds.maxHeight <= 300,
+                    active: _current == logical,
+                    tabSelected: _destination == MainDestination.community,
+                    preview: p,
+                    onPrevious: previous,
+                    onNext: next,
+                    canInteract: () => mounted && _destination == MainDestination.community && _current == logical,
+                    onAction: (a) => _connect(a, p),
                   ),
                 );
               },

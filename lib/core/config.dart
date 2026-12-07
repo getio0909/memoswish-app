@@ -1,8 +1,4 @@
 /// 全局配置常量与编译期环境变量。
-///
-/// 可通过 `--dart-define` 覆盖：
-/// - `MEMOSWISH_SERVER_URL`：自托管模式默认服务器地址。
-/// - `MEMOSWISH_CLOUD_URL`：官方云端 SaaS 地址（v0.1 尚未上线，默认为空）。
 library;
 
 import 'logging.dart';
@@ -11,17 +7,19 @@ import 'logging.dart';
 abstract final class AppConfig {
   /// 在凭据恢复和网络访问前拒绝旧编译参数，包含空值与新旧共存。
   static void validateEnvironment() {
-    const legacy = <String, String>{
-      if (bool.hasEnvironment('LEARNTOK_SERVER_URL')) 'LEARNTOK_SERVER_URL': 'MEMOSWISH_SERVER_URL',
-      if (bool.hasEnvironment('LEARNTOK_CLOUD_URL')) 'LEARNTOK_CLOUD_URL': 'MEMOSWISH_CLOUD_URL',
+    const legacy = <String, String?>{
+      if (bool.hasEnvironment('LEARNTOK_SERVER_URL')) 'LEARNTOK_SERVER_URL': 'MEMOSWISH_DEFAULT_SERVER_URL',
+      if (bool.hasEnvironment('LEARNTOK_CLOUD_URL')) 'LEARNTOK_CLOUD_URL': null,
+      if (bool.hasEnvironment('LEARNTOK_EDITION')) 'LEARNTOK_EDITION': null,
       if (bool.hasEnvironment('LEARNTOK_LEGACY_VERIFY_UNTIL'))
         'LEARNTOK_LEGACY_VERIFY_UNTIL': 'MEMOSWISH_LEGACY_VERIFY_UNTIL',
       if (bool.hasEnvironment('LEARNTOK_HISTORY_ITEMS')) 'LEARNTOK_HISTORY_ITEMS': 'MEMOSWISH_HISTORY_ITEMS',
-      if (bool.hasEnvironment('LEARNTOK_EDITION')) 'LEARNTOK_EDITION': 'MEMOSWISH_EDITION',
     };
     if (legacy.isNotEmpty) {
       final entry = legacy.entries.first;
-      final message = 'Legacy compile-time define ${entry.key} is unsupported. Use ${entry.value}.';
+      final replacement = entry.value;
+      final guidance = replacement == null ? 'This setting has been removed.' : 'Use $replacement.';
+      final message = 'Legacy compile-time define ${entry.key} is unsupported. $guidance';
       const Logger('startup').error(message);
       throw StateError(message);
     }
@@ -33,23 +31,8 @@ abstract final class AppConfig {
   /// S22 验收后由部署统一写入固定截止；0 表示尚未启用兼容截止。
   static const int legacyVerifyUntil = int.fromEnvironment('MEMOSWISH_LEGACY_VERIFY_UNTIL');
 
-  /// 服务端默认端口（`memoswishd`）。
-  static const int defaultServerPort = 8787;
-
-  /// 桌面 / iOS 模拟器默认开发地址。
-  static const String defaultDevServerUrl = 'http://127.0.0.1:$defaultServerPort';
-
-  /// Android 模拟器访问宿主机的默认地址。
-  static const String androidEmulatorServerUrl = 'http://10.0.2.2:$defaultServerPort';
-
-  /// 编译期注入的自托管服务器地址（release 为空时须手动输入）。
-  static const String serverUrlOverride = String.fromEnvironment('MEMOSWISH_SERVER_URL');
-
-  /// 社区构建的公共服务器地址；源码构建默认为空。
+  /// 构建时指定的公共服务器地址，未指定时由用户手填。
   static const String defaultServerUrl = String.fromEnvironment('MEMOSWISH_DEFAULT_SERVER_URL');
-
-  /// 编译期注入的官方云端地址（为空表示云端模式不可用）。
-  static const String cloudUrl = String.fromEnvironment('MEMOSWISH_CLOUD_URL');
 
   /// 单页拉取卡片数（服务端上限 50）。
   static const int feedPageLimit = 10;

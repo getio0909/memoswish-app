@@ -54,6 +54,7 @@ class FeedbackUploader {
     this.retryMax = AppConfig.feedbackRetryMax,
     this.maxQueueLength = 5000,
     this.flushFavorites,
+    this.canUpload,
   }) : _repository = repository,
        _store = store,
        _clock = clock,
@@ -61,6 +62,8 @@ class FeedbackUploader {
        _clientId = clientId;
 
   final Future<void> Function()? flushFavorites;
+  final bool Function()? canUpload;
+  bool get _uploadAllowed => !_disposed && (canUpload?.call() ?? true);
 
   static const _log = Logger('feedback');
 
@@ -233,7 +236,7 @@ class FeedbackUploader {
     _retryTimer?.cancel();
     _retryTimer = null;
     var sent = 0;
-    while (_queue.isNotEmpty && !_disposed) {
+    while (_queue.isNotEmpty && _uploadAllowed) {
       final sessionId = _queue.first.sessionId;
       final chunk = _queue.where((q) => q.sessionId == sessionId).take(maxPerRequest).toList();
       final batch = FeedbackBatch(
@@ -273,7 +276,7 @@ class FeedbackUploader {
       }
     }
     try {
-      if (!_disposed) await flushFavorites?.call();
+      if (_uploadAllowed) await flushFavorites?.call();
     } catch (e) {
       return _fail(sent, e);
     }

@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'domain/domain.dart';
@@ -26,7 +27,8 @@ import 'presentation/theme.dart';
 /// 忆刷应用。
 class MemoswishApp extends ConsumerStatefulWidget {
   /// 构造。
-  const MemoswishApp({super.key});
+  const MemoswishApp({super.key, this.onFirstMeaningfulFrame});
+  final VoidCallback? onFirstMeaningfulFrame;
 
   @override
   ConsumerState<MemoswishApp> createState() => _MemoswishAppState();
@@ -77,29 +79,44 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
       locale: resolveAppLocale(ref.watch(settingsProvider).locale),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      onGenerateTitle: (context) => stringsOf(context).applicationName(ref.watch(editionProvider)),
+      onGenerateTitle: (context) => stringsOf(context).appName,
       debugShowCheckedModeBanner: false,
       theme: buildMemoswishTheme(brightness: Brightness.light),
       darkTheme: buildMemoswishTheme(),
       themeMode: ref.watch(appearanceProvider).mode,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(disableAnimations: _nativeReduceMotion || MediaQuery.disableAnimationsOf(context)),
-        child: AppearanceBackground(child: child!),
-      ),
+      builder: (context, child) {
+        final scheme = Theme.of(context).colorScheme;
+        final icons = scheme.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+        return MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: _nativeReduceMotion || MediaQuery.disableAnimationsOf(context)),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarBrightness: scheme.brightness,
+              statusBarIconBrightness: icons,
+              systemNavigationBarColor: scheme.surface,
+              systemNavigationBarIconBrightness: icons,
+            ),
+            child: AppearanceBackground(child: child!),
+          ),
+        );
+      },
       themeAnimationDuration: Duration.zero,
-      home: const _AppearanceGate(),
+      home: _AppearanceGate(onFirstMeaningfulFrame: widget.onFirstMeaningfulFrame),
     );
   }
 }
 
 /// 保持原有根路由入口，在私有背景归属确定后进入学习界面。
 class _AppearanceGate extends ConsumerWidget {
-  const _AppearanceGate();
+  const _AppearanceGate({this.onFirstMeaningfulFrame});
+  final VoidCallback? onFirstMeaningfulFrame;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceInitializationProvider);
     if (appearance.hasError) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => onFirstMeaningfulFrame?.call());
       final s = stringsOf(context);
       return Scaffold(
         body: ScreenList(
@@ -111,18 +128,17 @@ class _AppearanceGate extends ConsumerWidget {
       );
     }
     if (appearance.isLoading) {
-      return Scaffold(
-        body: Center(child: CircularProgressIndicator(semanticsLabel: stringsOf(context).loading)),
-      );
+      return const SizedBox.expand();
     }
-    return const RootGate();
+    return RootGate(onFirstMeaningfulFrame: onFirstMeaningfulFrame);
   }
 }
 
 /// 根路由：未连接显示连接页，已连接显示信息流。
 class RootGate extends ConsumerStatefulWidget {
   /// 构造。
-  const RootGate({super.key});
+  const RootGate({super.key, this.onFirstMeaningfulFrame});
+  final VoidCallback? onFirstMeaningfulFrame;
 
   @override
   ConsumerState<RootGate> createState() => _RootGateState();
@@ -132,6 +148,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   bool _choosingServer = false;
   bool _fromGuest = false;
   bool _browseExplicitly = false;
+  bool _reportedFirstFrame = false;
 
   void _browse() {
     ref.read(pendingCommunityIntentProvider.notifier).set(null);
@@ -148,7 +165,18 @@ class _RootGateState extends ConsumerState<RootGate> {
     final session = ref.watch(sessionProvider);
     final restoring = ref.watch(sessionRestorationProvider);
     final busy = ref.watch(sessionBusyProvider);
-    if (restoring.isLoading || busy) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (restoring.isLoading || busy) {
+      // 认证转换保留原有隔离，初次恢复期间启动画面继续由系统承载。
+      return _reportedFirstFrame
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : const SizedBox.expand();
+    }
+    if (!_reportedFirstFrame) {
+      _reportedFirstFrame = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFirstMeaningfulFrame?.call();
+      });
+    }
     if (session == null) {
       final publicUrl = ref.watch(publicServerUrlProvider);
       final firstRun =

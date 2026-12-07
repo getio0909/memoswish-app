@@ -11,6 +11,7 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/stats_starred_sheet.dart';
 import 'package:memoswish/presentation/feed/widgets/tiktok_viewport.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/fakes.dart';
@@ -82,6 +83,7 @@ void main() {
         feedbackUploaderProvider.overrideWithValue(uploader),
         assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
         audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+        studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
         audioSessionProvider.overrideWithValue(SilentAudioSession()),
       ],
     );
@@ -131,6 +133,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(store),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -143,6 +146,7 @@ void main() {
     var compactions = 0;
     var previousBase = 0;
     for (var position = 1; position <= 100; position++) {
+      clock.advance(const Duration(milliseconds: 100));
       await tester.fling(find.byType(PageView), Offset(0, -tester.getSize(find.byType(PageView)).height * 0.75), 2000);
       await tester.pumpAndSettle();
       final state = container.read(feedControllerProvider);
@@ -174,7 +178,7 @@ void main() {
     Navigator.of(tester.element(find.byType(StatsAndStarredSheet))).pop();
     await tester.pumpAndSettle();
     final before = container.read(feedControllerProvider);
-    controller.onSwipeSettled(before.currentIndex - 1, 1);
+    tester.widget<PageView>(find.byType(PageView)).controller!.jumpToPage(before.currentIndex - before.baseOffset - 1);
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).currentIndex, before.currentIndex - 1);
     final staleGeneration = controller.viewportGeneration;

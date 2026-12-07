@@ -16,13 +16,12 @@ final contentRepositoryProvider = Provider<ContentRepository>((ref) {
   if (api == null || scope == null) throw StateError('No authoring session');
   final resources = ref.read(sessionResourcesProvider);
   final prefs = ref.read(sharedPreferencesProvider);
-  final prefix = ref.read(editionProvider).preferencePrefix;
   final repository = ApiContentRepository(
     api,
     onMutation: () async {
       if (!ref.mounted || ref.read(accountScopeProvider) != scope) return;
       await ref.read(feedSnapshotStoreProvider).retire();
-      await PrefsSessionStore(prefs, prefix: prefix).eraseCachedData(scope);
+      await PrefsSessionStore(prefs).eraseCachedData(scope);
       if (ref.mounted && ref.read(accountScopeProvider) == scope) {
         ref.invalidate(feedSnapshotStoreProvider);
       }

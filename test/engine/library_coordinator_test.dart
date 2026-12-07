@@ -17,7 +17,7 @@ void main() {
     await coordinator.flush();
     expect(repo.commands.length, 1);
     expect(store.conflicts, {'card'});
-    expect(store.queue.single.command.operationId, 'unpublished');
+    expect(store.queue.single.operationId, 'unpublished');
   });
   test('offline explicit intents retain order and retry same operation after lost response', () async {
     final store = FavoriteMemory()..values['card'] = const FavoriteState(cardId: 'card', starred: false, revision: 0);
@@ -46,6 +46,6 @@ void main() {
     await c.flush();
     expect(repo.commands.length, 1);
     expect(store.conflicts, {'card'});
-    expect(store.queue.single.command.expectedRevision, 4);
+    expect(store.queue.single.resolvedCommand!.expectedRevision, 4);
   });
 }

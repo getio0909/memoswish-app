@@ -8,6 +8,7 @@ import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/fakes.dart';
@@ -59,6 +60,7 @@ class _Harness {
   _Harness() {
     final clock = FakeClock();
     overrides = [
+      studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
       sessionStoreProvider.overrideWithValue(
         MemorySessionStore(
           session: Session(
@@ -194,6 +196,7 @@ void main() {
       addTearDown(h.close);
       h.controller.start();
       await Future<void>.delayed(Duration.zero);
+      h.controller.onStudyPageVisible(0, h.state.entries.first, generation: h.controller.viewportGeneration);
       final cardId = h.controller.tracker.currentCardId!;
       final hiding = h.controller.hideCard(cardId, action, generation: h.controller.viewportGeneration);
       await Future<void>.delayed(Duration.zero);

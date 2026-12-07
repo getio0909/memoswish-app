@@ -21,8 +21,8 @@ class ProfileTab extends ConsumerWidget {
   const ProfileTab({super.key, required this.active, required this.onLibrary, required this.onContent, this.onPublish});
 
   final bool active;
-  final VoidCallback onLibrary;
-  final VoidCallback onContent;
+  final VoidCallback? onLibrary;
+  final VoidCallback? onContent;
   final VoidCallback? onPublish;
 
   @override

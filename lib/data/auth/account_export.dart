@@ -16,6 +16,8 @@ class FileAccountExport implements AccountExportDestination {
     this.cacheDirectory = getApplicationCacheDirectory,
     this.temporaryDirectory = getTemporaryDirectory,
   });
+  static String scopedFileName(String scopeHash) => 'learntok-account-export-$scopeHash.json';
+
   final String fileName;
   final Future<void> Function()? registerOwnership;
   final Future<Directory> Function() documentsDirectory;

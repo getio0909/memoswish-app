@@ -33,15 +33,30 @@ abstract interface class LearningOutbox implements FeedbackQueueStore {
 }
 
 class QueuedFavorite {
-  const QueuedFavorite(this.cardId, this.command);
+  const QueuedFavorite(this.cardId, FavoriteCommand command)
+    : resolvedCommand = command,
+      _operationId = null,
+      _desiredState = null;
+  const QueuedFavorite.intent(this.cardId, String operationId, bool desiredState)
+    : resolvedCommand = null,
+      _operationId = operationId,
+      _desiredState = desiredState;
+
   final String cardId;
-  final FavoriteCommand command;
+  final FavoriteCommand? resolvedCommand;
+  final String? _operationId;
+  final bool? _desiredState;
+
+  String get operationId => resolvedCommand?.operationId ?? _operationId!;
+  bool get desiredState => resolvedCommand?.desiredState ?? _desiredState!;
 }
 
 abstract interface class FavoriteStore {
   Future<FavoriteState?> favorite(String cardId);
   Future<void> cacheFavorite(FavoriteState state);
   Future<void> enqueueFavorite(String cardId, FavoriteCommand command);
+  Future<void> enqueueFavoriteIntent(QueuedFavorite item);
+  Future<void> resolveFavorite(QueuedFavorite item, FavoriteCommand command);
   Future<List<QueuedFavorite>> pendingFavorites();
   Future<void> settleFavorite(QueuedFavorite item, FavoriteState state);
   Future<void> conflictFavorite(QueuedFavorite item);

@@ -10,6 +10,12 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get startupSavedCard => '本机卡片';
+
+  @override
+  String get startupPolicyUnavailable => '暂时无法确认当前政策';
+
+  @override
   String get privacyTitle => '隐私与数据用途';
 
   @override
@@ -93,7 +99,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyHeuristic => '本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。';
 
   @override
-  String get startupUnavailable => '启动失败，请检查发行配置和安全存储后重试';
+  String get startupUnavailable => '启动失败，请检查应用安装和安全存储后重试';
 
   @override
   String get oldestHistory => '已到达本次保留历史的起点';
@@ -112,12 +118,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get slogan => '刷着刷着就学会';
-
-  @override
-  String get modeSelfHosted => '自托管服务器';
-
-  @override
-  String get modeCloud => '官方云端';
 
   @override
   String get serverUrl => '服务器地址';
@@ -154,9 +154,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginRequired => '该服务器为多租户模式，请登录';
-
-  @override
-  String get cloudUnavailable => '官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。';
 
   @override
   String get connecting => '正在连接…';
@@ -216,7 +213,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get surpriseBanner => '惊喜闪回 · 可变奖赏加成';
 
   @override
-  String get offlineModeBadge => '离线缓存';
+  String get offlineModeBadge => '离线';
 
   @override
   String get demoModeBadge => '演示模式';
@@ -1067,10 +1064,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get localLearningPolicyPending => '正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。';
-
-  @override
-  String get localLearningEmpty => '此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。';
+  String get localLearningEmpty => '暂无可离线阅读的卡片。';
 
   @override
   String get themeMode => '主题';
@@ -1124,11 +1118,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appearanceError => '无法更新外观，请重试。';
-
-  @override
-  String commercialAppName(String name) {
-    return '$name商业参考';
-  }
 
   @override
   String get remoteHttpsRequired => '连接远程服务器时，请使用 HTTPS 传输凭据。';
@@ -1505,6 +1494,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalogUpdateCopyHint => '新版会加入为单独的卡组。旧卡组及其复习记录会保留。';
 
   @override
+  String get catalogUpdateHint => '会更新现有卡组并保留复习记录。你修改过的卡片会保留原样。作者移除的卡片会离开学习流。';
+
+  @override
+  String catalogUpdateSummary(int updated, int added, int archived, int keptLocal) {
+    return '已更新 $updated 张，新增 $added 张，归档 $archived 张，保留本地版本 $keptLocal 张。';
+  }
+
+  @override
   String get cardMore => '更多';
 
   @override
@@ -1517,4 +1514,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String catalogDeckAction(String action, String deck) {
     return '$action：$deck';
   }
+
+  @override
+  String get feedEnd => '暂时刷完了。';
+
+  @override
+  String get communityJoin => '加入学习';
+
+  @override
+  String get communityDeckDetails => '社区卡组详情';
 }

@@ -1,4 +1,12 @@
 {
+  "startupSavedCard": "Saved card",
+  "@startupSavedCard": {
+    "description": "Status for a Study card shown from the local startup snapshot"
+  },
+  "startupPolicyUnavailable": "Couldn’t check the current policy",
+  "@startupPolicyUnavailable": {
+    "description": "Study status when the current privacy policy could not be verified"
+  },
   "@@locale": "en",
   "privacyTitle": "Privacy and data use",
   "@privacyTitle": {
@@ -108,7 +116,7 @@
   "@privacyHeuristic": {
     "description": "界面文案 privacyHeuristic"
   },
-  "startupUnavailable": "Startup failed. Check edition configuration and secure storage, then retry.",
+  "startupUnavailable": "Startup failed. Check the app installation and secure storage, then retry.",
   "@startupUnavailable": {
     "description": "界面文案 startupUnavailable"
   },
@@ -135,14 +143,6 @@
   "slogan": "Learn as you scroll",
   "@slogan": {
     "description": "界面文案 slogan"
-  },
-  "modeSelfHosted": "Self-hosted server",
-  "@modeSelfHosted": {
-    "description": "界面文案 modeSelfHosted"
-  },
-  "modeCloud": "Cloud account",
-  "@modeCloud": {
-    "description": "界面文案 modeCloud"
   },
   "serverUrl": "Server URL",
   "@serverUrl": {
@@ -191,10 +191,6 @@
   "loginRequired": "Sign in to this server",
   "@loginRequired": {
     "description": "界面文案 loginRequired"
-  },
-  "cloudUnavailable": "Cloud access is unavailable. Use a self-hosted server.",
-  "@cloudUnavailable": {
-    "description": "界面文案 cloudUnavailable"
   },
   "connecting": "Connecting…",
   "@connecting": {
@@ -272,7 +268,7 @@
   "@surpriseBanner": {
     "description": "界面文案 surpriseBanner"
   },
-  "offlineModeBadge": "Offline cache",
+  "offlineModeBadge": "Offline",
   "@offlineModeBadge": {
     "description": "界面文案 offlineModeBadge"
   },
@@ -1411,11 +1407,7 @@
       }
     }
   },
-  "localLearningPolicyPending": "Current policy is unavailable. Read saved cards locally. New learning events, audio and server actions require a current policy check.",
-  "@localLearningPolicyPending": {
-    "description": "政策等待期间的本地学习恢复"
-  },
-  "localLearningEmpty": "No saved cards for this connection. Retry policy discovery or disconnect to choose a server.",
+  "localLearningEmpty": "No cards are saved for offline reading.",
   "@localLearningEmpty": {
     "description": "政策等待期间的本地学习恢复"
   },
@@ -1491,15 +1483,6 @@
   "appearanceError": "Could not update appearance. Try again.",
   "@appearanceError": {
     "description": "UI1 appearance control appearanceError"
-  },
-  "commercialAppName": "{name} Commercial Reference",
-  "@commercialAppName": {
-    "description": "商业参考版本应用名，沿用唯一基础名称",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "remoteHttpsRequired": "Use HTTPS to send credentials to a remote server.",
   "@remoteHttpsRequired": {
@@ -2027,6 +2010,20 @@
   "@catalogUpdateCopyHint": {
     "description": "界面文案 catalogUpdateCopyHint"
   },
+  "catalogUpdateHint": "Updates this deck and keeps its review history. Cards you edited stay as they are. Cards removed by the author leave your study feed.",
+  "@catalogUpdateHint": {
+    "description": "卡组原地更新的确认提示"
+  },
+  "catalogUpdateSummary": "Updated {updated}, added {added}, archived {archived}, kept {keptLocal} local.",
+  "@catalogUpdateSummary": {
+    "description": "原地更新结果计数",
+    "placeholders": {
+      "updated": { "type": "int" },
+      "added": { "type": "int" },
+      "archived": { "type": "int" },
+      "keptLocal": { "type": "int" }
+    }
+  },
   "cardMore": "More",
   "@cardMore": {
     "description": "cardMore"
@@ -2050,5 +2047,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedEnd": "You’re all caught up for now.",
+  "@feedEnd": {"description": "界面文案 feedEnd"},
+  "communityJoin": "Join to learn",
+  "@communityJoin": {"description": "界面文案 communityJoin"},
+  "communityDeckDetails": "Community deck details",
+  "@communityDeckDetails": {"description": "界面文案 communityDeckDetails"}
 }

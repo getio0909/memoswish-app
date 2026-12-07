@@ -39,6 +39,14 @@ class CommunityRepository {
 
   Future<CommunityForkReceipt> fork(CommunityFork command) async =>
       CommunityForkReceipt.fromJson(asJsonMap(await _api._post('v1/community/forks', command.toJson())));
+  Future<CommunityForkReceipt?> currentFork(String id, {String? deckId}) async {
+    final raw = await _api._get('v1/community/forks/${Uri.encodeComponent(id)}', query: {'deck_id': ?deckId});
+    return raw == null ? null : CommunityForkReceipt.fromJson(asJsonMap(raw));
+  }
+
+  Future<CommunityForkUpdateReceipt> updateFork(CommunityForkUpdate command) async =>
+      CommunityForkUpdateReceipt.fromJson(asJsonMap(await _api._post('v1/community/fork-updates', command.toJson())));
+
   Future<CommunitySubscriptionsPage> subscriptions({String? cursor}) async => CommunitySubscriptionsPage.fromJson(
     asJsonMap(await _api._get('v1/community/subscriptions', query: {'cursor': ?cursor})),
   );

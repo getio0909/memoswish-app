@@ -139,7 +139,15 @@ final class FeedSettling extends FeedState {
   String toString() => 'Settling($index)';
 }
 
-/// App 处于后台。
+/// 已到达本轮信息流的末尾。
+final class FeedEnd extends FeedState {
+  const FeedEnd(this.index);
+
+  @override
+  final int index;
+}
+
+/// 音频暂不可播放，页面仍可滑动。
 final class FeedPaused extends FeedState {
   /// 构造。
   const FeedPaused(this.index, this.resumeTo);
@@ -191,6 +199,12 @@ final class FeedRequested extends FeedEvent {
   const FeedRequested();
 }
 
+/// 首屏先显示本机内容，当前政策确认后由控制器另行启动网络请求。
+final class StartupRequested extends FeedEvent {
+  const StartupRequested(this.cachedCount);
+  final int cachedCount;
+}
+
 /// 首页加载成功。
 final class PageLoaded extends FeedEvent {
   /// 构造。
@@ -230,10 +244,11 @@ final class SwipeCancelled extends FeedEvent {
 /// 页面吸附到新卡片。
 final class SwipeSettled extends FeedEvent {
   /// 构造。
-  const SwipeSettled({required this.toIndex, required this.velocity});
+  const SwipeSettled({required this.toIndex, required this.velocity, this.atEnd = false});
 
   /// 目标下标。
   final int toIndex;
+  final bool atEnd;
 
   /// 划走速度（视口高度/秒）。
   final double velocity;
@@ -501,7 +516,10 @@ class FeedTransition {
 FeedTransition reduceFeed(FeedState state, FeedEvent event) {
   // 全局事件：停止
   if (event is FeedStopped) {
-    final hadCard = state.index != null;
+    final hadCard = switch (state) {
+      FeedEnd() || FeedSettling(resumeTo: FeedEnd()) => false,
+      _ => state.index != null,
+    };
     return FeedTransition(const FeedIdle(), [
       if (hadCard) const EndExposure(direction: SwipeDirection.none, velocity: 0),
       const StopAudio(),
@@ -511,6 +529,9 @@ FeedTransition reduceFeed(FeedState state, FeedEvent event) {
 
   switch (state) {
     case FeedIdle():
+      if (event is StartupRequested) {
+        return event.cachedCount == 0 ? const FeedTransition(FeedLoading()) : _arrive(0, const []);
+      }
       if (event is FeedRequested) {
         return const FeedTransition(FeedLoading(), [FetchFirstPage()]);
       }
@@ -570,10 +591,22 @@ FeedTransition reduceFeed(FeedState state, FeedEvent event) {
         final inner = reduceFeed(resumeTo, event);
         return FeedTransition(FeedSettling(index, inner.state), inner.effects);
       }
-      if (event is AppPaused) {
+      if (event is AppPaused && resumeTo is! FeedEnd) {
         return FeedTransition(FeedPaused(index, resumeTo), const [PauseAll(), FlushFeedback()]);
       }
-    case FeedPaused(:final resumeTo):
+    case FeedEnd(:final index):
+      if (event is SwipeStarted) {
+        return FeedTransition(FeedSettling(index, state));
+      }
+      if (event is SwipeSettled) {
+        return _settle(index, event, sameIndex: state);
+      }
+    case FeedPaused(:final index, :final resumeTo):
+      if (event is SwipeSettled) {
+        final next = _settle(index, event, sameIndex: resumeTo);
+        if (next.state is FeedEnd) return next;
+        return FeedTransition(FeedPaused(event.toIndex, next.state), next.effects);
+      }
       if (event is AppResumed) {
         return FeedTransition(resumeTo, const [ResumeAll()]);
       }
@@ -602,11 +635,18 @@ FeedTransition _common(FeedState state, FeedEvent event) {
 
 // 吸附到新卡：结束上一张卡曝光并“到达”新卡；吸附回原卡则恢复 [sameIndex]
 FeedTransition _settle(int from, SwipeSettled event, {required FeedState sameIndex}) {
+  // 尾页没有曝光；续页可在原下标接纳，仍以吸附结果为准。
+  if (sameIndex is FeedEnd) {
+    if (!event.atEnd) return _arrive(event.toIndex, const []);
+    return FeedTransition(event.toIndex == from ? sameIndex : FeedEnd(event.toIndex));
+  }
   if (event.toIndex == from) {
     return FeedTransition(sameIndex);
   }
   final direction = event.toIndex > from ? SwipeDirection.next : SwipeDirection.previous;
-  return _arrive(event.toIndex, [EndExposure(direction: direction, velocity: event.velocity)]);
+  final end = EndExposure(direction: direction, velocity: event.velocity);
+  if (event.atEnd) return FeedTransition(FeedEnd(event.toIndex), [end, const StopAudio(), MoveWindow(event.toIndex)]);
+  return _arrive(event.toIndex, [end]);
 }
 
 FeedTransition _arrive(int index, List<FeedEffect> before) =>

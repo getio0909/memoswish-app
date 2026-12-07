@@ -10,6 +10,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get startupSavedCard => 'Saved card';
+
+  @override
+  String get startupPolicyUnavailable => 'Couldn’t check the current policy';
+
+  @override
   String get privacyTitle => 'Privacy and data use';
 
   @override
@@ -98,7 +104,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Local heuristic assistance based on card rules. It may be inaccurate and has no teacher review. External transfer may have occurred before fallback.';
 
   @override
-  String get startupUnavailable => 'Startup failed. Check edition configuration and secure storage, then retry.';
+  String get startupUnavailable => 'Startup failed. Check the app installation and secure storage, then retry.';
 
   @override
   String get oldestHistory => 'Start of retained history';
@@ -117,12 +123,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get slogan => 'Learn as you scroll';
-
-  @override
-  String get modeSelfHosted => 'Self-hosted server';
-
-  @override
-  String get modeCloud => 'Cloud account';
 
   @override
   String get serverUrl => 'Server URL';
@@ -159,9 +159,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginRequired => 'Sign in to this server';
-
-  @override
-  String get cloudUnavailable => 'Cloud access is unavailable. Use a self-hosted server.';
 
   @override
   String get connecting => 'Connecting…';
@@ -221,7 +218,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get surpriseBanner => 'Surprise flashback · Variable reward bonus';
 
   @override
-  String get offlineModeBadge => 'Offline cache';
+  String get offlineModeBadge => 'Offline';
 
   @override
   String get demoModeBadge => 'Demo mode';
@@ -1106,12 +1103,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get localLearningPolicyPending =>
-      'Current policy is unavailable. Read saved cards locally. New learning events, audio and server actions require a current policy check.';
-
-  @override
-  String get localLearningEmpty =>
-      'No saved cards for this connection. Retry policy discovery or disconnect to choose a server.';
+  String get localLearningEmpty => 'No cards are saved for offline reading.';
 
   @override
   String get themeMode => 'Theme';
@@ -1166,11 +1158,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearanceError => 'Could not update appearance. Try again.';
-
-  @override
-  String commercialAppName(String name) {
-    return '$name Commercial Reference';
-  }
 
   @override
   String get remoteHttpsRequired => 'Use HTTPS to send credentials to a remote server.';
@@ -1560,6 +1547,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'The new version is added as a separate deck. Your earlier deck and its review history stay available.';
 
   @override
+  String get catalogUpdateHint =>
+      'Updates this deck and keeps its review history. Cards you edited stay as they are. Cards removed by the author leave your study feed.';
+
+  @override
+  String catalogUpdateSummary(int updated, int added, int archived, int keptLocal) {
+    return 'Updated $updated, added $added, archived $archived, kept $keptLocal local.';
+  }
+
+  @override
   String get cardMore => 'More';
 
   @override
@@ -1572,4 +1568,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String catalogDeckAction(String action, String deck) {
     return '$action: $deck';
   }
+
+  @override
+  String get feedEnd => 'You’re all caught up for now.';
+
+  @override
+  String get communityJoin => 'Join to learn';
+
+  @override
+  String get communityDeckDetails => 'Community deck details';
 }

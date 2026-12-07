@@ -45,6 +45,7 @@ class DiagnosticController extends Notifier<DiagnosticStatus> {
     final api = ref.watch(apiProvider);
     _api = api;
     if (api == null) return const DiagnosticStatus();
+    final policy = ref.watch(publicPrivacyPolicyProvider(api.baseUrl).future);
     final reporter = DiagnosticReporter(
       transport: DioDiagnosticTransport(api),
       clock: ref.read(clockProvider),
@@ -63,15 +64,20 @@ class DiagnosticController extends Notifier<DiagnosticStatus> {
       resources.unregister(retire);
       unawaited(retire());
     });
-    Future<void>.microtask(() => _load(epoch, api, reporter));
+    Future<void>.microtask(() => _load(epoch, api, reporter, policy));
     return const DiagnosticStatus(loading: true);
   }
 
   bool _current(Object epoch) => ref.mounted && identical(epoch, _epoch);
-  Future<void> _load(Object epoch, MemoswishApi api, DiagnosticReporter reporter) async {
+  Future<void> _load(
+    Object epoch,
+    MemoswishApi api,
+    DiagnosticReporter reporter,
+    Future<PrivacyPolicy> currentPolicy,
+  ) async {
     if (!_current(epoch)) return;
     try {
-      final policy = await api.privacyPolicy();
+      final policy = await currentPolicy;
       if (!_current(epoch)) return;
       final authority = await api.privacyState();
       if (!_current(epoch)) return;

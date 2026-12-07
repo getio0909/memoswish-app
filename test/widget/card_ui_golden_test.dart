@@ -14,6 +14,7 @@ import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/brand_mark.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
 import 'package:memoswish/presentation/community/guest_feed.dart';
+import 'package:memoswish/presentation/community/preview_card.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
@@ -24,12 +25,14 @@ import 'package:memoswish/presentation/feed/widgets/stats_starred_sheet.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:memoswish/presentation/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/appearance.dart';
+import '../support/card_finders.dart';
 import '../support/fakes.dart';
 import '../support/session_fakes.dart';
 
@@ -81,6 +84,11 @@ class _Catalog extends Fake implements CommunityRepository {
       ),
     ],
   );
+
+  @override
+  Future<CommunityForkReceipt?> currentFork(String id, {String? deckId}) async => withUpdate && id == 'containers'
+      ? CommunityForkReceipt(publicDeckId: id, publicVersion: 1, deckId: testCard('card0').deckId)
+      : null;
 
   @override
   Future<PublicDeckDetail> detail(String id) async =>
@@ -230,8 +238,11 @@ Future<ProviderContainer> _feed(
   }
   final container = ProviderContainer(
     overrides: [
+      studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
       if (withCatalog) ...[
         communityVisibleProvider.overrideWithValue(true),
+        // 截图固定原地更新样式，角色权限由社区组件测试覆盖。
+        if (withUpdate) communityForkUpdatesProvider.overrideWithValue(true),
         communityRepositoryProvider.overrideWithValue(_Catalog(withUpdate: withUpdate)),
       ],
       sharedPreferencesProvider.overrideWithValue(preferences),
@@ -460,7 +471,7 @@ void main() {
             final bannerButton = find.bySemanticsLabel('更新：$shortDeckName');
             expect(dismiss.hitTestable(), findsOneWidget);
             expect(bannerButton, findsOneWidget);
-            final face = find.byKey(const ValueKey('card-gesture-0'));
+            final face = activeCardGesture(tester);
             expect(tester.getBottomRight(dismiss).dy, lessThanOrEqualTo(tester.getTopLeft(face).dy));
             await tester.tap(dismiss);
             await capture('front');
@@ -527,6 +538,7 @@ void main() {
             await tester.tap(update.hitTestable());
             await tester.pumpAndSettle();
             expect(find.byType(AlertDialog), findsOneWidget);
+            expect(find.textContaining('会更新现有卡组并保留复习记录'), findsOneWidget);
             await capture('update-dialog');
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
@@ -554,7 +566,7 @@ void main() {
             }
 
             final height = width == 360 ? 800.0 : (width == 412 ? 915.0 : 1024.0);
-            await _feed(
+            final cached = await _feed(
               tester,
               width: width,
               height: height,
@@ -566,14 +578,34 @@ void main() {
               withCache: true,
               onLoading: (container) async {
                 expect(find.text('front card77'), findsOneWidget);
-                expect(find.byTooltip('翻转'), findsNothing);
+                expect(find.byTooltip('翻转').hitTestable(), findsOneWidget);
                 expect(container.read(feedControllerProvider).emittedFeedback, 0);
                 await capture('cached-first');
               },
             );
-            expect(find.text('front card77'), findsNothing);
-            await tester.fling(find.byType(PageView), const Offset(0, -500), 1800);
+            final continued = cached.read(feedControllerProvider);
+            expect(continued.items.first.card.id, 'card77');
+            expect(find.text('front card77').hitTestable(), findsOneWidget);
+            final previewIndex = continued.entries.indexWhere((entry) => entry is MixedCommunityPreview);
+            expect(previewIndex, greaterThan(0));
+            final viewport = tester.getRect(find.byType(PageView));
+            for (var index = 0; index < previewIndex; index++) {
+              await tester.flingFrom(
+                Offset(viewport.left + 8, viewport.top + viewport.height * .9),
+                Offset(0, -viewport.height * .8),
+                1800,
+              );
+              await tester.pumpAndSettle();
+            }
+            expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
+            if (width == 360 && scale == 2) {
+              final prompt = find.text('How do we find the area?').hitTestable();
+              final face = find.ancestor(of: prompt, matching: find.byType(SingleChildScrollView)).first;
+              expect(tester.getRect(prompt).bottom, lessThanOrEqualTo(tester.getRect(face).bottom));
+            }
             await capture('signed-preview');
+            expect(cached.read(feedControllerProvider).currentIndex, previewIndex);
+            expect(find.byType(CommunityPreviewCard), findsOneWidget);
 
             await _feed(
               tester,
@@ -584,6 +616,7 @@ void main() {
               contrastFont: contrastFont,
               withGuest: true,
             );
+            expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
             await capture('guest-preview');
           } finally {
             semantics.dispose();
@@ -611,7 +644,7 @@ void main() {
         tester.view.physicalSize = Size(width * 2, height * 2);
         await tester.pumpAndSettle();
         await _precacheStudyBrand(tester);
-        final face = find.byKey(const ValueKey('card-gesture-0'));
+        final face = activeCardGesture(tester);
         final front = find.descendant(of: face, matching: find.byType(Scrollable));
         final position = tester.state<ScrollableState>(front).position;
         final meaning = find.text('移除容器。');
@@ -694,7 +727,7 @@ void main() {
           );
         }
 
-        final face = find.byKey(const ValueKey('card-gesture-0'));
+        final face = activeCardGesture(tester);
         final front = find.descendant(of: face, matching: find.byType(Scrollable));
         final meaning = find.text('移除容器。');
         await tester.ensureVisible(meaning);
@@ -755,7 +788,7 @@ void main() {
 
   testWidgets('a short landscape command keeps its meaning and a fitting face passes swipes to Study', (tester) async {
     final container = await _feed(tester, width: 568, height: 320, scale: 1, brightness: Brightness.light);
-    final face = find.byKey(const ValueKey('card-gesture-0'));
+    final face = activeCardGesture(tester);
     final front = find.descendant(of: face, matching: find.byType(Scrollable));
     final position = tester.state<ScrollableState>(front).position;
     final meaning = find.text('移除容器。');

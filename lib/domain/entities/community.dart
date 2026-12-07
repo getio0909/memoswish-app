@@ -612,6 +612,23 @@ final class CommunityDeckNotice {
   JsonMap toJson() => {'origin': origin.toJson(), 'attribution': attribution.toJson()};
 }
 
+final class CommunityAttributionNotice {
+  const CommunityAttributionNotice({required this.origins, required this.attribution});
+
+  factory CommunityAttributionNotice.fromJson(JsonMap json) => CommunityAttributionNotice(
+    origins: json.objectList('origins', CommunityFork.fromJson),
+    attribution: json.reqObject('attribution', PublicAttribution.fromJson),
+  );
+
+  final List<CommunityFork> origins;
+  final PublicAttribution attribution;
+
+  JsonMap toJson() => {
+    'origins': origins.map((origin) => origin.toJson()).toList(),
+    'attribution': attribution.toJson(),
+  };
+}
+
 final class CommunityForkReceipt {
   const CommunityForkReceipt({required this.publicDeckId, required this.publicVersion, required this.deckId});
   final String publicDeckId;
@@ -626,6 +643,50 @@ final class CommunityForkReceipt {
     );
   }
   JsonMap toJson() => {'public_deck_id': publicDeckId, 'public_version': publicVersion, 'deck_id': deckId};
+}
+
+final class CommunityForkUpdate {
+  const CommunityForkUpdate({required this.deckId, required this.publicDeckId, required this.publicVersion});
+  final String deckId;
+  final String publicDeckId;
+  final int publicVersion;
+
+  factory CommunityForkUpdate.fromJson(JsonMap json) {
+    _checkKeys(json, {'deck_id', 'public_deck_id', 'public_version'});
+    return CommunityForkUpdate(
+      deckId: json.reqString('deck_id'),
+      publicDeckId: json.reqString('public_deck_id'),
+      publicVersion: _unsigned(json, 'public_version', max: 0xffffffff),
+    );
+  }
+  JsonMap toJson() => {'deck_id': deckId, 'public_deck_id': publicDeckId, 'public_version': publicVersion};
+}
+
+final class CommunityForkUpdateReceipt {
+  const CommunityForkUpdateReceipt({
+    required this.copy,
+    required this.updated,
+    required this.added,
+    required this.archived,
+    required this.keptLocal,
+  });
+  final CommunityForkReceipt copy;
+  final int updated, added, archived, keptLocal;
+
+  factory CommunityForkUpdateReceipt.fromJson(JsonMap json) => CommunityForkUpdateReceipt(
+    copy: CommunityForkReceipt.fromJson(json),
+    updated: _unsigned(json, 'updated', max: 0xffffffff),
+    added: _unsigned(json, 'added', max: 0xffffffff),
+    archived: _unsigned(json, 'archived', max: 0xffffffff),
+    keptLocal: _unsigned(json, 'kept_local', max: 0xffffffff),
+  );
+  JsonMap toJson() => {
+    ...copy.toJson(),
+    'updated': updated,
+    'added': added,
+    'archived': archived,
+    'kept_local': keptLocal,
+  };
 }
 
 final class CommunitySubscription {

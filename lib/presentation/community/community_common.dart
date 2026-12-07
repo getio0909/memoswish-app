@@ -111,9 +111,11 @@ Future<void> offerCommunityVersion(
   BuildContext context,
   WidgetRef ref, {
   required CommunityFork command,
+  String? updateDeckId,
   required String title,
 }) async {
-  final session = ref.read(sessionProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final session = container.read(sessionProvider);
   final s = stringsOf(context);
   final accepted = await showDialog<bool>(
     context: context,
@@ -121,17 +123,47 @@ Future<void> offerCommunityVersion(
     builder: (dialog) => AlertDialog(
       scrollable: true,
       title: Text(s.catalogUpdateTo(title, command.publicVersion)),
-      content: Text(s.catalogUpdateCopyHint),
+      content: Text(updateDeckId == null ? s.catalogUpdateCopyHint : s.catalogUpdateHint),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.catalogAddVersion)),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(updateDeckId == null ? s.catalogAddVersion : s.communityUpdateAction),
+        ),
       ],
     ),
   );
-  if (accepted == true &&
-      context.mounted &&
-      identical(session, ref.read(sessionProvider)) &&
-      ref.read(communityVisibleProvider)) {
+  if (accepted != true ||
+      !context.mounted ||
+      !identical(session, container.read(sessionProvider)) ||
+      !container.read(communityVisibleProvider)) {
+    return;
+  }
+  if (updateDeckId == null) {
     await addCommunityDeck(context, ref, command, acknowledgeVersion: true);
+    return;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final result = await container
+        .read(communityRepositoryProvider)
+        .updateFork(
+          CommunityForkUpdate(
+            deckId: updateDeckId,
+            publicDeckId: command.publicDeckId,
+            publicVersion: command.publicVersion,
+          ),
+        );
+    if (!messenger.mounted || !identical(session, container.read(sessionProvider))) return;
+    container.read(communityCopiesProvider.notifier).remember(result.copy);
+    container.invalidate(subscriptionsProvider);
+    container.read(communityRevisionProvider.notifier).changed();
+    messenger.showMotionSnackBar(
+      SnackBar(content: Text(s.catalogUpdateSummary(result.updated, result.added, result.archived, result.keptLocal))),
+    );
+  } catch (error) {
+    if (messenger.mounted && identical(session, container.read(sessionProvider))) {
+      messenger.showMotionSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
+    }
   }
 }

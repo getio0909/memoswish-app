@@ -132,7 +132,7 @@ void main() {
     final sessions = container.read(sessionProvider.notifier);
     await sessions.connect(
       Session(
-        mode: ConnectionMode.cloud,
+        mode: ConnectionMode.selfHosted,
         baseUrl: baseUrl,
         serverInfo: info,
         accountCredentials: SessionCredential.issue(root, clock.nowUtc()),
@@ -189,7 +189,7 @@ void main() {
               LoginRequest(email: '$name@example.invalid', password: 'synthetic-session-password'),
             );
             final session = Session(
-              mode: ConnectionMode.cloud,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: await public!.serverInfo(),
               accountCredentials: SessionCredential.issue(root, clock.nowUtc()),
@@ -263,7 +263,7 @@ void main() {
             final tenant = (await client(root.accessToken).memberships()).single.tenantId;
             final workspace = await client(root.accessToken).selectWorkspace(tenant);
             final session = Session(
-              mode: ConnectionMode.cloud,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: await public!.serverInfo(),
               accountCredentials: SessionCredential.issue(root, clock.nowUtc()),
@@ -338,7 +338,7 @@ void main() {
             );
             final store = MemorySessionStore(
               session: Session(
-                mode: ConnectionMode.cloud,
+                mode: ConnectionMode.selfHosted,
                 baseUrl: baseUrl,
                 serverInfo: await public!.serverInfo(),
                 accountCredentials: SessionCredential.issue(root, clock.nowUtc()),
@@ -419,7 +419,7 @@ void main() {
         final other = await register('response-other');
         final info = await public!.serverInfo();
         Session envelope(SessionResponse account, [SessionResponse? workspace]) => Session(
-          mode: ConnectionMode.cloud,
+          mode: ConnectionMode.selfHosted,
           baseUrl: baseUrl,
           serverInfo: info,
           accountCredentials: SessionCredential.issue(account, clock.nowUtc()),
@@ -552,7 +552,7 @@ void main() {
           var valid = true;
           final connecting = sessions.connect(
             Session(
-              mode: ConnectionMode.cloud,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: await public!.serverInfo(),
               accountCredentials: SessionCredential.issue(root, clock.nowUtc()),

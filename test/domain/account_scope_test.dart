@@ -120,7 +120,7 @@ void main() {
     );
     expect(
       () => AccountScope.fromSession(
-        Session(mode: ConnectionMode.cloud, baseUrl: 'https://example.com', serverInfo: info),
+        Session(mode: ConnectionMode.selfHosted, baseUrl: 'https://example.com', serverInfo: info),
       ),
       throwsFormatException,
     );

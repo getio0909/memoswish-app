@@ -276,6 +276,8 @@ void main() {
         final h = _Harness(feedback: feedback);
         addTearDown(h.close);
         await _drain();
+        h.controller.onStudyPageVisible(0, h.state.entries.first, generation: h.controller.viewportGeneration);
+        h.clock.advance(const Duration(seconds: 1));
         h.controller.onDoubleTap(0);
         expect(h.controller.pendingFavorites.keys, ['card0']);
         switch (transition) {

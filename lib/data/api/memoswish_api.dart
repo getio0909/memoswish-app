@@ -86,6 +86,23 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 请求边界可拒绝已退役或超过兼容截止的凭据，不等待自身排空。
   void Function()? beforeRequest;
 
+  /// 会话所有者在工作区请求边界校验当前政策，账户权利保留独立入口。
+  void Function()? beforeWorkspaceRequest;
+
+  void _authorizeRequest(String path) {
+    beforeRequest?.call();
+    final endpoint = '/${path.split('?').first.replaceFirst(RegExp(r'^/'), '')}';
+    if (endpoint.startsWith('/v1/auth/') ||
+        endpoint.startsWith('/v1/account/') ||
+        endpoint == '/v1/account' ||
+        endpoint == '/v1/privacy/state' ||
+        endpoint == '/v1/privacy/policy' ||
+        endpoint == '/v1/workspace/export') {
+      return;
+    }
+    beforeWorkspaceRequest?.call();
+  }
+
   Future<AccessPage> accessPage(AccessKind kind, {String? after}) async => AccessPage.fromJson(
     asJsonMap(await _get('/v1/account/access/${kind.wire}', query: {'limit': 50, 'after': ?after})),
   );
@@ -138,6 +155,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   Future<void> sendDiagnostic(DiagnosticReport report, CancelToken cancelToken) async {
     try {
       beforeRequest?.call();
+      beforeWorkspaceRequest?.call();
       final response = await _dio.postUri<ResponseBody>(
         resolve('/v1/diagnostics/reports'),
         data: report.toJson(),
@@ -332,6 +350,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     if (isOfflineDemo) {
       throw const ProtocolException('Lifecycle requires a live server');
     }
+    beforeRequest?.call();
     try {
       final response = await _dio.postUri<String>(
         resolve(path),
@@ -355,7 +374,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       _delete('/v1/cards/${Uri.encodeComponent(card.id)}?expected_revision=${card.revision}');
 
   Future<int> _delete(String path) async {
-    beforeRequest?.call();
+    _authorizeRequest(path);
     try {
       final response = await _dio.deleteUri<String>(
         resolve(path),
@@ -542,6 +561,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 流式有界下载；独立 HTTP 实例不会继承 API 的 Cookie、拦截器或默认认证头。
   Future<void> download(Uri url, String savePath, {int? expectedBytes}) async {
     beforeRequest?.call();
+    beforeWorkspaceRequest?.call();
     const ceiling = 64 * 1024 * 1024;
     if (expectedBytes != null && (expectedBytes < 0 || expectedBytes > ceiling)) {
       throw const FormatException('Invalid asset size');
@@ -553,6 +573,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     IOSink? sink;
     try {
       for (var hop = 0; hop <= 5; hop++) {
+        beforeWorkspaceRequest?.call();
         _validateAssetUri(destination);
         if (destination.queryParameters.containsKey('access_token')) {
           final query = Map<String, List<String>>.from(destination.queryParametersAll)..remove('access_token');
@@ -623,7 +644,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   }
 
   Future<Object?> _get(String path, {Map<String, dynamic>? query}) async {
-    beforeRequest?.call();
+    _authorizeRequest(path);
     try {
       final res = await _dio.getUri<String>(
         resolve(path).replace(queryParameters: query == null || query.isEmpty ? null : _stringify(query)),
@@ -639,7 +660,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       _write('POST', path, body, headers: headers);
 
   Future<Object?> _write(String method, String path, JsonMap body, {Map<String, String>? headers}) async {
-    beforeRequest?.call();
+    _authorizeRequest(path);
     try {
       final res = await _dio.requestUri<String>(
         resolve(path),

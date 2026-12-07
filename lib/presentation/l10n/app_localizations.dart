@@ -92,6 +92,18 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
+  /// 启动时显示本机快照卡片的状态
+  ///
+  /// In zh, this message translates to:
+  /// **'本机卡片'**
+  String get startupSavedCard;
+
+  /// 当前隐私政策无法验证时的学习状态
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认当前政策'**
+  String get startupPolicyUnavailable;
+
   /// 界面文案 privacyTitle
   ///
   /// In zh, this message translates to:
@@ -257,7 +269,7 @@ abstract class AppLocalizations {
   /// 界面文案 startupUnavailable
   ///
   /// In zh, this message translates to:
-  /// **'启动失败，请检查发行配置和安全存储后重试'**
+  /// **'启动失败，请检查应用安装和安全存储后重试'**
   String get startupUnavailable;
 
   /// 界面文案 oldestHistory
@@ -295,18 +307,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'刷着刷着就学会'**
   String get slogan;
-
-  /// 界面文案 modeSelfHosted
-  ///
-  /// In zh, this message translates to:
-  /// **'自托管服务器'**
-  String get modeSelfHosted;
-
-  /// 界面文案 modeCloud
-  ///
-  /// In zh, this message translates to:
-  /// **'官方云端'**
-  String get modeCloud;
 
   /// 界面文案 serverUrl
   ///
@@ -379,12 +379,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'该服务器为多租户模式，请登录'**
   String get loginRequired;
-
-  /// 界面文案 cloudUnavailable
-  ///
-  /// In zh, this message translates to:
-  /// **'官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。'**
-  String get cloudUnavailable;
 
   /// 界面文案 connecting
   ///
@@ -503,7 +497,7 @@ abstract class AppLocalizations {
   /// 界面文案 offlineModeBadge
   ///
   /// In zh, this message translates to:
-  /// **'离线缓存'**
+  /// **'离线'**
   String get offlineModeBadge;
 
   /// 界面文案 demoModeBadge
@@ -2003,13 +1997,7 @@ abstract class AppLocalizations {
   /// 政策等待期间的本地学习恢复
   ///
   /// In zh, this message translates to:
-  /// **'正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。'**
-  String get localLearningPolicyPending;
-
-  /// 政策等待期间的本地学习恢复
-  ///
-  /// In zh, this message translates to:
-  /// **'此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。'**
+  /// **'暂无可离线阅读的卡片。'**
   String get localLearningEmpty;
 
   /// UI1 appearance control themeMode
@@ -2113,12 +2101,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法更新外观，请重试。'**
   String get appearanceError;
-
-  /// 商业参考版本应用名，沿用唯一基础名称
-  ///
-  /// In zh, this message translates to:
-  /// **'{name}商业参考'**
-  String commercialAppName(String name);
 
   /// 远程服务器凭据传输被拒绝时的提示
   ///
@@ -2816,6 +2798,18 @@ abstract class AppLocalizations {
   /// **'新版会加入为单独的卡组。旧卡组及其复习记录会保留。'**
   String get catalogUpdateCopyHint;
 
+  /// 卡组原地更新的确认提示
+  ///
+  /// In zh, this message translates to:
+  /// **'会更新现有卡组并保留复习记录。你修改过的卡片会保留原样。作者移除的卡片会离开学习流。'**
+  String get catalogUpdateHint;
+
+  /// 原地更新结果计数
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {updated} 张，新增 {added} 张，归档 {archived} 张，保留本地版本 {keptLocal} 张。'**
+  String catalogUpdateSummary(int updated, int added, int archived, int keptLocal);
+
   /// cardMore
   ///
   /// In zh, this message translates to:
@@ -2839,6 +2833,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{action}：{deck}'**
   String catalogDeckAction(String action, String deck);
+
+  /// 界面文案 feedEnd
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时刷完了。'**
+  String get feedEnd;
+
+  /// 界面文案 communityJoin
+  ///
+  /// In zh, this message translates to:
+  /// **'加入学习'**
+  String get communityJoin;
+
+  /// 界面文案 communityDeckDetails
+  ///
+  /// In zh, this message translates to:
+  /// **'社区卡组详情'**
+  String get communityDeckDetails;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

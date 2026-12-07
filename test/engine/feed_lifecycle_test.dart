@@ -94,6 +94,25 @@ void main() {
     expect(same.effects, isEmpty);
   });
 
+  test('end card tracks a drag until it settles on the tail or a learning card', () {
+    const end = FeedEnd(3);
+    final drag = reduceFeed(end, const SwipeStarted());
+    expect(drag.state, const FeedSettling(3, end));
+    expect(drag.effects, isEmpty);
+    expect(reduceFeed(drag.state, const AppPaused()).state, drag.state);
+    expect(reduceFeed(drag.state, const SwipeCancelled()).state, same(end));
+
+    final tail = reduceFeed(drag.state, const SwipeSettled(toIndex: 3, velocity: 0, atEnd: true));
+    expect(tail.state, same(end));
+    expect(tail.effects, isEmpty);
+    for (final index in [2, 3]) {
+      final arrival = reduceFeed(drag.state, SwipeSettled(toIndex: index, velocity: 0));
+      expect(arrival.state, FeedReady(index));
+      expect(arrival.effects, [BeginExposure(index), MoveWindow(index), CheckPrefetch(index)]);
+    }
+    expect(reduceFeed(drag.state, const FeedStopped()).effects, [const StopAudio(), const FlushFeedback()]);
+  });
+
   test('audio events during a drag update the stashed state', () {
     const s = FeedSettling(2, FeedPlaying(2));
     final t = reduceFeed(s, const SpeechLoopCompleted(2));
@@ -111,6 +130,18 @@ void main() {
     final resumed = reduceFeed(paused.state, const AppResumed());
     expect(resumed.state, playing);
     expect(resumed.effects, [const ResumeAll()]);
+  });
+
+  test('paused paging advances exposure and keeps playback admission paused', () {
+    const paused = FeedPaused(1, FeedPlaying(1));
+    final next = reduceFeed(paused, const SwipeSettled(toIndex: 2, velocity: 1));
+    expect(next.state, const FeedPaused(2, FeedReady(2)));
+    expect(next.effects, [
+      const EndExposure(direction: SwipeDirection.next, velocity: 1),
+      const BeginExposure(2),
+      const MoveWindow(2),
+      const CheckPrefetch(2),
+    ]);
   });
 
   test('stop ends exposure, stops audio and flushes', () {

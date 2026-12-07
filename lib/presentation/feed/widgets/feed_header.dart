@@ -19,8 +19,8 @@ class FeedHeader extends StatelessWidget {
   });
   final String brand;
   final String deck;
-  final VoidCallback selectDeck;
-  final VoidCallback stats;
+  final VoidCallback? selectDeck;
+  final VoidCallback? stats;
   final List<HeaderAction> menu;
   final Widget? trailing;
 

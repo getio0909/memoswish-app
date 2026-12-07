@@ -39,16 +39,28 @@ class LearnCardView extends ConsumerStatefulWidget {
     required this.onToggleMute,
     required this.onReplay,
     this.onReaderOpened,
+    this.studySession,
     this.onPrevious,
     this.onNext,
     this.onHide,
     this.canInteract,
     this.positionStream,
     this.compact = false,
+    this.previewHeader,
+    this.previewFooter,
+    this.favoriteLabel,
+    this.previewActions,
+    this.onPreviewDeck,
   });
   final FeedItem item;
+  final Widget? previewHeader;
+  final Widget? previewFooter;
+  final String? favoriteLabel;
+  final List<(String, IconData, VoidCallback?)>? previewActions;
+  final VoidCallback? onPreviewDeck;
   final bool compact;
   final VoidCallback Function()? onReaderOpened;
+  final Session? studySession;
   final bool isActive;
   final bool isFavorite;
   final bool muted;
@@ -56,7 +68,7 @@ class LearnCardView extends ConsumerStatefulWidget {
   final Stream<Duration>? positionStream;
   final VoidCallback onDoubleTap;
   final ValueChanged<bool> onFlip;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
   final VoidCallback onToggleMute;
   final VoidCallback onReplay;
   final VoidCallback? onPrevious;
@@ -95,7 +107,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
 
   void _favorite({Offset? position}) {
     if (!_available) return;
-    if (!reduceMotionOf(context)) {
+    if (widget.onPreviewDeck == null && !reduceMotionOf(context)) {
       final box = context.findRenderObject() as RenderBox?;
       _hearts.burst(position ?? box?.size.center(Offset.zero) ?? Offset.zero);
     }
@@ -111,7 +123,12 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final card = widget.item.card;
     final closeReader = widget.onReaderOpened?.call();
     Navigator.of(context)
-        .push<void>(motionPageRoute(context, builder: (_) => ReaderScreen(card: card)))
+        .push<void>(
+          motionPageRoute(
+            context,
+            builder: (_) => ReaderScreen(card: card, studySession: widget.studySession),
+          ),
+        )
         .whenComplete(() => closeReader?.call());
   }
 
@@ -132,26 +149,29 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
         path = null;
       }
     }
-    final image = path != null && File(path).existsSync() ? File(path) : null;
+    final image = path == null ? null : File(path);
     final callbacks = <StudyAction, VoidCallback?>{
       StudyAction.previous: widget.onPrevious == null ? null : () => _invoke(widget.onPrevious),
       StudyAction.next: widget.onNext == null ? null : () => _invoke(widget.onNext),
       StudyAction.flip: _toggleFlip,
       StudyAction.favorite: _favorite,
-      StudyAction.explanation: () => _invoke(widget.onLongPress),
+      StudyAction.explanation: widget.onLongPress == null ? null : () => _invoke(widget.onLongPress),
       StudyAction.hide: widget.onHide == null ? null : () => _invoke(widget.onHide),
-      StudyAction.reader: _read,
+      StudyAction.reader: widget.onPreviewDeck ?? _read,
     };
     final capturedGuard = widget.canInteract;
     final slot = widget.item.slot;
     final command = commandTitle(card);
-    final hasExamples = shellExamples(card.back).isNotEmpty;
+    final isPreview = widget.onPreviewDeck != null;
+    final hasExamples = !isPreview && shellExamples(card.back).isNotEmpty;
     final credit = CardCommunityCredit(card: card, onOpened: widget.onReaderOpened, compact: widget.compact);
     final actions = CardActionBar(
       compact: widget.compact,
       credit: widget.compact ? credit : null,
       callbacks: callbacks,
       isFavorite: widget.isFavorite,
+      favoriteLabel: widget.favoriteLabel,
+      secondaryActions: widget.previewActions,
       muted: widget.muted,
       onMute: () => _invoke(widget.onToggleMute),
       onReplay: card.tts == null ? null : () => _invoke(widget.onReplay),
@@ -195,86 +215,106 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                     ),
                   SafeArea(
                     child: LayoutBuilder(
-                      builder: (context, constraints) => Flex(
-                        direction: widget.compact ? Axis.horizontal : Axis.vertical,
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              key: ValueKey('card-gesture-${widget.item.slot}'),
-                              excludeFromSemantics: true,
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _toggleFlip,
-                              onDoubleTapDown: (details) {
-                                final box = context.findRenderObject() as RenderBox?;
-                                _lastDoubleTap = box?.globalToLocal(details.globalPosition) ?? details.localPosition;
-                              },
-                              onDoubleTap: () => _favorite(position: _lastDoubleTap),
-                              onLongPress: () {
-                                if (_available) widget.onLongPress();
-                              },
-                              child: ClipRect(
-                                // 卡面滚动时，两侧留白仍接收纵向翻页手势。
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
-                                  child: FlipCard(
-                                    showBack: _showBack,
-                                    front: _FaceView(
-                                      item: widget.item,
-                                      accent: accent,
-                                      command: command,
-                                      positionStream: widget.isActive ? widget.positionStream : null,
-                                    ),
-                                    back: hasExamples
-                                        ? _CommandBack(card: card, command: command, accent: accent, onRead: _read)
-                                        : _FaceView(item: widget.item, accent: accent, back: true),
-                                  ),
+                      builder: (context, constraints) {
+                        final face = GestureDetector(
+                          key: ValueKey(('card-gesture', widget.key)),
+                          excludeFromSemantics: true,
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _toggleFlip,
+                          onDoubleTapDown: (details) {
+                            final box = context.findRenderObject() as RenderBox?;
+                            _lastDoubleTap = box?.globalToLocal(details.globalPosition) ?? details.localPosition;
+                          },
+                          onDoubleTap: () => _favorite(position: _lastDoubleTap),
+                          onLongPress: widget.onLongPress == null ? null : () => _invoke(widget.onLongPress),
+                          child: ClipRect(
+                            // 卡面滚动时，两侧留白仍接收纵向翻页手势。
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
+                              child: FlipCard(
+                                showBack: _showBack,
+                                front: _FaceView(
+                                  item: widget.item,
+                                  previewHeader: widget.previewHeader,
+                                  accent: accent,
+                                  command: command,
+                                  positionStream: widget.isActive ? widget.positionStream : null,
                                 ),
+                                back: hasExamples
+                                    ? _CommandBack(card: card, command: command, accent: accent, onRead: _read)
+                                    : _FaceView(
+                                        item: widget.item,
+                                        accent: accent,
+                                        back: true,
+                                        previewHeader: widget.previewHeader,
+                                      ),
                               ),
                             ),
                           ),
-                          if (widget.compact)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(end: ReadingLayout.gap),
-                              child: SizedBox(
-                                width: 2 * ReadingLayout.touchTarget + ReadingLayout.gap,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
+                        );
+                        return Flex(
+                          direction: widget.compact ? Axis.horizontal : Axis.vertical,
+                          children: [
+                            Expanded(
+                              child: widget.compact && widget.previewFooter != null
+                                  ? Column(
+                                      children: [
+                                        Expanded(child: face),
+                                        Padding(
+                                          padding: const EdgeInsetsDirectional.only(start: ReadingLayout.faceInset),
+                                          child: widget.previewFooter!,
+                                        ),
+                                      ],
+                                    )
+                                  : face,
+                            ),
+                            if (widget.compact)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(end: ReadingLayout.gap),
+                                child: SizedBox(
+                                  width: 2 * ReadingLayout.touchTarget + ReadingLayout.gap,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(child: actions),
+                                      if (widget.buffering && widget.isActive)
+                                        Text(s.buffering, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              Padding(
+                                padding: const EdgeInsetsDirectional.fromSTEB(ReadingLayout.faceInset, 0, 8, 8),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Flexible(child: actions),
-                                    if (widget.buffering && widget.isActive)
-                                      Text(s.buffering, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          widget.previewFooter ?? credit,
+                                          if (widget.buffering && widget.isActive) Text(s.buffering),
+                                        ],
+                                      ),
+                                    ),
+                                    // 仅底部保留操作区，示例滚动区的复制按钮始终可见可点。
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: constraints.maxWidth * .29,
+                                        maxHeight: constraints.maxHeight * .46,
+                                      ),
+                                      child: actions,
+                                    ),
                                   ],
                                 ),
                               ),
-                            )
-                          else
-                            Padding(
-                              padding: const EdgeInsetsDirectional.fromSTEB(ReadingLayout.faceInset, 0, 8, 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [credit, if (widget.buffering && widget.isActive) Text(s.buffering)],
-                                    ),
-                                  ),
-                                  // 仅底部保留操作区，示例滚动区的复制按钮始终可见可点。
-                                  ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth: constraints.maxWidth * .29,
-                                      maxHeight: constraints.maxHeight * .46,
-                                    ),
-                                    child: actions,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                  Positioned.fill(child: HeartBurstLayer(controller: _hearts)),
+                  if (!isPreview) Positioned.fill(child: HeartBurstLayer(controller: _hearts)),
                 ],
               ),
             ),
@@ -286,12 +326,20 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
 }
 
 class _FaceView extends StatelessWidget {
-  const _FaceView({required this.item, required this.accent, this.command, this.back = false, this.positionStream});
+  const _FaceView({
+    required this.item,
+    required this.accent,
+    this.command,
+    this.back = false,
+    this.positionStream,
+    this.previewHeader,
+  });
   final FeedItem item;
   final Color accent;
   final bool back;
   final String? command;
   final Stream<Duration>? positionStream;
+  final Widget? previewHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -311,13 +359,13 @@ class _FaceView extends StatelessWidget {
       _ => null,
     };
     final large = MediaQuery.textScalerOf(context).scale(12) > 12;
-    return Align(
+    final faceView = Align(
       alignment: AlignmentDirectional.centerStart,
       child: SingleChildScrollView(
         key: ValueKey(back),
         primary: false,
         // 实际内容超出可用高度时才接管纵向手势。
-        physics: const ClampingScrollPhysics(),
+        physics: previewHeader == null ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
         child: Focus(
           canRequestFocus: large,
           includeSemantics: false,
@@ -325,7 +373,10 @@ class _FaceView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!back) ...[
+              if (previewHeader case final header?) ...[
+                header,
+                const SizedBox(height: ReadingLayout.gap),
+              ] else if (!back) ...[
                 Wrap(
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -366,6 +417,9 @@ class _FaceView extends StatelessWidget {
         ),
       ),
     );
+    if (previewHeader == null) return faceView;
+    // 保留页面滑动的手势所有权，完整卡面可在卡组预览中阅读。
+    return ClipRect(child: faceView);
   }
 }
 

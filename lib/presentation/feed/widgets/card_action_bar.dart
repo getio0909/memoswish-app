@@ -16,6 +16,8 @@ class CardActionBar extends StatelessWidget {
     required this.canInteract,
     this.compact = false,
     this.credit,
+    this.favoriteLabel,
+    this.secondaryActions,
   });
   final Map<StudyAction, VoidCallback?> callbacks;
   final bool isFavorite;
@@ -25,29 +27,44 @@ class CardActionBar extends StatelessWidget {
   final bool Function() canInteract;
   final bool compact;
   final Widget? credit;
+  final String? favoriteLabel;
+  final List<(String, IconData, VoidCallback?)>? secondaryActions;
 
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
-    final secondary = [
-      (s.readFullContent, Icons.menu_book_outlined, callbacks[StudyAction.reader]),
-      (s.previousCard, Icons.arrow_upward, callbacks[StudyAction.previous]),
-      (s.nextCard, Icons.arrow_downward, callbacks[StudyAction.next]),
-      (s.deepExplainTitle, Icons.psychology_outlined, callbacks[StudyAction.explanation]),
-      (muted ? s.unmute : s.mute, muted ? Icons.volume_off : Icons.volume_up, onMute),
-      if (onReplay != null) (s.replay, Icons.replay, onReplay),
-      if (callbacks[StudyAction.hide] != null) (s.hideCard, Icons.visibility_off, callbacks[StudyAction.hide]),
-    ];
-    final flip = _RailButton(label: s.flip, icon: Icons.flip, onPressed: callbacks[StudyAction.flip], compact: compact);
+    // 窄屏大字号的预览为卡面保留高度，并通过提示保留操作名称。
+    final iconOnly =
+        compact ||
+        (secondaryActions != null &&
+            MediaQuery.sizeOf(context).width < 400 &&
+            MediaQuery.textScalerOf(context).scale(12) >= 24);
+    final secondary =
+        secondaryActions ??
+        [
+          (s.readFullContent, Icons.menu_book_outlined, callbacks[StudyAction.reader]),
+          (s.previousCard, Icons.arrow_upward, callbacks[StudyAction.previous]),
+          (s.nextCard, Icons.arrow_downward, callbacks[StudyAction.next]),
+          (s.deepExplainTitle, Icons.psychology_outlined, callbacks[StudyAction.explanation]),
+          (muted ? s.unmute : s.mute, muted ? Icons.volume_off : Icons.volume_up, onMute),
+          if (onReplay != null) (s.replay, Icons.replay, onReplay),
+          if (callbacks[StudyAction.hide] != null) (s.hideCard, Icons.visibility_off, callbacks[StudyAction.hide]),
+        ];
+    final flip = _RailButton(
+      label: s.flip,
+      icon: Icons.flip,
+      onPressed: callbacks[StudyAction.flip],
+      iconOnly: iconOnly,
+    );
     final favorite = _RailButton(
-      compact: compact,
-      label: s.favorite,
+      iconOnly: iconOnly,
+      label: favoriteLabel ?? s.favorite,
       selected: isFavorite,
       icon: isFavorite ? Icons.favorite : Icons.favorite_border,
       onPressed: callbacks[StudyAction.favorite],
     );
     final more = _RailButton(
-      compact: compact,
+      iconOnly: iconOnly,
       label: s.cardMore,
       tooltip: s.cardMoreActions,
       icon: Icons.more_horiz,
@@ -151,7 +168,7 @@ class _RailButton extends StatelessWidget {
   const _RailButton({
     required this.label,
     required this.icon,
-    required this.compact,
+    required this.iconOnly,
     this.onPressed,
     this.selected,
     this.tooltip,
@@ -162,11 +179,11 @@ class _RailButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool? selected;
   final String? tooltip;
-  final bool compact;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
-    if (compact) {
+    if (iconOnly) {
       return Semantics(
         selected: selected,
         child: IconButton(

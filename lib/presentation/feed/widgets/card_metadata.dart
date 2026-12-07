@@ -64,21 +64,42 @@ class _VerifiedCredits extends Notifier<Map<_NoticeKey, PublicAttribution>> {
     final scope = requestRef.read(accountScopeProvider);
     final result = await requestRef.read(feedRepositoryProvider).exportDeck(key.deckId);
     if (!requestRef.mounted || requestRef.read(accountScopeProvider) != scope) return null;
-    final notice = result is RepositoryData<DeckPack> ? result.value.communityNotice : null;
-    if (notice == null ||
-        notice.origin.publicDeckId != key.publicDeckId ||
-        notice.origin.publicVersion != key.version ||
-        notice.attribution.author.pseudonym.trim().isEmpty ||
-        sha256.convert(utf8.encode(jsonEncode(notice.attribution.toJson()))).toString() != key.digest) {
-      return null;
+    if (result is! RepositoryData<DeckPack>) return null;
+    final pack = result.value;
+    bool matches(CommunityFork? origin) =>
+        origin?.publicDeckId == key.publicDeckId && origin?.publicVersion == key.version;
+    bool verified(PublicAttribution attribution) =>
+        attribution.author.pseudonym.trim().isNotEmpty &&
+        sha256.convert(utf8.encode(jsonEncode(attribution.toJson()))).toString() == key.digest;
+
+    PublicAttribution? found;
+    final notice = pack.communityNotice;
+    if (notice != null && matches(notice.origin) && verified(notice.attribution)) {
+      found = notice.attribution;
+    } else {
+      // 更新后的导出用卡片承载旧版完整署名，仍按该卡的来源和摘要校验。
+      for (final card in pack.cards) {
+        final raw = card.attributes['community_attribution'];
+        if (raw is! JsonMap || !matches(cardCommunityOrigin(card))) continue;
+        try {
+          final attribution = PublicAttribution.fromJson(raw);
+          if (verified(attribution)) {
+            found = attribution;
+            break;
+          }
+        } on ProtocolException {
+          continue;
+        }
+      }
     }
+    if (found == null) return null;
 
     // 仅缓存当前账户下已验证的署名，按写入顺序淘汰旧项。
     final next = Map<_NoticeKey, PublicAttribution>.of(state)..remove(key);
-    next[key] = notice.attribution;
+    next[key] = found;
     if (next.length > 64) next.remove(next.keys.first);
     state = next;
-    return notice.attribution;
+    return found;
   }
 }
 

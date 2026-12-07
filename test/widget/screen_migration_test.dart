@@ -25,6 +25,7 @@ import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
 import 'package:memoswish/presentation/layout/screen_list.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/privacy/privacy_screen.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/learning_controls_screen.dart';
@@ -223,6 +224,7 @@ void main() {
                     feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
                     assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
                     audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+                    studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
                     audioSessionProvider.overrideWithValue(SilentAudioSession()),
                     apiFactoryProvider.overrideWithValue(
                       (url, {accessToken, mode = ConnectionMode.selfHosted}) => screen == 'workspace'
@@ -478,7 +480,7 @@ void main() {
           sessionStoreProvider.overrideWithValue(
             MemorySessionStore(
               session: Session(
-                mode: ConnectionMode.cloud,
+                mode: ConnectionMode.selfHosted,
                 baseUrl: 'https://learn.example',
                 accessToken: 'synthetic-token',
                 user: AuthResponse.fromJson(loadFixture('auth-response.json')).user,
@@ -556,6 +558,7 @@ void main() {
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
             audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             audioSessionProvider.overrideWithValue(SilentAudioSession()),
           ],
         );
@@ -646,7 +649,7 @@ void main() {
         final session = command == 'revoke'
             ? opaque(clock)
             : Session(
-                mode: ConnectionMode.cloud,
+                mode: ConnectionMode.selfHosted,
                 baseUrl: 'https://learn.example',
                 accessToken: 'synthetic-token',
                 user: AuthResponse.fromJson(loadFixture('auth-response.json')).user,

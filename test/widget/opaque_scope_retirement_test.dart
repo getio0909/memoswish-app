@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +45,7 @@ void main() {
     final rotations = <String>[];
     final container = ProviderContainer(
       overrides: [
+        studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
         sharedPreferencesProvider.overrideWithValue(prefs),
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: opaque(clock, workspace: true))),
         assetCacheDirectoryProvider.overrideWithValue(directory),

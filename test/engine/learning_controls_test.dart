@@ -10,6 +10,7 @@ void main() {
     var seq = 0;
     final tracker = ImplicitFeedbackTracker(clock: clock, newEventId: () => 'event-${++seq}');
     tracker.begin(cardId: 'a', slot: 0);
+    clock.advance(const Duration(seconds: 1));
     tracker.markLoopCompleted();
     final queued = tracker.end(direction: SwipeDirection.next, velocity: 1);
     expect(queued, isNotNull);

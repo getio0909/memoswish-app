@@ -957,6 +957,7 @@ class DeckPack {
     required this.cards,
     required this.exportedAt,
     this.communityNotice,
+    this.communityNotices = const {},
     this.version = '1.0',
   });
 
@@ -967,6 +968,13 @@ class DeckPack {
     cards: json.objectList('cards', LearnCard.fromJson),
     exportedAt: json.reqDateTime('exported_at'),
     communityNotice: json.optObject('community_notice', CommunityDeckNotice.fromJson),
+    communityNotices:
+        json.optObject(
+          'community_notices',
+          (notices) =>
+              notices.map((digest, value) => MapEntry(digest, CommunityAttributionNotice.fromJson(asJsonMap(value)))),
+        ) ??
+        const {},
   );
 
   /// 内容包格式版本（默认 `1.0`）。
@@ -979,6 +987,7 @@ class DeckPack {
   final List<LearnCard> cards;
 
   final CommunityDeckNotice? communityNotice;
+  final Map<String, CommunityAttributionNotice> communityNotices;
 
   /// 导出时间（UTC）。
   final DateTime exportedAt;
@@ -989,6 +998,8 @@ class DeckPack {
     'deck': deck.toJson(),
     'exported_at': formatRfc3339(exportedAt),
     if (communityNotice != null) 'community_notice': communityNotice!.toJson(),
+    if (communityNotices.isNotEmpty)
+      'community_notices': communityNotices.map((digest, notice) => MapEntry(digest, notice.toJson())),
     'version': version,
   };
 }

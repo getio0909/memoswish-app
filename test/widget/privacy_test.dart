@@ -232,15 +232,15 @@ void main() {
     expect(find.text('local feed'), findsOneWidget);
     expect(network.stateReads, 0);
   });
-  testWidgets('policy fetch failure keeps hosted gate closed with retry and rights available', (tester) async {
+  testWidgets('policy transport failure keeps the shell mounted with remote work disabled', (tester) async {
     final network = PrivacyNetwork()..policyFailure = const NetworkException('offline');
     final c = containerFor(network);
     addTearDown(c.dispose);
     await show(tester, c, const PrivacyGate(child: Text('private feed')));
     await tester.pumpAndSettle();
-    expect(find.text('private feed'), findsNothing);
-    expect(find.byKey(const ValueKey('privacy-reload')), findsOneWidget);
-    expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
+    expect(find.text('private feed'), findsOneWidget);
+    expect(c.read(studyAccessProvider), StudyAccess.offline);
+    expect(find.byType(PrivacyScreen), findsNothing);
     expect(network.stateReads, 0);
     expect(network.updates, isEmpty);
   });
@@ -261,9 +261,10 @@ void main() {
       await show(tester, c, const PrivacyGate(child: Text('private feed')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('local-learning-screen')), findsNothing);
-      expect(find.text('private feed'), findsNothing);
+      expect(find.text('private feed'), findsOneWidget);
       expect(find.text(testPage(2).items.first.card.front.title), findsNothing);
-      expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
+      expect(c.read(studyAccessProvider), StudyAccess.unavailable);
+      expect(find.byType(PrivacyScreen), findsNothing);
       expect(network.stateReads, 0);
     });
   }

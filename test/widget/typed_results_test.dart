@@ -215,7 +215,7 @@ void main() {
     });
   }
 
-  testWidgets('cached feed is labeled with acquisition time, finite and replaced by live retry', (tester) async {
+  testWidgets('cached feed is labeled with acquisition time and retained through live retry', (tester) async {
     createContainer();
     final acquired = clock.nowUtc();
     await tester.runAsync(
@@ -234,6 +234,7 @@ void main() {
     await pumpFeed(tester);
     final state = container.read(feedControllerProvider);
     expect(state.provenance, isA<Cached<FeedPage>>());
+    clock.advance(const Duration(seconds: 1));
     final exposure = container
         .read(feedControllerProvider.notifier)
         .tracker
@@ -241,16 +242,15 @@ void main() {
     expect(exposure, isNotNull);
     expect(exposure!.deliveryId, snapshot.page.items.first.deliveryId);
     expect(state.prefetchHasMore, false);
-    expect(find.text(testZh.offlineModeBadge), findsOneWidget);
-    expect(find.text(testZh.cachedAt(acquired)), findsOneWidget);
+    expect(find.byTooltip('${testZh.offlineModeBadge} · ${testZh.cachedAt(acquired)}'), findsOneWidget);
     expect(find.text(testZh.demoModeBadge), findsNothing);
     expect(repository.requests, hasLength(1));
     repository.first = liveResult(page);
-    await tester.tap(find.text(testZh.retry));
+    await tester.tap(find.byKey(const ValueKey('study-status')));
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).provenance, isA<Live<FeedPage>>());
     expect(find.text(testZh.offlineModeBadge), findsNothing);
-    expect(find.text(testZh.cachedAt(acquired)), findsNothing);
+    expect(find.byTooltip('${testZh.startupSavedCard} · ${testZh.cachedAt(acquired)}'), findsOneWidget);
   });
 
   testWidgets('HTTP error remains visible with cached data available and no fabricated decks', (tester) async {
@@ -262,11 +262,11 @@ void main() {
     repository.deckResult = Failed(failure.error, failure.stackTrace);
     await pumpFeed(tester);
     final state = container.read(feedControllerProvider);
-    expect(state.lifecycle, isA<FeedError>());
-    expect(state.items, isEmpty);
+    expect(state.items.first.card.id, page.items.first.card.id);
     expect(find.text(testZh.demoModeBadge), findsNothing);
     expect(find.text(testZh.offlineModeBadge), findsNothing);
     expect(state.error, isNotNull);
+    expect(find.text(testError(state.error!)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('deck-filter-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('deck-option-deck-en-b2')), findsNothing);
@@ -326,15 +326,17 @@ void main() {
     expect(repository.requests.last.sessionId, page.sessionId);
     expect(repository.requests.last.cursor, page.nextCursor);
 
-    final controller = container.read(feedControllerProvider.notifier);
-    controller.onSwipeSettled(page.items.length - 1, 1);
-    await tester.pumpAndSettle();
+    final viewport = find.byType(PageView);
+    for (var index = 1; index <= page.items.length; index++) {
+      await tester.fling(viewport, Offset(0, -tester.getSize(viewport).height * .8), 1800);
+      await tester.pumpAndSettle();
+      expect(container.read(feedControllerProvider).currentIndex, index);
+    }
     expect(repository.requests, hasLength(2));
-    expect(find.byKey(const ValueKey('reshuffle-feed-button')), findsOneWidget);
 
     final replacement = Completer<RepositoryResult<FeedPage>>();
     repository.pendingFirst = replacement.future;
-    await tester.tap(find.text(testZh.retry));
+    await tester.tap(find.byKey(const ValueKey('reshuffle-feed-button')).hitTestable());
     await tester.pump();
     expect(repository.requests, hasLength(3));
     final restarted = repository.requests.last;
@@ -444,7 +446,7 @@ void main() {
         await pumpFeed(tester);
         expect(container.read(feedControllerProvider).decksLoading, true);
         repository.first = liveResult(page);
-        await tester.tap(find.text(testZh.retry));
+        await tester.tap(cached ? find.byKey(const ValueKey('study-status')) : find.text(testZh.retry));
         await tester.pumpAndSettle();
         final deck = Deck.fromJson(loadFixture('deck.json'));
         decks.complete(decksFail ? Failed(failure.error, failure.stackTrace) : liveResult([deck]));
@@ -503,7 +505,10 @@ void main() {
               );
         createContainer();
         await pumpFeed(tester);
-        expect(find.text(cached ? testZh.offlineModeBadge : testZh.snapshotSaveFailed), findsOneWidget);
+        expect(
+          cached ? find.byKey(const ValueKey('study-status')) : find.text(testZh.snapshotSaveFailed),
+          findsOneWidget,
+        );
         final replacement = Completer<RepositoryResult<FeedPage>>();
         repository.pendingFirst = replacement.future;
         final controller = container.read(feedControllerProvider.notifier);
@@ -628,7 +633,6 @@ void main() {
     expect(tester.widget<FilledButton>(find.byKey(const ValueKey('connect-button'))).onPressed, isNotNull);
     expect(tester.widget<TextButton>(find.byKey(const ValueKey('select-demo-button'))).onPressed, isNotNull);
     expect(find.byType(SegmentedButton<ConnectionMode>), findsNothing);
-    expect(container.read(connectControllerProvider).mode, ConnectionMode.selfHosted);
     final controller = container.read(connectControllerProvider.notifier);
     repository.first = liveResult(page);
     await tester.enterText(find.byKey(const ValueKey('server-url-field')), session.baseUrl);
@@ -717,12 +721,12 @@ void main() {
     }
   });
 
-  test('mode change cancels pending demo selection without changing newer connect state', () async {
+  test('reset cancels pending demo selection without changing newer connect state', () async {
     createContainer();
     await container.read(sessionProvider.notifier).logout();
     final controller = container.read(connectControllerProvider.notifier);
     final selecting = controller.selectDemo();
-    controller.setMode(ConnectionMode.cloud);
+    controller.reset();
     final newer = container.read(connectControllerProvider);
     await selecting;
     expect(container.read(connectControllerProvider), same(newer));

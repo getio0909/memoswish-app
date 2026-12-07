@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/edition.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/data/storage/learning_cleanup.dart';
 import 'package:memoswish/data/storage/learning_database.dart';
@@ -46,6 +45,32 @@ void main() {
     await db.close();
     await directory.delete(recursive: true);
   });
+  test('unresolved favorite survives restart and freezes its revision before the first send', () async {
+    final pending = SqlLearningOutbox(db, scope);
+    final repo = LibraryFake();
+    final coordinator = LibraryCoordinator(repository: repo, store: pending, newId: () => 'deferred-favorite');
+    await coordinator.set('card', true, canResolve: () => false);
+    expect(repo.reads, 0);
+    expect((await pending.pendingFavorites()).single.resolvedCommand, isNull);
+    coordinator.retire();
+    await db.close();
+
+    db = await LearningDatabase.open('${directory.path}/learning.db', factory: databaseFactoryFfiNoIsolate);
+    final restored = SqlLearningOutbox(db, scope);
+    final restoredCoordinator = LibraryCoordinator(repository: repo, store: restored, newId: () => 'unused');
+    repo.writeFailure = const NetworkException('Response lost');
+    await expectLater(restoredCoordinator.flush(), throwsA(isA<NetworkException>()));
+    final resolved = (await restored.pendingFavorites()).single.resolvedCommand!;
+    expect(resolved.operationId, 'deferred-favorite');
+    expect(resolved.expectedRevision, 0);
+    expect(repo.reads, 1);
+    repo.writeFailure = null;
+    await restoredCoordinator.flush();
+    expect(repo.reads, 1);
+    expect(repo.commands.map((command) => command.toJson()), [resolved.toJson(), resolved.toJson()]);
+    expect(await restored.pendingFavorites(), isEmpty);
+  });
+
   test('credential revocation preserves feedback and favorite replay across restart', () async {
     const error = ApiException(statusCode: 401, code: 'unauthorized', message: 'authentication required');
     final store = SqlLearningOutbox(db, scope);
@@ -72,7 +97,7 @@ void main() {
     final coordinator = LibraryCoordinator(repository: library, store: store, newId: () => 'unused');
     await expectLater(coordinator.flush(), throwsA(same(error)));
     expect((await store.load()).single.toJson(), original.toJson());
-    expect((await store.pendingFavorites()).single.command.toJson(), favorite.toJson());
+    expect((await store.pendingFavorites()).single.resolvedCommand!.toJson(), favorite.toJson());
     expect((await store.deliveryStatus()).map((s) => s.state), ['pending', 'pending']);
     coordinator.retire();
     await uploader.dispose();
@@ -80,7 +105,7 @@ void main() {
     db = await LearningDatabase.open('${directory.path}/learning.db', factory: databaseFactoryFfiNoIsolate);
     final restored = SqlLearningOutbox(db, scope);
     expect((await restored.load()).single.toJson(), original.toJson());
-    expect((await restored.pendingFavorites()).single.command.toJson(), favorite.toJson());
+    expect((await restored.pendingFavorites()).single.resolvedCommand!.toJson(), favorite.toJson());
     final authorized = FakeFeedbackRepository();
     final retry = FeedbackUploader(
       repository: authorized,
@@ -439,7 +464,6 @@ void main() {
     await LearningCleanup(
       database: db,
       prefs: prefs,
-      edition: EditionConfiguration.community,
       assets: assets,
       eraseExport: (s) => File('${directory.path}/${scopeKey(s)}.json').delete().then((_) {}),
     ).resume();
@@ -453,7 +477,6 @@ void main() {
     await LearningCleanup(
       database: db,
       prefs: prefs,
-      edition: EditionConfiguration.community,
       assets: assets,
       eraseExport: (s) => File('${directory.path}/${scopeKey(s)}.json').delete().then((_) {}),
     ).resume();

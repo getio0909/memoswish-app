@@ -23,7 +23,7 @@ import '../support/fakes.dart';
 import '../support/session_fakes.dart';
 
 class _FailingStore extends AppearanceStore {
-  _FailingStore(super.prefs, super.directory, super.prefix);
+  _FailingStore(super.prefs, super.directory);
   bool failSave = false;
   bool failAfterSave = false;
   bool failPartialWrite = false;
@@ -162,7 +162,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     directory = Directory.systemTemp.createTempSync('ui1-appearance-');
-    store = _FailingStore(prefs, () async => directory, 'test.');
+    store = _FailingStore(prefs, () async => directory);
     picker = _Picker();
     container = ProviderContainer(
       overrides: [

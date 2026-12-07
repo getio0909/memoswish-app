@@ -144,6 +144,9 @@ def generate(source, render):
     res = 'android/app/src/main/res'
     put(f'{res}/values/brand_colors.xml',
         f'<resources><color name="brand_background">{bg}</color></resources>\n')
+    for night, surface in [('', '#FFF8FA'), ('-night', '#101018')]:
+        put(f'{res}/values{night}/launch_colors.xml',
+            f'<resources><color name="launch_surface">{surface}</color></resources>\n')
     for kind in ('foreground', 'monochrome'):
         put(f'{res}/drawable/brand_{kind}.xml', vector(root, layers, kind))
     put(f'{res}/drawable/brand_splash.xml', vector(root, layers, 'foreground', 288))
@@ -156,28 +159,46 @@ def generate(source, render):
             f'{mono}</adaptive-icon>\n')
     launch = (
         f'<layer-list xmlns:android="{ANDROID}">'
-        '<item android:drawable="@color/brand_background"/>'
+        '<item android:drawable="@color/{surface}"/>'
         '<item android:width="288dp" android:height="288dp" android:gravity="center" '
         'android:drawable="@drawable/brand_splash"/></layer-list>\n'
     )
     for directory in ('drawable', 'drawable-v21'):
-        put(f'{res}/{directory}/launch_background.xml', launch)
+        put(f'{res}/{directory}/launch_background.xml', launch.replace('{surface}', 'brand_background'))
+    put(f'{res}/drawable-v31/launch_background.xml', launch.replace('{surface}', 'launch_surface'))
+    # Android 11 及更早版本由系统在应用读取主题前绘制启动窗口，沿用深色品牌底色。
+    legacy = (
+        '<item name="android:windowLightStatusBar">false</item>'
+        '<item name="android:windowLightNavigationBar">false</item>'
+        '<item name="android:statusBarColor">@color/brand_background</item>'
+        '<item name="android:navigationBarColor">@color/brand_background</item>'
+    )
     for night in ('', '-night'):
+        put(f'{res}/values{night}/styles.xml',
+            '<resources><style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">'
+            '<item name="android:windowBackground">@drawable/launch_background</item>'
+            f'{legacy}</style><style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">'
+            f'<item name="android:windowBackground">@color/brand_background</item>{legacy}'
+            '</style></resources>\n')
         parent = 'Theme.Black.NoTitleBar' if night else 'Theme.Light.NoTitleBar'
-        for version in ('', '-v31'):
-            splash = ''
-            if version:
-                splash = (
-                    '<item name="android:windowSplashScreenBackground">@color/brand_background</item>'
-                    '<item name="android:windowSplashScreenAnimatedIcon">@drawable/brand_splash</item>'
-                    '<item name="android:windowSplashScreenAnimationDuration">0</item>'
-                )
-            put(f'{res}/values{night}{version}/styles.xml',
-                f'<resources><style name="LaunchTheme" parent="@android:style/{parent}">'
-                '<item name="android:windowBackground">@drawable/launch_background</item>'
-                f'{splash}</style><style name="NormalTheme" parent="@android:style/{parent}">'
-                '<item name="android:windowBackground">?android:colorBackground</item>'
-                '</style></resources>\n')
+        light = 'false' if night else 'true'
+        bars = (
+            f'<item name="android:windowLightStatusBar">{light}</item>'
+            f'<item name="android:windowLightNavigationBar">{light}</item>'
+            '<item name="android:statusBarColor">@color/launch_surface</item>'
+            '<item name="android:navigationBarColor">@color/launch_surface</item>'
+        )
+        splash = (
+            '<item name="android:windowSplashScreenBackground">@color/launch_surface</item>'
+            '<item name="android:windowSplashScreenAnimatedIcon">@drawable/brand_splash</item>'
+            '<item name="android:windowSplashScreenAnimationDuration">0</item>'
+        )
+        put(f'{res}/values{night}-v31/styles.xml',
+            f'<resources><style name="LaunchTheme" parent="@android:style/{parent}">'
+            '<item name="android:windowBackground">@drawable/launch_background</item>'
+            f'{bars}{splash}</style><style name="NormalTheme" parent="@android:style/{parent}">'
+            f'<item name="android:windowBackground">@color/launch_surface</item>{bars}'
+            '</style></resources>\n')
     cache = {}
 
     def png(kind, size):

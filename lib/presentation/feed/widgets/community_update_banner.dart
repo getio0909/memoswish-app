@@ -70,13 +70,8 @@ class CommunityUpdateBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        maxLines: largeText ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      Text(s.communityNew, style: ReadingLayout.metadata),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+                      if (!largeText) Text(s.communityNew, style: ReadingLayout.metadata),
                     ],
                   ),
                 ),

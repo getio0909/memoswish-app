@@ -3,21 +3,38 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/logging.dart';
 import '../../data/storage/appearance_store.dart';
 import '../../data/storage/picker_copies.dart';
 import '../../domain/domain.dart';
 import '../providers.dart';
 
+ThemeMode storedThemeMode(AppearanceStore store) {
+  final name = store.read()['mode'];
+  return ThemeMode.values.where((mode) => mode.name == name).firstOrNull ?? ThemeMode.system;
+}
+
+Future<void> syncAndroidLaunchTheme(ThemeMode mode) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await const MethodChannel('com.memoswish.app/appearance').invokeMethod<void>('themeMode', mode.name);
+  } on MissingPluginException {
+    // 保留没有实现本机外观通道的独立宿主。
+  } on PlatformException {
+    const Logger('appearance').warning('Could not synchronize Android launch theme');
+  }
+}
+
 final appearanceStoreProvider = Provider<AppearanceStore>((ref) {
-  final edition = ref.watch(editionProvider);
   return AppearanceStore(ref.watch(sharedPreferencesProvider), () async {
     final root = Platform.isIOS ? await getApplicationCacheDirectory() : await getApplicationSupportDirectory();
-    return Directory('${root.path}/learntok-${edition.name}-backgrounds');
-  }, edition.preferencePrefix);
+    return Directory('${root.path}/learntok-community-backgrounds');
+  });
 });
 final appearanceInitializationProvider = FutureProvider<void>((ref) async {
   try {
@@ -67,8 +84,7 @@ class AppearanceController extends Notifier<AppearanceState> {
   @override
   AppearanceState build() {
     _store = ref.read(appearanceStoreProvider);
-    final data = _store.read();
-    final mode = ThemeMode.values.where((m) => m.name == data['mode']).firstOrNull ?? ThemeMode.system;
+    final mode = storedThemeMode(_store);
     final resources = ref.read(sessionResourcesProvider);
     resources.registerAccount(retire);
     ref.onDispose(() {
@@ -123,7 +139,11 @@ class AppearanceController extends Notifier<AppearanceState> {
   Future<void> setMode(ThemeMode mode) {
     state = state.copyWith(mode: mode);
     final snapshot = _snapshot();
-    return _serial(() => _store.save(ref.mounted ? _snapshot() : snapshot));
+    return _serial(() async {
+      final current = ref.mounted ? _snapshot() : snapshot;
+      await _store.save(current);
+      await syncAndroidLaunchTheme(ThemeMode.values.byName(current['mode'] as String));
+    });
   }
 
   Future<void> select(String background) {

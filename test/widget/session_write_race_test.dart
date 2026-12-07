@@ -20,14 +20,14 @@ class SlowStore extends MemorySessionStore {
 
 void main() {
   Session session() => Session(
-    mode: ConnectionMode.cloud,
+    mode: ConnectionMode.selfHosted,
     baseUrl: 'https://learn.example',
     serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
     accessToken: 'jwt',
   );
   test('expired-session cleanup finishes before a new session is saved', () async {
     final expired = Session(
-      mode: ConnectionMode.cloud,
+      mode: ConnectionMode.selfHosted,
       baseUrl: 'https://learn.example',
       serverInfo: session().serverInfo,
       accessToken: 'old-jwt',

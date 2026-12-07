@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/edition.dart';
 import '../../core/errors.dart';
 import 'app_localizations.dart';
 
@@ -47,6 +46,3 @@ String localizedDateTime(BuildContext context, DateTime value) =>
     DateFormat.yMd(stringsOf(context).localeName).add_Hm().format(value.toLocal());
 
 // 原生和 Flutter 均由同一 ARB 基础名派生商业名称。
-extension EditionAppName on AppLocalizations {
-  String applicationName(EditionConfiguration edition) => edition.officialCloud ? commercialAppName(appName) : appName;
-}

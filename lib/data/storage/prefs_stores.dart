@@ -38,14 +38,12 @@ const _log = Logger('storage');
 /// 会话与设置存储。
 class PrefsSessionStore implements SessionStore {
   /// 构造。
-  PrefsSessionStore(this._prefs, {this.prefix = ''});
-
-  final String prefix;
+  PrefsSessionStore(this._prefs);
 
   final SharedPreferences _prefs;
   Future<void> _snapshotWrite = Future.value();
 
-  String _communityVersionPrefix(AccountScope scope) => '${prefix}ltk.community_version.v1.${scopeKey(scope)}.';
+  String _communityVersionPrefix(AccountScope scope) => 'ltk.community_version.v1.${scopeKey(scope)}.';
 
   int acknowledgedCommunityVersion(AccountScope scope, String id) =>
       switch (_prefs.get('${_communityVersionPrefix(scope)}$id')) {
@@ -56,7 +54,7 @@ class PrefsSessionStore implements SessionStore {
   Future<void> acknowledgeCommunityVersion(AccountScope scope, String id, int version) async {
     if (version <= acknowledgedCommunityVersion(scope, id)) return;
     final saved = await Future.wait([
-      PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope).then((_) => true),
+      PrefsScopeRegistry(_prefs).remember(scope).then((_) => true),
       _prefs.setInt('${_communityVersionPrefix(scope)}$id', version),
     ]);
     if (!saved.last) throw StateError('Could not save community version notice');
@@ -66,7 +64,7 @@ class PrefsSessionStore implements SessionStore {
   @override
   Future<void> eraseCachedData(AccountScope scope) async {
     await _snapshotWrite;
-    final snapshotPrefix = '${prefix}ltk.feed_snapshot.v2.${scopeKey(scope)}.';
+    final snapshotPrefix = 'ltk.feed_snapshot.v2.${scopeKey(scope)}.';
     final versionPrefix = _communityVersionPrefix(scope);
     for (final key in _prefs.getKeys().where(
       (key) => key.startsWith(snapshotPrefix) || key.startsWith(versionPrefix),
@@ -77,7 +75,7 @@ class PrefsSessionStore implements SessionStore {
 
   @override
   Session? loadSession() {
-    final raw = _prefs.getString(prefix + PrefsKeys.session);
+    final raw = _prefs.getString(PrefsKeys.session);
     if (raw == null) {
       return null;
     }
@@ -92,12 +90,12 @@ class PrefsSessionStore implements SessionStore {
   @override
   Future<void> saveSession(Session session) async {
     if (session.accessToken != null || session.isOpaque) throw StateError('Credentials require SecureSessionStore');
-    await _prefs.setString(prefix + PrefsKeys.session, jsonEncode(session.toJson()));
+    await _prefs.setString(PrefsKeys.session, jsonEncode(session.toJson()));
   }
 
   @override
   Future<void> clearSession() async {
-    await _prefs.remove(prefix + PrefsKeys.session);
+    await _prefs.remove(PrefsKeys.session);
   }
 
   @override
@@ -110,7 +108,7 @@ class PrefsSessionStore implements SessionStore {
 
   @override
   AppSettings loadSettings() {
-    final raw = _prefs.getString(prefix + PrefsKeys.settings);
+    final raw = _prefs.getString(PrefsKeys.settings);
     if (raw == null) {
       return const AppSettings();
     }
@@ -124,31 +122,66 @@ class PrefsSessionStore implements SessionStore {
 
   @override
   Future<void> saveSettings(AppSettings settings) async {
-    await _prefs.setString(prefix + PrefsKeys.settings, jsonEncode(settings.toJson()));
+    await _prefs.setString(PrefsKeys.settings, jsonEncode(settings.toJson()));
   }
 
   @override
   String clientId() {
-    final existing = _prefs.getString(prefix + PrefsKeys.clientId);
+    final existing = _prefs.getString(PrefsKeys.clientId);
     if (existing != null && existing.isNotEmpty) {
       return existing;
     }
     final id = 'client_${const Uuid().v4()}';
     // 写入失败不影响本次使用，下次启动会重新生成
-    _prefs.setString(prefix + PrefsKeys.clientId, id).ignore();
+    _prefs.setString(PrefsKeys.clientId, id).ignore();
     return id;
   }
 
   @override
-  String? lastServerUrl() => _prefs.getString(prefix + PrefsKeys.lastServerUrl);
+  String? lastServerUrl() => _prefs.getString(PrefsKeys.lastServerUrl);
 
   @override
   Future<void> saveLastServerUrl(String url) async {
-    await _prefs.setString(prefix + PrefsKeys.lastServerUrl, url);
+    await _prefs.setString(PrefsKeys.lastServerUrl, url);
+  }
+
+  String _studyDecisionKey(AccountScope scope) =>
+      'ltk.study_policy_denied.v2.${crypto.sha256.convert(utf8.encode(scope.accountEncoding))}';
+
+  Iterable<String> _legacyStudyDecisionKeys(AccountScope scope) {
+    const prefix = 'ltk.study_policy_denied.v1.';
+    final stored = _prefs.getKeys().where((key) => key.startsWith(prefix)).toSet();
+    if (stored.isEmpty) return const [];
+    // 通过现有归属登记识别旧工作区标记，避免升级后重新开放缓存。
+    return PrefsScopeRegistry(_prefs)
+        .knownScopes(scope)
+        .map((owner) => '$prefix${scopeKey(owner)}')
+        .where(stored.contains);
+  }
+
+  @override
+  bool cachedStudyDenied(AccountScope scope) =>
+      _prefs.containsKey(_studyDecisionKey(scope)) || _legacyStudyDecisionKeys(scope).isNotEmpty;
+
+  @override
+  Future<void> saveCachedStudyDecision(AccountScope scope, {required bool denied}) async {
+    final key = _studyDecisionKey(scope);
+    try {
+      if (denied) {
+        if (!await _prefs.setBool(key, true)) throw StateError('Could not save Study policy decision');
+        return;
+      }
+      for (final entry in [..._legacyStudyDecisionKeys(scope), if (_prefs.containsKey(key)) key]) {
+        if (!await _prefs.remove(entry)) throw StateError('Could not clear Study policy decision');
+      }
+    } catch (_) {
+      await _prefs.reload();
+      rethrow;
+    }
   }
 
   String _snapshotKey(AccountScope scope, String? deckId) =>
-      '${prefix}ltk.feed_snapshot.v2.${scopeKey(scope)}.${crypto.sha256.convert(utf8.encode(jsonEncode(deckId ?? '')))}';
+      'ltk.feed_snapshot.v2.${scopeKey(scope)}.${crypto.sha256.convert(utf8.encode(jsonEncode(deckId ?? '')))}';
 
   @override
   FeedSnapshot? loadCachedFeedPage({required AccountScope scope, String? deckId, int? limit}) {
@@ -182,7 +215,7 @@ class PrefsSessionStore implements SessionStore {
   }) {
     final task = _snapshotWrite.then((_) async {
       if (scope.kind == 'demo') throw StateError('Demo snapshots are not trusted live data');
-      await PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope);
+      await PrefsScopeRegistry(_prefs).remember(scope);
       final raw = jsonEncode({
         'version': 3,
         'origin': 'live',
@@ -260,11 +293,9 @@ String scopeKey(AccountScope scope) => crypto.sha256.convert(utf8.encode(scope.e
 /// 埋点队列存储（JSON 数组，体量小，直接放 shared_preferences）。
 class PrefsFeedbackQueueStore implements FeedbackQueueStore {
   /// 构造。
-  PrefsFeedbackQueueStore(this._prefs, {required this.scope, this.prefix = ''})
-    : _key = '${prefix}ltk.feedback_queue.v2.${scopeKey(scope)}';
+  PrefsFeedbackQueueStore(this._prefs, {required this.scope}) : _key = 'ltk.feedback_queue.v2.${scopeKey(scope)}';
 
   final AccountScope scope;
-  final String prefix;
 
   final SharedPreferences _prefs;
   final String _key;
@@ -299,7 +330,7 @@ class PrefsFeedbackQueueStore implements FeedbackQueueStore {
     final previous = _write;
     _write = () async {
       await previous;
-      await PrefsScopeRegistry(_prefs, prefix: prefix).remember(scope);
+      await PrefsScopeRegistry(_prefs).remember(scope);
       if (_erased) return;
       if (items.isEmpty) {
         if (!await _prefs.remove(_key)) throw StateError('Could not save feedback queue');
@@ -318,12 +349,11 @@ class PrefsFeedbackQueueStore implements FeedbackQueueStore {
 
 /// 归属登记不含凭据；旧快照/队列封套可为历史散列目录恢复确定归属。
 class PrefsScopeRegistry {
-  PrefsScopeRegistry(this.prefs, {this.prefix = ''});
-  final String prefix;
+  PrefsScopeRegistry(this.prefs);
   final SharedPreferences prefs;
   Future<void> remember(AccountScope scope) async {
     if (scope.kind == 'demo') return;
-    if (!await prefs.setString('${prefix}ltk.scope.v1.${scopeKey(scope)}', scope.encoding)) {
+    if (!await prefs.setString('ltk.scope.v1.${scopeKey(scope)}', scope.encoding)) {
       throw StateError('Could not record local scope ownership');
     }
   }
@@ -331,20 +361,20 @@ class PrefsScopeRegistry {
   Set<AccountScope> knownScopes(AccountScope target, {bool workspaceWide = false}) {
     final result = <AccountScope>{target};
     for (final key in prefs.getKeys()) {
-      if (!key.startsWith('${prefix}ltk.scope.v1.') &&
-          !key.startsWith('${prefix}ltk.feed_snapshot.v2.') &&
-          !key.startsWith('${prefix}ltk.feedback_queue.v2.')) {
+      if (!key.startsWith('ltk.scope.v1.') &&
+          !key.startsWith('ltk.feed_snapshot.v2.') &&
+          !key.startsWith('ltk.feedback_queue.v2.')) {
         continue;
       }
       try {
         final raw = prefs.getString(key);
         if (raw == null) continue;
-        final encoding = key.startsWith('${prefix}ltk.scope.v1.') ? raw : asJsonMap(jsonDecode(raw))['scope'] as String;
+        final encoding = key.startsWith('ltk.scope.v1.') ? raw : asJsonMap(jsonDecode(raw))['scope'] as String;
         final scope = AccountScope.fromEncoding(encoding);
         final hash = scopeKey(scope);
-        if (!(key == '${prefix}ltk.scope.v1.$hash' ||
-            key == '${prefix}ltk.feedback_queue.v2.$hash' ||
-            key.startsWith('${prefix}ltk.feed_snapshot.v2.$hash.'))) {
+        if (!(key == 'ltk.scope.v1.$hash' ||
+            key == 'ltk.feedback_queue.v2.$hash' ||
+            key.startsWith('ltk.feed_snapshot.v2.$hash.'))) {
           continue;
         }
         if (workspaceWide
@@ -360,7 +390,7 @@ class PrefsScopeRegistry {
   }
 
   Future<void> forget(AccountScope scope) async {
-    if (!await prefs.remove('${prefix}ltk.scope.v1.${scopeKey(scope)}')) {
+    if (!await prefs.remove('ltk.scope.v1.${scopeKey(scope)}')) {
       throw StateError('Could not clear scope ownership');
     }
   }

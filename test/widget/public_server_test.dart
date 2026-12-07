@@ -5,8 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/config.dart';
-import 'package:memoswish/core/edition.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
@@ -40,15 +38,22 @@ void main() {
     }
   });
 
-  test('build define belongs to the community flavor', () {
-    for (final edition in [EditionConfiguration.community, EditionConfiguration.commercial]) {
-      final c = ProviderContainer(overrides: [editionProvider.overrideWithValue(edition)]);
-      addTearDown(c.dispose);
-      expect(
-        c.read(publicServerUrlProvider),
-        edition == EditionConfiguration.community ? parsePublicServerUrl(AppConfig.defaultServerUrl) : null,
-      );
+  testWidgets('onboarding uses the build-time default and leaves fresh manual input empty', (tester) async {
+    final store = MemorySessionStore();
+    final http = FakeHttp();
+    final url = parsePublicServerUrl(const String.fromEnvironment('MEMOSWISH_DEFAULT_SERVER_URL'));
+    final c = await _show(tester, store, http, useBuildDefault: true);
+    expect(c.read(publicServerUrlProvider), url);
+    final field = find.byKey(const ValueKey('server-url-field'));
+    if (url != null) {
+      expect(field, findsNothing);
+      final strings = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(find.text(strings.useOwnServer));
+      await tester.pumpAndSettle();
     }
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(store.lastServerUrl(), isNull);
+    expect(http.requests, isEmpty);
   });
 
   for (final locale in ['en', 'zh']) {
@@ -142,13 +147,14 @@ Future<ProviderContainer> _show(
   WidgetTester tester,
   MemorySessionStore store,
   FakeHttp http, {
-  required String? publicUrl,
+  String? publicUrl,
+  bool useBuildDefault = false,
   String locale = 'en',
 }) async {
   final c = ProviderContainer(
     overrides: [
       sessionStoreProvider.overrideWithValue(store),
-      publicServerUrlProvider.overrideWithValue(publicUrl),
+      if (!useBuildDefault) publicServerUrlProvider.overrideWithValue(publicUrl),
       apiFactoryProvider.overrideWithValue(
         (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
             MemoswishApi(baseUrl: url, accessToken: accessToken, mode: mode, dio: Dio()..httpClientAdapter = http),

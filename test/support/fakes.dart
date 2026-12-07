@@ -415,7 +415,20 @@ class MemorySessionStore implements SessionStore {
   @override
   Future<void> saveLastServerUrl(String url) async => _lastUrl = url;
 
+  final _deniedStudyAccounts = <String>{};
   final Map<String, FeedSnapshot> _cachedPages = {};
+
+  @override
+  bool cachedStudyDenied(AccountScope scope) => _deniedStudyAccounts.contains(scope.accountEncoding);
+
+  @override
+  Future<void> saveCachedStudyDecision(AccountScope scope, {required bool denied}) async {
+    if (denied) {
+      _deniedStudyAccounts.add(scope.accountEncoding);
+    } else {
+      _deniedStudyAccounts.remove(scope.accountEncoding);
+    }
+  }
 
   @override
   Future<void> eraseCachedData(AccountScope scope) async {

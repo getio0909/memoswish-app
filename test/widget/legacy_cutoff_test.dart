@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../data/auth_account_api_test.dart' show FakeHttp;
@@ -22,7 +23,7 @@ void main() {
           'opaque_sessions': false,
         });
         final legacy = Session(
-          mode: ConnectionMode.cloud,
+          mode: ConnectionMode.selfHosted,
           baseUrl: 'https://learn.example',
           serverInfo: info,
           accessToken: 'legacy-sentinel',
@@ -31,6 +32,7 @@ void main() {
         final http = FakeHttp()..body = loadFixture('feed-page.json');
         final container = ProviderContainer(
           overrides: [
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             sessionStoreProvider.overrideWithValue(MemorySessionStore(session: legacy)),
             clockProvider.overrideWithValue(clock),
             legacyCutoffProvider.overrideWithValue(clock.nowUtc().millisecondsSinceEpoch ~/ 1000 + 1),
