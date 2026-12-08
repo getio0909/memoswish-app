@@ -35,8 +35,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final clock = FakeClock();
-    ServerInfo info(String protocol) =>
-        ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': protocol});
+    ServerInfo info(String protocol) => ServerInfo.fromJson({
+      ...loadFixture('server-info.json'),
+      'version': testSettingsServerVersion,
+      'protocol_version': protocol,
+    });
     final stored = Session(mode: ConnectionMode.selfHosted, baseUrl: 'https://example.com', serverInfo: info('2.24.0'));
     final store = MemorySessionStore(settings: const AppSettings(locale: 'en'));
     final requests = <(String, String?)>[];
@@ -90,6 +93,7 @@ void main() {
     expect(requests, [(stored.baseUrl, null)]);
     final study = tester.state(find.byType(FeedScreen));
     await showAbout();
+    expect(find.textContaining(testSettingsServerVersion), findsOneWidget);
     expect(find.textContaining(s.serverProtocol('2.26.0')), findsOneWidget);
 
     Future<void> resume() async {
