@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -317,6 +318,7 @@ Future<ProviderContainer> _feed(
   bool disableAnimations = true,
   Future<void> Function(ProviderContainer)? onLoading,
   ValueNotifier<bool>? contrastFont,
+  ServerInfo? serverInfoFixture,
 }) async {
   const dpr = 2.0;
   tester.view.devicePixelRatio = dpr;
@@ -371,23 +373,23 @@ Future<ProviderContainer> _feed(
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
   final signedIn = opaque(clock, account: '示例学习者', workspace: true);
+  final fixture =
+      serverInfoFixture ?? (withCatalog ? signedIn.serverInfo : ServerInfo.fromJson(loadFixture('server-info.json')));
+  final serverInfo = ServerInfo.fromJson({
+    ...fixture.toJson(),
+    'version': testSettingsServerVersion,
+    // 继续覆盖 2.27 的确认弹窗。2.29 差异页由社区组件测试覆盖。
+    if (withCatalog) 'protocol_version': withUpdate ? '2.27.0' : '2.34.0',
+  });
   final session = withCatalog
       ? Session(
           mode: signedIn.mode,
           baseUrl: 'https://example.com',
-          // 固定截图展示版本，并继续覆盖 2.27 的确认弹窗。2.29 差异页由社区组件测试覆盖。
-          serverInfo: ServerInfo.fromJson({
-            ...signedIn.serverInfo.toJson(),
-            'protocol_version': withUpdate ? '2.27.0' : '2.34.0',
-          }),
+          serverInfo: serverInfo,
           accountCredentials: signedIn.accountCredentials,
           workspaceCredentials: signedIn.workspaceCredentials,
         )
-      : Session(
-          mode: ConnectionMode.selfHosted,
-          baseUrl: 'https://example.com',
-          serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
-        );
+      : Session(mode: ConnectionMode.selfHosted, baseUrl: 'https://example.com', serverInfo: serverInfo);
   final sessionStore = MemorySessionStore(
     session: session,
     settings: AppSettings(locale: locale.languageCode),
@@ -612,6 +614,53 @@ void main() {
     }
     await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
+
+  testWidgets('Settings About pixels are independent of the server package version in the contract fixture', (
+    tester,
+  ) async {
+    Future<Uint8List> renderAbout(String fixtureServerVersion) async {
+      await _feed(
+        tester,
+        width: 360,
+        scale: 1,
+        brightness: Brightness.light,
+        withCatalog: true,
+        withSignedPreview: true,
+        serverInfoFixture: ServerInfo.fromJson({
+          ...loadFixture('server-info.json'),
+          'mode': 'multi_tenant',
+          'version': fixtureServerVersion,
+        }),
+      );
+      final navigator = Navigator.of(tester.element(find.byType(FeedScreen)));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())));
+      await tester.pumpAndSettle();
+      final server = find.textContaining('memoswishd');
+      await tester.ensureVisible(server);
+      await tester.pumpAndSettle();
+      expect(server.hitTestable(), findsOneWidget);
+      final capture = find.byKey(const ValueKey('capture'));
+      final boundary = tester.renderObject<RenderRepaintBoundary>(capture);
+      final bounds = tester.getRect(server).shift(-tester.getTopLeft(capture));
+      final layer = boundary.debugLayer! as OffsetLayer;
+      final pixels = await tester.runAsync(() async {
+        final image = await layer.toImage(bounds, pixelRatio: 2);
+        try {
+          return (await image.toByteData())!.buffer.asUint8List();
+        } finally {
+          image.dispose();
+        }
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      return pixels!;
+    }
+
+    final development = await renderAbout('1.1.0-dev');
+    final release = await renderAbout('1.0.0');
+    expect(listEquals(development, release), isTrue, reason: 'The About row must render the fixed test version');
+  });
+
   testWidgets('320 dp header destinations activate at 200% with 8 dp target clearance', (tester) async {
     final container = await _feed(tester, width: 320, height: 568, scale: 2, brightness: Brightness.dark);
     final deck = find.byKey(const ValueKey('deck-filter-button'));

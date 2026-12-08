@@ -14,6 +14,9 @@ import 'package:memoswish/domain/domain.dart';
 /// 契约 fixture 目录（相对仓库根目录）。
 const fixturesDir = 'protocol/fixtures';
 
+/// 设置页展示用的固定服务端版本，独立于随发行更新的契约夹具。
+const testSettingsServerVersion = '0.0.0-test';
+
 /// 读取 fixture 原始 JSON。
 Object? loadFixtureJson(String name) => jsonDecode(File('$fixturesDir/$name').readAsStringSync());
 
