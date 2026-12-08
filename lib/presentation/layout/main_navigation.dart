@@ -6,10 +6,11 @@ import '../l10n/localization.dart';
 enum MainDestination { study, community, profile }
 
 class MainNavigation extends StatelessWidget {
-  const MainNavigation({super.key, required this.selected, required this.onSelected});
+  const MainNavigation({super.key, required this.selected, required this.onSelected, this.backgroundColor});
 
   final MainDestination selected;
   final ValueChanged<MainDestination> onSelected;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +20,7 @@ class MainNavigation extends StatelessWidget {
       key: const ValueKey('main-navigation'),
       selectedIndex: selected.index,
       onDestinationSelected: (index) => onSelected(MainDestination.values[index]),
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: backgroundColor ?? Theme.of(context).colorScheme.surface,
       height: 64 + (scale - 12).clamp(0, double.infinity),
       animationDuration: reduceMotionOf(context) ? Duration.zero : null,
       destinations: [
@@ -29,7 +30,7 @@ class MainNavigation extends StatelessWidget {
           (Icons.person_outline, s.navProfile),
         ])
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: backgroundColor == null ? 0 : 4),
             child: NavigationDestination(icon: Icon(icon), label: label),
           ),
       ],

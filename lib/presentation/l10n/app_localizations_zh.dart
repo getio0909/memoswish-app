@@ -70,6 +70,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyRouteBlocked => '当前选择不能进入托管学习；可使用离线演示，已有账户仍可登录管理隐私、导出或删除数据。';
 
   @override
+  String get registrationPolicyChanged => '政策已更新。请查看当前版本，重新确认后再注册。';
+
+  @override
   String get privacyRegistrationClosed => '此托管服务尚未开放资格先行的自助开户，请联系运营方。';
 
   @override
@@ -96,7 +99,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyDisconnect => '断开连接';
 
   @override
-  String get privacyHeuristic => '本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。';
+  String get privacyHeuristic => '这些要点由内置规则整理，未经教师审核，可能有误。';
+
+  @override
+  String get privacyHeuristicExternalFallback => '如果服务器之前尝试使用外部 AI 服务，可能已经向该服务发送了数据。';
 
   @override
   String get startupUnavailable => '启动失败，请检查应用安装和安全存储后重试';
@@ -201,7 +207,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buffering => '加载发音中…';
 
   @override
-  String get tapToFlip => '轻点翻转 · 双击收藏 · 长按 AI 解析';
+  String get tapToFlip => '轻点翻转 · 双击收藏 · 长按查看要点';
 
   @override
   String get allDecks => '全部卡组';
@@ -1221,6 +1227,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityBlock => '屏蔽作者';
 
   @override
+  String get cardReportAction => '报告此卡问题';
+
+  @override
+  String get cardReportIncorrect => '内容错误';
+
+  @override
+  String get cardReportUnclear => '表述不清';
+
+  @override
+  String get cardReportLicence => '许可或署名有问题';
+
+  @override
+  String get cardReportCopyright => '版权';
+
+  @override
+  String get cardReportPrivacy => '隐私';
+
+  @override
+  String get cardReportAbuse => '辱骂或骚扰';
+
+  @override
+  String get cardReportSpam => '垃圾内容';
+
+  @override
+  String get cardReportUnsafe => '不安全内容';
+
+  @override
+  String get cardReportOther => '其他';
+
+  @override
+  String get cardReportNote => '补充说明（选填）';
+
+  @override
+  String get cardReportNotePrivacy => '只有社区管理员能看到你的补充说明。';
+
+  @override
+  String get cardReportInvalidNote => '请使用单行文字，最多 500 字。';
+
+  @override
+  String get cardReportSend => '提交报告';
+
+  @override
+  String get cardReportSent => '报告已提交。';
+
+  @override
+  String get cardReportUnavailable => '此服务器不支持逐卡报告。';
+
+  @override
+  String get cardReportSignIn => '请登录后报告这张卡的问题。';
+
+  @override
   String get communityReport => '举报此版本';
 
   @override
@@ -1366,6 +1423,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardMoreActions => '更多操作';
 
   @override
+  String get showStudyTopBar => '显示顶部栏';
+
+  @override
+  String get hideStudyTopBar => '隐藏顶部栏';
+
+  @override
   String get cardCopyCommand => '复制命令';
 
   @override
@@ -1419,6 +1482,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccount => '账户';
 
   @override
+  String get cardTextSize => '学习卡片字号';
+
+  @override
+  String get cardTextSmaller => '较小';
+
+  @override
+  String get cardTextStandard => '标准';
+
+  @override
+  String get cardTextLarger => '较大';
+
+  @override
   String get settingsLearning => '学习偏好';
 
   @override
@@ -1435,6 +1510,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get catalogOtherLanguage => '其他语言';
+
+  @override
+  String catalogCommandEvidence(String name) {
+    return '命令 $name';
+  }
+
+  @override
+  String catalogMatchingCards(int count, String query) {
+    return '$count 张卡练习 $query';
+  }
+
+  @override
+  String catalogMetadataMatch(String query) {
+    return '卡组信息匹配 $query';
+  }
+
+  @override
+  String get catalogSearchHint => '输入要查找的概念或命令。';
+
+  @override
+  String get catalogSearchInvalid => '请输入不超过 120 个字符，且不含控制字符。';
+
+  @override
+  String get catalogSearchRateLimited => '搜索过于频繁，请稍后重试。';
+
+  @override
+  String get catalogSearchUnavailable => '此服务器暂不支持概念搜索。';
+
+  @override
+  String get catalogClearSearch => '清除搜索';
+
+  @override
+  String get catalogDifficulty => '难度';
+
+  @override
+  String get catalogAllDifficulties => '全部难度';
+
+  @override
+  String get catalogIntroductory => '入门';
+
+  @override
+  String get catalogIntermediate => '进阶';
+
+  @override
+  String get catalogAdvanced => '高级';
+
+  @override
+  String get catalogGuestPreviewSignIn => '登录后可试练此卡组。';
 
   @override
   String get catalogSearch => '搜索社区卡组';
@@ -1456,9 +1579,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String cardMoreExamples(int count) {
-    return '还有 $count 个示例';
+  String get cardBackContext => '卡片背面';
+
+  @override
+  String cardBackContextProgress(int current, int total) {
+    return '用法示例 · 示例 $current / $total';
   }
+
+  @override
+  String get cardBackEnd => '已到底';
+
+  @override
+  String get cardBackEndNext => '已到底 · 上滑下一张';
 
   @override
   String cardCopyExact(String command) {
@@ -1475,6 +1607,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String profileMetric(String metric, int count) {
     return '$metric $count';
   }
+
+  @override
+  String get studyPreviewJoinShort => '加入';
+
+  @override
+  String get studyPreviewContinue => '继续';
 
   @override
   String get catalogContinue => '已加入 · 继续学习';
@@ -1502,6 +1640,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get studyDockSave => '重点';
+
+  @override
+  String get studyDockSaved => '重点';
+
+  @override
   String get cardMore => '更多';
 
   @override
@@ -1523,4 +1667,325 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityDeckDetails => '社区卡组详情';
+
+  @override
+  String get catalogDiscover => '发现';
+
+  @override
+  String previewTryCards(int count) {
+    return '试学 $count 张';
+  }
+
+  @override
+  String previewSamplePosition(int number, int count) {
+    return '第 $number 张，共 $count 张';
+  }
+
+  @override
+  String get previewPracticeOnly => '试学不计入学习进度。';
+
+  @override
+  String get previewPrompt => '题目';
+
+  @override
+  String get previewAnswer => '答案';
+
+  @override
+  String get previewExplanation => '解析';
+
+  @override
+  String get previewRevealAnswer => '查看答案';
+
+  @override
+  String get previewShowPrompt => '返回题目';
+
+  @override
+  String get previewStartLearning => '开始学习';
+
+  @override
+  String previewViewAll(int count) {
+    return '查看全部 $count 张';
+  }
+
+  @override
+  String get previewSourceLicence => '来源与许可';
+
+  @override
+  String get previewDeckDescription => '卡组简介';
+
+  @override
+  String get previewOutcomeFallback => '先试一张，看看能学到什么。';
+
+  @override
+  String get previewMore => '更多';
+
+  @override
+  String get previewRetryFollowing => '重新加载关注状态';
+
+  @override
+  String get communityDiffTitle => '卡片变更';
+
+  @override
+  String communityDiffVersions(int from, int to) {
+    return '第 $from 版 → 第 $to 版';
+  }
+
+  @override
+  String communityDiffAddedCount(int count) {
+    return '新增 $count 张';
+  }
+
+  @override
+  String communityDiffEditedCount(int count) {
+    return '修改 $count 张';
+  }
+
+  @override
+  String communityDiffArchivedCount(int count) {
+    return '归档 $count 张';
+  }
+
+  @override
+  String communityDiffKeptCount(int count) {
+    return '保留本地 $count 张';
+  }
+
+  @override
+  String communityDiffUnchangedCount(int count) {
+    return '未变更 $count 张';
+  }
+
+  @override
+  String get communityDiffAdded => '新增';
+
+  @override
+  String get communityDiffEdited => '修改 · 保留复习历史';
+
+  @override
+  String get communityDiffArchived => '归档 · 从学习流移除，保留复习历史';
+
+  @override
+  String get communityDiffKept => '保留本地 · 保留你的更改和复习历史';
+
+  @override
+  String get communityDiffLegacy => '原副本的卡片会保留，此版本的卡片会加入卡组。';
+
+  @override
+  String get communityDiffFront => '正面';
+
+  @override
+  String get communityDiffBack => '背面';
+
+  @override
+  String get communityDiffLanguage => '语言';
+
+  @override
+  String get communityDiffTags => '标签';
+
+  @override
+  String get communityDiffBefore => '更新前';
+
+  @override
+  String get communityDiffAfter => '更新后';
+
+  @override
+  String get communityDiffEmptyField => '空白';
+
+  @override
+  String get communityDiffLoading => '正在加载卡片变更…';
+
+  @override
+  String get communityDiffMore => '加载更多变更';
+
+  @override
+  String get communityDiffRefresh => '重新加载变更';
+
+  @override
+  String get communityDiffStale => '卡组已有变化，请重新加载以查看当前变更。';
+
+  @override
+  String get communityOverlapTitle => '你可能已有这些卡片';
+
+  @override
+  String communityOverlapCount(int count, int total) {
+    return '共 $total 张卡片，其中 $count 张重叠';
+  }
+
+  @override
+  String communityOverlapPartial(int count, int total) {
+    return '共 $total 张卡片，至少 $count 张重叠';
+  }
+
+  @override
+  String get communityOverlapLineage => '来自同一个社区卡组';
+
+  @override
+  String communityOverlapOpen(String title) {
+    return '打开 $title';
+  }
+
+  @override
+  String get communityOverlapMore => '还有其他卡组存在重叠。';
+
+  @override
+  String get communityOverlapJoin => '仍然加入';
+
+  @override
+  String get settingsAdvanced => '高级';
+
+  @override
+  String get keyPointsTitle => '要点整理';
+
+  @override
+  String serverInfoLastRefreshed(String date) {
+    return '已保存的服务器信息 · 上次更新于 $date';
+  }
+
+  @override
+  String get serverInfoRefreshUnknown => '已保存的服务器信息 · 更新时间未知';
+
+  @override
+  String get listenMode => '听读模式';
+
+  @override
+  String get listenModeDescription => '卡片停稳时朗读正面词句，翻面后朗读第一条例句。';
+
+  @override
+  String get pronunciationRate => '朗读语速';
+
+  @override
+  String pronunciationSpeak(String text) {
+    return '朗读：$text';
+  }
+
+  @override
+  String pronunciationMissingVoice(String language) {
+    return '请在 Android 文字转语音设置中安装 $language 的离线语音。';
+  }
+
+  @override
+  String get pronunciationNoService => '这部手机没有安装文字转语音服务。';
+
+  @override
+  String get pronunciationEnableServer => '启用服务端发音';
+
+  @override
+  String get pronunciationRecipient => '服务端发音会向 ElevenLabs 发送所选词句的文字和语言。';
+
+  @override
+  String get pronunciationSettings => '文字转语音设置';
+
+  @override
+  String get pronunciationUnavailable => '暂时无法朗读。';
+
+  @override
+  String get byoAiTitle => 'AI 助手';
+
+  @override
+  String get byoAiEnable => '使用我自己的 AI 服务';
+
+  @override
+  String get byoAiSettingsHint => '手机直接连接你配置的 OpenAI 兼容服务。更改后请保存。';
+
+  @override
+  String get byoAiBase => 'API 基础网址';
+
+  @override
+  String get byoAiKey => 'API 密钥';
+
+  @override
+  String get byoAiKeySaved => '已保存，留空继续使用';
+
+  @override
+  String get byoAiModel => '模型 ID';
+
+  @override
+  String get byoAiDailyCap => '每日请求上限';
+
+  @override
+  String get byoAiCapHint => '1–200 次，按 UTC 日期重置。获取模型和测试也计入。';
+
+  @override
+  String get byoAiFetchModels => '获取模型列表';
+
+  @override
+  String get byoAiTest => '测试连接';
+
+  @override
+  String get byoAiSave => '保存设置';
+
+  @override
+  String get byoAiWithdraw => '撤回同意';
+
+  @override
+  String get byoAiDelete => '删除密钥和设置';
+
+  @override
+  String get byoAiConsentTitle => '允许使用此 AI 服务？';
+
+  @override
+  String get byoAiConsentText => '解释和生成例句时，手机会把卡片文字和你输入的问题直接发给此服务。检查句子时，还会发送你写的句子。服务可能存储这些文字并对请求收费。你可以在此撤回同意。';
+
+  @override
+  String get byoAiCleartextWarning => '此地址使用未加密的 HTTP。局域网中的其他人可能读到密钥和文字。仅在信任此网络时继续。';
+
+  @override
+  String get byoAiAgree => '同意并继续';
+
+  @override
+  String get byoAiInvalid => '请检查网址、密钥、模型 ID 和每日上限。网址须使用 HTTPS，本机和受支持的局域网 IP 可使用 HTTP。';
+
+  @override
+  String get byoAiLimitReached => '今天的 AI 请求已达上限。';
+
+  @override
+  String get byoAiUnavailable => '暂时无法从自带 AI 服务获取结果。';
+
+  @override
+  String get byoAiModelsUnavailable => '无法获取模型列表。可以手动输入模型 ID，再测试连接。';
+
+  @override
+  String get byoAiConnected => '连接测试成功。';
+
+  @override
+  String get byoAiSaved => 'AI 设置已保存。';
+
+  @override
+  String get byoAiWithdrawn => '已撤回同意并关闭自带 AI。';
+
+  @override
+  String get byoAiDeleted => '已删除密钥、设置和同意记录。';
+
+  @override
+  String get byoAiExplain => '解释这张卡';
+
+  @override
+  String get byoAiExamples => '更多例句';
+
+  @override
+  String get byoAiCheck => '检查我的句子';
+
+  @override
+  String get byoAiSentence => '用卡片中的词或句型写一句话';
+
+  @override
+  String get byoAiDisclosure => 'AI 生成，可能有误';
+
+  @override
+  String get byoAiPrivateCopy => '保存副本到私有卡组';
+
+  @override
+  String get byoAiSaveNotice => '选择卡组后，例句会发送到当前学习服务器，在该卡组中保存为一张未发布的卡片。';
+
+  @override
+  String get byoAiCopySaved => '例句已保存为未发布的卡片。';
+
+  @override
+  String get byoAiNoDeck => '请先在「我的」中创建私有卡组。';
+
+  @override
+  String get byoAiPhoneSource => '手机直连 · AI 生成，可能有误';
+
+  @override
+  String get byoAiServerSource => '学习服务器 · AI 生成，可能有误';
 }

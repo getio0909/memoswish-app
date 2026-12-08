@@ -35,6 +35,7 @@ class ServerInfo {
     this.oidcProviders = const [],
     this.opaqueSessions = false,
     this.contentLifecycle,
+    this.communityCardReports,
   });
 
   /// 从 JSON 解析。
@@ -47,6 +48,7 @@ class ServerInfo {
     registrationOpen: json.reqBool('registration_open'),
     opaqueSessions: json['opaque_sessions'] as bool? ?? false,
     contentLifecycle: json['content_lifecycle'] as bool?,
+    communityCardReports: json['community_card_reports'] as bool?,
     ttsEngines: json.stringList('tts_engines'),
     oidcProviders: (json['oidc_providers'] as List<dynamic>? ?? [])
         .map((v) => OidcProviderInfo.fromJson(asJsonMap(v)))
@@ -75,11 +77,22 @@ class ServerInfo {
   final bool opaqueSessions;
   final bool? contentLifecycle;
 
+  /// 实例启用逐卡报告时为 true，历史响应可省略。
+  final bool? communityCardReports;
+
   /// 可用 TTS 引擎。
   final List<String> ttsEngines;
 
   /// 已启用的第三方登录能力；旧服务端缺省为空。
   final List<OidcProviderInfo> oidcProviders;
+
+  /// 社区更新差异与加入预检从协议 2.29 起提供。
+  bool get supportsCommunityForkPreviews =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 29;
+
+  /// 社区概念搜索从协议 2.27 起提供。
+  bool get supportsCommunityConceptSearch =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 27;
 
   /// 账户访问清单从协议 2.19 起提供。
   bool get supportsAccessInventory =>
@@ -108,6 +121,7 @@ class ServerInfo {
     'protocol_version': protocolVersion,
     'registration_open': registrationOpen,
     'opaque_sessions': opaqueSessions,
+    'community_card_reports': ?communityCardReports,
     if (contentLifecycle != null) 'content_lifecycle': contentLifecycle,
     'tts_engines': ttsEngines,
     'oidc_providers': oidcProviders.map((v) => v.toJson()).toList(),
@@ -196,7 +210,13 @@ class LoginRequest {
 /// `POST /v1/auth/register` 请求体。
 class RegisterRequest {
   /// 构造注册请求。
-  const RegisterRequest({required this.email, required this.password, required this.displayName, this.tenantName});
+  const RegisterRequest({
+    required this.email,
+    required this.password,
+    required this.displayName,
+    this.tenantName,
+    this.consent,
+  });
 
   /// 邮箱。
   final String email;
@@ -209,13 +229,26 @@ class RegisterRequest {
 
   /// 新建租户名称（可选）。
   final String? tenantName;
+  final RegistrationConsent? consent;
 
   /// 序列化为 JSON。
   JsonMap toJson() {
     final map = <String, dynamic>{'display_name': displayName, 'email': email, 'password': password};
     putIfNotNull(map, 'tenant_name', tenantName);
+    putIfNotNull(map, 'consent', consent?.toJson());
     return map;
   }
+}
+
+/// 托管注册时主动确认的版本及成年地区。
+class RegistrationConsent {
+  const RegistrationConsent({required this.noticeVersion, required this.termsVersion, required this.adultRegion});
+
+  final String noticeVersion;
+  final String termsVersion;
+  final String adultRegion;
+
+  JsonMap toJson() => {'notice_version': noticeVersion, 'terms_version': termsVersion, 'adult_region': adultRegion};
 }
 
 /// 标准错误载荷（非 2xx 响应体）。

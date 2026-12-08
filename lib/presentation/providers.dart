@@ -47,6 +47,7 @@ import '../engine/feedback/feedback_uploader.dart';
 import '../engine/feedback/implicit_feedback_tracker.dart';
 import '../engine/library/library_coordinator.dart';
 import 'community/community_providers.dart';
+import 'l10n/localization.dart';
 import 'privacy/privacy_controller.dart';
 
 /// 仅调试构建允许显示 HUD。
@@ -365,6 +366,11 @@ final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
     community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
+    communityLanguage: () {
+      final setting = ref.read(settingsProvider).locale;
+      final platformLocale = WidgetsBinding.instance.platformDispatcher.locale;
+      return resolveAppLocale(setting == 'system' ? platformLocale.toLanguageTag() : setting).languageCode;
+    },
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
   ),
@@ -1315,13 +1321,17 @@ class SettingsController extends Notifier<AppSettings> {
   /// 设置静音。
   Future<void> setMuted(bool muted) => _update(state.copyWith(muted: muted));
 
+  Future<void> setListenMode(bool enabled) => _update(state.copyWith(listenMode: enabled));
+
+  Future<void> setSpeechRate(double rate) => _update(state.copyWith(speechRate: rate.clamp(0.5, 2.0)));
+
   /// 设置 BGM 音量。
   Future<void> setBgmVolume(double volume) => _update(state.copyWith(bgmVolume: volume.clamp(0.0, 1.0)));
 
   /// 切换实时调试 HUD。
   Future<void> setShowDebugHud(bool show) => _update(state.copyWith(showDebugHud: show));
 
-  /// 切换界面语言（`'zh'` 或 `'en'`）。
+  /// 保存界面语言偏好。
   Future<void> setLocale(String locale) => _update(state.copyWith(locale: locale));
 
   Future<void> _update(AppSettings next) async {

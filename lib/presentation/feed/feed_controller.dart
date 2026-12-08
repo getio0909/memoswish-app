@@ -625,6 +625,17 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  int? get pronunciationVisit => _exposureId;
+
+  Future<void> pronounce(int index, int generation, Future<void> Function() speak) async {
+    if (!canInteract(index, generation: generation) ||
+        state.lifecycle is! FeedPlaying ||
+        ref.read(settingsProvider).muted) {
+      return;
+    }
+    if (_workspaceConfirmed() && !_audio.blocked) await _mixer.withPronunciation(speak);
+  }
+
   /// 重播当前卡发音。
   Future<void> replay() async {
     _audio.resumeExplicitly();

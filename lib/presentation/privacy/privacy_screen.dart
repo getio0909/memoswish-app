@@ -5,10 +5,12 @@ import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../accessibility/motion_dropdown.dart';
 import '../account/account_screen.dart';
+import '../audio/server_pronunciation.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
+import '../settings/server_info_provider.dart';
 import 'privacy_controller.dart';
 
 class PolicyLinks extends ConsumerStatefulWidget {
@@ -224,9 +226,18 @@ class PrivacyScreen extends ConsumerWidget {
                     key: ValueKey('privacy-purpose-$kind'),
                     title: Text(stringsOf(context).privacyPurpose(kind)),
                     subtitle: Text(
-                      active && record!.version != version
-                          ? '${record.version} · ${stringsOf(context).privacyOldPurpose}'
-                          : version,
+                      [
+                        if (kind == 'external_tts' &&
+                            (ref.watch(liveServerInfoProvider).value?.info ?? ref.watch(sessionProvider)?.serverInfo)
+                                    ?.features
+                                    .contains(serverPronunciationCapability) ==
+                                true)
+                          stringsOf(context).pronunciationRecipient,
+                        if (active && record!.version != version)
+                          '${record.version} · ${stringsOf(context).privacyOldPurpose}'
+                        else
+                          version,
+                      ].join('\n'),
                     ),
                     value: active,
                     onChanged: active || (known && version.isNotEmpty && view.eligible)

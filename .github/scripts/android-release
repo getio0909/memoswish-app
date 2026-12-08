@@ -7,49 +7,67 @@ commit=${3:?Pass the tag commit}
 build=${4:?Pass the pubspec build number}
 scripts=$(cd -- "$(dirname -- "$0")" && pwd -P)
 tag="v$version"
+endpoint="repos/$GITHUB_REPOSITORY/releases"
+prerelease=false
+if [[ $version == *-* ]]; then prerelease=true; fi
+snapshot() {
+  jq -cS '{id,tag_name,draft,prerelease,body,assets:(.assets|map({id,name,state,size,digest})|sort_by(.id))}'
+}
 case $mode in
-  recover|stage) ;;
-  promote) [[ $version != *-* ]] || { echo '::error::Only final releases can be promoted.' >&2; exit 1; } ;;
+  recover|stage) record=$("$scripts/release-record" "$version") ;;
+  promote)
+    [[ $prerelease == false ]] || { echo '::error::Only final releases can be promoted.' >&2; exit 1; }
+    : "${RELEASE_ID:?}" "${SNAPSHOT_SHA256:?}"
+    [[ $RELEASE_ID =~ ^[1-9][0-9]*$ && $SNAPSHOT_SHA256 =~ ^[0-9a-f]{64}$ ]]
+    record=$(gh api "$endpoint/$RELEASE_ID")
+    ;;
   *) exit 2 ;;
 esac
 
-record=$("$scripts/release-record" "$version")
 if [[ $record == null ]]; then
   if [[ $mode == recover ]]; then echo 'new=true' >> "$GITHUB_OUTPUT"; exit 0; fi
   if [[ $mode == promote ]]; then echo "::error::No staged release for $tag." >&2; exit 1; fi
   "$scripts/verify-android-assets" "$version" "$build" "$commit" "refs/tags/$tag" dist
+  flags=(--draft --verify-tag)
+  if [[ $prerelease == true ]]; then flags+=(--prerelease --latest=false); fi
   gh release create "$tag" "dist/memoswish-$version-community.apk" dist/SHA256SUMS "dist/memoswish-$version.sigstore.json" \
-    --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Memoswish App $version" \
+    --repo "$GITHUB_REPOSITORY" "${flags[@]}" --title "Memoswish App $version" \
     --notes-file - <<'NOTES'
-Download the community APK, SHA256SUMS and Sigstore bundle. Verify checksum provenance with `gh attestation verify SHA256SUMS --repo getio0909/memoswish-app`, then run `sha256sum -c SHA256SUMS`. See the [changelog](https://getio0909.github.io/memoswish-website/changelog/).
+Download the community APK, SHA256SUMS and Sigstore bundle. Verify checksum provenance with `gh attestation verify SHA256SUMS --repo getio0909/memoswish-app`, then run `sha256sum -c SHA256SUMS`.
+Release notes: [English](https://getio0909.github.io/memoswish-website/changelog/) · [简体中文](https://getio0909.github.io/memoswish-website/zh-cn/changelog/).
 NOTES
   record=$("$scripts/release-record" "$version")
 fi
 
-"$scripts/verify-android-release" "$version" "$commit" "$build" <<< "$record"
-if [[ $(jq -r '.draft' <<< "$record") == false ]]; then
-  echo "Verified already published release $tag."
-  exit 0
-elif [[ $mode == promote ]]; then
-  prerelease=false
-  latest=true
-elif [[ $version == *-* ]]; then
-  prerelease=true
-  latest=false
-else
-  echo "Verified draft $tag. Dispatch Promote Android release to publish it."
-  exit 0
-fi
-
-release_id=$(jq -r '.id' <<< "$record")
-endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id"
-snapshot() {
-  jq -ce '{id, tag_name, draft, assets: (.assets | map({id, name, size, digest, state}) | sort_by(.id))}'
-}
+release_id=$(jq -er --arg tag "$tag" --argjson pre "$prerelease" '
+  select(.tag_name==$tag and .prerelease==$pre and (.draft|type=="boolean"))
+  | .id | select(type=="number" and .>0 and .==floor)
+' <<< "$record")
+endpoint="$endpoint/$release_id"
 verified=$(snapshot <<< "$record")
+approval=$(jq -cS --arg repo "$GITHUB_REPOSITORY" --arg source "$commit" --arg build "$build" \
+  --arg workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/$tag" \
+  --arg signer "$(<"$scripts/../release-signer.sha256")" \
+  '.draft=true | . + {$repo,source_sha:$source,build_number:$build,$workflow,signer_sha256:$signer}' <<< "$verified")
+hash=$(sha256sum <<< "$approval" | cut -d' ' -f1)
+if [[ $mode == promote && ( $release_id != "$RELEASE_ID" || $hash != "$SNAPSHOT_SHA256" ) ]]; then
+  echo '::error::Release ID or snapshot differs from the approved Android draft.' >&2
+  exit 1
+fi
+"$scripts/verify-android-release" "$version" "$commit" "$build" <<< "$record"
 current=$(gh api "$endpoint" | snapshot)
 if [[ $current != "$verified" ]]; then
   echo "::error::Draft $release_id or its assets changed after verification." >&2
   exit 1
 fi
-gh api --method PATCH "$endpoint" -F draft=false -F "prerelease=$prerelease" -f "make_latest=$latest" --silent
+if [[ $mode != promote ]]; then
+  jq -cS --argjson draft "$(jq -r .draft <<< "$verified")" '.draft=$draft' <<< "$approval" > "$RUNNER_TEMP/android-release.json"
+  printf 'Release ID %s, draft snapshot SHA-256 %s\n' "$release_id" "$hash" | tee -a "$GITHUB_STEP_SUMMARY"
+  if [[ $mode == recover ]]; then echo 'new=false' >> "$GITHUB_OUTPUT"; fi
+  exit 0
+fi
+if [[ $(jq -r .draft <<< "$verified") == true ]]; then
+  gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f make_latest=true --silent
+else
+  echo "Verified already published release $tag."
+fi

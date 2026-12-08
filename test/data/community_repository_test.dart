@@ -39,11 +39,14 @@ void main() {
       clock: FakeClock(),
       sessionStore: store,
       community: () => CommunityRepository(api),
+      communityLanguage: () => 'zh',
     );
     final page = (await repo.fetchPage(requestId: 'request', limit: 2)).requireValue() as CommunityFeedPage;
     expect(page.entries, [isA<MixedLearningItem>(), isA<MixedCommunityPreview>()]);
     await repo.fetchPage(sessionId: page.sessionId, cursor: page.nextCursor, limit: 2);
     expect(http.requests.last.uri.queryParameters, containsPair('include_community', 'true'));
+    expect(http.requests.first.uri.queryParameters, containsPair('preferred_community_language', 'zh'));
+    expect(http.requests.last.uri.queryParameters, containsPair('preferred_community_language', 'zh'));
     expect(http.requests.last.uri.queryParameters, containsPair('cursor', page.nextCursor));
     final cached = store.loadCachedFeedPage(limit: 2)!.page;
     expect(cached, isNot(isA<CommunityFeedPage>()));
@@ -51,6 +54,7 @@ void main() {
     http.body = loadFixture('feed-page.json');
     await repo.fetchPage(deckId: 'my-deck');
     expect(http.requests.last.uri.queryParameters, isNot(contains('include_community')));
+    expect(http.requests.last.uri.queryParameters, isNot(contains('preferred_community_language')));
   });
   test('preview gestures, dwell, background and retirement cannot create an implicit event', () {
     final clock = FakeClock();

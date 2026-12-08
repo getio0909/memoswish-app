@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/card.dart';
 import '../../domain/entities/session.dart';
+import '../appearance/card_content_scale.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../privacy/local_recovery_access.dart';
@@ -105,19 +106,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   if (!front && examples)
                     for (final (i, row) in commandBackContent(face, scheme.secondary).indexed) ...[
                       if (i > 0) const SizedBox(height: ReadingLayout.exampleGap),
-                      row,
+                      CardContentScale(child: row),
                     ]
                   else ...[
                     if (face.title.isNotEmpty)
-                      CardFaceTitle(title: face.title, command: front && !_plain ? command : null),
-                    if (face.subtitle?.isNotEmpty == true) Text(face.subtitle!, style: ReadingLayout.description),
-                    if (front && card.tts != null) Text(card.tts!.text),
+                      CardContentScale(
+                        child: CardFaceTitle(title: face.title, command: front && !_plain ? command : null),
+                      ),
+                    if (face.subtitle?.isNotEmpty == true)
+                      CardContentScale(child: Text(face.subtitle!, style: ReadingLayout.description)),
+                    if (front && card.tts != null) CardContentScale(child: Text(card.tts!.text)),
                     for (final block in face.blocks) ...[
                       const SizedBox(height: ReadingLayout.gap),
-                      if (_plain)
-                        PlainSource(contentBlockSource(block))
-                      else
-                        ContentBlockView(block: block, accent: scheme.secondary, textAlign: TextAlign.start),
+                      CardContentScale(
+                        child: _plain
+                            ? PlainSource(contentBlockSource(block))
+                            : ContentBlockView(block: block, accent: scheme.secondary, textAlign: TextAlign.start),
+                      ),
                     ],
                   ],
                 ],

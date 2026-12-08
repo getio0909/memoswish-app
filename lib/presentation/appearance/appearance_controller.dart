@@ -49,6 +49,16 @@ final galleryPickerProvider = Provider<ImagePicker>((ref) => BackgroundGalleryPi
 final pickerCopiesProvider = Provider<PickerCopies>((ref) => PickerCopies.platform());
 final appearanceProvider = NotifierProvider<AppearanceController, AppearanceState>(AppearanceController.new);
 
+enum CardTextSize {
+  smaller(0.9),
+  standard(1),
+  larger(1.15);
+
+  const CardTextSize(this.multiplier);
+
+  final double multiplier;
+}
+
 class AppearanceState {
   const AppearanceState({
     this.mode = ThemeMode.system,
@@ -56,20 +66,29 @@ class AppearanceState {
     this.image,
     this.dim = 0.2,
     this.blur = 0,
+    this.cardTextSize = CardTextSize.standard,
   });
   final ThemeMode mode;
   final String background;
   final String? image;
   final double dim;
   final double blur;
-  AppearanceState copyWith({ThemeMode? mode, String? background, String? image, double? dim, double? blur}) =>
-      AppearanceState(
-        mode: mode ?? this.mode,
-        background: background ?? this.background,
-        image: image ?? this.image,
-        dim: dim ?? this.dim,
-        blur: blur ?? this.blur,
-      );
+  final CardTextSize cardTextSize;
+  AppearanceState copyWith({
+    ThemeMode? mode,
+    String? background,
+    String? image,
+    double? dim,
+    double? blur,
+    CardTextSize? cardTextSize,
+  }) => AppearanceState(
+    mode: mode ?? this.mode,
+    background: background ?? this.background,
+    image: image ?? this.image,
+    dim: dim ?? this.dim,
+    blur: blur ?? this.blur,
+    cardTextSize: cardTextSize ?? this.cardTextSize,
+  );
 }
 
 /// 所有磁盘变更串行提交，异步选择持有世代以拒绝跨账户及重置后的晚到结果。
@@ -115,6 +134,8 @@ class AppearanceController extends Notifier<AppearanceState> {
       image: owned && data['image'] is String ? data['image'] as String : null,
       dim: _number(data['dim'], 0.2, 0, 0.8),
       blur: _number(data['blur'], 0, 0, 20),
+      cardTextSize:
+          CardTextSize.values.where((size) => size.name == data['cardTextSize']).firstOrNull ?? CardTextSize.standard,
     );
   }
 
@@ -134,6 +155,7 @@ class AppearanceController extends Notifier<AppearanceState> {
     'image': state.image,
     'dim': state.dim,
     'blur': state.blur,
+    'cardTextSize': state.cardTextSize.name,
   };
 
   Future<void> setMode(ThemeMode mode) {
@@ -146,11 +168,23 @@ class AppearanceController extends Notifier<AppearanceState> {
     });
   }
 
+  Future<void> setCardTextSize(CardTextSize size) {
+    state = state.copyWith(cardTextSize: size);
+    final snapshot = _snapshot();
+    return _serial(() => _store.save(ref.mounted ? _snapshot() : snapshot));
+  }
+
   Future<void> select(String background) {
     if (!['default', 'rose', 'ocean', 'forest'].contains(background)) throw ArgumentError('Unknown background');
     _generation++;
     _picking = false;
-    state = AppearanceState(mode: state.mode, background: background, dim: state.dim, blur: state.blur);
+    state = AppearanceState(
+      mode: state.mode,
+      background: background,
+      dim: state.dim,
+      blur: state.blur,
+      cardTextSize: state.cardTextSize,
+    );
     final snapshot = _snapshot();
     final copies = ref.read(pickerCopiesProvider);
     return _serial(() => _saveAndPrune(snapshot, copies));
@@ -192,7 +226,7 @@ class AppearanceController extends Notifier<AppearanceState> {
   Future<void> retire() {
     _generation++;
     _picking = false;
-    state = AppearanceState(mode: state.mode);
+    state = AppearanceState(mode: state.mode, cardTextSize: state.cardTextSize);
     final snapshot = _snapshot();
     final copies = ref.read(pickerCopiesProvider);
     return _serial(() => _saveAndPrune(snapshot, copies));
@@ -326,6 +360,7 @@ class AppearanceController extends Notifier<AppearanceState> {
                   image: previous.image,
                   dim: state.dim,
                   blur: state.blur,
+                  cardTextSize: state.cardTextSize,
                 );
                 // preferences 可能先更新内存缓存再报告失败，串行回写旧选择以恢复归属。
                 try {

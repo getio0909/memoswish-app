@@ -45,6 +45,29 @@ void main() {
       expect(info.protocolMajor, AppConfig.supportedProtocolMajor);
     });
 
+    test(
+      'anonymous concept search returns card evidence from the seeded public snapshot',
+      () async {
+        final anonymous = MemoswishApi(baseUrl: api.baseUrl);
+        addTearDown(anonymous.close);
+        final community = CommunityRepository(anonymous);
+        final page = await community.search('doubles', language: 'en', tag: 'starter');
+        final deck = page.items.single;
+        expect(deck.publicDeckId, 'starter-paper-folds');
+        expect(deck.title, isNot(contains('doubles')));
+        expect(deck.searchMatch?.matchingCardCount, 1);
+        expect(deck.searchMatch?.snippets, contains(contains('Each fold doubles the previous stack')));
+        expect((await community.search('doubles', language: 'zh', tag: 'starter')).items, isEmpty);
+        await expectLater(
+          community.detail(deck.publicDeckId),
+          throwsA(isA<ApiException>().having((error) => error.statusCode, 'status', 401)),
+        );
+      },
+      skip: Platform.environment['MEMOSWISH_E2E_COMMUNITY_STARTERS'] != '1'
+          ? 'Requires the community starter fixture from make e2e-local'
+          : false,
+    );
+
     test('S6 scoped exports and confirmation errors round-trip through live HTTP', () async {
       final info = await api.serverInfo();
       expect(info.supportsLifecycle, true);

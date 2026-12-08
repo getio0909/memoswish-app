@@ -57,7 +57,8 @@ class PrivacyNetwork {
   Completer<void>? entered, release;
   final updates = <(String, PrivacyUpdate)>[];
   final policyTokens = <String?>[];
-  int registrations = 0;
+  final registrations = <RegisterRequest>[];
+  Object? registrationError;
   int stateReads = 0;
 }
 
@@ -106,8 +107,8 @@ class PrivacyApi extends MemoswishApi {
 
   @override
   Future<SessionResponse> registerSession(RegisterRequest request) async {
-    network.registrations++;
-    throw StateError('Hosted registration must stay closed');
+    network.registrations.add(request);
+    throw network.registrationError ?? const NetworkException('Synthetic registration failure');
   }
 }
 
@@ -126,17 +127,18 @@ ProviderContainer containerFor(PrivacyNetwork network, {bool connected = true, F
         ),
       ],
     );
-Future<void> show(WidgetTester tester, ProviderContainer container, Widget child) => tester.pumpWidget(
-  UncontrolledProviderScope(
-    container: container,
-    child: MaterialApp(
-      locale: const Locale('zh'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: child,
-    ),
-  ),
-);
+Future<void> show(WidgetTester tester, ProviderContainer container, Widget child, {String language = 'zh'}) =>
+    tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: Locale(language),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: child,
+        ),
+      ),
+    );
 
 final testZh = lookupAppLocalizations(const Locale('zh'));
 
@@ -488,10 +490,99 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('privacy-policy-link')), findsOneWidget);
     expect(find.byKey(const ValueKey('email-field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('toggle-register-button')), findsNothing);
+    expect(find.byKey(const ValueKey('toggle-register-button')), findsOneWidget);
     await c
         .read(connectControllerProvider.notifier)
         .register(email: 'a@example.invalid', password: 'test', displayName: 'A');
-    expect(network.registrations, 0);
+    expect(network.registrations, isEmpty);
+  });
+
+  for (final language in ['zh', 'en']) {
+    testWidgets('hosted signup confirms current policy in $language', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 1200);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final network = PrivacyNetwork();
+      final c = containerFor(network, connected: false);
+      addTearDown(c.dispose);
+      final strings = lookupAppLocalizations(Locale(language));
+      await show(tester, c, const ConnectScreen(), language: language);
+      await c.read(connectControllerProvider.notifier).probe('https://example.com');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.privacyNoticeChoice), findsOneWidget);
+      expect(find.text(strings.privacyTermsChoice), findsOneWidget);
+      expect(find.text(strings.privacyAdult), findsOneWidget);
+      expect(find.textContaining('n1'), findsOneWidget);
+      expect(find.textContaining('t1'), findsOneWidget);
+
+      final submit = find.byKey(const ValueKey('auth-submit-button'));
+      bool canSubmit() => tester.widget<FilledButton>(submit).onPressed != null;
+      expect(canSubmit(), isFalse);
+      expect(network.registrations, isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('registration-notice')));
+      await tester.pumpAndSettle();
+      expect(canSubmit(), isFalse);
+      await tester.tap(find.byKey(const ValueKey('registration-terms')));
+      await tester.pumpAndSettle();
+      expect(canSubmit(), isFalse);
+      await tester.tap(find.byKey(const ValueKey('registration-adult')));
+      await tester.pumpAndSettle();
+      expect(canSubmit(), isFalse);
+      await tester.tap(find.byKey(const ValueKey('registration-region')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('region-a').last);
+      await tester.pumpAndSettle();
+      expect(canSubmit(), isTrue);
+
+      await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
+      await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
+      await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
+      network.deploymentPolicy = const PrivacyPolicy(
+        hosted: true,
+        noticeVersion: 'notice-updated',
+        termsVersion: 'terms-updated',
+        privacyUrl: 'https://example.com/privacy',
+        termsUrl: 'https://example.com/terms',
+        allowedRegions: ['region-b'],
+      );
+      network.registrationError = const ApiException(
+        statusCode: 409,
+        code: 'registration_policy_required',
+        message: 'Current registration policy required',
+      );
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(network.registrations.single.toJson()['consent'], {
+        'notice_version': 'n1',
+        'terms_version': 't1',
+        'adult_region': 'region-a',
+      });
+      expect(network.policyTokens, [null, null]);
+      expect(find.textContaining('notice-updated'), findsOneWidget);
+      expect(find.textContaining('terms-updated'), findsOneWidget);
+      expect(find.text(strings.registrationPolicyChanged), findsOneWidget);
+      expect(canSubmit(), isFalse);
+      for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+        expect(tester.widget<CheckboxListTile>(find.byKey(ValueKey(name))).value, isFalse);
+      }
+    });
+  }
+
+  test('legacy signup encoding omits consent when it is absent', () {
+    const request = RegisterRequest(
+      email: 'learner@example.com',
+      password: 'synthetic-password',
+      displayName: 'Learner',
+    );
+    expect(request.toJson(), {
+      'email': 'learner@example.com',
+      'password': 'synthetic-password',
+      'display_name': 'Learner',
+    });
   });
 }

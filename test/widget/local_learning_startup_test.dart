@@ -89,6 +89,7 @@ class StartupFixture {
   final requests = <(String, String?)>[];
   final uploads = <FeedbackBatch>[];
   final feedModes = <bool>[];
+  final feedLanguages = <String?>[];
   final favorites = <FavoriteCommand>[];
   final controls = <CardControlCommand>[];
   final privacyUpdates = <PrivacyUpdate>[];
@@ -108,6 +109,7 @@ class StartupFixture {
               return;
             }
             final body = switch (path) {
+              '/v1/server-info' => loadFixture('server-info.json'),
               '/v1/privacy/policy' => await currentPolicy.future,
               '/v1/privacy/state' =>
                 request.method == 'POST'
@@ -152,6 +154,7 @@ class StartupFixture {
   Future<Map<String, dynamic>> loadFeed(Map<String, dynamic> query) async {
     final mixed = query['include_community'] == 'true';
     feedModes.add(mixed);
+    feedLanguages.add(query['preferred_community_language'] as String?);
     final feed = query['cursor'] == null ? await livePage.future : page('live-session', []);
     if (!mixed) return feed.toJson();
     return MixedFeedPage(
@@ -298,8 +301,14 @@ class StartupFixture {
 
   void expectLocalOnly() {
     expect(
-      requests.map((request) => request.$1).toSet(),
-      everyElement(isIn(['/v1/privacy/policy', '/v1/privacy/state'])),
+      requests,
+      everyElement(
+        predicate<(String, String?)>(
+          (request) =>
+              request == ('/v1/server-info', null) ||
+              const ['/v1/privacy/policy', '/v1/privacy/state'].contains(request.$1),
+        ),
+      ),
     );
     expect(uploads, isEmpty);
   }
@@ -355,6 +364,56 @@ void main() {
     expect(queued.event.cardId, 'grep');
     expect(queued.event.shownAt, shownAt);
     expect(queued.event.dwellTimeMs, 1000);
+  });
+
+  testWidgets('cached card keeps its reading back during startup handoff and restores its provenance on the front', (
+    tester,
+  ) async {
+    final fixture = StartupFixture();
+    await fixture.mount(tester);
+    final header = find.byKey(const ValueKey('deck-filter-button'));
+    final status = find.byKey(const ValueKey('study-status'));
+    final details = '${en.startupSavedCard} · ${en.cachedAt(fixture.clock.nowUtc())}';
+    final back = find.text('back pip').hitTestable();
+    final flip = find.byTooltip(en.flip).hitTestable();
+
+    expect(header, findsOneWidget);
+    expect(find.byTooltip(details), findsOneWidget);
+    await tester.tap(flip);
+    await tester.pumpAndSettle();
+    expect(back, findsOneWidget);
+    expect(header, findsNothing);
+    expect(status, findsNothing);
+
+    await tester.tap(find.byTooltip(en.cardMoreActions));
+    await tester.pumpAndSettle();
+    expect(find.text(details).hitTestable(), findsOneWidget);
+    expect(find.text(en.showStudyTopBar), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(status, findsNothing);
+
+    fixture.currentPolicy.complete(policy.toJson());
+    fixture.currentState.complete(eligible());
+    fixture.livePage.complete(fixture.live);
+    await fixture.tick(tester);
+    expect(fixture.currentId, 'pip');
+    expect(back, findsOneWidget);
+    expect(header, findsNothing);
+    expect(status, findsNothing);
+
+    await tester.tap(flip);
+    await tester.pumpAndSettle();
+    expect(find.text('front pip').hitTestable(), findsOneWidget);
+    expect(header.hitTestable(), findsOneWidget);
+    expect(find.byTooltip(details), findsOneWidget);
+
+    await tester.tap(flip);
+    await tester.pumpAndSettle();
+    await fixture.step(tester);
+    expect(fixture.currentId, 'node');
+    expect(header.hitTestable(), findsOneWidget);
+    expect(status, findsNothing);
   });
 
   testWidgets('cached online sequence keeps the visible card and its original exposure identity', (tester) async {
@@ -840,6 +899,7 @@ void main() {
     expect(paths.indexOf('/v1/me/feed-preferences'), lessThan(paths.indexOf('/v1/feed')));
     expect(fixture.feedModes, isNotEmpty);
     expect(fixture.feedModes, everyElement(isTrue));
+    expect(fixture.feedLanguages, everyElement('en'));
     expect(fixture.currentId, 'pip');
     expect(fixture.state.provenance?.value, isA<CommunityFeedPage>());
   });
@@ -953,6 +1013,6 @@ void main() {
     expect(find.byType(MainNavigation), findsOneWidget);
     expect(find.byType(StudyLoadingCard), findsOneWidget);
     expect(fixture.container.read(feedbackUploaderProvider.exists), isFalse);
-    expect(fixture.requests, [('/v1/community/feed', null)]);
+    expect(fixture.requests, [('/v1/community/feed', null), ('/v1/server-info', null)]);
   });
 }

@@ -1,7 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config.dart';
 import '../../core/logging.dart';
+import '../../data/api/api_repositories.dart';
 import '../../data/api/memoswish_api.dart';
+import '../../data/cache/asset_disk_cache.dart';
 import '../../data/storage/prefs_stores.dart';
 import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
@@ -14,6 +22,27 @@ final communityAccountProvider = Provider<bool>((ref) {
   final version = session.serverInfo.protocolVersion.split('.');
   return session.serverInfo.protocolMajor == 2 && (int.tryParse(version.elementAtOrNull(1) ?? '') ?? 0) >= 23;
 });
+
+Future<bool> _discoverCardReports(MemoswishApiFactory factory, String server) async {
+  final api = factory(server);
+  try {
+    final info = await api.serverInfo();
+    return info.protocolMajor == AppConfig.supportedProtocolMajor && info.communityCardReports == true;
+  } finally {
+    api.close();
+  }
+}
+
+final guestCardReportsProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final server = ref.watch(publicServerUrlProvider);
+  return server != null && await _discoverCardReports(ref.watch(apiFactoryProvider), server);
+}, retry: (_, _) => null);
+
+final communityCardReportsProvider = FutureProvider.autoDispose<bool>((ref) async {
+  if (!ref.watch(communityAccountProvider) || ref.watch(studyAccessProvider) != StudyAccess.confirmed) return false;
+  final server = ref.watch(sessionProvider)!.baseUrl;
+  return _discoverCardReports(ref.watch(apiFactoryProvider), server);
+}, retry: (_, _) => null);
 
 final communityForkLookupProvider = Provider<bool>((ref) {
   if (!ref.watch(communityAccountProvider)) return false;
@@ -39,10 +68,31 @@ final communityRepositoryProvider = Provider<CommunityRepository>(
   (ref) => CommunityRepository(ref.watch(apiProvider)!),
 );
 
+final guestServerInfoProvider = FutureProvider.autoDispose<ServerInfo>((ref) {
+  final api = ref.watch(apiFactoryProvider)(ref.watch(publicServerUrlProvider)!);
+  ref.onDispose(api.close);
+  return api.serverInfo();
+}, retry: (_, _) => null);
+
 final guestRepositoryProvider = Provider.autoDispose<CommunityRepository>((ref) {
   final api = ref.watch(apiFactoryProvider)(ref.watch(publicServerUrlProvider)!);
   ref.onDispose(api.close);
   return CommunityRepository(api);
+});
+
+/// 访客录音与各账户缓存分开，并按服务器隔离。
+final guestAssetRepositoryProvider = Provider<AssetRepository>((ref) {
+  final server = ref.watch(publicServerUrlProvider);
+  if (server == null) throw StateError('No public community server');
+  final api = ref.watch(apiFactoryProvider)(server);
+  final root = ref.watch(assetCacheDirectoryProvider);
+  final identity = crypto.sha256.convert(utf8.encode(server));
+  final cache = AssetDiskCache(api: api, directory: Directory('${root.path}/community-guest/$identity'));
+  ref.onDispose(() {
+    api.close();
+    unawaited(cache.retire());
+  });
+  return cache;
 });
 
 final communityPreferenceProvider = AsyncNotifierProvider.autoDispose<CommunityPreference, bool>(
@@ -80,9 +130,9 @@ final communityVisibleProvider = Provider<bool>(
       ref.watch(communityPreferenceProvider).asData?.value == false,
 );
 
-enum CommunityAction { save, add, follow, unfollow, publish, agent, catalog, detail }
+enum CommunityAction { save, add, follow, unfollow, publish, agent, catalog, detail, reportCard }
 
-typedef GuestIntent = ({String server, CommunityAction action, String? deckId, int? version});
+typedef GuestIntent = ({String server, CommunityAction action, String? deckId, int? version, String? cardId});
 
 class PendingCommunityIntent extends Notifier<GuestIntent?> {
   @override
@@ -97,6 +147,20 @@ class PendingCommunityIntent extends Notifier<GuestIntent?> {
 
 final pendingCommunityIntentProvider = NotifierProvider<PendingCommunityIntent, GuestIntent?>(
   PendingCommunityIntent.new,
+);
+
+class CommunityStudySelection extends Notifier<({Session session, String deckId})?> {
+  @override
+  ({Session session, String deckId})? build() => null;
+
+  void select(Session session, String deckId) {
+    state = (session: session, deckId: deckId);
+    state = null;
+  }
+}
+
+final communityStudySelectionProvider = NotifierProvider<CommunityStudySelection, ({Session session, String deckId})?>(
+  CommunityStudySelection.new,
 );
 
 class CommunityRevision extends Notifier<int> {

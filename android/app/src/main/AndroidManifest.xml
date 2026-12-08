@@ -5,6 +5,7 @@
     <application
         android:label="@string/app_name"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/byo_ai_data_extraction_rules"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

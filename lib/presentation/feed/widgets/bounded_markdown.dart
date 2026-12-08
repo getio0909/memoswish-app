@@ -154,6 +154,45 @@ class _SourceFence extends md.FencedCodeBlockSyntax {
   }
 }
 
+List<md.Node>? boundedMarkdownNodes(
+  String source, {
+  Iterable<md.BlockSyntax>? blockSyntaxes,
+  bool markCodeSpacing = false,
+}) {
+  if (!RenderingBudget.markdown(source)) return null;
+  final gfm = md.ExtensionSet.gitHubFlavored;
+  final fence = _SourceFence();
+  final nodes = md.Document(
+    blockSyntaxes: blockSyntaxes,
+    extensionSet: md.ExtensionSet([
+      for (final syntax in gfm.blockSyntaxes)
+        switch (syntax) {
+          md.FencedCodeBlockSyntax() => fence,
+          md.UnorderedListWithCheckboxSyntax() => _SourceList(fence),
+          md.FootnoteDefSyntax() => _SourceFootnote(),
+          _ => syntax,
+        },
+      _SourceBlockquote(),
+    ], gfm.inlineSyntaxes),
+    encodeHtml: false,
+  ).parseLineList(_SourceLine.split(source));
+  // 解析后的实际树用显式栈核验，构建器不会递归遍历超预算的混合结构。
+  final pending = [(nodes, 0)];
+  while (pending.isNotEmpty) {
+    final (siblings, depth) = pending.removeLast();
+    for (final (index, node) in siblings.indexed) {
+      if (node is! md.Element) continue;
+      if (depth >= RenderingBudget.nesting) return null;
+      // 围栏后仍有同层内容时，补足示例组之间的间距。
+      if (markCodeSpacing && node.tag == 'pre' && index + 1 < siblings.length) {
+        node.attributes['data-code-spacing'] = '';
+      }
+      if (node.children case final children?) pending.add((children, depth + 1));
+    }
+  }
+  return nodes;
+}
+
 /// 复用公开解析器和构建器，将整个同步富文本管线置于同一回退边界内。
 class BoundedMarkdownBody extends MarkdownBody {
   const BoundedMarkdownBody({
@@ -165,9 +204,11 @@ class BoundedMarkdownBody extends MarkdownBody {
     required super.imageBuilder,
     super.builders,
     super.blockSyntaxes,
+    this.markCodeSpacing = false,
   }) : super(fitContent: false);
 
   final Widget fallback;
+  final bool markCodeSpacing;
 
   @override
   State<MarkdownWidget> createState() => _BoundedMarkdownBodyState();
@@ -203,34 +244,12 @@ class _BoundedMarkdownBodyState extends State<BoundedMarkdownBody> implements Ma
   Widget build(BuildContext context) {
     _clearRecognizers();
     try {
-      if (!RenderingBudget.markdown(widget.data)) return widget.fallback;
-      final gfm = md.ExtensionSet.gitHubFlavored;
-      final fence = _SourceFence();
-      final nodes = md.Document(
+      final nodes = boundedMarkdownNodes(
+        widget.data,
         blockSyntaxes: widget.blockSyntaxes,
-        extensionSet: md.ExtensionSet([
-          for (final syntax in gfm.blockSyntaxes)
-            switch (syntax) {
-              md.FencedCodeBlockSyntax() => fence,
-              md.UnorderedListWithCheckboxSyntax() => _SourceList(fence),
-              md.FootnoteDefSyntax() => _SourceFootnote(),
-              _ => syntax,
-            },
-          _SourceBlockquote(),
-        ], gfm.inlineSyntaxes),
-        encodeHtml: false,
-      ).parseLineList(_SourceLine.split(widget.data));
-      // 解析后的实际树用显式栈核验，构建器不会递归遍历超预算的混合结构。
-      final pending = [for (final node in nodes) (node, 0)];
-      while (pending.isNotEmpty) {
-        final (node, depth) = pending.removeLast();
-        if (node is md.Element) {
-          if (depth >= RenderingBudget.nesting) return widget.fallback;
-          for (final child in node.children ?? <md.Node>[]) {
-            pending.add((child, depth + 1));
-          }
-        }
-      }
+        markCodeSpacing: widget.markCodeSpacing,
+      );
+      if (nodes == null) return widget.fallback;
       final children = MarkdownBuilder(
         delegate: this,
         selectable: widget.selectable,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'appearance_controller.dart';
+import 'card_content_scale.dart';
 
 /// 最小主题遮罩覆盖任意图片与预设，图片调暗位于遮罩下方。
 const backgroundScrimLight = 0.94;
@@ -77,7 +78,7 @@ class AppearanceBackground extends ConsumerWidget {
                 color: scheme.surface.withValues(alpha: minimum),
               ),
             ),
-            child,
+            CardTextSizeScope(size: appearance.cardTextSize, child: child),
           ],
         ),
       ),

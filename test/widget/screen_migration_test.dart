@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/auth/account_actions.dart';
@@ -12,6 +13,7 @@ import 'package:memoswish/presentation/account/access_screen.dart';
 import 'package:memoswish/presentation/account/account_screen.dart';
 import 'package:memoswish/presentation/account/password_screen.dart';
 import 'package:memoswish/presentation/account/workspace_screen.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
@@ -220,6 +222,8 @@ void main() {
                     contentRepositoryProvider.overrideWithValue(repo),
                     libraryRepositoryProvider.overrideWithValue(LibraryFake()),
                     feedRepositoryProvider.overrideWithValue(FakeFeedRepository([testPage(3)])),
+                    byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+                    serverAiConsentProvider.overrideWith((ref) async => true),
                     feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
                     feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
                     assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
@@ -409,7 +413,7 @@ void main() {
     final s = lookupAppLocalizations(const Locale('en'));
     await tester.scrollUntilVisible(find.text(s.networkError), 150, scrollable: find.byType(Scrollable).first);
     expect(find.text(s.networkError), findsOneWidget);
-    await container.read(settingsProvider.notifier).setLocale('unsupported');
+    await container.read(settingsProvider.notifier).setLocale('zh');
     await tester.pumpAndSettle();
     expect(find.text(lookupAppLocalizations(const Locale('zh')).networkError), findsOneWidget);
     expect(auth.requests, 1);
@@ -554,6 +558,8 @@ void main() {
             clockProvider.overrideWithValue(clock),
             schedulerProvider.overrideWithValue(ManualScheduler(clock)),
             feedRepositoryProvider.overrideWithValue(feed),
+            byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+            serverAiConsentProvider.overrideWith((ref) async => true),
             feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
@@ -592,7 +598,7 @@ void main() {
           );
         } else {
           await _tapVisible(tester, find.byTooltip(s.cardMoreActions));
-          final explain = find.widgetWithText(ListTile, s.deepExplainTitle);
+          final explain = find.widgetWithText(ListTile, s.keyPointsTitle);
           await tester.scrollUntilVisible(
             explain,
             100,
@@ -822,7 +828,12 @@ void main() {
     await tester.pumpWidget(StartupFailureApp(onRetry: () => retries++));
     await tester.pumpAndSettle();
     final before = tester.widget<Text>(find.byType(Text).first).data;
-    await tester.tap(find.ancestor(of: find.textContaining('中文 / English'), matching: find.byType(TextButton)));
+    final language = find.byIcon(Icons.language_outlined);
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    final english = lookupAppLocalizations(const Locale('en'));
+    final next = before == english.startupUnavailable ? english.localeZh : english.localeEn;
+    await tester.tap(find.widgetWithText(ListTile, next));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byType(Text).first).data, isNot(before));
     final retry = find.byType(TextButton).first;

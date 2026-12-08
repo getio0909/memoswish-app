@@ -80,6 +80,10 @@
   "@privacyRouteBlocked": {
     "description": "界面文案 privacyRouteBlocked"
   },
+  "registrationPolicyChanged": "The policy was updated. Review and confirm the current versions to register.",
+  "@registrationPolicyChanged": {
+    "description": "注册时政策版本已变化"
+  },
   "privacyRegistrationClosed": "Eligibility-first registration is unavailable. Contact the operator.",
   "@privacyRegistrationClosed": {
     "description": "界面文案 privacyRegistrationClosed"
@@ -112,9 +116,13 @@
   "@privacyDisconnect": {
     "description": "界面文案 privacyDisconnect"
   },
-  "privacyHeuristic": "Local heuristic assistance based on card rules. It may be inaccurate and has no teacher review. External transfer may have occurred before fallback.",
+  "privacyHeuristic": "These key points come from built-in rules. A teacher hasn’t reviewed them, and they may contain mistakes.",
   "@privacyHeuristic": {
     "description": "界面文案 privacyHeuristic"
+  },
+  "privacyHeuristicExternalFallback": "If the server tried to use an external AI service first, it may have already sent data to that service.",
+  "@privacyHeuristicExternalFallback": {
+    "description": "服务器返回内置要点时提示可能已向外部 AI 服务发送数据"
   },
   "startupUnavailable": "Startup failed. Check the app installation and secure storage, then retry.",
   "@startupUnavailable": {
@@ -252,7 +260,7 @@
   "@buffering": {
     "description": "界面文案 buffering"
   },
-  "tapToFlip": "Tap to flip · Double-tap to favorite · Hold for AI explanation",
+  "tapToFlip": "Tap to flip · Double-tap to favorite · Hold for key points",
   "@tapToFlip": {
     "description": "界面文案 tapToFlip"
   },
@@ -1547,9 +1555,13 @@
     "description": "Codex CLI（终端）"
   },
   "communitySavePseudonym": "Save public pseudonym",
-  "@communitySavePseudonym": {"description": "保存本人用于社区提案的工作区公开笔名"},
+  "@communitySavePseudonym": {
+    "description": "保存本人用于社区提案的工作区公开笔名"
+  },
   "mcpCommunityPublishHelp": "To propose a community deck, the assistant needs explicit community:publish consent. Save your public pseudonym in the publishing screen. Review each proposal in the app or at its browser confirmation link before publishing.",
-  "@mcpCommunityPublishHelp": {"description": "社区提案的授权和本人确认流程"},
+  "@mcpCommunityPublishHelp": {
+    "description": "社区提案的授权和本人确认流程"
+  },
   "mcpGrantHelp": "Open Agent grants to review connected clients and revoke their access.",
   "@mcpGrantHelp": {
     "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
@@ -1618,6 +1630,74 @@
   "communityBlock": "Block author",
   "@communityBlock": {
     "description": "屏蔽作者"
+  },
+  "cardReportAction": "Report a problem with this card",
+  "@cardReportAction": {
+    "description": "Community card reporting: Action"
+  },
+  "cardReportIncorrect": "Incorrect content",
+  "@cardReportIncorrect": {
+    "description": "Community card reporting: Incorrect"
+  },
+  "cardReportUnclear": "Unclear",
+  "@cardReportUnclear": {
+    "description": "Community card reporting: Unclear"
+  },
+  "cardReportLicence": "Licence or attribution problem",
+  "@cardReportLicence": {
+    "description": "Community card reporting: Licence"
+  },
+  "cardReportCopyright": "Copyright",
+  "@cardReportCopyright": {
+    "description": "Community card reporting: Copyright"
+  },
+  "cardReportPrivacy": "Privacy",
+  "@cardReportPrivacy": {
+    "description": "Community card reporting: Privacy"
+  },
+  "cardReportAbuse": "Abuse",
+  "@cardReportAbuse": {
+    "description": "Community card reporting: Abuse"
+  },
+  "cardReportSpam": "Spam",
+  "@cardReportSpam": {
+    "description": "Community card reporting: Spam"
+  },
+  "cardReportUnsafe": "Unsafe content",
+  "@cardReportUnsafe": {
+    "description": "Community card reporting: Unsafe"
+  },
+  "cardReportOther": "Other",
+  "@cardReportOther": {
+    "description": "Community card reporting: Other"
+  },
+  "cardReportNote": "Note (optional)",
+  "@cardReportNote": {
+    "description": "Community card reporting: Note"
+  },
+  "cardReportNotePrivacy": "Only community moderators can read your note.",
+  "@cardReportNotePrivacy": {
+    "description": "Community card reporting: NotePrivacy"
+  },
+  "cardReportInvalidNote": "Use up to 500 characters in a single line.",
+  "@cardReportInvalidNote": {
+    "description": "Community card reporting: InvalidNote"
+  },
+  "cardReportSend": "Send report",
+  "@cardReportSend": {
+    "description": "Community card reporting: Send"
+  },
+  "cardReportSent": "Report sent.",
+  "@cardReportSent": {
+    "description": "Community card reporting: Sent"
+  },
+  "cardReportUnavailable": "This server does not support card reports.",
+  "@cardReportUnavailable": {
+    "description": "Card reporting is unavailable on the connected server"
+  },
+  "cardReportSignIn": "Sign in to send a report about this card.",
+  "@cardReportSignIn": {
+    "description": "Community card reporting: SignIn"
   },
   "communityReport": "Report this version",
   "@communityReport": {
@@ -1817,6 +1897,14 @@
   "@cardMoreActions": {
     "description": "学习卡片界面文案 cardMoreActions"
   },
+  "showStudyTopBar": "Show top bar",
+  "@showStudyTopBar": {
+    "description": "在学习卡片背面重新显示顶部栏"
+  },
+  "hideStudyTopBar": "Hide top bar",
+  "@hideStudyTopBar": {
+    "description": "收起学习卡片背面的顶部栏"
+  },
   "cardCopyCommand": "Copy command",
   "@cardCopyCommand": {
     "description": "学习卡片界面文案 cardCopyCommand"
@@ -1890,6 +1978,22 @@
   "@settingsAccount": {
     "description": "settingsAccount"
   },
+  "cardTextSize": "Card text size",
+  "@cardTextSize": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextSmaller": "Smaller",
+  "@cardTextSmaller": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextStandard": "Standard",
+  "@cardTextStandard": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextLarger": "Larger",
+  "@cardTextLarger": {
+    "description": "本机学习卡片字号设置"
+  },
   "settingsLearning": "Learning preferences",
   "@settingsLearning": {
     "description": "settingsLearning"
@@ -1914,7 +2018,81 @@
   "@catalogOtherLanguage": {
     "description": "catalogOtherLanguage"
   },
-  "catalogSearch": "Search community decks",
+  "catalogCommandEvidence": "command {name}",
+  "@catalogCommandEvidence": {
+    "description": "Readable evidence from a command tag",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogMatchingCards": "{count, plural, one{1 card practises {query}} other{{count} cards practise {query}}}",
+  "@catalogMatchingCards": {
+    "description": "catalogMatchingCards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogMetadataMatch": "Deck details match {query}",
+  "@catalogMetadataMatch": {
+    "description": "catalogMetadataMatch",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogSearchHint": "Search for a concept or command.",
+  "@catalogSearchHint": {
+    "description": "catalogSearchHint"
+  },
+  "catalogSearchInvalid": "Enter up to 120 characters without control characters.",
+  "@catalogSearchInvalid": {
+    "description": "catalogSearchInvalid"
+  },
+  "catalogSearchRateLimited": "Too many searches. Wait a moment and try again.",
+  "@catalogSearchRateLimited": {
+    "description": "catalogSearchRateLimited"
+  },
+  "catalogSearchUnavailable": "Concept search is unavailable on this server.",
+  "@catalogSearchUnavailable": {
+    "description": "catalogSearchUnavailable"
+  },
+  "catalogClearSearch": "Clear search",
+  "@catalogClearSearch": {
+    "description": "catalogClearSearch"
+  },
+  "catalogDifficulty": "Difficulty",
+  "@catalogDifficulty": {
+    "description": "catalogDifficulty"
+  },
+  "catalogAllDifficulties": "Any difficulty",
+  "@catalogAllDifficulties": {
+    "description": "catalogAllDifficulties"
+  },
+  "catalogIntroductory": "Introductory",
+  "@catalogIntroductory": {
+    "description": "catalogIntroductory"
+  },
+  "catalogIntermediate": "Intermediate",
+  "@catalogIntermediate": {
+    "description": "catalogIntermediate"
+  },
+  "catalogAdvanced": "Advanced",
+  "@catalogAdvanced": {
+    "description": "catalogAdvanced"
+  },
+  "catalogGuestPreviewSignIn": "Sign in to try cards from this deck.",
+  "@catalogGuestPreviewSignIn": {
+    "description": "catalogGuestPreviewSignIn"
+  },
+  "catalogSearch": "Search decks",
   "@catalogSearch": {
     "description": "catalogSearch"
   },
@@ -1944,14 +2122,29 @@
       }
     }
   },
-  "cardMoreExamples": "{count, plural, one{{count} more example} other{{count} more examples}}",
-  "@cardMoreExamples": {
-    "description": "cardMoreExamples",
+  "cardBackContext": "Card back",
+  "@cardBackContext": {
+    "description": "无命令示例的学习卡片背面标题栏副标题"
+  },
+  "cardBackContextProgress": "Examples · {current} of {total}",
+  "@cardBackContextProgress": {
+    "description": "学习卡片背面标题栏中的当前命令示例和总数",
     "placeholders": {
-      "count": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
+  },
+  "cardBackEnd": "End",
+  "@cardBackEnd": {
+    "description": "Study back end when the next page is unavailable"
+  },
+  "cardBackEndNext": "End · swipe up for next",
+  "@cardBackEndNext": {
+    "description": "Study back end and gesture for advancing"
   },
   "cardCopyExact": "Copy: {command}",
   "@cardCopyExact": {
@@ -1981,6 +2174,14 @@
         "type": "int"
       }
     }
+  },
+  "studyPreviewJoinShort": "Join",
+  "@studyPreviewJoinShort": {
+    "description": "Visible label for the Study preview join dock action"
+  },
+  "studyPreviewContinue": "Resume",
+  "@studyPreviewContinue": {
+    "description": "Continue studying the private copy from a Study preview"
   },
   "catalogContinue": "Joined · Keep studying",
   "@catalogContinue": {
@@ -2018,11 +2219,27 @@
   "@catalogUpdateSummary": {
     "description": "原地更新结果计数",
     "placeholders": {
-      "updated": { "type": "int" },
-      "added": { "type": "int" },
-      "archived": { "type": "int" },
-      "keptLocal": { "type": "int" }
+      "updated": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "archived": {
+        "type": "int"
+      },
+      "keptLocal": {
+        "type": "int"
+      }
     }
+  },
+  "studyDockSave": "Save",
+  "@studyDockSave": {
+    "description": "学习卡片停靠操作栏中的重点按钮"
+  },
+  "studyDockSaved": "Saved",
+  "@studyDockSaved": {
+    "description": "学习卡片停靠操作栏中已加入重点的按钮"
   },
   "cardMore": "More",
   "@cardMore": {
@@ -2049,9 +2266,484 @@
     }
   },
   "feedEnd": "You’re all caught up for now.",
-  "@feedEnd": {"description": "界面文案 feedEnd"},
+  "@feedEnd": {
+    "description": "界面文案 feedEnd"
+  },
   "communityJoin": "Join to learn",
-  "@communityJoin": {"description": "界面文案 communityJoin"},
+  "@communityJoin": {
+    "description": "界面文案 communityJoin"
+  },
   "communityDeckDetails": "Community deck details",
-  "@communityDeckDetails": {"description": "界面文案 communityDeckDetails"}
+  "@communityDeckDetails": {
+    "description": "界面文案 communityDeckDetails"
+  },
+  "catalogDiscover": "Discover",
+  "@catalogDiscover": {
+    "description": "社区目录及卡组预览 catalogDiscover"
+  },
+  "previewTryCards": "{count, plural, =1{Try 1 card} other{Try {count} cards}}",
+  "@previewTryCards": {
+    "description": "社区目录及卡组预览 previewTryCards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewSamplePosition": "Card {number} of {count}",
+  "@previewSamplePosition": {
+    "description": "社区目录及卡组预览 previewSamplePosition",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewPracticeOnly": "Practice here doesn’t count toward your progress.",
+  "@previewPracticeOnly": {
+    "description": "社区目录及卡组预览 previewPracticeOnly"
+  },
+  "previewPrompt": "Prompt",
+  "@previewPrompt": {
+    "description": "社区目录及卡组预览 previewPrompt"
+  },
+  "previewAnswer": "Answer",
+  "@previewAnswer": {
+    "description": "社区目录及卡组预览 previewAnswer"
+  },
+  "previewExplanation": "Explanation",
+  "@previewExplanation": {
+    "description": "社区目录及卡组预览 previewExplanation"
+  },
+  "previewRevealAnswer": "Reveal answer",
+  "@previewRevealAnswer": {
+    "description": "社区目录及卡组预览 previewRevealAnswer"
+  },
+  "previewShowPrompt": "Show prompt",
+  "@previewShowPrompt": {
+    "description": "社区目录及卡组预览 previewShowPrompt"
+  },
+  "previewStartLearning": "Start learning",
+  "@previewStartLearning": {
+    "description": "社区目录及卡组预览 previewStartLearning"
+  },
+  "previewViewAll": "{count, plural, =1{View 1 card} other{View all {count} cards}}",
+  "@previewViewAll": {
+    "description": "社区目录及卡组预览 previewViewAll",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewSourceLicence": "Source & licence",
+  "@previewSourceLicence": {
+    "description": "社区目录及卡组预览 previewSourceLicence"
+  },
+  "previewDeckDescription": "Deck description",
+  "@previewDeckDescription": {
+    "description": "社区目录及卡组预览 previewDeckDescription"
+  },
+  "previewOutcomeFallback": "Try a card to see what you’ll learn.",
+  "@previewOutcomeFallback": {
+    "description": "社区目录及卡组预览 previewOutcomeFallback"
+  },
+  "previewMore": "More",
+  "@previewMore": {
+    "description": "社区目录及卡组预览 previewMore"
+  },
+  "previewRetryFollowing": "Retry loading follows",
+  "@previewRetryFollowing": {
+    "description": "社区目录及卡组预览 previewRetryFollowing"
+  },
+  "communityDiffTitle": "Card changes",
+  "@communityDiffTitle": {
+    "description": "界面文案 communityDiffTitle"
+  },
+  "communityDiffVersions": "Version {from} → {to}",
+  "@communityDiffVersions": {
+    "description": "界面文案 communityDiffVersions",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffAddedCount": "Added: {count}",
+  "@communityDiffAddedCount": {
+    "description": "界面文案 communityDiffAddedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffEditedCount": "Edited: {count}",
+  "@communityDiffEditedCount": {
+    "description": "界面文案 communityDiffEditedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffArchivedCount": "Archived: {count}",
+  "@communityDiffArchivedCount": {
+    "description": "界面文案 communityDiffArchivedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffKeptCount": "Kept as is: {count}",
+  "@communityDiffKeptCount": {
+    "description": "界面文案 communityDiffKeptCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffUnchangedCount": "Unchanged: {count}",
+  "@communityDiffUnchangedCount": {
+    "description": "界面文案 communityDiffUnchangedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffAdded": "Added",
+  "@communityDiffAdded": {
+    "description": "界面文案 communityDiffAdded"
+  },
+  "communityDiffEdited": "Edited · Review history is kept",
+  "@communityDiffEdited": {
+    "description": "界面文案 communityDiffEdited"
+  },
+  "communityDiffArchived": "Archived · Leaves Study, review history is kept",
+  "@communityDiffArchived": {
+    "description": "界面文案 communityDiffArchived"
+  },
+  "communityDiffKept": "Kept as is · Your changes and review history are preserved",
+  "@communityDiffKept": {
+    "description": "界面文案 communityDiffKept"
+  },
+  "communityDiffLegacy": "Cards from the original copy stay as they are. This version adds its cards to the deck.",
+  "@communityDiffLegacy": {
+    "description": "界面文案 communityDiffLegacy"
+  },
+  "communityDiffFront": "Front",
+  "@communityDiffFront": {
+    "description": "界面文案 communityDiffFront"
+  },
+  "communityDiffBack": "Back",
+  "@communityDiffBack": {
+    "description": "界面文案 communityDiffBack"
+  },
+  "communityDiffLanguage": "Language",
+  "@communityDiffLanguage": {
+    "description": "界面文案 communityDiffLanguage"
+  },
+  "communityDiffTags": "Tags",
+  "@communityDiffTags": {
+    "description": "界面文案 communityDiffTags"
+  },
+  "communityDiffBefore": "Before",
+  "@communityDiffBefore": {
+    "description": "界面文案 communityDiffBefore"
+  },
+  "communityDiffAfter": "After",
+  "@communityDiffAfter": {
+    "description": "界面文案 communityDiffAfter"
+  },
+  "communityDiffEmptyField": "Empty",
+  "@communityDiffEmptyField": {
+    "description": "界面文案 communityDiffEmptyField"
+  },
+  "communityDiffLoading": "Loading card changes…",
+  "@communityDiffLoading": {
+    "description": "界面文案 communityDiffLoading"
+  },
+  "communityDiffMore": "Load more changes",
+  "@communityDiffMore": {
+    "description": "界面文案 communityDiffMore"
+  },
+  "communityDiffRefresh": "Reload changes",
+  "@communityDiffRefresh": {
+    "description": "界面文案 communityDiffRefresh"
+  },
+  "communityDiffStale": "The deck changed. Reload the preview to see the current changes.",
+  "@communityDiffStale": {
+    "description": "界面文案 communityDiffStale"
+  },
+  "communityOverlapTitle": "You may already have these cards",
+  "@communityOverlapTitle": {
+    "description": "界面文案 communityOverlapTitle"
+  },
+  "communityOverlapCount": "{count} of {total} cards overlap",
+  "@communityOverlapCount": {
+    "description": "界面文案 communityOverlapCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "communityOverlapPartial": "At least {count} of {total} cards overlap",
+  "@communityOverlapPartial": {
+    "description": "界面文案 communityOverlapPartial",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "communityOverlapLineage": "From the same Community deck",
+  "@communityOverlapLineage": {
+    "description": "界面文案 communityOverlapLineage"
+  },
+  "communityOverlapOpen": "Open {title}",
+  "@communityOverlapOpen": {
+    "description": "界面文案 communityOverlapOpen",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "communityOverlapMore": "Other decks also overlap.",
+  "@communityOverlapMore": {
+    "description": "界面文案 communityOverlapMore"
+  },
+  "communityOverlapJoin": "Join anyway",
+  "@communityOverlapJoin": {
+    "description": "界面文案 communityOverlapJoin"
+  },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "界面文案 settingsAdvanced"
+  },
+  "keyPointsTitle": "Key points",
+  "@keyPointsTitle": {
+    "description": "界面文案 keyPointsTitle"
+  },
+  "serverInfoLastRefreshed": "Saved server info · Last refreshed {date}",
+  "@serverInfoLastRefreshed": {
+    "description": "界面文案 serverInfoLastRefreshed",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "serverInfoRefreshUnknown": "Saved server info · Refresh time unavailable",
+  "@serverInfoRefreshUnknown": {
+    "description": "界面文案 serverInfoRefreshUnknown"
+  },
+  "listenMode": "Listen mode",
+  "@listenMode": {
+    "description": "界面文案 listenMode"
+  },
+  "listenModeDescription": "Hear the front title when a card settles and the first example when you flip it.",
+  "@listenModeDescription": {
+    "description": "界面文案 listenModeDescription"
+  },
+  "pronunciationRate": "Pronunciation speed",
+  "@pronunciationRate": {
+    "description": "界面文案 pronunciationRate"
+  },
+  "pronunciationSpeak": "Speak: {text}",
+  "pronunciationMissingVoice": "Install an offline voice for {language} in Android text-to-speech settings.",
+  "pronunciationNoService": "This phone has no text-to-speech service installed.",
+  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "pronunciationEnableServer": "Enable server speech",
+  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "pronunciationRecipient": "Server speech sends the selected card text and language to ElevenLabs.",
+  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "pronunciationSettings": "Text-to-speech settings",
+  "@pronunciationSettings": {
+    "description": "界面文案 pronunciationSettings"
+  },
+  "pronunciationUnavailable": "Pronunciation is unavailable right now.",
+  "@pronunciationUnavailable": {
+    "description": "界面文案 pronunciationUnavailable"
+  },
+  "@pronunciationSpeak": {
+    "description": "界面文案 pronunciationSpeak",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@pronunciationMissingVoice": {
+    "description": "界面文案 pronunciationMissingVoice",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "byoAiTitle": "AI assistant",
+  "@byoAiTitle": {
+    "description": "AI 助手界面文案 byoAiTitle"
+  },
+  "byoAiEnable": "Use my own AI provider",
+  "@byoAiEnable": {
+    "description": "AI 助手界面文案 byoAiEnable"
+  },
+  "byoAiSettingsHint": "Your phone connects directly to the OpenAI-compatible provider you configure. Save to apply changes.",
+  "@byoAiSettingsHint": {
+    "description": "AI 助手界面文案 byoAiSettingsHint"
+  },
+  "byoAiBase": "API base URL",
+  "@byoAiBase": {
+    "description": "AI 助手界面文案 byoAiBase"
+  },
+  "byoAiKey": "API key",
+  "@byoAiKey": {
+    "description": "AI 助手界面文案 byoAiKey"
+  },
+  "byoAiKeySaved": "Saved. Leave blank to keep it",
+  "@byoAiKeySaved": {
+    "description": "AI 助手界面文案 byoAiKeySaved"
+  },
+  "byoAiModel": "Model ID",
+  "@byoAiModel": {
+    "description": "AI 助手界面文案 byoAiModel"
+  },
+  "byoAiDailyCap": "Daily request limit",
+  "@byoAiDailyCap": {
+    "description": "AI 助手界面文案 byoAiDailyCap"
+  },
+  "byoAiCapHint": "1–200 requests per UTC day, including model fetches and connection tests.",
+  "@byoAiCapHint": {
+    "description": "AI 助手界面文案 byoAiCapHint"
+  },
+  "byoAiFetchModels": "Fetch models",
+  "@byoAiFetchModels": {
+    "description": "AI 助手界面文案 byoAiFetchModels"
+  },
+  "byoAiTest": "Test connection",
+  "@byoAiTest": {
+    "description": "AI 助手界面文案 byoAiTest"
+  },
+  "byoAiSave": "Save settings",
+  "@byoAiSave": {
+    "description": "AI 助手界面文案 byoAiSave"
+  },
+  "byoAiWithdraw": "Withdraw consent",
+  "@byoAiWithdraw": {
+    "description": "AI 助手界面文案 byoAiWithdraw"
+  },
+  "byoAiDelete": "Delete key and settings",
+  "@byoAiDelete": {
+    "description": "AI 助手界面文案 byoAiDelete"
+  },
+  "byoAiConsentTitle": "Allow this AI provider?",
+  "@byoAiConsentTitle": {
+    "description": "AI 助手界面文案 byoAiConsentTitle"
+  },
+  "byoAiConsentText": "Your phone sends the card text and any question you enter directly to this provider for explanations and examples. Sentence checks also send the sentence you wrote. The provider may store this text and charge for requests. You can withdraw permission here.",
+  "@byoAiConsentText": {
+    "description": "AI 助手界面文案 byoAiConsentText"
+  },
+  "byoAiCleartextWarning": "This address uses unencrypted HTTP. Others on the local network may be able to read your API key and text. Continue only on a network you trust.",
+  "@byoAiCleartextWarning": {
+    "description": "AI 助手界面文案 byoAiCleartextWarning"
+  },
+  "byoAiAgree": "Agree and continue",
+  "@byoAiAgree": {
+    "description": "AI 助手界面文案 byoAiAgree"
+  },
+  "byoAiInvalid": "Check the URL, API key, model ID, and daily limit. Use HTTPS. HTTP is available for localhost and supported local IP addresses.",
+  "@byoAiInvalid": {
+    "description": "AI 助手界面文案 byoAiInvalid"
+  },
+  "byoAiLimitReached": "The daily AI request limit has been reached.",
+  "@byoAiLimitReached": {
+    "description": "AI 助手界面文案 byoAiLimitReached"
+  },
+  "byoAiUnavailable": "Your AI provider couldn’t return a result.",
+  "@byoAiUnavailable": {
+    "description": "AI 助手界面文案 byoAiUnavailable"
+  },
+  "byoAiModelsUnavailable": "Couldn’t fetch models. Enter a model ID manually and test the connection.",
+  "@byoAiModelsUnavailable": {
+    "description": "AI 助手界面文案 byoAiModelsUnavailable"
+  },
+  "byoAiConnected": "Connection test passed.",
+  "@byoAiConnected": {
+    "description": "AI 助手界面文案 byoAiConnected"
+  },
+  "byoAiSaved": "AI settings saved.",
+  "@byoAiSaved": {
+    "description": "AI 助手界面文案 byoAiSaved"
+  },
+  "byoAiWithdrawn": "Consent withdrawn. Your AI provider is turned off.",
+  "@byoAiWithdrawn": {
+    "description": "AI 助手界面文案 byoAiWithdrawn"
+  },
+  "byoAiDeleted": "Key, settings, and consent deleted.",
+  "@byoAiDeleted": {
+    "description": "AI 助手界面文案 byoAiDeleted"
+  },
+  "byoAiExplain": "Explain this card",
+  "@byoAiExplain": {
+    "description": "AI 助手界面文案 byoAiExplain"
+  },
+  "byoAiExamples": "More examples",
+  "@byoAiExamples": {
+    "description": "AI 助手界面文案 byoAiExamples"
+  },
+  "byoAiCheck": "Check my sentence",
+  "@byoAiCheck": {
+    "description": "AI 助手界面文案 byoAiCheck"
+  },
+  "byoAiSentence": "Write a sentence using the word or pattern",
+  "@byoAiSentence": {
+    "description": "AI 助手界面文案 byoAiSentence"
+  },
+  "byoAiDisclosure": "AI-generated and may contain errors",
+  "@byoAiDisclosure": {
+    "description": "AI 助手界面文案 byoAiDisclosure"
+  },
+  "byoAiPrivateCopy": "Save a copy to a private deck",
+  "@byoAiPrivateCopy": {
+    "description": "AI 助手界面文案 byoAiPrivateCopy"
+  },
+  "byoAiSaveNotice": "Choose a deck to send these examples to your current study server and save them as an unpublished card.",
+  "@byoAiSaveNotice": {
+    "description": "AI 助手界面文案 byoAiSaveNotice"
+  },
+  "byoAiCopySaved": "Examples saved as an unpublished card.",
+  "@byoAiCopySaved": {
+    "description": "AI 助手界面文案 byoAiCopySaved"
+  },
+  "byoAiNoDeck": "Create a private deck in My space first.",
+  "@byoAiNoDeck": {
+    "description": "AI 助手界面文案 byoAiNoDeck"
+  },
+  "byoAiPhoneSource": "Direct to your provider · AI-generated and may contain errors",
+  "@byoAiPhoneSource": {
+    "description": "AI 结果来源和准确性说明"
+  },
+  "byoAiServerSource": "Study server · AI-generated and may contain errors",
+  "@byoAiServerSource": {
+    "description": "AI 结果来源和准确性说明"
+  }
 }

@@ -22,6 +22,7 @@ import 'presentation/layout/screen_list.dart';
 import 'presentation/privacy/privacy_controller.dart';
 import 'presentation/privacy/privacy_screen.dart';
 import 'presentation/providers.dart';
+import 'presentation/settings/server_info_provider.dart';
 import 'presentation/theme.dart';
 
 /// 忆刷应用。
@@ -58,6 +59,11 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
     if (reduceMotion != _nativeReduceMotion) setState(() => _nativeReduceMotion = reduceMotion);
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(liveServerInfoProvider);
+  }
+
   Future<void> _closeRoutes() async {
     // 同步弹出私有路由，使调用方收到关闭结果，再安装下一会话。
     _navigator.currentState?.popUntil((route) => route.isFirst);
@@ -74,9 +80,12 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     ref.watch(diagnosticControllerProvider);
+    ref.listen(liveServerInfoProvider, (_, _) {});
+    final language = ref.watch(settingsProvider.select((settings) => settings.locale));
     return MaterialApp(
       navigatorKey: _navigator,
-      locale: resolveAppLocale(ref.watch(settingsProvider).locale),
+      locale: language == 'system' ? null : resolveAppLocale(language),
+      localeListResolutionCallback: resolvePlatformLocale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       onGenerateTitle: (context) => stringsOf(context).appName,

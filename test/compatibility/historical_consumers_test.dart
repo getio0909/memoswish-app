@@ -1202,6 +1202,11 @@ void main() {
         expect(decoded, isNotEmpty);
         if (entry.key == 'card') {
           expect(decoded['id'], raw['id']);
+          final front = asJsonMap(decoded['front']);
+          final back = asJsonMap(decoded['back']);
+          expect(front['title'], asJsonMap(raw['front'])['title']);
+          expect(front.containsKey('title_lang'), isFalse);
+          expect(asJsonMap((back['blocks'] as List).first).containsKey('lang'), isFalse);
           final invalid = fixture('card')..['id'] = 42;
           expect(() => entry.value(invalid), throwsA(anything));
         }
@@ -1221,7 +1226,9 @@ void main() {
       }
       final request = requests[checkpoint.key]!;
       expect(request['login'], fixture('login-request'));
-      expect(request['register'], fixture('register-request'));
+      // 旧编码器应保留原有字段，省略新增的托管声明。
+      final legacyRegistration = fixture('register-request')..remove('consent');
+      expect(request['register'], legacyRegistration);
       final info = ServerInfo.fromJson(
         asJsonMap(
           checkpoint.value['server-info']!(

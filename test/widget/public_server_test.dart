@@ -100,8 +100,7 @@ void main() {
     expect(store.session, isNull);
   });
 
-  for (final (open, hosted) in [(false, false), (true, false), (true, true)]) {
-    final canRegister = open && !hosted;
+  for (final (open, hosted) in [(false, false), (false, true), (true, false), (true, true)]) {
     testWidgets('public discovery and account submission preserve the prefix, open=$open hosted=$hosted', (
       tester,
     ) async {
@@ -116,11 +115,28 @@ void main() {
       expect(http.requests.every((r) => !r.headers.containsKey('Authorization')), isTrue);
       expect(store.lastServerUrl(), _custom);
       final toggle = find.byKey(const ValueKey('toggle-register-button'));
-      expect(toggle, canRegister ? findsOneWidget : findsNothing);
-      if (canRegister) {
+      expect(toggle, open ? findsOneWidget : findsNothing);
+      if (open) {
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
+        if (hosted) {
+          await container.read(connectControllerProvider.notifier).register(email: '', password: '', displayName: '');
+          expect(http.requests, hasLength(2));
+          for (final name in [
+            'registration-notice',
+            'registration-terms',
+            'registration-adult',
+            'registration-region',
+          ]) {
+            final control = find.byKey(ValueKey(name));
+            await tester.ensureVisible(control);
+            await tester.tap(control);
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(find.text('example-region').last);
+          await tester.pumpAndSettle();
+        }
         await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
       } else {
         await container.read(connectControllerProvider.notifier).register(email: '', password: '', displayName: '');
@@ -134,8 +150,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         http.requests.last.uri.toString(),
-        canRegister ? '$_public/v1/auth/sessions/register' : '$_public/v1/auth/sessions',
+        open ? '$_public/v1/auth/sessions/register' : '$_public/v1/auth/sessions',
       );
+      final submitted = http.requests.last.data as Map<String, dynamic>;
+      if (open && hosted) {
+        expect(submitted['consent'], {
+          'notice_version': 'notice-v1',
+          'terms_version': 'terms-v1',
+          'adult_region': 'example-region',
+        });
+      } else {
+        expect(submitted.containsKey('consent'), isFalse);
+      }
       expect(http.requests.last.followRedirects, isFalse);
       expect(store.session?.baseUrl, _public);
       expect(store.session?.mode, ConnectionMode.selfHosted);
@@ -190,7 +216,7 @@ class _AccountHttp extends FakeHttp {
         'mode': 'multi_tenant',
         'registration_open': open,
       },
-      '/memoswish/v1/privacy/policy' => {'hosted': hosted},
+      '/memoswish/v1/privacy/policy' => {...loadFixture('privacy-policy.json'), 'hosted': hosted},
       '/memoswish/v1/auth/sessions' ||
       '/memoswish/v1/auth/sessions/register' => loadFixture('session-response.json')..remove('workspace'),
       _ => throw StateError('Unexpected request path'),

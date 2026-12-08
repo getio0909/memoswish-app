@@ -41,22 +41,23 @@ class ProfileTab extends ConsumerWidget {
     return Scaffold(
       appBar: ReadingLayout.appBar(context, title: s.navProfile),
       body: ScreenList(
+        compactTiles: true,
         children: [
           Card(
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: const EdgeInsets.only(bottom: 8),
             elevation: 0,
             color: theme.colorScheme.surfaceContainer,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
+                spacing: 4,
                 children: [
                   Semantics(
                     header: true,
                     child: Text(
                       demo ? s.demoModeBadge : session?.user?.displayName ?? s.account,
-                      style: theme.textTheme.titleLarge,
+                      style: ReadingLayout.sectionHeading,
                     ),
                   ),
                   if (!demo && session != null) Text(isPublic ? s.publicServer(s.appName) : session.serverInfo.name),

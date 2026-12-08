@@ -177,15 +177,45 @@ bool _legacyDemoUrl(String url) =>
 /// 用户偏好设置。
 class AppSettings {
   /// 构造设置。
-  const AppSettings({this.muted = false, this.bgmVolume = 1.0, this.showDebugHud = false, this.locale = 'zh'});
+  const AppSettings({
+    this.muted = false,
+    this.bgmVolume = 1.0,
+    this.showDebugHud = false,
+    this.locale = 'system',
+    this.listenMode = false,
+    this.speechRate = 1.0,
+  });
 
   /// 从持久化 JSON 解析。
   factory AppSettings.fromJson(JsonMap json) => AppSettings(
     muted: json.boolOr('muted', false),
     bgmVolume: (json.optDouble('bgm_volume') ?? 1.0).clamp(0.0, 1.0),
     showDebugHud: json.boolOr('show_debug_hud', false),
-    locale: json.optString('locale') ?? 'zh',
+    locale: switch (json['interface_language']) {
+      'zh' => 'zh',
+      'en' => 'en',
+      'system' => 'system',
+      null => _legacyInterfaceLanguage(json['locale']),
+      _ => 'system',
+    },
+    listenMode: json.boolOr('listen_mode', false),
+    speechRate: (json.optDouble('speech_rate') ?? 1.0).clamp(0.5, 2.0),
   );
+
+  // 保留旧安装实际显示的语言，也接受旧区域标签的下划线写法。
+  static final _legacyLanguageTag = RegExp(
+    r'^(zh|en)(?:-[a-z]{3}){0,3}(?:-[a-z]{4})?(?:-[a-z]{2}|-[0-9]{3})?'
+    r'(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*'
+    r'(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?$',
+  );
+
+  static String _legacyInterfaceLanguage(Object? value) {
+    if (value is! String) return 'system';
+    final tag = value.toLowerCase().replaceAll('_', '-');
+    // 旧英式标签是注册表保留的例外。
+    if (tag == 'en-gb-oed') return 'en';
+    return _legacyLanguageTag.firstMatch(tag)?.group(1) ?? 'system';
+  }
 
   /// 是否静音（同时静音 BGM 与 TTS）。
   final bool muted;
@@ -196,19 +226,37 @@ class AppSettings {
   /// 是否在信息流顶部显示实时调试 HUD。
   final bool showDebugHud;
 
-  /// 界面语言代码（`'zh'` 或 `'en'`）。
+  /// 界面语言偏好（`'system'`、`'zh'` 或 `'en'`）。
   final String locale;
+  final bool listenMode;
+  final double speechRate;
 
   /// 复制并修改。
-  AppSettings copyWith({bool? muted, double? bgmVolume, bool? showDebugHud, String? locale}) => AppSettings(
+  AppSettings copyWith({
+    bool? muted,
+    double? bgmVolume,
+    bool? showDebugHud,
+    String? locale,
+    bool? listenMode,
+    double? speechRate,
+  }) => AppSettings(
     muted: muted ?? this.muted,
     bgmVolume: bgmVolume ?? this.bgmVolume,
     showDebugHud: showDebugHud ?? this.showDebugHud,
     locale: locale ?? this.locale,
+    listenMode: listenMode ?? this.listenMode,
+    speechRate: speechRate ?? this.speechRate,
   );
 
   /// 序列化为持久化 JSON。
-  JsonMap toJson() => {'muted': muted, 'bgm_volume': bgmVolume, 'show_debug_hud': showDebugHud, 'locale': locale};
+  JsonMap toJson() => {
+    'muted': muted,
+    'bgm_volume': bgmVolume,
+    'show_debug_hud': showDebugHud,
+    'interface_language': locale,
+    'listen_mode': listenMode,
+    'speech_rate': speechRate,
+  };
 }
 
 /// 本地持久化队列中的待上报埋点（附带所属刷流会话）。

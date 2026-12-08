@@ -6,14 +6,25 @@ import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val backgroundPicker by lazy { BackgroundPicker(this) }
     private val communitySpeech by lazy { CommunitySpeech(this) }
 
+    override fun onResume() {
+        super.onResume()
+        communitySpeech.resume()
+    }
+
+    override fun onDestroy() {
+        communitySpeech.close()
+        super.onDestroy()
+    }
+
     override fun onPause() {
-        communitySpeech.stop()
+        communitySpeech.pause()
         super.onPause()
     }
 
@@ -40,6 +51,16 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/community-speech")
             .setMethodCallHandler(communitySpeech::handle)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/pronunciation-accessibility")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    communitySpeech.listenForAccessibility(events)
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    communitySpeech.listenForAccessibility(null)
+                }
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
             .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/appearance")

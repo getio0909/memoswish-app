@@ -104,10 +104,18 @@ class _VerifiedCredits extends Notifier<Map<_NoticeKey, PublicAttribution>> {
 }
 
 class CardCommunityCredit extends ConsumerWidget {
-  const CardCommunityCredit({super.key, required this.card, this.onOpened, this.sectionHeading, this.compact = false});
+  const CardCommunityCredit({
+    super.key,
+    required this.card,
+    this.onOpened,
+    this.sectionHeading,
+    this.compact = false,
+    this.alignBottom = false,
+  });
   final LearnCard card;
   final String? sectionHeading;
   final bool compact;
+  final bool alignBottom;
   final VoidCallback Function()? onOpened;
 
   @override
@@ -175,7 +183,7 @@ class CardCommunityCredit extends ConsumerWidget {
     }
     final button = TextButton(
       style: TextButton.styleFrom(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: alignBottom ? AlignmentDirectional.bottomStart : AlignmentDirectional.centerStart,
         padding: EdgeInsets.zero,
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,

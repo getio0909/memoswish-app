@@ -31,8 +31,23 @@ class CommunityRepository {
     ),
   );
 
-  Future<PublicCatalogPage> catalog(PublicCatalogQuery query) async =>
-      PublicCatalogPage.fromJson(asJsonMap(await _api._get('v1/community/decks', query: query.toJson())));
+  Future<PublicCatalogPage> catalog(PublicCatalogQuery query, {CancelToken? cancelToken}) async =>
+      PublicCatalogPage.fromJson(
+        asJsonMap(await _api._get('v1/community/decks', query: query.toJson(), cancelToken: cancelToken)),
+      );
+  Future<PublicCatalogPage> search(
+    String q, {
+    String? language,
+    String? tag,
+    String? difficulty,
+    String? cursor,
+    int? limit,
+    CancelToken? cancelToken,
+  }) => catalog(
+    PublicCatalogQuery(q: q, language: language, tag: tag, difficulty: difficulty, cursor: cursor, limit: limit),
+    cancelToken: cancelToken,
+  );
+
   Future<PublicDeckDetail> detail(String id) async =>
       PublicDeckDetail.fromJson(asJsonMap(await _api._get('v1/community/decks/${Uri.encodeComponent(id)}')));
   Uri shareLink(String id) => _api.resolve('c/${Uri.encodeComponent(id)}');
@@ -43,6 +58,23 @@ class CommunityRepository {
     final raw = await _api._get('v1/community/forks/${Uri.encodeComponent(id)}', query: {'deck_id': ?deckId});
     return raw == null ? null : CommunityForkReceipt.fromJson(asJsonMap(raw));
   }
+
+  Future<CommunityForkDiff> forkDiff(CommunityForkUpdate command, {String? cursor}) async => CommunityForkDiff.fromJson(
+    asJsonMap(
+      await _api._get(
+        'v1/community/fork-diff',
+        query: CommunityForkDiffQuery(
+          command.deckId,
+          command.publicDeckId,
+          command.publicVersion,
+          cursor: cursor,
+        ).toJson()..removeWhere((_, value) => value == null),
+      ),
+    ),
+  );
+
+  Future<CommunityForkOverlap> forkOverlap(CommunityFork command) async =>
+      CommunityForkOverlap.fromJson(asJsonMap(await _api._get('v1/community/fork-overlap', query: command.toJson())));
 
   Future<CommunityForkUpdateReceipt> updateFork(CommunityForkUpdate command) async =>
       CommunityForkUpdateReceipt.fromJson(asJsonMap(await _api._post('v1/community/fork-updates', command.toJson())));
@@ -65,6 +97,11 @@ class CommunityRepository {
   Future<void> report(CommunityReport command) async {
     await _api._post('v1/community/reports', command.toJson());
   }
+
+  Future<CommunityCardReportsPage> ownerCardReports({String? cursor, int? limit}) async =>
+      CommunityCardReportsPage.fromJson(
+        asJsonMap(await _api._get('v1/community/owner/card-reports', query: {'cursor': ?cursor, 'limit': ?limit})),
+      );
 
   Future<CommunityAuthorProfile> profile() async =>
       CommunityAuthorProfile.fromJson(asJsonMap(await _api._get('v1/community/author-profile')));

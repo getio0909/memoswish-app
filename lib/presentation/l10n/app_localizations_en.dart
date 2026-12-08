@@ -73,6 +73,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'These choices cannot enter hosted learning. You can use the offline demo or sign in to manage privacy, export or delete data.';
 
   @override
+  String get registrationPolicyChanged =>
+      'The policy was updated. Review and confirm the current versions to register.';
+
+  @override
   String get privacyRegistrationClosed => 'Eligibility-first registration is unavailable. Contact the operator.';
 
   @override
@@ -101,7 +105,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyHeuristic =>
-      'Local heuristic assistance based on card rules. It may be inaccurate and has no teacher review. External transfer may have occurred before fallback.';
+      'These key points come from built-in rules. A teacher hasn’t reviewed them, and they may contain mistakes.';
+
+  @override
+  String get privacyHeuristicExternalFallback =>
+      'If the server tried to use an external AI service first, it may have already sent data to that service.';
 
   @override
   String get startupUnavailable => 'Startup failed. Check the app installation and secure storage, then retry.';
@@ -206,7 +214,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buffering => 'Loading speech…';
 
   @override
-  String get tapToFlip => 'Tap to flip · Double-tap to favorite · Hold for AI explanation';
+  String get tapToFlip => 'Tap to flip · Double-tap to favorite · Hold for key points';
 
   @override
   String get allDecks => 'All decks';
@@ -1264,6 +1272,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityBlock => 'Block author';
 
   @override
+  String get cardReportAction => 'Report a problem with this card';
+
+  @override
+  String get cardReportIncorrect => 'Incorrect content';
+
+  @override
+  String get cardReportUnclear => 'Unclear';
+
+  @override
+  String get cardReportLicence => 'Licence or attribution problem';
+
+  @override
+  String get cardReportCopyright => 'Copyright';
+
+  @override
+  String get cardReportPrivacy => 'Privacy';
+
+  @override
+  String get cardReportAbuse => 'Abuse';
+
+  @override
+  String get cardReportSpam => 'Spam';
+
+  @override
+  String get cardReportUnsafe => 'Unsafe content';
+
+  @override
+  String get cardReportOther => 'Other';
+
+  @override
+  String get cardReportNote => 'Note (optional)';
+
+  @override
+  String get cardReportNotePrivacy => 'Only community moderators can read your note.';
+
+  @override
+  String get cardReportInvalidNote => 'Use up to 500 characters in a single line.';
+
+  @override
+  String get cardReportSend => 'Send report';
+
+  @override
+  String get cardReportSent => 'Report sent.';
+
+  @override
+  String get cardReportUnavailable => 'This server does not support card reports.';
+
+  @override
+  String get cardReportSignIn => 'Sign in to send a report about this card.';
+
+  @override
   String get communityReport => 'Report this version';
 
   @override
@@ -1410,6 +1469,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardMoreActions => 'More actions';
 
   @override
+  String get showStudyTopBar => 'Show top bar';
+
+  @override
+  String get hideStudyTopBar => 'Hide top bar';
+
+  @override
   String get cardCopyCommand => 'Copy command';
 
   @override
@@ -1463,6 +1528,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccount => 'Account';
 
   @override
+  String get cardTextSize => 'Card text size';
+
+  @override
+  String get cardTextSmaller => 'Smaller';
+
+  @override
+  String get cardTextStandard => 'Standard';
+
+  @override
+  String get cardTextLarger => 'Larger';
+
+  @override
   String get settingsLearning => 'Learning preferences';
 
   @override
@@ -1481,7 +1558,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogOtherLanguage => 'Other language';
 
   @override
-  String get catalogSearch => 'Search community decks';
+  String catalogCommandEvidence(String name) {
+    return 'command $name';
+  }
+
+  @override
+  String catalogMatchingCards(int count, String query) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards practise $query',
+      one: '1 card practises $query',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogMetadataMatch(String query) {
+    return 'Deck details match $query';
+  }
+
+  @override
+  String get catalogSearchHint => 'Search for a concept or command.';
+
+  @override
+  String get catalogSearchInvalid => 'Enter up to 120 characters without control characters.';
+
+  @override
+  String get catalogSearchRateLimited => 'Too many searches. Wait a moment and try again.';
+
+  @override
+  String get catalogSearchUnavailable => 'Concept search is unavailable on this server.';
+
+  @override
+  String get catalogClearSearch => 'Clear search';
+
+  @override
+  String get catalogDifficulty => 'Difficulty';
+
+  @override
+  String get catalogAllDifficulties => 'Any difficulty';
+
+  @override
+  String get catalogIntroductory => 'Introductory';
+
+  @override
+  String get catalogIntermediate => 'Intermediate';
+
+  @override
+  String get catalogAdvanced => 'Advanced';
+
+  @override
+  String get catalogGuestPreviewSignIn => 'Sign in to try cards from this deck.';
+
+  @override
+  String get catalogSearch => 'Search decks';
 
   @override
   String get catalogNoSearchResults => 'No matching decks.';
@@ -1502,15 +1633,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String cardMoreExamples(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count more examples',
-      one: '$count more example',
-    );
-    return '$_temp0';
+  String get cardBackContext => 'Card back';
+
+  @override
+  String cardBackContextProgress(int current, int total) {
+    return 'Examples · $current of $total';
   }
+
+  @override
+  String get cardBackEnd => 'End';
+
+  @override
+  String get cardBackEndNext => 'End · swipe up for next';
 
   @override
   String cardCopyExact(String command) {
@@ -1527,6 +1661,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String profileMetric(String metric, int count) {
     return '$metric $count';
   }
+
+  @override
+  String get studyPreviewJoinShort => 'Join';
+
+  @override
+  String get studyPreviewContinue => 'Resume';
 
   @override
   String get catalogContinue => 'Joined · Keep studying';
@@ -1556,6 +1696,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get studyDockSave => 'Save';
+
+  @override
+  String get studyDockSaved => 'Saved';
+
+  @override
   String get cardMore => 'More';
 
   @override
@@ -1577,4 +1723,339 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityDeckDetails => 'Community deck details';
+
+  @override
+  String get catalogDiscover => 'Discover';
+
+  @override
+  String previewTryCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Try $count cards', one: 'Try 1 card');
+    return '$_temp0';
+  }
+
+  @override
+  String previewSamplePosition(int number, int count) {
+    return 'Card $number of $count';
+  }
+
+  @override
+  String get previewPracticeOnly => 'Practice here doesn’t count toward your progress.';
+
+  @override
+  String get previewPrompt => 'Prompt';
+
+  @override
+  String get previewAnswer => 'Answer';
+
+  @override
+  String get previewExplanation => 'Explanation';
+
+  @override
+  String get previewRevealAnswer => 'Reveal answer';
+
+  @override
+  String get previewShowPrompt => 'Show prompt';
+
+  @override
+  String get previewStartLearning => 'Start learning';
+
+  @override
+  String previewViewAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View all $count cards',
+      one: 'View 1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previewSourceLicence => 'Source & licence';
+
+  @override
+  String get previewDeckDescription => 'Deck description';
+
+  @override
+  String get previewOutcomeFallback => 'Try a card to see what you’ll learn.';
+
+  @override
+  String get previewMore => 'More';
+
+  @override
+  String get previewRetryFollowing => 'Retry loading follows';
+
+  @override
+  String get communityDiffTitle => 'Card changes';
+
+  @override
+  String communityDiffVersions(int from, int to) {
+    return 'Version $from → $to';
+  }
+
+  @override
+  String communityDiffAddedCount(int count) {
+    return 'Added: $count';
+  }
+
+  @override
+  String communityDiffEditedCount(int count) {
+    return 'Edited: $count';
+  }
+
+  @override
+  String communityDiffArchivedCount(int count) {
+    return 'Archived: $count';
+  }
+
+  @override
+  String communityDiffKeptCount(int count) {
+    return 'Kept as is: $count';
+  }
+
+  @override
+  String communityDiffUnchangedCount(int count) {
+    return 'Unchanged: $count';
+  }
+
+  @override
+  String get communityDiffAdded => 'Added';
+
+  @override
+  String get communityDiffEdited => 'Edited · Review history is kept';
+
+  @override
+  String get communityDiffArchived => 'Archived · Leaves Study, review history is kept';
+
+  @override
+  String get communityDiffKept => 'Kept as is · Your changes and review history are preserved';
+
+  @override
+  String get communityDiffLegacy =>
+      'Cards from the original copy stay as they are. This version adds its cards to the deck.';
+
+  @override
+  String get communityDiffFront => 'Front';
+
+  @override
+  String get communityDiffBack => 'Back';
+
+  @override
+  String get communityDiffLanguage => 'Language';
+
+  @override
+  String get communityDiffTags => 'Tags';
+
+  @override
+  String get communityDiffBefore => 'Before';
+
+  @override
+  String get communityDiffAfter => 'After';
+
+  @override
+  String get communityDiffEmptyField => 'Empty';
+
+  @override
+  String get communityDiffLoading => 'Loading card changes…';
+
+  @override
+  String get communityDiffMore => 'Load more changes';
+
+  @override
+  String get communityDiffRefresh => 'Reload changes';
+
+  @override
+  String get communityDiffStale => 'The deck changed. Reload the preview to see the current changes.';
+
+  @override
+  String get communityOverlapTitle => 'You may already have these cards';
+
+  @override
+  String communityOverlapCount(int count, int total) {
+    return '$count of $total cards overlap';
+  }
+
+  @override
+  String communityOverlapPartial(int count, int total) {
+    return 'At least $count of $total cards overlap';
+  }
+
+  @override
+  String get communityOverlapLineage => 'From the same Community deck';
+
+  @override
+  String communityOverlapOpen(String title) {
+    return 'Open $title';
+  }
+
+  @override
+  String get communityOverlapMore => 'Other decks also overlap.';
+
+  @override
+  String get communityOverlapJoin => 'Join anyway';
+
+  @override
+  String get settingsAdvanced => 'Advanced';
+
+  @override
+  String get keyPointsTitle => 'Key points';
+
+  @override
+  String serverInfoLastRefreshed(String date) {
+    return 'Saved server info · Last refreshed $date';
+  }
+
+  @override
+  String get serverInfoRefreshUnknown => 'Saved server info · Refresh time unavailable';
+
+  @override
+  String get listenMode => 'Listen mode';
+
+  @override
+  String get listenModeDescription =>
+      'Hear the front title when a card settles and the first example when you flip it.';
+
+  @override
+  String get pronunciationRate => 'Pronunciation speed';
+
+  @override
+  String pronunciationSpeak(String text) {
+    return 'Speak: $text';
+  }
+
+  @override
+  String pronunciationMissingVoice(String language) {
+    return 'Install an offline voice for $language in Android text-to-speech settings.';
+  }
+
+  @override
+  String get pronunciationNoService => 'This phone has no text-to-speech service installed.';
+
+  @override
+  String get pronunciationEnableServer => 'Enable server speech';
+
+  @override
+  String get pronunciationRecipient => 'Server speech sends the selected card text and language to ElevenLabs.';
+
+  @override
+  String get pronunciationSettings => 'Text-to-speech settings';
+
+  @override
+  String get pronunciationUnavailable => 'Pronunciation is unavailable right now.';
+
+  @override
+  String get byoAiTitle => 'AI assistant';
+
+  @override
+  String get byoAiEnable => 'Use my own AI provider';
+
+  @override
+  String get byoAiSettingsHint =>
+      'Your phone connects directly to the OpenAI-compatible provider you configure. Save to apply changes.';
+
+  @override
+  String get byoAiBase => 'API base URL';
+
+  @override
+  String get byoAiKey => 'API key';
+
+  @override
+  String get byoAiKeySaved => 'Saved. Leave blank to keep it';
+
+  @override
+  String get byoAiModel => 'Model ID';
+
+  @override
+  String get byoAiDailyCap => 'Daily request limit';
+
+  @override
+  String get byoAiCapHint => '1–200 requests per UTC day, including model fetches and connection tests.';
+
+  @override
+  String get byoAiFetchModels => 'Fetch models';
+
+  @override
+  String get byoAiTest => 'Test connection';
+
+  @override
+  String get byoAiSave => 'Save settings';
+
+  @override
+  String get byoAiWithdraw => 'Withdraw consent';
+
+  @override
+  String get byoAiDelete => 'Delete key and settings';
+
+  @override
+  String get byoAiConsentTitle => 'Allow this AI provider?';
+
+  @override
+  String get byoAiConsentText =>
+      'Your phone sends the card text and any question you enter directly to this provider for explanations and examples. Sentence checks also send the sentence you wrote. The provider may store this text and charge for requests. You can withdraw permission here.';
+
+  @override
+  String get byoAiCleartextWarning =>
+      'This address uses unencrypted HTTP. Others on the local network may be able to read your API key and text. Continue only on a network you trust.';
+
+  @override
+  String get byoAiAgree => 'Agree and continue';
+
+  @override
+  String get byoAiInvalid =>
+      'Check the URL, API key, model ID, and daily limit. Use HTTPS. HTTP is available for localhost and supported local IP addresses.';
+
+  @override
+  String get byoAiLimitReached => 'The daily AI request limit has been reached.';
+
+  @override
+  String get byoAiUnavailable => 'Your AI provider couldn’t return a result.';
+
+  @override
+  String get byoAiModelsUnavailable => 'Couldn’t fetch models. Enter a model ID manually and test the connection.';
+
+  @override
+  String get byoAiConnected => 'Connection test passed.';
+
+  @override
+  String get byoAiSaved => 'AI settings saved.';
+
+  @override
+  String get byoAiWithdrawn => 'Consent withdrawn. Your AI provider is turned off.';
+
+  @override
+  String get byoAiDeleted => 'Key, settings, and consent deleted.';
+
+  @override
+  String get byoAiExplain => 'Explain this card';
+
+  @override
+  String get byoAiExamples => 'More examples';
+
+  @override
+  String get byoAiCheck => 'Check my sentence';
+
+  @override
+  String get byoAiSentence => 'Write a sentence using the word or pattern';
+
+  @override
+  String get byoAiDisclosure => 'AI-generated and may contain errors';
+
+  @override
+  String get byoAiPrivateCopy => 'Save a copy to a private deck';
+
+  @override
+  String get byoAiSaveNotice =>
+      'Choose a deck to send these examples to your current study server and save them as an unpublished card.';
+
+  @override
+  String get byoAiCopySaved => 'Examples saved as an unpublished card.';
+
+  @override
+  String get byoAiNoDeck => 'Create a private deck in My space first.';
+
+  @override
+  String get byoAiPhoneSource => 'Direct to your provider · AI-generated and may contain errors';
+
+  @override
+  String get byoAiServerSource => 'Study server · AI-generated and may contain errors';
 }

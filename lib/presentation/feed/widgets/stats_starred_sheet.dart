@@ -245,7 +245,15 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       trailing: Icon(Icons.auto_awesome, size: 18, color: Theme.of(context).colorScheme.secondary),
-                      onTap: () => showDeepExplainDrawer(context, card),
+                      onTap: () => showDeepExplainDrawer(
+                        context,
+                        card,
+                        deck: ref
+                            .read(feedControllerProvider)
+                            .decks
+                            .where((deck) => deck.id == card.deckId)
+                            .firstOrNull,
+                      ),
                     ),
                   ),
             ],

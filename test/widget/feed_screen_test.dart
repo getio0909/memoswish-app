@@ -9,10 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/core/logging.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/demo/demo_feed.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
@@ -157,12 +159,16 @@ void main() {
     await tester.tap(activeCardGesture(tester));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(find.text('质量与能量可以相互转化'), findsOneWidget);
-    expect(find.text('核裂变'), findsOneWidget);
-    expect(find.text('符号'), findsOneWidget);
-    expect(find.text('Einstein at the blackboard'), findsOneWidget);
-    expect(find.text('— Albert Einstein'), findsOneWidget);
-    expect(find.text('Wikipedia'), findsOneWidget);
+    final back = find.byKey(const ValueKey('study-back'));
+    final backScroll = find.descendant(of: back, matching: find.byType(Scrollable)).first;
+    for (final label in ['质量与能量可以相互转化', '核裂变', '符号', 'Einstein at the blackboard', '— Albert Einstein', 'Wikipedia']) {
+      final block = find.text(label);
+      await tester.scrollUntilVisible(block, 160, scrollable: backScroll);
+      await tester.pumpAndSettle();
+      expect(block.hitTestable(), findsOneWidget);
+    }
+    expect(container.read(feedControllerProvider).currentIndex, 1);
+    expect(container.read(feedControllerProvider).emittedFeedback, 1);
 
     final uploader = container.read(feedbackUploaderProvider);
     expect(uploader.pendingCount, 1);
@@ -245,6 +251,8 @@ void main() {
           clockProvider.overrideWithValue(clock),
           schedulerProvider.overrideWithValue(scheduler),
           feedRepositoryProvider.overrideWithValue(feedRepo),
+          serverAiConsentProvider.overrideWith((ref) async => true),
+          byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
           feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
@@ -269,10 +277,13 @@ void main() {
     expect(find.textContaining('状态 '), findsOneWidget);
     expect(find.textContaining('待上报 '), findsOneWidget);
 
-    // 2. 长按呼出交互式 AI 深度解析抽屉，验证摘要、拆解要点、类比与自定义追问
+    // 长按呼出要点整理，验证摘要、类比和自定义追问。
     await tester.longPress(activeCardGesture(tester));
     await tester.pumpAndSettle();
-    expect(find.text(testZh.deepExplainTitle), findsOneWidget);
+    expect(find.text(testZh.keyPointsTitle), findsOneWidget);
+    expect(find.text(testZh.privacyHeuristic), findsOneWidget);
+    expect(find.text(testZh.deepExplainTitle), findsNothing);
+    expect(find.text('builtin-heuristic'), findsNothing);
     expect(find.text(testZh.explainSummary), findsOneWidget);
     expect(find.text(testZh.explainAnalogy), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('explain-question-field')));
@@ -425,9 +436,7 @@ void main() {
     expect(container.read(feedControllerProvider).currentIndex, 0);
   });
 
-  testWidgets('settings screen: supports bilingual language toggle (zh/en) and multi-tenant token refresh', (
-    tester,
-  ) async {
+  testWidgets('settings screen: offers three language preferences and multi-tenant token refresh', (tester) async {
     const multiInfo = ServerInfo(
       name: 'memoswishd',
       version: '0.5.0',
@@ -476,16 +485,18 @@ void main() {
     );
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('locale-toggle-tile')), 200);
-    // 默认语言为中文
+    final language = find.byKey(const ValueKey('interface-language'));
+    await tester.scrollUntilVisible(language, 200);
     expect(find.text('中文'), findsOneWidget);
     expect(find.text('界面语言'), findsOneWidget);
 
-    // 点击语言切换条目后切换为英文
-    await tester.ensureVisible(find.byKey(const ValueKey('locale-toggle-tile')));
+    await tester.ensureVisible(language);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('locale-toggle-tile')));
-    await tester.pump();
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    expect(find.text(testZh.themeSystem).hitTestable(), findsOneWidget);
+    await tester.tap(find.text('English').hitTestable());
+    await tester.pumpAndSettle();
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
     expect(store.settings.locale, 'en');

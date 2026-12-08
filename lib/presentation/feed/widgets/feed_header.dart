@@ -15,11 +15,13 @@ class FeedHeader extends StatelessWidget {
     required this.selectDeck,
     required this.stats,
     required this.menu,
+    this.deckFocusNode,
     this.trailing,
   });
   final String brand;
   final String deck;
   final VoidCallback? selectDeck;
+  final FocusNode? deckFocusNode;
   final VoidCallback? stats;
   final List<HeaderAction> menu;
   final Widget? trailing;
@@ -45,6 +47,7 @@ class FeedHeader extends StatelessWidget {
             Expanded(
               child: OutlinedButton(
                 key: const ValueKey('deck-filter-button'),
+                focusNode: deckFocusNode,
                 onPressed: selectDeck,
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(48, 48),

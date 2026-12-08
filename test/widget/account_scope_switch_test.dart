@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/app.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/auth/account_export.dart';
 import 'package:memoswish/data/cache/asset_disk_cache.dart';
@@ -16,6 +17,7 @@ import 'package:memoswish/data/storage/secure_session_store.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/domain/ports/learning_store.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
@@ -46,6 +48,9 @@ Session account({
 
 class SwitchingApi extends MemoswishApi {
   SwitchingApi({required super.baseUrl, super.accessToken});
+  @override
+  Future<ServerInfo> serverInfo() async => ServerInfo.fromJson(loadFixture('server-info.json'));
+
   @override
   Future<PrivacyPolicy> privacyPolicy() async => const PrivacyPolicy();
   @override
@@ -103,8 +108,12 @@ class DeferredFeedRepository extends FakeFeedRepository {
   Future<RepositoryResult<LearningStats>> fetchStats({String? deckId}) => stats.future.then(liveResult);
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) =>
-      explanation.future.then(liveResult);
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) => explanation.future.then(liveResult);
 }
 
 class TransitionVault implements CredentialVault {
@@ -638,6 +647,8 @@ void main() {
                 SwitchingApi(baseUrl: url, accessToken: accessToken),
           ),
           feedRepositoryProvider.overrideWithValue(repository),
+          byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+          serverAiConsentProvider.overrideWith((ref) async => true),
           feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),

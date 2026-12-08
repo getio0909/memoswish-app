@@ -39,7 +39,7 @@ String? parsePublicServerUrl(String value) {
 final publicServerUrlProvider = Provider<String?>((ref) => parsePublicServerUrl(AppConfig.defaultServerUrl));
 
 /// 连接页状态。
-enum ConnectIssue { privacyUnavailable, socialError }
+enum ConnectIssue { privacyUnavailable, registrationPolicyChanged, socialError }
 
 class ConnectState {
   /// 构造。
@@ -73,7 +73,7 @@ class ConnectState {
   bool get needsLogin => pendingInfo?.requiresLogin == true;
 
   /// 当前服务器是否开放自助注册。
-  bool get canRegister => privacyPolicy?.hosted != true && (pendingInfo?.registrationOpen ?? false);
+  bool get canRegister => pendingInfo?.registrationOpen ?? false;
   bool get policyReady => pendingInfo != null && (!supportsPrivacy(pendingInfo!) || privacyPolicy != null);
 
   /// 复制并修改。
@@ -85,6 +85,7 @@ class ConnectState {
     ServerInfo? pendingInfo,
     String? pendingBaseUrl,
     bool clearPending = false,
+    bool clearPolicy = false,
     PrivacyPolicy? privacyPolicy,
   }) => ConnectState(
     busy: busy ?? this.busy,
@@ -92,7 +93,7 @@ class ConnectState {
     error: clearError ? null : (error ?? this.error),
     pendingInfo: clearPending ? null : (pendingInfo ?? this.pendingInfo),
     pendingBaseUrl: clearPending ? null : (pendingBaseUrl ?? this.pendingBaseUrl),
-    privacyPolicy: clearPending ? null : (privacyPolicy ?? this.privacyPolicy),
+    privacyPolicy: clearPending || clearPolicy ? null : (privacyPolicy ?? this.privacyPolicy),
   );
 }
 
@@ -401,8 +402,18 @@ class ConnectController extends Notifier<ConnectState> {
     required String password,
     required String displayName,
     String? tenantName,
+    RegistrationConsent? consent,
   }) async {
     if (state.busy || !state.policyReady || !state.canRegister) return;
+    final policy = state.privacyPolicy;
+    if (policy != null &&
+        policy.hosted &&
+        (consent == null ||
+            consent.noticeVersion != policy.noticeVersion ||
+            consent.termsVersion != policy.termsVersion ||
+            !policy.allowedRegions.contains(consent.adultRegion))) {
+      return;
+    }
     final baseUrl = state.pendingBaseUrl;
     if (baseUrl == null || baseUrl.isEmpty) return;
     final operation = ++_operation;
@@ -417,6 +428,7 @@ class ConnectController extends Notifier<ConnectState> {
         password: password,
         displayName: displayName.trim(),
         tenantName: trimmedTenant != null && trimmedTenant.isNotEmpty ? trimmedTenant : null,
+        consent: policy?.hosted == true ? consent : null,
       );
       if (info.opaqueSessions) {
         final api = _factory(baseUrl);
@@ -448,8 +460,22 @@ class ConnectController extends Notifier<ConnectState> {
           );
     } catch (e, st) {
       if (!ref.mounted || operation != _operation) return;
-      _log.warning('Registration failed for $baseUrl', e, st);
-      state = state.copyWith(busy: false, error: e);
+      if (e case ApiException(code: 'registration_policy_required')) {
+        state = state.copyWith(clearPolicy: true);
+        try {
+          final policy = await _policy(baseUrl, info);
+          if (ref.mounted && operation == _operation) {
+            state = state.copyWith(privacyPolicy: policy, error: ConnectIssue.registrationPolicyChanged);
+          }
+        } catch (_) {
+          if (ref.mounted && operation == _operation) {
+            state = state.copyWith(error: ConnectIssue.privacyUnavailable);
+          }
+        }
+      } else {
+        _log.warning('Registration failed for $baseUrl', e, st);
+        state = state.copyWith(error: e);
+      }
     } finally {
       if (ref.mounted && operation == _operation) state = state.copyWith(busy: false);
     }

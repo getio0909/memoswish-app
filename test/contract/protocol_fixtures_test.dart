@@ -13,6 +13,7 @@ import 'package:memoswish/core/json.dart';
 import 'package:memoswish/data/demo/demo_feed.dart';
 import 'package:memoswish/domain/domain.dart';
 
+import '../compatibility/frozen/v2_22/domain/entities/feed.dart' as frozen;
 import '../support/fakes.dart';
 
 /// fixture 文件名 → (解析, 序列化) 对。
@@ -20,15 +21,32 @@ typedef _Codec = ({Object Function(JsonMap)? parse, JsonMap Function(Object) enc
 
 final Map<String, Object Function(JsonMap)> _requestEncoders = {
   'login-request.json': (m) => LoginRequest(email: m.reqString('email'), password: m.reqString('password')),
-  'register-request.json': (m) => RegisterRequest(
-    email: m.reqString('email'),
-    password: m.reqString('password'),
-    displayName: m.reqString('display_name'),
-    tenantName: m.optString('tenant_name'),
-  ),
+  'register-request.json': (m) {
+    final consent = m['consent'];
+    final payload = consent == null ? null : asJsonMap(consent);
+    return RegisterRequest(
+      email: m.reqString('email'),
+      password: m.reqString('password'),
+      displayName: m.reqString('display_name'),
+      tenantName: m.optString('tenant_name'),
+      consent: payload == null
+          ? null
+          : RegistrationConsent(
+              noticeVersion: payload.reqString('notice_version'),
+              termsVersion: payload.reqString('terms_version'),
+              adultRegion: payload.reqString('adult_region'),
+            ),
+    );
+  },
 };
 
 final Map<String, _Codec> _codecs = {
+  'public-deck-snapshot-recorded.json': (
+    parse: PublicDeckSnapshot.fromJson,
+    encode: (o) => (o as PublicDeckSnapshot).toJson(),
+    schema: 'public-deck-snapshot',
+  ),
+  'card-recorded.json': (parse: LearnCard.fromJson, encode: (o) => (o as LearnCard).toJson(), schema: 'card'),
   'public-deck-snapshot.json': (
     parse: PublicDeckSnapshot.fromJson,
     encode: (o) => (o as PublicDeckSnapshot).toJson(),
@@ -84,6 +102,21 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as CommunityForkReceipt).toJson(),
     schema: 'community-fork-receipt',
   ),
+  'community-fork-diff-query.json': (
+    parse: CommunityForkDiffQuery.fromJson,
+    encode: (value) => (value as CommunityForkDiffQuery).toJson(),
+    schema: 'community-fork-diff-query',
+  ),
+  'community-fork-diff.json': (
+    parse: CommunityForkDiff.fromJson,
+    encode: (value) => (value as CommunityForkDiff).toJson(),
+    schema: 'community-fork-diff',
+  ),
+  'community-fork-overlap.json': (
+    parse: CommunityForkOverlap.fromJson,
+    encode: (value) => (value as CommunityForkOverlap).toJson(),
+    schema: 'community-fork-overlap',
+  ),
   'community-fork-update.json': (
     parse: CommunityForkUpdate.fromJson,
     encode: (o) => (o as CommunityForkUpdate).toJson(),
@@ -133,6 +166,16 @@ final Map<String, _Codec> _codecs = {
     parse: CommunityReport.fromJson,
     encode: (o) => (o as CommunityReport).toJson(),
     schema: 'community-report',
+  ),
+  'community-card-report.json': (
+    parse: CommunityReport.fromJson,
+    encode: (o) => (o as CommunityReport).toJson(),
+    schema: 'community-card-report',
+  ),
+  'community-card-reports-page.json': (
+    parse: CommunityCardReportsPage.fromJson,
+    encode: (o) => (o as CommunityCardReportsPage).toJson(),
+    schema: 'community-card-reports-page',
   ),
   'community-hide.json': (
     parse: CommunityHide.fromJson,
@@ -639,6 +682,37 @@ void main() {
     expect(_normalize(ServerInfo.fromJson(server).toJson()), server);
   });
 
+  test('card reporting metadata keeps legacy cards unchanged and requires an explicit capability', () {
+    final page = loadFixture('mixed-feed-page.json');
+    final item = asJsonMap((page['items'] as List).first);
+    final legacy = {...item}..remove('community_report_target');
+    final target = FeedItem.fromJson(item).communityReportTarget!;
+    expect(target.cardId, 'card-1');
+    expect(frozen.FeedItem.fromJson(item).toJson(), frozen.FeedItem.fromJson(legacy).toJson());
+
+    final card = {
+      ...asJsonMap(legacy['card']),
+      'attributes': {'community_report_target': target.toJson()},
+    };
+    final spoofed = FeedItem.fromJson({...legacy, 'card': card});
+    expect(spoofed.communityReportTarget, isNull);
+    expect(spoofed.card.attributes['community_report_target'], target.toJson());
+
+    final old = loadFixture('server-info.json')
+      ..['protocol_version'] = '2.27.0'
+      ..remove('community_card_reports');
+    expect(ServerInfo.fromJson(old).communityCardReports, isNull);
+    expect(ServerInfo.fromJson(old).toJson(), old);
+    expect(ServerInfo.fromJson(loadFixture('server-info.json')).communityCardReports, isFalse);
+    expect(ServerInfo.fromJson(loadFixture('server-info-oidc.json')).communityCardReports, isTrue);
+    expect(ServerInfo.fromJson(loadFixture('server-info-oidc.json')).features, contains('server-pronunciation-v1'));
+    expect(
+      ServerInfo.fromJson(loadFixture('server-info-oidc.json')).features,
+      contains('server-pronunciation-config-v1:${'a' * 64}'),
+    );
+    expect(ServerInfo.fromJson(old).features, isNot(contains('server-pronunciation-v1')));
+  });
+
   test('every frozen 2.13 fixture retains its canonical JSON through current codecs', () {
     final frozen = Directory('compatibility/history/2.13.0/protocol/fixtures');
     final files = frozen.listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList();
@@ -771,6 +845,24 @@ void main() {
         final codec = _codecs[name]!;
         expect(_normalize(codec.encode(codec.parse!({...raw, 'future_field': true}))), raw, reason: name);
       }
+    });
+
+    test('legacy catalog and proposal payloads omit search fields', () {
+      final query = loadFixture('public-catalog-query.json')..remove('q');
+      expect(PublicCatalogQuery.fromJson(query).toJson(), query);
+
+      final page = loadFixture('public-catalog-page.json');
+      asJsonMap((page['items'] as List).first).remove('search_match');
+      final decoded = PublicCatalogPage.fromJson(page);
+      expect(decoded.items.single.searchMatch, isNull);
+      expect(decoded.toJson(), page);
+
+      final proposal = loadFixture('community-proposal-request.json');
+      final card = asJsonMap((proposal['cards'] as List).first)..remove('public_tags');
+      expect(CommunityProposalRequest.fromJson(proposal).toJson(), proposal);
+      card['public_tags'] = ['cmd:find'];
+      expect(CommunityProposalRequest.fromJson(proposal).toJson(), proposal);
+      expect(() => CommunitySourceCard.fromJson({...card, 'public_tags': null}), throwsA(isA<ProtocolException>()));
     });
 
     test('2.23 ignores additive response fields and an unknown preset', () {
@@ -975,9 +1067,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.26.0 single-user', () {
+    test('server-info.json is protocol 2.35.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.26.0');
+      expect(info.protocolVersion, '2.35.0');
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

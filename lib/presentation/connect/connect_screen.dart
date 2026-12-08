@@ -4,8 +4,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/domain.dart' show OidcProviderInfo;
+import '../../domain/domain.dart' show OidcProviderInfo, RegistrationConsent;
 import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../account/password_screen.dart';
 import '../brand_mark.dart';
 import '../l10n/localization.dart';
@@ -27,6 +28,10 @@ class ConnectScreen extends ConsumerStatefulWidget {
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _enterCustomUrl = false;
+  bool _noticeAccepted = false;
+  bool _termsAccepted = false;
+  bool _adultDeclared = false;
+  String? _adultRegion;
   late final TextEditingController _url;
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
@@ -60,7 +65,27 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(connectControllerProvider, (previous, next) {
+      if (previous?.isRegister != next.isRegister || !identical(previous?.privacyPolicy, next.privacyPolicy)) {
+        setState(() {
+          _noticeAccepted = false;
+          _termsAccepted = false;
+          _adultDeclared = false;
+          _adultRegion = null;
+        });
+      }
+    });
     final state = ref.watch(connectControllerProvider);
+    final policy = state.privacyPolicy;
+    final needsConsent = state.isRegister && policy?.hosted == true;
+    final eligibleRegion = policy?.allowedRegions.contains(_adultRegion) == true ? _adultRegion : null;
+    final consent = needsConsent && _noticeAccepted && _termsAccepted && _adultDeclared && eligibleRegion != null
+        ? RegistrationConsent(
+            noticeVersion: policy!.noticeVersion,
+            termsVersion: policy.termsVersion,
+            adultRegion: eligibleRegion,
+          )
+        : null;
     final controller = ref.read(connectControllerProvider.notifier);
     final browserSupported = ref.watch(authBrowserProvider).supported;
     final publicUrl = ref.watch(publicServerUrlProvider);
@@ -70,7 +95,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final error = state.error ?? sessionError;
     final errorText = switch (error) {
       null => null,
-      ConnectIssue.privacyUnavailable => stringsOf(context).privacyUnavailable,
+      ConnectIssue.privacyUnavailable => strings.privacyUnavailable,
+      ConnectIssue.registrationPolicyChanged => strings.registrationPolicyChanged,
       ConnectIssue.socialError => stringsOf(context).socialError,
       _ => localizedError(stringsOf(context), error),
     };
@@ -132,7 +158,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 ],
                 if (state.privacyPolicy case final policy?) ...[
                   PolicyLinks(key: ValueKey('policy-${state.pendingBaseUrl}'), policy: policy),
-                  if (policy.hosted) ...[
+                  if (policy.hosted && !state.canRegister) ...[
                     AgeRoutingChoice(key: ValueKey('age-${state.pendingBaseUrl}'), policy: policy),
                     Text(stringsOf(context).privacyRegistrationClosed),
                   ],
@@ -182,6 +208,42 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       onPressed: controller.cancelLogin,
                       child: Text(stringsOf(context).cancelAction),
                     ),
+                  if (needsConsent) ...[
+                    Text(
+                      '${strings.privacyPolicy}: ${policy!.noticeVersion}\n${strings.privacyTerms}: ${policy.termsVersion}',
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-notice'),
+                      title: Text(strings.privacyNoticeChoice),
+                      value: _noticeAccepted,
+                      onChanged: state.busy ? null : (value) => setState(() => _noticeAccepted = value == true),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-terms'),
+                      title: Text(strings.privacyTermsChoice),
+                      value: _termsAccepted,
+                      onChanged: state.busy ? null : (value) => setState(() => _termsAccepted = value == true),
+                    ),
+                    MotionDropdown<String>(
+                      key: const ValueKey('registration-region'),
+                      itemHeight: null,
+                      isExpanded: true,
+                      value: eligibleRegion,
+                      hint: Text(strings.privacyRegion),
+                      items: [
+                        for (final region in policy.allowedRegions)
+                          DropdownMenuItem(value: region, child: Text(region)),
+                      ],
+                      onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-adult'),
+                      title: Text(strings.privacyAdult),
+                      value: _adultDeclared,
+                      onChanged: state.busy ? null : (value) => setState(() => _adultDeclared = value == true),
+                    ),
+                    Text(strings.privacyAgeHint),
+                  ],
                   TextField(
                     key: const ValueKey('email-field'),
                     controller: _email,
@@ -213,7 +275,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     key: const ValueKey('auth-submit-button'),
-                    onPressed: state.busy
+                    onPressed: state.busy || (needsConsent && consent == null)
                         ? null
                         : () {
                             if (state.isRegister) {
@@ -222,6 +284,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                                 password: _password.text,
                                 displayName: _displayName.text,
                                 tenantName: _tenantName.text,
+                                consent: consent,
                               );
                             } else {
                               controller.login(_email.text, _password.text);

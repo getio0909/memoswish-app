@@ -1,39 +1,50 @@
-/// 长按呼出的交互式 AI 深度解析抽屉（展示背面内容、结构化解析、类比与追问对话）。
+/// 长按呼出的解析抽屉，展示卡片要点或已确认来源的 AI 解析。
 library;
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
-import '../../../domain/entities/card.dart';
-import '../../../domain/entities/repository_result.dart';
+import '../../../domain/domain.dart';
+import '../../../domain/local_card_explanation.dart';
+import '../../../engine/ai/study_ai.dart';
 import '../../accessibility/motion.dart';
+import '../../ai/ai_providers.dart';
+import '../../ai/ai_settings_screen.dart';
+import '../../content/content_providers.dart';
 import '../../l10n/localization.dart';
+import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../../theme.dart';
 import 'card_metadata.dart';
 import 'code_block.dart';
 
-/// 弹出 AI 深度解析抽屉。
-Future<void> showDeepExplainDrawer(BuildContext context, LearnCard card) {
+/// 弹出卡片解析抽屉。
+Future<void> showDeepExplainDrawer(BuildContext context, LearnCard card, {Deck? deck, String? sentence}) {
   return showModalBottomSheet<void>(
     context: context,
     sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (context) => DeepExplainDrawer(card: card),
+    builder: (context) => DeepExplainDrawer(card: card, deck: deck, sentence: sentence),
   );
 }
 
-/// 交互式 AI 深度解析抽屉组件。
+Future<String?> showStudySentenceDialog(BuildContext context) =>
+    showDialog<String>(context: context, builder: (_) => const _SentenceDialog());
+
+/// 交互式解析抽屉组件。
 class DeepExplainDrawer extends ConsumerStatefulWidget {
   /// 构造。
-  const DeepExplainDrawer({super.key, required this.card});
+  const DeepExplainDrawer({super.key, required this.card, this.deck, this.sentence});
 
   /// 目标卡片。
   final LearnCard card;
+  final Deck? deck;
+  final String? sentence;
 
   @override
   ConsumerState<DeepExplainDrawer> createState() => _DeepExplainDrawerState();
@@ -46,16 +57,34 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
   bool _loading = true;
   Object? _error;
   bool _demo = false;
+  bool _serverFallback = false;
+  bool _saving = false;
+  bool? _saved;
+  bool _byoFailed = false;
+  String? _byoText;
+  StudyAiAction _action = StudyAiAction.explain;
   int _requestGeneration = 0;
 
-  Object? _session;
+  Session? _session;
   bool get _current => mounted && identical(_session, ref.read(sessionProvider));
 
   @override
   void initState() {
     super.initState();
     _session = ref.read(sessionProvider);
-    unawaited(_loadExplanation());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requestGeneration != 0) return;
+    final sentence = widget.sentence;
+    unawaited(
+      _loadExplanation(
+        question: sentence,
+        action: sentence == null ? StudyAiAction.explain : StudyAiAction.checkSentence,
+      ),
+    );
   }
 
   @override
@@ -64,43 +93,137 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
     super.dispose();
   }
 
-  Future<void> _loadExplanation({String? question}) async {
-    if (!_current) return;
+  Future<void> _loadExplanation({String? question, StudyAiAction action = StudyAiAction.explain}) async {
+    if (!_current || _saving) return;
     final generation = ++_requestGeneration;
-    final trimmed = question?.trim();
-    if (_current) {
-      setState(() {
-        _loading = true;
-        _explanation = null;
-        _error = null;
-        if (trimmed != null && trimmed.isNotEmpty) {
-          _askedQuestion = trimmed;
+    final request = StudyAiRequest(
+      widget.card,
+      stringsOf(context).localeName,
+      action: action,
+      input: question?.trim(),
+      deck: widget.deck,
+    );
+    setState(() {
+      _loading = true;
+      _explanation = null;
+      _byoText = null;
+      _error = null;
+      _serverFallback = false;
+      _saved = null;
+      _askedQuestion = request.input;
+      _action = action;
+    });
+    bool current() => _current && generation == _requestGeneration;
+    final result = await runStudyAi(
+      request,
+      byoReady: () async {
+        try {
+          return (await ref.read(byoAiSettingsProvider.future)).ready;
+        } on Object {
+          return false;
         }
-      });
-    }
-    final result = await ref
-        .read(feedRepositoryProvider)
-        .explainCard(widget.card, question: trimmed, locale: widget.card.language);
-    if (!_current || generation != _requestGeneration) return;
+      },
+      serverAllowed: () => ref.read(serverAiConsentProvider.future),
+      complete: (messages) => ref.read(byoAiServiceProvider).complete(messages, current: current),
+      serverExplain: (request) => ref
+          .read(feedRepositoryProvider)
+          .explainCard(request.card, question: request.input, locale: request.locale, requestId: const Uuid().v4()),
+      current: current,
+    );
+    if (!current() || result == null) return;
     setState(() {
       _loading = false;
-      _demo = result is Demo<CardExplanation>;
-      switch (result) {
-        case RepositoryData<CardExplanation>(:final value):
-          _explanation = value;
-        case Failed<CardExplanation>(:final error):
-          _error = error;
-      }
+      _demo = result.demo || _session?.mode == ConnectionMode.demo;
+      _error = result.failure;
+      _byoFailed = result.source == StudyAiProvider.byo;
+      _byoText = result.text;
+      _explanation =
+          result.explanation ??
+          (result.text == null && action == StudyAiAction.explain
+              ? buildLocalCardExplanation(
+                  request.card,
+                  question: request.input,
+                  locale: request.locale,
+                  generatedAt: ref.read(clockProvider).nowUtc(),
+                )
+              : null);
+      _serverFallback = result.source == StudyAiProvider.server && !_demo && _explanation?.usesAi == false;
     });
   }
 
   void _submitCustomQuestion() {
     final text = _questionController.text.trim();
-    if (text.isEmpty || _loading) {
-      return;
-    }
+    if (text.isEmpty || _loading || _saving) return;
     _questionController.clear();
     unawaited(_loadExplanation(question: text));
+  }
+
+  Future<void> _checkSentence() async {
+    final sentence = await showStudySentenceDialog(context);
+    if (_current && sentence != null) await _loadExplanation(question: sentence, action: StudyAiAction.checkSentence);
+  }
+
+  Future<void> _saveExamples(String text) async {
+    if (!_current || _saving) return;
+    setState(() {
+      _saving = true;
+      _saved = null;
+    });
+    try {
+      final repository = ref.read(contentRepositoryProvider);
+      final decks = await repository.decks();
+      if (!mounted || !_current) return;
+      final deck = await showDialog<Deck>(
+        context: context,
+        builder: (context) {
+          final s = stringsOf(context);
+          return SimpleDialog(
+            title: Text(s.byoAiPrivateCopy),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Text(decks.isEmpty ? s.byoAiNoDeck : s.byoAiSaveNotice),
+              ),
+              for (final deck in decks)
+                ListTile(minTileHeight: 48, title: Text(deck.title), onTap: () => Navigator.pop(context, deck)),
+              TextButton(
+                style: ReadingLayout.buttonStyle,
+                onPressed: () => Navigator.pop(context),
+                child: Text(s.cancelAction),
+              ),
+            ],
+          );
+        },
+      );
+      if (!mounted || !_current || deck == null) return;
+      final s = stringsOf(context);
+      // 将生成文本转义后保存为新草稿，避免图片或链接在卡面上变成可操作内容。
+      final plain = text.replaceAllMapped(
+        RegExp(r'[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]'),
+        (match) => String.fromCharCode(92) + match[0]!,
+      );
+      await repository.save(
+        CardSave(
+          card: CardDraft(
+            deckId: deck.id,
+            language: widget.card.language,
+            front: CardFace(
+              title: String.fromCharCodes('${s.byoAiExamples} · ${widget.card.front.title}'.runes.take(200)),
+            ),
+            back: CardFace(
+              title: s.byoAiDisclosure,
+              blocks: [TextBlock(text: plain)],
+            ),
+          ),
+          provenance: const ContentProvenance(method: 'provider', sourceGenerationClaim: 'byo-ai'),
+        ),
+      );
+      if (_current) setState(() => _saved = true);
+    } on Object {
+      if (_current) setState(() => _saved = false);
+    } finally {
+      if (_current) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -112,6 +235,9 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
       Theme.of(context).colorScheme.surface,
     );
     final explanation = _explanation;
+    final usesAi = _byoText != null || (explanation?.usesAi ?? false);
+    final byo = ref.watch(byoAiSettingsProvider).asData?.value.ready == true;
+    final s = stringsOf(context);
     final points = explanation?.keyPoints.map((point) => visibleExplanationPoint(point, card)).nonNulls.toList();
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -141,29 +267,23 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   children: [
-                    Icon(Icons.auto_awesome, color: accent),
+                    Icon(usesAi ? Icons.auto_awesome : Icons.subject, color: accent),
                     const SizedBox(width: 8),
-                    Text(
-                      stringsOf(context).deepExplainTitle,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    Semantics(
+                      header: true,
+                      child: Text(switch (_action) {
+                        StudyAiAction.explain => usesAi ? s.deepExplainTitle : s.keyPointsTitle,
+                        StudyAiAction.moreExamples => s.byoAiExamples,
+                        StudyAiAction.checkSentence => s.byoAiCheck,
+                      }, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     ),
-                    if (explanation != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          explanation.provider,
-                          style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      ),
                   ],
                 ),
                 if (_demo) Text(stringsOf(context).demoModeBadge),
-                if (explanation?.provider == 'builtin-heuristic')
-                  Text(stringsOf(context).privacyHeuristic, key: const ValueKey('heuristic-disclosure')),
+                if (explanation?.provider == 'builtin-heuristic') ...[
+                  Text(s.privacyHeuristic),
+                  if (_serverFallback) Text(s.privacyHeuristicExternalFallback),
+                ],
                 const SizedBox(height: 16),
                 Text(card.front.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 if (card.front.subtitle != null && card.front.subtitle!.isNotEmpty)
@@ -185,6 +305,32 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   child: CardCommunityCredit(card: card),
                 ),
                 const SizedBox(height: 20),
+                if (byo)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        style: ReadingLayout.buttonStyle,
+                        onPressed: _loading || _saving ? null : _loadExplanation,
+                        child: Text(s.byoAiExplain),
+                      ),
+                      if (supportsAiExamples(card, widget.deck))
+                        OutlinedButton(
+                          style: ReadingLayout.buttonStyle,
+                          onPressed: _loading || _saving
+                              ? null
+                              : () => _loadExplanation(action: StudyAiAction.moreExamples),
+                          child: Text(s.byoAiExamples),
+                        ),
+                      if (studyLanguage(card, widget.deck) != null)
+                        OutlinedButton(
+                          style: ReadingLayout.buttonStyle,
+                          onPressed: _loading || _saving ? null : _checkSentence,
+                          child: Text(s.byoAiCheck),
+                        ),
+                    ],
+                  ),
                 if (_askedQuestion != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -226,13 +372,37 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                       ],
                     ),
                   )
-                else if (_error != null) ...[
-                  Text(localizedError(stringsOf(context), _error!), key: const ValueKey('explanation-error')),
-                  TextButton(
-                    onPressed: () => _loadExplanation(question: _askedQuestion),
-                    child: Text(stringsOf(context).retry),
-                  ),
-                ] else if (explanation != null) ...[
+                else ...[
+                  if (_error != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _byoFailed ? byoAiError(s, _error) : localizedError(s, _error!),
+                        key: const ValueKey('explanation-error'),
+                      ),
+                    ),
+                    TextButton(
+                      style: ReadingLayout.buttonStyle,
+                      onPressed: () => _loadExplanation(question: _askedQuestion, action: _action),
+                      child: Text(s.retry),
+                    ),
+                  ],
+                  if (usesAi) Text(_byoText != null ? s.byoAiPhoneSource : s.byoAiServerSource),
+                  if (_byoText case final text?) ...[
+                    SelectableText(text, key: const ValueKey('byo-ai-result')),
+                    if (_action == StudyAiAction.moreExamples &&
+                        _session?.mode != ConnectionMode.demo &&
+                        _session?.serverInfo.contentLifecycle == true)
+                      OutlinedButton(
+                        style: ReadingLayout.buttonStyle,
+                        onPressed: _saving || _saved == true ? null : () => _saveExamples(text),
+                        child: Text(s.byoAiPrivateCopy),
+                      ),
+                    if (_saved case final saved?)
+                      Semantics(liveRegion: true, child: Text(saved ? s.byoAiCopySaved : s.genericError)),
+                  ],
+                ],
+                if (!_loading && explanation != null) ...[
                   _SectionCard(
                     icon: Icons.bolt,
                     title: stringsOf(context).explainSummary,
@@ -299,35 +469,79 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   ],
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('explain-question-field'),
-                        controller: _questionController,
-                        textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(
-                          labelText: stringsOf(context).explainQuestionHint,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                if (_action == StudyAiAction.explain)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('explain-question-field'),
+                          controller: _questionController,
+                          textInputAction: TextInputAction.send,
+                          decoration: InputDecoration(
+                            labelText: stringsOf(context).explainQuestionHint,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                          onSubmitted: (_) => _submitCustomQuestion(),
                         ),
-                        onSubmitted: (_) => _submitCustomQuestion(),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      key: const ValueKey('explain-send-button'),
-                      tooltip: stringsOf(context).explainAsk,
-                      onPressed: _loading ? null : _submitCustomQuestion,
-                      icon: const Icon(Icons.send, size: 18),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        key: const ValueKey('explain-send-button'),
+                        tooltip: stringsOf(context).explainAsk,
+                        style: ReadingLayout.buttonStyle,
+                        onPressed: _loading ? null : _submitCustomQuestion,
+                        icon: const Icon(Icons.send, size: 18),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SentenceDialog extends StatefulWidget {
+  const _SentenceDialog();
+
+  @override
+  State<_SentenceDialog> createState() => _SentenceDialogState();
+}
+
+class _SentenceDialogState extends State<_SentenceDialog> {
+  String _sentence = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(s.byoAiCheck),
+      content: TextField(
+        key: const ValueKey('byo-ai-sentence'),
+        decoration: InputDecoration(labelText: s.byoAiSentence),
+        maxLength: studyAiSentenceLimit,
+        minLines: 2,
+        maxLines: 4,
+        enableIMEPersonalizedLearning: false,
+        onChanged: (value) => setState(() => _sentence = value.trim()),
+      ),
+      actions: [
+        TextButton(
+          style: ReadingLayout.buttonStyle,
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.cancelAction),
+        ),
+        FilledButton(
+          key: const ValueKey('byo-ai-check-submit'),
+          style: ReadingLayout.buttonStyle,
+          onPressed: _sentence.isEmpty ? null : () => Navigator.pop(context, _sentence),
+          child: Text(s.byoAiCheck),
+        ),
+      ],
     );
   }
 }

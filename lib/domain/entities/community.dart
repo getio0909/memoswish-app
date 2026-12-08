@@ -60,8 +60,9 @@ final class SnapshotDigest {
 }
 
 final class PublicBlock {
-  const PublicBlock._(this.content);
+  const PublicBlock._(this.content, this.titleLang);
   final ContentBlock content;
+  final String? titleLang;
 
   factory PublicBlock.fromJson(JsonMap json) {
     final type = json.reqString('type');
@@ -84,10 +85,14 @@ final class PublicBlock {
         throw const ProtocolException('invalid highlight line');
       }
     }
-    return PublicBlock._(ContentBlock.fromJson(json));
+    return PublicBlock._(ContentBlock.fromJson(json), type == 'text' ? json.optString('title_lang') : null);
   }
 
-  JsonMap toJson() => {...content.toJson(), if (content case TableBlock(:final header)) 'header': header};
+  JsonMap toJson() => {
+    ...content.toJson(),
+    if (titleLang != null) 'title_lang': titleLang,
+    if (content case TableBlock(:final header)) 'header': header,
+  };
 }
 
 sealed class PublicationTarget {
@@ -175,7 +180,8 @@ final class PublicAttribution {
     this.sourceUrl,
   });
   final PublicAuthor author;
-  final CommunityLicense license;
+  // 读取公开快照时保留新许可标识，发布批准仍校验支持的许可。
+  final String license;
   final String credits;
   final List<String> sources;
   final String rightsStatement;
@@ -185,7 +191,7 @@ final class PublicAttribution {
   factory PublicAttribution.fromJson(JsonMap json) {
     return PublicAttribution(
       author: json.reqObject('author', PublicAuthor.fromJson),
-      license: CommunityLicense.fromWire(json.reqString('license')),
+      license: json.reqString('license'),
       credits: json.reqString('credits'),
       sources: _strings(json, 'sources'),
       rightsStatement: json.reqString('rights_statement'),
@@ -196,7 +202,7 @@ final class PublicAttribution {
   // 摘要使用 Rust PublicAttribution 的字段顺序和紧凑 JSON。
   JsonMap toJson() => {
     'author': author.toJson(),
-    'license': license.wire,
+    'license': license,
     'credits': credits,
     'sources': sources,
     'rights_statement': rightsStatement,
@@ -278,6 +284,7 @@ final class PublicDeckSummary {
     required this.author,
     required this.cardCount,
     required this.addedByCount,
+    this.searchMatch,
   });
   final String publicDeckId;
   final int publicVersion;
@@ -289,6 +296,7 @@ final class PublicDeckSummary {
   final PublicAuthor author;
   final int cardCount;
   final int addedByCount;
+  final PublicCatalogMatch? searchMatch;
 
   factory PublicDeckSummary.fromJson(JsonMap json) {
     return PublicDeckSummary(
@@ -302,6 +310,7 @@ final class PublicDeckSummary {
       author: json.reqObject('author', PublicAuthor.fromJson),
       cardCount: _unsigned(json, 'card_count', max: 0xffffffff),
       addedByCount: _unsigned(json, 'added_by_count'),
+      searchMatch: json['search_match'] == null ? null : json.reqObject('search_match', PublicCatalogMatch.fromJson),
     );
   }
   JsonMap toJson() => {
@@ -315,6 +324,7 @@ final class PublicDeckSummary {
     'author': author.toJson(),
     'card_count': cardCount,
     'added_by_count': addedByCount,
+    if (searchMatch != null) 'search_match': searchMatch!.toJson(),
   };
 }
 
@@ -346,8 +356,22 @@ final class PublicDeckDetail {
   };
 }
 
+final class PublicCatalogMatch {
+  const PublicCatalogMatch({required this.matchingCardCount, required this.snippets});
+  final int matchingCardCount;
+  final List<String> snippets;
+
+  factory PublicCatalogMatch.fromJson(JsonMap json) => PublicCatalogMatch(
+    matchingCardCount: _unsigned(json, 'matching_card_count', max: 0xffffffff),
+    snippets: _strings(json, 'snippets'),
+  );
+
+  JsonMap toJson() => {'matching_card_count': matchingCardCount, 'snippets': snippets};
+}
+
 final class PublicCatalogQuery {
-  const PublicCatalogQuery({this.language, this.tag, this.difficulty, this.cursor, this.limit});
+  const PublicCatalogQuery({this.q, this.language, this.tag, this.difficulty, this.cursor, this.limit});
+  final String? q;
   final String? language;
   final String? tag;
   final String? difficulty;
@@ -355,8 +379,9 @@ final class PublicCatalogQuery {
   final int? limit;
 
   factory PublicCatalogQuery.fromJson(JsonMap json) {
-    _checkKeys(json, {'language', 'tag', 'difficulty', 'cursor', 'limit'});
+    _checkKeys(json, {'q', 'language', 'tag', 'difficulty', 'cursor', 'limit'});
     return PublicCatalogQuery(
+      q: json['q'] == null ? null : json.reqString('q'),
       language: json['language'] == null ? null : json.reqString('language'),
       tag: json['tag'] == null ? null : json.reqString('tag'),
       difficulty: json['difficulty'] == null ? null : json.reqString('difficulty'),
@@ -365,6 +390,7 @@ final class PublicCatalogQuery {
     );
   }
   JsonMap toJson() => {
+    if (q != null) 'q': q,
     if (language != null) 'language': language,
     if (tag != null) 'tag': tag,
     if (difficulty != null) 'difficulty': difficulty,
@@ -391,18 +417,20 @@ final class PublicCatalogPage {
 }
 
 final class CommunitySourceCard {
-  const CommunitySourceCard({required this.cardId, required this.revision});
+  const CommunitySourceCard({required this.cardId, required this.revision, this.publicTags = const []});
   final String cardId;
   final int revision;
+  final List<String> publicTags;
 
   factory CommunitySourceCard.fromJson(JsonMap json) {
-    _checkKeys(json, {'card_id', 'revision'});
+    _checkKeys(json, {'card_id', 'revision', 'public_tags'});
     return CommunitySourceCard(
       cardId: json.reqString('card_id'),
       revision: _unsigned(json, 'revision', max: 0xffffffff),
+      publicTags: json.containsKey('public_tags') ? _strings(json, 'public_tags') : const [],
     );
   }
-  JsonMap toJson() => {'card_id': cardId, 'revision': revision};
+  JsonMap toJson() => {'card_id': cardId, 'revision': revision, if (publicTags.isNotEmpty) 'public_tags': publicTags};
 }
 
 final class CommunityProposalRequest {
@@ -646,20 +674,32 @@ final class CommunityForkReceipt {
 }
 
 final class CommunityForkUpdate {
-  const CommunityForkUpdate({required this.deckId, required this.publicDeckId, required this.publicVersion});
+  const CommunityForkUpdate({
+    required this.deckId,
+    required this.publicDeckId,
+    required this.publicVersion,
+    this.previewToken,
+  });
+  final String? previewToken;
   final String deckId;
   final String publicDeckId;
   final int publicVersion;
 
   factory CommunityForkUpdate.fromJson(JsonMap json) {
-    _checkKeys(json, {'deck_id', 'public_deck_id', 'public_version'});
+    _checkKeys(json, {'deck_id', 'public_deck_id', 'public_version', 'preview_token'});
     return CommunityForkUpdate(
+      previewToken: json.optString('preview_token'),
       deckId: json.reqString('deck_id'),
       publicDeckId: json.reqString('public_deck_id'),
       publicVersion: _unsigned(json, 'public_version', max: 0xffffffff),
     );
   }
-  JsonMap toJson() => {'deck_id': deckId, 'public_deck_id': publicDeckId, 'public_version': publicVersion};
+  JsonMap toJson() => {
+    'deck_id': deckId,
+    'public_deck_id': publicDeckId,
+    'public_version': publicVersion,
+    'preview_token': ?previewToken,
+  };
 }
 
 final class CommunityForkUpdateReceipt {
@@ -689,6 +729,168 @@ final class CommunityForkUpdateReceipt {
   };
 }
 
+final class CommunityForkDiffQuery {
+  const CommunityForkDiffQuery(this.deckId, this.publicDeckId, this.publicVersion, {this.cursor, this.limit});
+  final String deckId, publicDeckId;
+  final int publicVersion;
+  final String? cursor;
+  final int? limit;
+
+  factory CommunityForkDiffQuery.fromJson(JsonMap json) => CommunityForkDiffQuery(
+    json.reqString('deck_id'),
+    json.reqString('public_deck_id'),
+    _unsigned(json, 'public_version'),
+    cursor: json.optString('cursor'),
+    limit: json['limit'] == null ? null : _unsigned(json, 'limit'),
+  );
+
+  JsonMap toJson() => {
+    'deck_id': deckId,
+    'public_deck_id': publicDeckId,
+    'public_version': publicVersion,
+    'cursor': cursor,
+    'limit': limit,
+  };
+}
+
+enum CommunityDiffKind { added, edited, archived, keptLocal, unknown }
+
+enum CommunityDiffFieldName { front, back, language, tags, unknown }
+
+typedef CommunityDiffExcerpt = ({String text, bool code});
+
+final class CommunityDiffField {
+  const CommunityDiffField(this.field, this.before, this.after);
+  final CommunityDiffFieldName field;
+  final List<CommunityDiffExcerpt> before, after;
+
+  factory CommunityDiffField.fromJson(JsonMap json) {
+    final name = json.reqString('field');
+    final field =
+        CommunityDiffFieldName.values.where((field) => field.name == name).firstOrNull ??
+        CommunityDiffFieldName.unknown;
+    CommunityDiffExcerpt excerpt(JsonMap value) => (text: value.reqString('text'), code: value.reqBool('code'));
+    return CommunityDiffField(field, _list(json, 'before', excerpt), _list(json, 'after', excerpt));
+  }
+
+  JsonMap toJson() => {
+    'field': field.name,
+    'before': [
+      for (final part in before) {'text': part.text, 'code': part.code},
+    ],
+    'after': [
+      for (final part in after) {'text': part.text, 'code': part.code},
+    ],
+  };
+}
+
+final class CommunityDiffEntry {
+  const CommunityDiffEntry(this.kind, this.title, this.changes);
+  final CommunityDiffKind kind;
+  final String? title;
+  final List<CommunityDiffField> changes;
+
+  factory CommunityDiffEntry.fromJson(JsonMap json) => CommunityDiffEntry(
+    switch (json.reqString('kind')) {
+      'added' => CommunityDiffKind.added,
+      'edited' => CommunityDiffKind.edited,
+      'archived' => CommunityDiffKind.archived,
+      'kept_local' => CommunityDiffKind.keptLocal,
+      _ => CommunityDiffKind.unknown,
+    },
+    json.optString('title'),
+    _list(json, 'changes', CommunityDiffField.fromJson),
+  );
+  JsonMap toJson() => {
+    'kind': kind == CommunityDiffKind.keptLocal ? 'kept_local' : kind.name,
+    'title': title,
+    'changes': [for (final field in changes) field.toJson()],
+  };
+}
+
+final class CommunityForkDiff {
+  const CommunityForkDiff({
+    required this.fromVersion,
+    required this.previewToken,
+    required this.added,
+    required this.edited,
+    required this.archived,
+    required this.keptLocal,
+    required this.unchanged,
+    required this.legacyUntracked,
+    required this.entries,
+    required this.nextCursor,
+  });
+  final int fromVersion, added, edited, archived, keptLocal, unchanged;
+  final String previewToken;
+  final bool legacyUntracked;
+  final List<CommunityDiffEntry> entries;
+  final String? nextCursor;
+
+  factory CommunityForkDiff.fromJson(JsonMap json) => CommunityForkDiff(
+    fromVersion: _unsigned(json, 'from_version'),
+    previewToken: json.reqString('preview_token'),
+    added: _unsigned(json, 'added'),
+    edited: _unsigned(json, 'edited'),
+    archived: _unsigned(json, 'archived'),
+    keptLocal: _unsigned(json, 'kept_local'),
+    unchanged: _unsigned(json, 'unchanged'),
+    legacyUntracked: json.reqBool('legacy_untracked'),
+    entries: _list(json, 'entries', CommunityDiffEntry.fromJson),
+    nextCursor: json.optString('next_cursor'),
+  );
+
+  JsonMap toJson() => {
+    'from_version': fromVersion,
+    'preview_token': previewToken,
+    'added': added,
+    'edited': edited,
+    'archived': archived,
+    'kept_local': keptLocal,
+    'unchanged': unchanged,
+    'legacy_untracked': legacyUntracked,
+    'entries': [for (final entry in entries) entry.toJson()],
+    'next_cursor': nextCursor,
+  };
+}
+
+final class CommunityOverlapDeck {
+  const CommunityOverlapDeck(this.deckId, this.title, this.matchingCards, this.sameLineage);
+  final String deckId, title;
+  final int matchingCards;
+  final bool sameLineage;
+
+  factory CommunityOverlapDeck.fromJson(JsonMap json) => CommunityOverlapDeck(
+    json.reqString('deck_id'),
+    json.reqString('title'),
+    _unsigned(json, 'matching_cards'),
+    json.reqBool('same_lineage'),
+  );
+
+  JsonMap toJson() => {'deck_id': deckId, 'title': title, 'matching_cards': matchingCards, 'same_lineage': sameLineage};
+}
+
+final class CommunityForkOverlap {
+  const CommunityForkOverlap(this.targetCardCount, this.decks, this.scanLimited, this.moreMatches);
+  final int targetCardCount;
+  final List<CommunityOverlapDeck> decks;
+  final bool scanLimited, moreMatches;
+
+  factory CommunityForkOverlap.fromJson(JsonMap json) => CommunityForkOverlap(
+    _unsigned(json, 'target_card_count'),
+    _list(json, 'decks', CommunityOverlapDeck.fromJson),
+    json.reqBool('scan_limited'),
+    json.reqBool('more_matches'),
+  );
+
+  JsonMap toJson() => {
+    'target_card_count': targetCardCount,
+    'decks': [for (final deck in decks) deck.toJson()],
+    'scan_limited': scanLimited,
+    'more_matches': moreMatches,
+  };
+}
+
 final class CommunitySubscription {
   const CommunitySubscription({required this.publicDeckId, required this.subscribed});
   final String publicDeckId;
@@ -705,20 +907,89 @@ final class CommunitySubscription {
 }
 
 final class CommunityReport {
-  const CommunityReport({required this.publicDeckId, required this.publicVersion, required this.reason});
+  const CommunityReport({
+    required this.publicDeckId,
+    required this.publicVersion,
+    required this.reason,
+    this.cardId,
+    this.note,
+  });
   final String publicDeckId;
   final int publicVersion;
   final String reason;
+  final String? cardId;
+  final String? note;
 
   factory CommunityReport.fromJson(JsonMap json) {
-    _checkKeys(json, {'public_deck_id', 'public_version', 'reason'});
+    _checkKeys(json, {'public_deck_id', 'public_version', 'reason', 'card_id', 'note'});
     return CommunityReport(
       publicDeckId: json.reqString('public_deck_id'),
       publicVersion: _unsigned(json, 'public_version', max: 0xffffffff),
       reason: json.reqString('reason'),
+      cardId: json.optString('card_id'),
+      note: json.optString('note'),
     );
   }
-  JsonMap toJson() => {'public_deck_id': publicDeckId, 'public_version': publicVersion, 'reason': reason};
+  JsonMap toJson() => {
+    'public_deck_id': publicDeckId,
+    'public_version': publicVersion,
+    'reason': reason,
+    if (cardId != null) 'card_id': cardId,
+    if (note != null) 'note': note,
+  };
+}
+
+final class CommunityCardTarget {
+  const CommunityCardTarget({required this.publicDeckId, required this.publicVersion, required this.cardId});
+
+  factory CommunityCardTarget.atIndex(String deck, int version, int index) =>
+      CommunityCardTarget(publicDeckId: deck, publicVersion: version, cardId: 'card-${index + 1}');
+
+  factory CommunityCardTarget.fromJson(JsonMap json) => CommunityCardTarget(
+    publicDeckId: json.reqString('public_deck_id'),
+    publicVersion: _unsigned(json, 'public_version', max: 0xffffffff),
+    cardId: json.reqString('card_id'),
+  );
+
+  final String publicDeckId;
+  final int publicVersion;
+  final String cardId;
+
+  JsonMap toJson() => {'public_deck_id': publicDeckId, 'public_version': publicVersion, 'card_id': cardId};
+}
+
+final class CommunityCardReportGroup {
+  const CommunityCardReportGroup({required this.target, required this.snapshot, required this.categories});
+  final CommunityCardTarget target;
+  final PublicCardSnapshot snapshot;
+  final Map<String, int> categories;
+
+  factory CommunityCardReportGroup.fromJson(JsonMap json) {
+    final categories = asJsonMap(json['categories'], 'categories');
+    return CommunityCardReportGroup(
+      target: json.reqObject('target', CommunityCardTarget.fromJson),
+      snapshot: json.reqObject('snapshot', PublicCardSnapshot.fromJson),
+      categories: {for (final key in categories.keys) key: _unsigned(categories, key)},
+    );
+  }
+
+  JsonMap toJson() => {'target': target.toJson(), 'snapshot': snapshot.toJson(), 'categories': categories};
+}
+
+final class CommunityCardReportsPage {
+  const CommunityCardReportsPage({required this.groups, this.nextCursor});
+  final List<CommunityCardReportGroup> groups;
+  final String? nextCursor;
+
+  factory CommunityCardReportsPage.fromJson(JsonMap json) => CommunityCardReportsPage(
+    groups: _list(json, 'groups', CommunityCardReportGroup.fromJson),
+    nextCursor: json.optString('next_cursor'),
+  );
+
+  JsonMap toJson() => {
+    'groups': groups.map((group) => group.toJson()).toList(),
+    if (nextCursor != null) 'next_cursor': nextCursor,
+  };
 }
 
 final class CommunityHide {

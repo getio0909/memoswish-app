@@ -14,14 +14,15 @@ abstract interface class CredentialVault {
 }
 
 class PlatformCredentialVault implements CredentialVault {
-  PlatformCredentialVault()
-    : _storage = const FlutterSecureStorage(
-        aOptions: AndroidOptions(resetOnError: false),
-        iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
+  PlatformCredentialVault({String key = 'ltk.secure_session.v1', String? androidNamespace})
+    : _key = key,
+      _storage = FlutterSecureStorage(
+        aOptions: AndroidOptions(resetOnError: false, storageNamespace: androidNamespace),
+        iOptions: const IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
       );
 
   // 沿用主包凭据键及平台默认存储命名空间。
-  static const _key = 'ltk.secure_session.v1';
+  final String _key;
   final FlutterSecureStorage _storage;
   @override
   Future<String?> read() => _storage.read(key: _key);

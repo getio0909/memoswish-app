@@ -63,7 +63,7 @@ export function nativeNames(zh, en) {
       `<resources><string name="app_name">${xml}</string></resources>\n`;
     const appleLocale = locale === 'zh' ? 'zh-Hans' : 'en';
     const permission = locale === 'zh' ? '选择仅保存在此设备上的学习背景图片。' : 'Choose a learning background saved only on this device.';
-    const localNetwork = locale === 'zh' ? `连接局域网内的自托管 ${name} 服务器` : `Connect to a self-hosted ${name} server on your local network.`;
+    const localNetwork = locale === 'zh' ? `连接局域网内的自托管 ${name} 服务器或你配置的 AI 服务` : `Connect to a self-hosted ${name} server or an AI provider you configure on your local network.`;
     outputs[`ios/Runner/Brand/community/${appleLocale}.lproj/InfoPlist.strings`] =
       `"CFBundleDisplayName" = ${JSON.stringify(name)};\n"NSPhotoLibraryUsageDescription" = ${JSON.stringify(permission)};\n"NSLocalNetworkUsageDescription" = ${JSON.stringify(localNetwork)};\n`;
     outputs[`macos/Runner/Brand/community/${appleLocale}.lproj/InfoPlist.strings`] =

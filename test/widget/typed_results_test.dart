@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/app.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/storage/prefs_stores.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
@@ -44,6 +46,8 @@ class ResultFeedRepository extends FakeFeedRepository {
   RepositoryResult<LearningStats>? statistics;
   RepositoryResult<List<LearnCard>>? starred;
   RepositoryResult<CardExplanation>? explanation;
+  String? lastExplainLocale;
+  String? lastExplainRequestId;
 
   @override
   Future<RepositoryResult<FeedPage>> fetchPage({
@@ -86,8 +90,15 @@ class ResultFeedRepository extends FakeFeedRepository {
       starred ?? await super.fetchStarredCards(deckId: deckId);
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) async {
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) async {
     explainRequests.add((cardId: card.id, question: question));
+    lastExplainLocale = locale;
+    lastExplainRequestId = requestId;
     return explanation ?? liveResult(CardExplanation.fromJson(loadFixture('card-explanation.json')));
   }
 }
@@ -135,6 +146,8 @@ void main() {
           clockProvider.overrideWithValue(clock),
           schedulerProvider.overrideWithValue(ManualScheduler(clock)),
           feedRepositoryProvider.overrideWithValue(repository),
+          serverAiConsentProvider.overrideWith((ref) async => true),
+          byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
           feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
@@ -146,15 +159,15 @@ void main() {
     };
   });
 
-  Future<void> pumpFeed(WidgetTester tester) async {
+  Future<void> pumpFeed(WidgetTester tester, {Locale locale = const Locale('zh')}) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('zh'),
-          home: FeedScreen(),
+          locale: locale,
+          home: const FeedScreen(),
         ),
       ),
     );
@@ -575,7 +588,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Attempted question'), findsOneWidget);
     expect(find.byKey(const ValueKey('explanation-error')), findsOneWidget);
-    expect(find.text(testZh.explainSummary), findsNothing);
+    expect(find.text(testZh.explainSummary), findsOneWidget);
     repository.explanation = null;
     await tester.ensureVisible(find.text(testZh.retry));
     await tester.tap(find.text(testZh.retry));
@@ -584,6 +597,42 @@ void main() {
     expect(find.text(testZh.explainSummary), findsOneWidget);
     expect(repository.explainRequests.last.question, 'Attempted question');
   });
+
+  for (final locale in [const Locale('zh'), const Locale('en')]) {
+    testWidgets('confirmed AI keeps follow-ups and fallback discloses its source in $locale', (tester) async {
+      final s = lookupAppLocalizations(locale);
+      repository.explanation = liveResult(
+        CardExplanation.fromJson({...loadFixture('card-explanation.json'), 'provider': 'openai:example-model'}),
+      );
+      createContainer();
+      await pumpFeed(tester, locale: locale);
+      await tester.tap(find.byTooltip(s.cardMoreActions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(s.keyPointsTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(s.deepExplainTitle), findsOneWidget);
+      expect(repository.lastExplainLocale, locale.languageCode);
+      expect(repository.lastExplainRequestId, isNotEmpty);
+      expect(find.text(s.privacyHeuristic), findsNothing);
+      expect(find.text(s.privacyHeuristicExternalFallback), findsNothing);
+      expect(find.text('openai:example-model'), findsNothing);
+      final question = find.byKey(const ValueKey('explain-question-field'));
+      await tester.ensureVisible(question);
+      await tester.enterText(question, 'More examples');
+      repository.explanation = null;
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(repository.explainRequests.last.question, 'More examples');
+      expect(find.text(s.keyPointsTitle), findsOneWidget);
+      expect(find.textContaining(locale.languageCode == 'zh' ? '未经教师审核' : 'A teacher hasn’t reviewed'), findsOneWidget);
+      expect(
+        find.textContaining(locale.languageCode == 'zh' ? '可能已经向该服务发送了数据' : 'may have already sent data'),
+        findsOneWidget,
+      );
+      expect(find.text(s.deepExplainTitle), findsNothing);
+      expect(find.text('builtin-heuristic'), findsNothing);
+    });
+  }
 
   testWidgets('explicit demo selection persists and remains labeled with demo provenance', (tester) async {
     createContainer();

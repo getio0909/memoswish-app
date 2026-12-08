@@ -53,7 +53,12 @@ abstract interface class FeedRepository {
   Future<RepositoryResult<List<LearnCard>>> fetchStarredCards({String? deckId});
 
   /// `POST /v1/cards/{card_id}/explain`（获取或追问 AI 深度解析）。
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale});
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  });
 
   /// `GET /v1/decks/{deck_id}/export`（导出卡组内容包）。
   Future<RepositoryResult<DeckPack>> exportDeck(String deckId);

@@ -1,40 +1,63 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/app.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/core/json.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
+import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/community/catalog_screen.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
+import 'package:memoswish/presentation/community/deck_preview_screen.dart';
+import 'package:memoswish/presentation/community/deck_sample_cards.dart';
 import 'package:memoswish/presentation/community/preference_tile.dart';
 import 'package:memoswish/presentation/community/preview_card.dart';
 import 'package:memoswish/presentation/community/publish_sheet.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
+import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/reader_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/card_metadata.dart';
+import 'package:memoswish/presentation/feed/widgets/code_block.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
 import 'package:memoswish/presentation/feed/widgets/feed_end_card.dart';
 import 'package:memoswish/presentation/feed/widgets/feed_header.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
+import 'package:memoswish/presentation/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
 import '../support/library_fakes.dart';
 import '../support/session_fakes.dart';
+
+class _ReportDiscoveryApi extends SessionApi {
+  _ReportDiscoveryApi(this.info, {required super.baseUrl, super.mode, super.accessToken}) : super(SessionNetwork());
+
+  final ServerInfo info;
+
+  @override
+  Future<ServerInfo> serverInfo() async => info;
+}
 
 class _RetainedLibrary extends LibraryFake {
   _RetainedLibrary(this.card);
@@ -56,22 +79,67 @@ class _RetainedLibrary extends LibraryFake {
   }
 }
 
+class _ExistingContent extends Fake implements ContentRepository {
+  final opened = <String>[];
+
+  @override
+  Future<List<Deck>> decks() async => [
+    Deck.fromJson({...loadFixture('deck.json'), 'id': 'existing'}),
+  ];
+
+  @override
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async {
+    opened.add(deckId);
+    return [];
+  }
+}
+
 class _Community extends Fake implements CommunityRepository {
   bool own = false;
   bool followed = true;
   bool emptyCatalog = false;
+  Object? catalogError;
+  CommunityReport? reportCommand;
   bool guestHasNext = false;
   CommunityForkReceipt? copy, alternateCopy;
   ApiException? updateError;
+  CommunityForkOverlap? overlap;
+  CommunityForkUpdate? updateCommand;
+  @override
+  Future<CommunityForkOverlap> forkOverlap(CommunityFork command) async {
+    calls.add(['overlap', command.publicDeckId, command.publicVersion].join(':'));
+    return overlap ?? const CommunityForkOverlap(2, [], false, false);
+  }
+
+  @override
+  Future<CommunityForkDiff> forkDiff(CommunityForkUpdate command, {String? cursor}) async {
+    calls.add(['diff', command.deckId, command.publicVersion, cursor ?? 'null'].join(':'));
+    final fixture = loadFixture('community-fork-diff.json');
+    return CommunityForkDiff.fromJson({
+      ...fixture,
+      'entries': cursor == null
+          ? fixture['entries']
+          : [
+              {'kind': 'archived', 'title': 'Old card', 'changes': []},
+              {'kind': 'kept_local', 'title': 'My card', 'changes': []},
+            ],
+      'next_cursor': cursor == null ? 'next' : null,
+    });
+  }
+
   CommunityPreview? guestPreview;
   PublicCatalogPage? catalogPage;
   PublicCatalogPage? nextCatalogPage;
   final catalogCursors = <String?>[];
+  final searches = <({PublicCatalogQuery query, CancelToken? token})>[];
+  Future<PublicCatalogPage> Function(PublicCatalogQuery)? searchResponse;
   final calls = <String>[];
   final pendingProposals = <CommunityProposalPreview>[];
   final proposal = CommunityProposalPreview.fromJson(loadFixture('community-proposal-preview.json'));
   PublicDeckDetail deck = PublicDeckDetail.fromJson(loadFixture('public-deck-detail.json'));
   Future<PublicDeckDetail>? pendingDetail;
+  Object? detailError;
+  Future<void>? pendingModeration;
   @override
   Future<AnonymousCommunityFeed> anonymousFeed({String? cursor}) async {
     calls.add('guest');
@@ -93,12 +161,49 @@ class _Community extends Fake implements CommunityRepository {
   }
 
   @override
-  Future<PublicCatalogPage> catalog(PublicCatalogQuery query) async {
+  Future<PublicCatalogPage> catalog(PublicCatalogQuery query, {CancelToken? cancelToken}) async {
     calls.add('catalog:${query.language}:${query.tag}');
     catalogCursors.add(query.cursor);
+    if (catalogError case final error?) throw error;
     if (query.cursor != null) return nextCatalogPage ?? const PublicCatalogPage(items: []);
     if (emptyCatalog) return const PublicCatalogPage(items: []);
     return catalogPage ?? PublicCatalogPage.fromJson(loadFixture('public-catalog-page.json'));
+  }
+
+  @override
+  Future<PublicCatalogPage> search(
+    String q, {
+    String? language,
+    String? tag,
+    String? difficulty,
+    String? cursor,
+    int? limit,
+    CancelToken? cancelToken,
+  }) async {
+    final query = PublicCatalogQuery(
+      q: q,
+      language: language,
+      tag: tag,
+      difficulty: difficulty,
+      cursor: cursor,
+      limit: limit,
+    );
+    searches.add((query: query, token: cancelToken));
+    if (catalogError case final error?) throw error;
+    if (searchResponse case final respond?) return respond(query);
+    if (emptyCatalog || q != 'squares') return const PublicCatalogPage(items: []);
+    final deck = PublicCatalogPage.fromJson(loadFixture('public-catalog-page.json')).items.first;
+    return PublicCatalogPage(
+      items: [
+        PublicDeckSummary.fromJson({
+          ...deck.toJson(),
+          'search_match': {
+            'matching_card_count': 1,
+            'snippets': ['Practise squares.'],
+          },
+        }),
+      ],
+    );
   }
 
   @override
@@ -114,6 +219,7 @@ class _Community extends Fake implements CommunityRepository {
   @override
   Future<PublicDeckDetail> detail(String id) async {
     calls.add('detail:$id');
+    if (detailError case final error?) throw error;
     final pending = pendingDetail;
     return pending == null ? deck : await pending;
   }
@@ -129,8 +235,21 @@ class _Community extends Fake implements CommunityRepository {
   }
 
   @override
+  Future<void> report(CommunityReport command) async {
+    reportCommand = command;
+  }
+
+  @override
   Future<void> hide(CommunityHide command) async {
+    calls.add('hide:${command.publicDeckId}');
+    if (pendingModeration case final pending?) return pending;
     throw const ApiException(statusCode: 501, code: 'not_available', message: 'Unavailable');
+  }
+
+  @override
+  Future<void> block(CommunityBlock command) async {
+    calls.add('block:${command.publicAuthorId}');
+    return pendingModeration!;
   }
 
   @override
@@ -152,6 +271,7 @@ class _Community extends Fake implements CommunityRepository {
 
   @override
   Future<CommunityForkUpdateReceipt> updateFork(CommunityForkUpdate command) async {
+    updateCommand = command;
     calls.add('update:${command.deckId}:${command.publicDeckId}:${command.publicVersion}');
     if (updateError case final error?) throw error;
     final result = copy = CommunityForkReceipt(
@@ -186,14 +306,31 @@ class _Community extends Fake implements CommunityRepository {
 }
 
 class _Sessions extends SessionController {
-  _Sessions(this.initial);
+  _Sessions(this.initial, this.workspaceGate);
   final Session? initial;
+  final Completer<void>? workspaceGate;
   @override
   Session? build() => initial;
   @override
   Future<List<MembershipSummary>> memberships() async => [
     MembershipSummary(tenantId: 'one', name: 'Workspace', role: initial?.user?.role ?? 'owner'),
+    if (workspaceGate != null) const MembershipSummary(tenantId: 'two', name: 'Other workspace', role: 'owner'),
   ];
+
+  @override
+  Future<void> selectWorkspace(String tenantId) async {
+    final gate = workspaceGate;
+    if (gate == null) return super.selectWorkspace(tenantId);
+    final old = state!;
+    final prior = old.workspaceCredentials!.response;
+    state = null;
+    await gate.future;
+    final next = SessionResponse.fromJson({
+      ...prior.toJson(),
+      'workspace': {...prior.workspace!.toJson(), 'tenant_id': tenantId},
+    });
+    state = old.withCredentials(workspace: SessionCredential.issue(next, DateTime.utc(2026)));
+  }
 }
 
 final _deck = Deck.fromJson({...loadFixture('deck.json'), 'revision': 2});
@@ -218,7 +355,12 @@ class _Feed extends FakeFeedRepository {
   }
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) async {
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) async {
     final result = explanation;
     if (result == null) return super.explainCard(card, question: question, locale: locale);
     return liveResult(result);
@@ -241,17 +383,25 @@ class _Feed extends FakeFeedRepository {
 }
 
 void main() {
+  setUpAll(() async {
+    final loader = FontLoader('Community Phone SC')
+      ..addFont(File('test/support/fonts/sans.otf').readAsBytes().then(ByteData.sublistView));
+    await loader.load();
+  });
+
   late SharedPreferences prefs;
   late _Community repo;
   late Session session;
   late _Feed feed;
   late List<Uri> openedLinks;
+  late List<Uri> contentLinks;
   final clock = FakeClock();
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     repo = _Community();
     openedLinks = [];
+    contentLinks = [];
     final original = opaque(clock, workspace: true);
     final cred = original.workspaceCredentials!.response;
     session = Session(
@@ -294,21 +444,35 @@ void main() {
     WidgetTester tester,
     Widget home, {
     bool guest = false,
+    String? guestProtocol,
     bool useBuildDefault = false,
     GuestIntent? intent,
     String? previousServer,
     String locale = 'en',
     double textScale = 1,
     LibraryFake? library,
+    ContentRepository? content,
+    Completer<void>? workspaceGate,
+    bool reduceMotion = false,
+    bool withPhoneInsets = false,
+    bool? cardReports,
   }) async {
     final players = FakePlayerFactory();
     final c = ProviderContainer(
       overrides: [
-        sessionProvider.overrideWith(() => _Sessions(guest ? null : session)),
+        sessionProvider.overrideWith(() => _Sessions(guest ? null : session, workspaceGate)),
         sessionRestorationProvider.overrideWith((ref) async {}),
         if (!useBuildDefault) publicServerUrlProvider.overrideWithValue('https://example.com/instance'),
         guestRepositoryProvider.overrideWithValue(repo),
+        if (guestProtocol != null)
+          guestServerInfoProvider.overrideWith(
+            (ref) async => ServerInfo.fromJson({...session.serverInfo.toJson(), 'protocol_version': guestProtocol}),
+          ),
         communityRepositoryProvider.overrideWithValue(repo),
+        policyLauncherProvider.overrideWithValue((uri) async {
+          contentLinks.add(uri);
+          return true;
+        }),
         communityShareLauncherProvider.overrideWithValue((uri) async {
           openedLinks.add(uri);
           return true;
@@ -316,11 +480,22 @@ void main() {
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: guest ? null : session)),
         sharedPreferencesProvider.overrideWithValue(prefs),
         apiFactoryProvider.overrideWithValue(
-          (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
-              SessionApi(SessionNetwork(), baseUrl: url, mode: mode, accessToken: accessToken),
+          (url, {accessToken, mode = ConnectionMode.selfHosted}) => _ReportDiscoveryApi(
+            ServerInfo.fromJson({
+              ...session.serverInfo.toJson(),
+              'registration_open': true,
+              'community_card_reports': cardReports,
+            }),
+            baseUrl: url,
+            mode: mode,
+            accessToken: accessToken,
+          ),
         ),
         feedRepositoryProvider.overrideWithValue(feed),
+        byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+        serverAiConsentProvider.overrideWith((ref) async => true),
         if (library != null) libraryRepositoryProvider.overrideWithValue(library),
+        if (content != null) contentRepositoryProvider.overrideWithValue(content),
         feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
         feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
         assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
@@ -333,15 +508,23 @@ void main() {
     addTearDown(c.dispose);
     if (intent != null) c.read(pendingCommunityIntentProvider.notifier).set(intent);
     if (previousServer != null) await c.read(sessionStoreProvider).saveLastServerUrl(previousServer);
+    final theme = buildMemoswishTheme(brightness: Brightness.light);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
         child: MaterialApp(
           locale: Locale(locale),
+          theme: withPhoneInsets
+              ? theme.copyWith(textTheme: theme.textTheme.apply(fontFamily: 'Community Phone SC'))
+              : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: reduceMotion,
+              padding: withPhoneInsets ? const EdgeInsets.symmetric(vertical: 24) : null,
+            ),
             child: child!,
           ),
           home: home,
@@ -741,8 +924,8 @@ void main() {
   });
 
   for (final (locale, label, byline) in [
-    ('en', 'Community', 'Paper Kite · Version 2 · CC BY-SA 4.0'),
-    ('zh', '社区', 'Paper Kite · 版本 2 · CC BY-SA 4.0'),
+    ('en', 'Community', 'Paper Kite · CC BY-SA 4.0 · Version 2'),
+    ('zh', '社区', 'Paper Kite · CC BY-SA 4.0 · 版本 2'),
   ]) {
     testWidgets('mixed feed labels previews in $locale', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -761,7 +944,11 @@ void main() {
       await tester.fling(find.byType(PageView), const Offset(0, -550), 1800);
       await tester.pumpAndSettle();
       expect(preview, findsOneWidget);
-      for (final text in [label, byline]) {
+      final entry = tester.widget<CommunityPreviewCard>(preview).preview;
+      for (final text in [
+        [label, entry.snapshot.title].join(' · '),
+        byline,
+      ]) {
         expect(find.descendant(of: preview, matching: find.text(text)).hitTestable(), findsOneWidget);
       }
       if (locale == 'en') {
@@ -792,6 +979,83 @@ void main() {
     expect(find.byType(ConnectScreen), findsNothing);
   });
 
+  for (final hasUpdate in [false, true]) {
+    testWidgets('Study preview primary handles an existing copy with update=$hasUpdate', (tester) async {
+      useWorkspace('2.34.0', 'owner');
+      final item = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json')).items
+          .whereType<MixedCommunityPreview>()
+          .single;
+      final preview = item.preview;
+      repo.copy = CommunityForkReceipt(
+        publicDeckId: preview.publicDeckId,
+        publicVersion: preview.publicVersion - (hasUpdate ? 1 : 0),
+        deckId: 'copy',
+      );
+      final container = await show(tester, const FeedScreen());
+      await tester.fling(find.byType(PageView), const Offset(0, -500), 1800);
+      await tester.pumpAndSettle();
+      final label = hasUpdate ? 'New version · Update' : 'Resume';
+      final primary = find.byTooltip(label).hitTestable();
+      expect(primary, findsOneWidget);
+      await tester.tap(primary);
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+      if (hasUpdate) {
+        expect(find.text('Card changes'), findsOneWidget);
+        expect(repo.calls, contains('diff:copy:${preview.publicVersion}:null'));
+      } else {
+        expect(container.read(feedControllerProvider).selectedDeckId, 'copy');
+      }
+    });
+  }
+
+  for (final (locale, label, studyTab) in [('en', 'Resume', 'Study'), ('zh', '继续', '学习')]) {
+    testWidgets('joined preview keeps its visible label in its accessible name at 360 dp and 200% in $locale', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final semantics = tester.ensureSemantics();
+      try {
+        useWorkspace('2.34.0', 'owner');
+        final preview = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json')).items
+            .whereType<MixedCommunityPreview>()
+            .single
+            .preview;
+        repo.copy = CommunityForkReceipt(
+          publicDeckId: preview.publicDeckId,
+          publicVersion: preview.publicVersion,
+          deckId: 'copy',
+        );
+        await show(tester, const FeedScreen(), locale: locale, textScale: 2, withPhoneInsets: true);
+        final viewport = tester.getRect(find.byType(PageView));
+        await tester.flingFrom(
+          Offset(viewport.left + 8, viewport.top + viewport.height * .8),
+          Offset(0, -viewport.height * .65),
+          1800,
+        );
+        await tester.pumpAndSettle();
+
+        final pill = find.byKey(const ValueKey('join-preview-deck')).hitTestable();
+        final button = find.descendant(of: pill, matching: find.byType(TextButton));
+        final visibleLabel = find.descendant(of: button, matching: find.byType(Text));
+        final wording = tester.widget<Text>(visibleLabel).data!;
+        expect(wording, label);
+        expect(tester.getSemantics(button).label, contains(wording));
+        expect(find.widgetWithText(NavigationDestination, studyTab).hitTestable(), findsOneWidget);
+        expect(wording, isNot(studyTab));
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: visibleLabel, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(paragraph.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(paragraph.size.width + .01));
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
   testWidgets('empty following and filtered catalog show the relevant message', (tester) async {
     repo.followed = false;
     repo.emptyCatalog = true;
@@ -799,7 +1063,7 @@ void main() {
     await tester.tap(find.text('Following'));
     await tester.pumpAndSettle();
     expect(find.text('You haven’t followed any community decks yet.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilterChip, 'Following'));
+    await tester.tap(find.text('Discover'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'geometry');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -841,8 +1105,16 @@ void main() {
       const speech = MethodChannel('com.memoswish.app/community-speech');
       final messenger = tester.binding.defaultBinaryMessenger;
       final calls = <String>[];
+      Completer<void>? utterance;
       messenger.setMockMethodCallHandler(speech, (call) async {
         calls.add(call.method);
+        if (call.method == 'speak') {
+          final pending = utterance = Completer<void>();
+          await pending.future;
+        } else if (call.method == 'stop') {
+          utterance?.complete();
+          utterance = null;
+        }
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(speech, null));
@@ -852,17 +1124,15 @@ void main() {
         await tester.fling(find.byType(PageView), const Offset(0, -450), 1800);
         await tester.pumpAndSettle();
       }
-      final read = find.text('Read aloud on this device').hitTestable();
+      final read = find.byTooltip('Speak: Multiply side by side.').hitTestable();
       final returnTab = guest ? 'Community' : 'Study';
       await tester.tap(find.byTooltip('Flip').hitTestable());
       await tester.pumpAndSettle();
       final answer = find.text('Multiply side by side.');
       expect(answer.hitTestable(), findsOneWidget);
       for (final other in [guest ? 'Study' : 'Community', 'My space']) {
-        await tester.tap(find.byTooltip('More actions').hitTestable());
-        await tester.pumpAndSettle();
         await tester.tap(read);
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 350));
         expect(calls, isNotEmpty, reason: guest ? null : c.read(feedControllerProvider).lifecycle.toString());
         expect(calls.last, 'speak');
         await tester.tap(tab(other));
@@ -878,7 +1148,34 @@ void main() {
     });
   }
 
-  testWidgets('guest preview pages at 800 × 360 and 200% and its deck sheet scrolls', (tester) async {
+  testWidgets('guest preview shares the light flick rule without learning feedback', (tester) async {
+    final container = await show(tester, const RootGate(), guest: true);
+    final viewport = find.byType(PageView);
+    final pages = tester.widget<PageView>(viewport).controller!;
+    await tester.fling(viewport, const Offset(0, -20), 450);
+    await tester.pumpAndSettle();
+    expect(pages.page, 0);
+    await tester.fling(viewport, const Offset(0, -32), 450);
+    await tester.pumpAndSettle();
+    expect(pages.page, 1);
+    expect(feed.requests, isEmpty);
+    expect(container.read(feedbackUploaderProvider).pending, isEmpty);
+    expect((container.read(feedbackRepositoryProvider) as FakeFeedbackRepository).batches, isEmpty);
+  });
+
+  testWidgets('guest preview semantics scroll actions settle on one adjacent card', (tester) async {
+    await show(tester, const RootGate(), guest: true);
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final pagerSemantics = find.semantics.scrollable(axis: Axis.vertical);
+    tester.semantics.scrollUp(scrollable: pagerSemantics);
+    await tester.pumpAndSettle();
+    expect(pages.page, 1);
+    tester.semantics.scrollDown(scrollable: pagerSemantics);
+    await tester.pumpAndSettle();
+    expect(pages.page, 0);
+  });
+
+  testWidgets('guest preview pages at 800 × 360 and 200% and its deck details scroll', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 360));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final original = AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.first;
@@ -926,12 +1223,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Preview deck').hitTestable());
       await tester.pumpAndSettle();
-      final sheet = find.byType(BottomSheet);
-      expect(find.descendant(of: sheet, matching: find.text('Preview deck')), findsOneWidget);
-      final scroll = find.descendant(of: sheet, matching: find.byType(Scrollable)).first;
+      final detail = find.byType(CommunityDeckScreen);
+      expect(find.descendant(of: detail, matching: find.text('Preview deck')), findsOneWidget);
+      final list = find.byKey(const ValueKey('community-deck-preview'));
+      final scroll = find.descendant(of: list, matching: find.byType(Scrollable)).first;
       final position = tester.state<ScrollableState>(scroll).position;
       expect(position.maxScrollExtent, greaterThan(0));
-      await tester.drag(scroll, const Offset(0, -150));
+      await tester.dragFrom(tester.getTopLeft(scroll) + const Offset(4, 160), const Offset(0, -130));
       await tester.pumpAndSettle();
       expect(position.pixels, greaterThan(0));
       expect(pages.page, 1);
@@ -996,6 +1294,7 @@ void main() {
   });
 
   testWidgets('an unfollowed older copy updates in place after confirmation and displays the counts', (tester) async {
+    useWorkspace('2.28.0', 'owner');
     repo.followed = false;
     const older = CommunityFork(publicDeckId: 'public-deck-7', publicVersion: 1);
     final page = FeedPage.fromJson(loadFixture('feed-page.json'));
@@ -1079,6 +1378,152 @@ void main() {
     expect(c.read(feedControllerProvider).selectedDeckId, privateDeck);
   });
 
+  testWidgets('update confirmation reads and pages the diff at 200 percent before applying', (tester) async {
+    useWorkspace('2.29.0', 'owner');
+    repo.copy = const CommunityForkReceipt(publicDeckId: 'public-deck-7', publicVersion: 1, deckId: 'copy');
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = tester.ensureSemantics();
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'), textScale: 2);
+    final update = find.widgetWithText(FilledButton, 'Update');
+    final preview = find.byKey(const ValueKey('community-deck-preview'));
+    await tester.dragFrom(tester.getTopLeft(preview) + const Offset(4, 160), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(update);
+    await tester.pumpAndSettle();
+    await tester.tap(update.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Card changes'), findsOneWidget);
+    expect(find.text('Unchanged: 1'), findsOneWidget);
+    expect(find.text('Edited · Review history is kept'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('find . -type f')).style?.fontFamily, 'monospace');
+    expect(repo.updateCommand, isNull);
+    final more = find.text('Load more changes');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Archived · Leaves Study, review history is kept'), findsOneWidget);
+    expect(find.textContaining('Your changes and review history are preserved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final confirm = find.widgetWithText(FilledButton, 'Update').hitTestable();
+    expect(tester.getSize(confirm).height, greaterThanOrEqualTo(48));
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(repo.updateCommand?.previewToken, loadFixture('community-fork-diff.json')['preview_token']);
+    expect(repo.calls.where((call) => call.startsWith('diff:')), ['diff:copy:2:null', 'diff:copy:2:next']);
+    semantics.dispose();
+  });
+
+  for (final choice in ['Cancel', 'Join anyway', 'Open Existing shell deck']) {
+    testWidgets('catalog join checks overlap before choosing $choice', (tester) async {
+      useWorkspace('2.29.0', 'owner');
+      final content = _ExistingContent();
+      repo.overlap = const CommunityForkOverlap(
+        4,
+        [CommunityOverlapDeck('existing', 'Existing shell deck', 3, true)],
+        false,
+        false,
+      );
+      await show(tester, const CommunityCatalogScreen(), content: content, textScale: 2);
+      final join = find.widgetWithText(FilledButton, 'Add to study').first;
+      await tester.ensureVisible(join);
+      await tester.tap(join.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('You may already have these cards'), findsOneWidget);
+      expect(find.text('3 of 4 cards overlap'), findsOneWidget);
+      expect(find.text('From the same Community deck'), findsOneWidget);
+      expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+      await tester.tap(find.text(choice).hitTestable());
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('overlap:')).length, 1);
+      expect(repo.calls.where((call) => call.startsWith('fork:')).length, choice == 'Join anyway' ? 1 : 0);
+      expect(content.opened, choice.startsWith('Open') ? ['existing'] : isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('opening an overlapping deck can start studying that existing deck', (tester) async {
+    useWorkspace('2.29.0', 'owner');
+    repo.overlap = const CommunityForkOverlap(
+      4,
+      [CommunityOverlapDeck('existing', 'Existing shell deck', 3, true)],
+      false,
+      false,
+    );
+    final c = await show(tester, const FeedScreen(), content: _ExistingContent());
+    await tester.tap(tab('Community'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to study').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Existing shell deck').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start studying').hitTestable());
+    await tester.pumpAndSettle();
+    expect(destination(tester), MainDestination.study);
+    expect(c.read(feedControllerProvider).selectedDeckId, 'existing');
+    expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+  });
+
+  testWidgets('joining into another workspace still checks overlap after the original route goes away', (tester) async {
+    useWorkspace('2.29.0', 'owner');
+    final workspaceGate = Completer<void>();
+    repo.overlap = const CommunityForkOverlap(
+      4,
+      [CommunityOverlapDeck('existing', 'Private shell deck', 2, false)],
+      false,
+      false,
+    );
+    final c = await show(
+      tester,
+      Consumer(
+        builder: (context, ref, child) {
+          final tenant = ref.watch(sessionProvider)?.user?.tenantId;
+          return tenant == 'one' ? const CommunityCatalogScreen() : const Scaffold(body: Text('New scope'));
+        },
+      ),
+      workspaceGate: workspaceGate,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to study').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other workspace'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityCatalogScreen), findsNothing);
+    expect(repo.calls.where((call) => call.startsWith('overlap:')), isEmpty);
+    workspaceGate.complete();
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider)?.user?.tenantId, 'two');
+    expect(find.text('You may already have these cards'), findsOneWidget);
+    expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+    await tester.tap(find.text('Join anyway'));
+    await tester.pumpAndSettle();
+    expect(repo.calls.where((call) => call.startsWith('fork:')).length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resumed guest join runs overlap before the original displayed version is copied', (tester) async {
+    useWorkspace('2.29.0', 'owner');
+    repo.overlap = const CommunityForkOverlap(
+      4,
+      [CommunityOverlapDeck('existing', 'Previous edition', 1, true)],
+      false,
+      false,
+    );
+    await show(
+      tester,
+      const FeedScreen(),
+      intent: (server: session.baseUrl, action: CommunityAction.add, deckId: 'public-deck-7', version: 1, cardId: null),
+    );
+    expect(find.text('You may already have these cards'), findsOneWidget);
+    expect(repo.calls, contains('overlap:public-deck-7:1'));
+    expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+    await tester.tap(find.text('Join anyway'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('fork:public-deck-7:1'));
+  });
+
   for (final protocol in ['2.25.0', '2.26.0']) {
     for (final role in ['owner', 'admin', 'editor', 'learner']) {
       for (final entry in ['Study', 'catalog', 'detail']) {
@@ -1109,7 +1554,7 @@ void main() {
             await tester.tap(tab('Community'));
             await tester.pumpAndSettle();
             if (entry == 'detail') {
-              await tester.tap(find.byTooltip('Preview deck: Squares').hitTestable());
+              await tester.tap(find.text('Squares').hitTestable());
               await tester.pumpAndSettle();
               action = find.widgetWithText(FilledButton, 'Update');
             } else {
@@ -1217,7 +1662,7 @@ void main() {
     await show(
       tester,
       const FeedScreen(),
-      intent: (server: session.baseUrl, action: CommunityAction.agent, deckId: null, version: null),
+      intent: (server: session.baseUrl, action: CommunityAction.agent, deckId: null, version: null, cardId: null),
     );
     expect(find.text('AI agents / MCP'), findsOneWidget);
     expect(find.text('https://example.com/instance/mcp'), findsOneWidget);
@@ -1229,6 +1674,7 @@ void main() {
         const FeedScreen(),
         intent: (
           server: sameServer ? session.baseUrl : 'https://example.com/another',
+          cardId: null,
           action: CommunityAction.follow,
           deckId: 'deck',
           version: 2,
@@ -1263,8 +1709,16 @@ void main() {
     const speech = MethodChannel('com.memoswish.app/community-speech');
     final messenger = tester.binding.defaultBinaryMessenger;
     final calls = <String>[];
+    Completer<void>? utterance;
     messenger.setMockMethodCallHandler(speech, (call) async {
       calls.add(call.method);
+      if (call.method == 'speak') {
+        final pending = utterance = Completer<void>();
+        await pending.future;
+      } else if (call.method == 'stop') {
+        utterance?.complete();
+        utterance = null;
+      }
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(speech, null));
@@ -1292,10 +1746,8 @@ void main() {
     expect(c.read(feedControllerProvider).lifecycle, isA<FeedPaused>());
     expect(c.read(feedControllerProvider).emittedFeedback, 1);
     expect(find.text('Resume audio').hitTestable(), findsNothing);
-    await tester.tap(find.byTooltip('More actions').hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Read aloud on this device').hitTestable());
-    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Speak: How do we find the area?').hitTestable());
+    await tester.pump(const Duration(milliseconds: 350));
     expect(calls, ['speak']);
     await swipe(2);
     expect(calls, ['speak', 'stop']);
@@ -1348,7 +1800,7 @@ void main() {
   for (final (name, dragDistance, settledIndex) in [
     ('while idle', null, 2),
     ('during a drag to the previous page', .8, 1),
-    ('during a drag that snaps back to the tail', .25, 2),
+    ('during a drag that snaps back to the tail', .15, 2),
   ]) {
     testWidgets('late continuation $name starts an exposure only when its card settles', (tester) async {
       final fixture = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json'));
@@ -1386,7 +1838,7 @@ void main() {
       if (gesture != null) {
         final height = tester.getSize(viewport).height;
         await gesture.moveBy(const Offset(0, 24));
-        await gesture.moveBy(Offset(0, height * dragDistance!));
+        await gesture.moveBy(Offset(0, height * dragDistance! - 24));
         await tester.pump();
         expect(pages.page, allOf(greaterThan(1), lessThan(2)));
       }
@@ -1454,16 +1906,16 @@ void main() {
       if (scenario == 'interrupted snap') {
         final height = tester.getSize(viewport).height;
         await tester.fling(viewport, Offset(0, height * .25), 1800);
-        expect(pages.position.activity, isA<BallisticScrollActivity>());
         expect(pages.page, allOf(greaterThan(1.5), lessThan(2)));
         gate.complete();
         await tester.pump();
         expect(c.read(feedControllerProvider).entries, hasLength(3));
 
+        final heldPage = pages.page;
         final secondTouch = await tester.startGesture(tester.getTopLeft(viewport) + const Offset(32, 32));
-        expect(pages.position.activity, anyOf(isA<HoldScrollActivity>(), isA<DragScrollActivity>()));
-        await tester.pump();
-        expect(pages.page, allOf(greaterThan(1.5), lessThan(2)));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(pages.page, heldPage);
+        expect(c.read(feedControllerProvider).currentIndex, 2);
         expectNoExposure();
         clock.advance(const Duration(seconds: 3));
         await secondTouch.moveBy(const Offset(0, 24));
@@ -1651,22 +2103,633 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'catalog:null:null');
     expect(find.widgetWithText(FilledButton, 'Add to study'), findsOneWidget);
-    await tester.tap(find.byTooltip('Preview deck: Squares').hitTestable());
+    await tester.tap(find.text('Squares').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unfollow deck'));
     await tester.pumpAndSettle();
     expect(repo.followed, isFalse);
-    await tester.tap(find.text('Add to my learning'));
+    await tester.tap(find.text('Start learning'));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('fork:public-deck-7:2'));
     expect(find.text('Added to your learning'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Hide deck'), 250);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hide deck').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('This feature is unavailable on this server.'), findsOneWidget);
   });
+  testWidgets('catalog error stays below the tabs, search and filters at 200%', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    repo.catalogError = const NetworkException('Offline');
+    await show(tester, const CommunityCatalogScreen(), textScale: 2, withPhoneInsets: true);
+    final tabs = find.byKey(const ValueKey('catalog-tabs'));
+    final search = find.byType(TextField);
+    final filters = find.byKey(const ValueKey('catalog-filters'));
+    final error = find.byKey(const ValueKey('catalog-error'));
+    final retry = find.descendant(of: error, matching: find.text('Retry'));
+    const tabLabels = ['Discover', 'Following'];
+    final tabTargets = [for (final label in tabLabels) find.widgetWithText(TextButton, label)];
+    for (final control in [...tabTargets, search, filters, retry]) {
+      expect(control.hitTestable(), findsOneWidget);
+    }
+    expect(tester.getRect(tabTargets.last).left - tester.getRect(tabTargets.first).right, greaterThanOrEqualTo(8));
+    expect(tester.getRect(tabs).bottom, lessThan(tester.getRect(filters).top));
+    expect(tester.getRect(search).bottom, lessThan(tester.getRect(filters).top));
+    expect(tester.getRect(filters).bottom, lessThan(tester.getRect(error).top));
+    expect(find.widgetWithText(FilterChip, 'Following'), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
+    final english = find.widgetWithText(FilterChip, 'English');
+    await tester.ensureVisible(english);
+    await tester.pumpAndSettle();
+    await tester.tap(english.hitTestable());
+    await tester.enterText(search, 'squares');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    repo.catalogError = null;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Squares').hitTestable(), findsOneWidget);
+    expect(tester.widget<TextField>(search).controller!.text, 'squares');
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'English')).selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  const exampleCommand = 'find . -type f  \n';
+  const rights = 'Attribution required. Preserve this entire licence notice, including the final line.';
+  const extraRights = 'Upstream licence notice kept in the full deck description.';
+  const originalSource = 'https://example.com/long/original/source';
+  const shareSource = 'https://example.com/instance/c/public-deck-7';
+  const longTitle = 'Linux 速记 · 文件与目录 · 识别文件类型、列出目录并查找文件 · 递归查找普通文件';
+  const longEnglishTitle =
+      'A practical guide to recognising file types, listing directories and finding files on Linux';
+  const longAuthor = 'Paper Kite, Blue Finch and the Open Learning Contributors';
+  const licenceName = 'CC BY-SA 4.0';
+  final licenceUri = Uri.parse('https://creativecommons.org/licenses/by-sa/4.0/');
+
+  PublicDeckDetail linuxDeck({
+    String description = '识别文件类型、列出目录并查找文件。\n$extraRights',
+    String title = 'Linux 速记 · 文件与目录',
+    String? author,
+    String? license,
+  }) {
+    final original = repo.deck.toJson();
+    final snapshot = repo.deck.snapshot.toJson();
+    return PublicDeckDetail.fromJson({
+      ...original,
+      'snapshot': {
+        ...snapshot,
+        'title': title,
+        'description': description,
+        'language': 'zh-CN',
+        'cards': [
+          for (var i = 1; i <= 84; i++)
+            {
+              'front': [TextBlock(text: '如何查找文件？ $i').toJson()],
+              'back': [
+                const CodeBlock(source: exampleCommand, language: 'bash').toJson(),
+                const TextBlock(text: '递归查找普通文件。').toJson(),
+              ],
+            },
+        ],
+        'attribution': {
+          ...repo.deck.snapshot.attribution.toJson(),
+          if (author != null) 'author': {...repo.deck.snapshot.attribution.author.toJson(), 'pseudonym': author},
+          'license': ?license,
+          'rights_statement': rights,
+          'sources': [originalSource, 'Original lesson'],
+          'source_url': shareSource,
+        },
+      },
+    });
+  }
+
+  for (final (locale, scale) in [('zh', 1.0), ('zh', 2.0), ('en', 1.0), ('en', 2.0)]) {
+    testWidgets('Long preview stays above the fold at 360 × 800 ($locale, $scale)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final title = locale == 'zh' ? longTitle : longEnglishTitle;
+      repo.deck = linuxDeck(title: title, author: longAuthor);
+      await show(
+        tester,
+        const CommunityDeckScreen(id: 'public-deck-7'),
+        locale: locale,
+        textScale: scale,
+        withPhoneInsets: true,
+      );
+      final semantics = tester.ensureSemantics();
+      try {
+        final detail = find.byType(CommunityDeckScreen);
+        final s = AppLocalizations.of(tester.element(detail));
+        final visible = [
+          find.text(title),
+          find.text(s.previewTryCards(3)),
+          find.text('如何查找文件？ 1'),
+          find.widgetWithText(FilledButton, s.previewStartLearning),
+          find.widgetWithText(OutlinedButton, s.previewViewAll(84)),
+        ];
+        final geometry = [
+          for (final target in [...visible, find.byKey(const ValueKey('deck-sample-pages'))])
+            if (target.evaluate().isNotEmpty) '${target.toString()}: ${tester.getRect(target)}',
+        ];
+        for (final finder in visible) {
+          expect(finder.hitTestable(), findsOneWidget, reason: geometry.join('\n'));
+          expect(tester.getRect(finder).bottom, lessThanOrEqualTo(776), reason: finder.toString());
+        }
+        expect(find.bySemanticsLabel(title), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(RegExp.escape(longAuthor))), findsOneWidget);
+        expect(tester.widget<Text>(find.text(title)).maxLines, 2);
+        expect(tester.widget<Text>(find.textContaining(longAuthor)).maxLines, 1);
+        expect(find.textContaining(rights), findsNothing);
+        expect(find.textContaining(originalSource), findsNothing);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  testWidgets('trial swipes, flips and copies without learning state, including after joining', (tester) async {
+    repo.deck = linuxDeck();
+    final c = await show(tester, const CommunityDeckScreen(id: 'public-deck-7'), reduceMotion: true);
+    final clipboard = <String>[];
+    final binaryMessenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    binaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => binaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final uploader = c.read(feedbackUploaderProvider);
+    final feedback = c.read(feedbackRepositoryProvider) as FakeFeedbackRepository;
+    final pages = find.byKey(const ValueKey('deck-sample-pages'));
+    await tester.tap(find.text('如何查找文件？ 1').hitTestable());
+    await tester.pump();
+    expect(find.text('Answer'), findsOneWidget);
+    expect(find.text('Explanation'), findsOneWidget);
+    final code = find.byType(CodeBlockView).hitTestable();
+    expect(code, findsOneWidget);
+    final copy = find.descendant(of: code, matching: find.byType(IconButton)).hitTestable();
+    await tester.tap(copy);
+    expect(clipboard, [exampleCommand]);
+    await tester.drag(pages, const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('如何查找文件？ 2').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Next card').hitTestable());
+    await tester.pump();
+    expect(find.text('如何查找文件？ 3').hitTestable(), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.arrow_forward)).onPressed, isNull);
+    await tester.tap(find.text('Reveal answer').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Show prompt'), findsOneWidget);
+    expect(repo.calls.where((call) => call.startsWith('fork:')), isEmpty);
+    expect(feed.requests, isEmpty);
+    expect(uploader.pending, isEmpty);
+    expect(feedback.batches, isEmpty);
+    await tester.tap(find.text('Start learning').hitTestable());
+    await tester.pumpAndSettle();
+    expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:public-deck-7:2']);
+    expect(uploader.pending, isEmpty);
+    expect(feedback.batches, isEmpty);
+  });
+
+  testWidgets('source section preserves the authored licence, credits and all sources', (tester) async {
+    repo.deck = linuxDeck();
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'), textScale: 2, reduceMotion: true);
+    final section = find.text('Source & licence');
+    expect(find.text(rights), findsNothing);
+    final scroll = find
+        .descendant(of: find.byKey(const ValueKey('community-deck-preview')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(section, 150, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(section.hitTestable());
+    await tester.pumpAndSettle();
+    for (final credit in [
+      licenceName,
+      'Paper Kite',
+      rights,
+      'Added a table',
+      '识别文件类型、列出目录并查找文件。\n$extraRights',
+      originalSource,
+      shareSource,
+      'Original lesson',
+    ]) {
+      final field = find.text(credit).first;
+      await tester.scrollUntilVisible(field, 160, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(field.hitTestable(), findsOneWidget, reason: credit);
+      if (credit == licenceName) {
+        await tester.tap(find.widgetWithText(TextButton, licenceName).hitTestable());
+        expect(contentLinks, [licenceUri]);
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unknown licence identifiers keep the published snapshot readable as plain text', (tester) async {
+    const unknown = 'LicenseRef-Unknown';
+    repo.deck = linuxDeck(license: unknown);
+    expect(repo.deck.snapshot.attribution.toJson()['license'], unknown);
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'));
+    final section = find.text('Source & licence');
+    final scroll = find
+        .descendant(of: find.byKey(const ValueKey('community-deck-preview')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(section, 150, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(section.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SelectableText, unknown), findsOneWidget);
+    expect(find.widgetWithText(TextButton, unknown), findsNothing);
+    expect(contentLinks, isEmpty);
+  });
+
+  testWidgets('catalog preview announces the summary and learner count while tags stay visible', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester, const CommunityCatalogScreen());
+    final preview = find.bySemanticsLabel(RegExp(r'^Preview deck.*Squares$'));
+    expect(preview, findsOneWidget);
+    final data = tester.getSemantics(preview).getSemanticsData();
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    for (final field in ['A short geometry lesson', '1 card', 'English', '3 learners']) {
+      expect(data.hint, contains(field));
+    }
+    expect(data.hint, isNot(contains('#geometry')));
+    final card = find.ancestor(of: preview, matching: find.byType(Card));
+    expect(find.descendant(of: card, matching: find.text('#geometry')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  for (final timeout in [false, true]) {
+    testWidgets(
+      'Study uses the displayed snapshot when detail would ${timeout ? 'time out' : 'return a newer version'}',
+      (tester) async {
+        if (timeout) {
+          repo.detailError = const NetworkException('Timed out');
+        } else {
+          repo.deck = PublicDeckDetail.fromJson({
+            ...repo.deck.toJson(),
+            'public_version': 3,
+            'snapshot': {...repo.deck.snapshot.toJson(), 'title': 'New publication'},
+          });
+        }
+        final container = await show(tester, const FeedScreen());
+        clock.advance(const Duration(seconds: 1));
+        await tester.fling(find.byType(PageView), const Offset(0, -550), 1800);
+        await tester.pumpAndSettle();
+        expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
+        await tester.tap(find.byTooltip('More actions').hitTestable());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Preview deck').hitTestable());
+        await tester.pumpAndSettle();
+        final detail = find.byType(CommunityDeckScreen);
+        expect(find.descendant(of: detail, matching: find.text('Squares')).hitTestable(), findsOneWidget);
+        expect(
+          find.descendant(of: detail, matching: find.text('How do we find the area?')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(find.text('New publication'), findsNothing);
+        expect(repo.calls.where((call) => call.startsWith('detail:')), isEmpty);
+        await tester.tap(find.text('Start learning').hitTestable());
+        await tester.pumpAndSettle();
+        expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:public-deck-7:2']);
+        await container.read(communityPreferenceProvider.notifier).save(true);
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: detail, matching: find.text('Squares')), findsNothing);
+      },
+    );
+  }
+
+  for (final block in [false, true]) {
+    final action = block ? 'Block author' : 'Hide deck';
+    testWidgets('$action disables navigation while pending and removes only the preview route', (tester) async {
+      repo.deck = linuxDeck();
+      final pending = Completer<void>();
+      repo.pendingModeration = pending.future;
+      await show(tester, const CommunityCatalogScreen(), cardReports: true);
+      await tester.tap(find.text('Squares').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action).hitTestable());
+      await tester.pumpAndSettle();
+
+      final all = find.widgetWithText(OutlinedButton, 'View all 84 cards');
+      expect(tester.widget<OutlinedButton>(all).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Start learning')).onPressed, isNull);
+      final deckMore = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.widgetWithIcon(IconButton, Icons.more_horiz),
+      );
+      expect(tester.widget<IconButton>(deckMore).onPressed, isNull);
+      expect(tester.widget<PopupMenuButton<int>>(find.byType(PopupMenuButton<int>)).enabled, isFalse);
+      await tester.tap(all);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('all-deck-cards')), findsNothing);
+      expect(find.byType(CommunityDeckScreen), findsOneWidget);
+
+      if (block) {
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Other route')))));
+        await tester.pumpAndSettle();
+      }
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CommunityDeckScreen, skipOffstage: false), findsNothing);
+      if (block) {
+        expect(find.text('Other route'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(CommunityCatalogScreen), findsOneWidget);
+      expect(repo.calls, contains(block ? 'block:author-8c9' : 'hide:public-deck-7'));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('all cards use the snapshot order and reports still send the displayed version and reason', (
+    tester,
+  ) async {
+    repo.deck = linuxDeck(description: '');
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'));
+    expect(find.text('Try a card to see what you’ll learn.'), findsOneWidget);
+    await tester.tap(find.text('View all 84 cards').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('如何查找文件？ 1').hitTestable(), findsOneWidget);
+    final list = find.byKey(const ValueKey('all-deck-cards'));
+    await tester.scrollUntilVisible(
+      find.text('如何查找文件？ 4'),
+      350,
+      scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('如何查找文件？ 4').hitTestable(), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report this version').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'other: example');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Report this version'));
+    await tester.pumpAndSettle();
+    expect(repo.reportCommand?.toJson(), {
+      'public_deck_id': 'public-deck-7',
+      'public_version': 2,
+      'reason': 'other: example',
+    });
+  });
+
+  testWidgets('guest opens the sample session before authentication then Start learning records join intent', (
+    tester,
+  ) async {
+    final deck = linuxDeck();
+    repo.guestPreview = CommunityPreview.fromJson({
+      ...AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.first.toJson(),
+      'snapshot': deck.snapshot.toJson(),
+      'public_deck_id': deck.publicDeckId,
+      'public_version': deck.publicVersion,
+      'card_index': 0,
+    });
+    final c = await show(tester, const RootGate(), guest: true);
+    await tester.tap(find.byTooltip('More actions').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview deck').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityDeckScreen), findsOneWidget);
+    expect(c.read(pendingCommunityIntentProvider), isNull);
+    await tester.tap(find.text('Reveal answer').hitTestable());
+    await tester.tap(find.byTooltip('Next card').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('如何查找文件？ 2').hitTestable(), findsOneWidget);
+    expect(c.read(sessionProvider), isNull);
+    expect(repo.calls, ['guest']);
+    final section = find.text('Source & licence');
+    final scroll = find
+        .descendant(of: find.byKey(const ValueKey('community-deck-preview')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(section, 150, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(section.hitTestable());
+    await tester.pumpAndSettle();
+    final licence = find.widgetWithText(TextButton, licenceName);
+    await tester.scrollUntilVisible(licence, 150, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(licence.hitTestable());
+    expect(contentLinks, [licenceUri]);
+    final start = find.widgetWithText(FilledButton, 'Start learning');
+    await tester.scrollUntilVisible(start, -150, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(start.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(ConnectScreen), findsOneWidget);
+    expect(c.read(pendingCommunityIntentProvider)?.action, CommunityAction.add);
+    expect(c.read(pendingCommunityIntentProvider)?.deckId, deck.publicDeckId);
+    expect(c.read(pendingCommunityIntentProvider)?.version, deck.publicVersion);
+    expect(repo.calls, ['guest']);
+  });
+
+  testWidgets('UX5 reports the selected sample with an accessible reason and a note', (tester) async {
+    useWorkspace('2.28.0', 'owner');
+    repo.deck = linuxDeck();
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'), textScale: 2, cardReports: true);
+    await tester.tap(find.byTooltip('Next card').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More actions').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report a problem with this card').hitTestable());
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(FilledButton, 'Send report');
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    final reason = find.widgetWithText(ChoiceChip, 'Incorrect content');
+    expect(tester.getSize(reason).height, greaterThanOrEqualTo(48));
+    await tester.tap(reason);
+    await tester.enterText(find.byType(TextField), '  The command fails  ');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(repo.reportCommand?.toJson(), {
+      'public_deck_id': 'public-deck-7',
+      'public_version': 2,
+      'card_id': 'card-2',
+      'reason': 'incorrect_content',
+      'note': 'The command fails',
+    });
+    expect(find.text('Report sent.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Study reports the source version of a copied card', (tester) async {
+    useWorkspace('2.28.0', 'owner');
+    final base = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json'));
+    final item = base.items.whereType<MixedLearningItem>().single.toJson();
+    final target = CommunityCardTarget.atIndex('origin', 3, 4);
+    feed = _Feed([
+      CommunityFeedPage(
+        MixedFeedPage.fromJson({
+          ...base.toJson(),
+          'items': [
+            {
+              ...item,
+              'community_report_target': target.toJson(),
+              'card': {
+                ...asJsonMap(item['card']),
+                'attributes': {'community_report_target': CommunityCardTarget.atIndex('spoof', 1, 0).toJson()},
+              },
+            },
+          ],
+        }),
+      ),
+    ]);
+    await show(tester, const FeedScreen(), locale: 'zh', cardReports: true);
+    await tester.tap(find.byTooltip('更多操作').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('报告此卡问题').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '表述不清'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '提交报告').hitTestable());
+    await tester.pumpAndSettle();
+    expect(repo.reportCommand?.toJson(), {...target.toJson(), 'reason': 'unclear'});
+    expect(find.text('报告已提交。'), findsOneWidget);
+  });
+
+  for (final fromSample in [false, true]) {
+    testWidgets('guest reporting resumes the exact card after sign-in, sample=$fromSample', (tester) async {
+      useWorkspace('2.28.0', 'owner');
+      final deck = linuxDeck();
+      repo.guestPreview = CommunityPreview.fromJson({
+        ...AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.first.toJson(),
+        'snapshot': deck.snapshot.toJson(),
+        'public_deck_id': deck.publicDeckId,
+        'public_version': deck.publicVersion,
+        'card_index': 4,
+      });
+      final guest = await show(tester, const RootGate(), guest: true, cardReports: true);
+      await tester.tap(find.byTooltip('More actions').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Report a problem with this card'), findsOneWidget);
+      if (fromSample) {
+        await tester.tap(find.text('Preview deck').hitTestable());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Next card').hitTestable());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('More actions').hitTestable());
+        await tester.pumpAndSettle();
+      }
+      final cardId = fromSample ? 'card-2' : 'card-5';
+      await tester.tap(find.text('Report a problem with this card').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in to send a report about this card.'), findsOneWidget);
+      expect(repo.reportCommand, isNull);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      final intent = guest.read(pendingCommunityIntentProvider);
+      expect(find.byType(ConnectScreen), findsOneWidget);
+      expect(intent?.cardId, cardId);
+      expect(intent?.action, CommunityAction.reportCard);
+      expect(repo.reportCommand, isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show(tester, const FeedScreen(), intent: intent, cardReports: true);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Unclear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Send report'));
+      await tester.pumpAndSettle();
+      expect(repo.reportCommand?.toJson(), {
+        'public_deck_id': deck.publicDeckId,
+        'public_version': deck.publicVersion,
+        'card_id': cardId,
+        'reason': 'unclear',
+      });
+    });
+  }
+
+  for (final (protocol, capability) in [('2.27.0', null), ('2.28.0', false)]) {
+    testWidgets('guest feed and sample hide card reports on $protocol with capability $capability', (tester) async {
+      useWorkspace(protocol, 'owner');
+      final deck = linuxDeck();
+      repo.guestPreview = CommunityPreview.fromJson({
+        ...AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.first.toJson(),
+        'snapshot': deck.snapshot.toJson(),
+        'public_deck_id': deck.publicDeckId,
+        'public_version': deck.publicVersion,
+      });
+      final guest = await show(tester, const RootGate(), guest: true, cardReports: capability);
+      await tester.tap(find.byTooltip('More actions').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Report a problem with this card'), findsNothing);
+      await tester.tap(find.text('Preview deck').hitTestable());
+      await tester.pumpAndSettle();
+      expect(tester.widget<DeckSampleCards>(find.byType(DeckSampleCards)).onReport, isNull);
+      expect(guest.read(pendingCommunityIntentProvider), isNull);
+    });
+
+    testWidgets('Study and signed-in sample hide card reports on $protocol with capability $capability', (
+      tester,
+    ) async {
+      useWorkspace(protocol, 'owner');
+      await show(tester, const FeedScreen(), cardReports: capability);
+      await tester.tap(find.byTooltip('More actions').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Report a problem with this card'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      repo.deck = linuxDeck();
+      await show(tester, const CommunityDeckScreen(id: 'public-deck-7'), cardReports: capability);
+      expect(tester.widget<DeckSampleCards>(find.byType(DeckSampleCards)).onReport, isNull);
+    });
+
+    testWidgets('pending guest report shows an explanation on $protocol with capability $capability', (tester) async {
+      useWorkspace(protocol, 'owner');
+      final connected = await show(
+        tester,
+        const FeedScreen(),
+        cardReports: capability,
+        intent: (
+          server: session.baseUrl,
+          action: CommunityAction.reportCard,
+          deckId: 'public-deck-7',
+          version: 2,
+          cardId: 'card-2',
+        ),
+      );
+      expect(find.text('This server does not support card reports.'), findsOneWidget);
+      expect(find.text('Send report'), findsNothing);
+      expect(connected.read(pendingCommunityIntentProvider), isNull);
+      expect(repo.reportCommand, isNull);
+    });
+  }
+
+  testWidgets('Study ignores the user-defined report target attribute even when the server supports reports', (
+    tester,
+  ) async {
+    useWorkspace('2.28.0', 'owner');
+    final base = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json'));
+    final item = base.items.whereType<MixedLearningItem>().single.toJson()..remove('community_report_target');
+    final card = asJsonMap(item['card']);
+    card['attributes'] = {'community_report_target': CommunityCardTarget.atIndex('spoof', 1, 0).toJson()};
+    feed = _Feed([
+      CommunityFeedPage(
+        MixedFeedPage.fromJson({
+          ...base.toJson(),
+          'items': [item],
+        }),
+      ),
+    ]);
+    await show(tester, const FeedScreen(), cardReports: true);
+    await tester.tap(find.byTooltip('More actions').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Report a problem with this card'), findsNothing);
+    expect(repo.reportCommand, isNull);
+  });
+
   testWidgets('catalog actions distinguish shortened titles and include authors for identical titles', (tester) async {
     final semantics = tester.ensureSemantics();
     final fixture = PublicCatalogPage.fromJson(loadFixture('public-catalog-page.json')).items.first.toJson();
@@ -1700,42 +2763,513 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('debounced catalog search finds a later page and joins its displayed version', (tester) async {
-    repo.nextCatalogPage = const PublicCatalogPage(
-      items: [
-        PublicDeckSummary(
-          publicDeckId: 'walk',
-          publicVersion: 4,
-          title: '林间漫步 (Woodland walk)',
-          description: 'Learn to describe a trail.',
-          language: 'en-GB',
-          tags: ['outdoors'],
-          cardCount: 6,
-          addedByCount: 0,
-          author: PublicAuthor(publicAuthorId: 'author', pseudonym: 'Author'),
-        ),
-      ],
-    );
-    final container = await show(tester, const CommunityCatalogScreen());
-    final scheduler = container.read(schedulerProvider) as ManualScheduler;
-    expect(find.text('Squares'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'woodland');
+  PublicDeckSummary searchResult({
+    String id = 'public-deck-7',
+    int version = 2,
+    String title = 'Shell exercises',
+    String language = 'en-GB',
+    int count = 12,
+    List<String> snippets = const ['Find files with find . -type f', 'Use -name after find', 'cmd:find'],
+  }) => PublicDeckSummary(
+    publicDeckId: id,
+    publicVersion: version,
+    title: title,
+    description: 'Practise on the command line.',
+    language: language,
+    difficulty: 'introductory',
+    tags: const ['shell'],
+    author: const PublicAuthor(publicAuthorId: 'author', pseudonym: 'Author'),
+    cardCount: 15,
+    addedByCount: 0,
+    searchMatch: PublicCatalogMatch(matchingCardCount: count, snippets: snippets),
+  );
+
+  Future<void> submitSearch(WidgetTester tester, String query) async {
+    await tester.enterText(find.byType(TextField), query);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('concept search waits 300 ms, uses single-character queries and cancels stale requests', (tester) async {
+    useWorkspace('2.27.0', 'owner');
+    final stale = Completer<PublicCatalogPage>();
+    repo.searchResponse = (query) => query.q == 'f'
+        ? stale.future
+        : Future.value(
+            PublicCatalogPage(
+              items: [searchResult(title: 'File practice', id: 'files', version: 4)],
+            ),
+          );
+    final c = await show(tester, const CommunityCatalogScreen(), reduceMotion: true);
+    final scheduler = c.read(schedulerProvider) as ManualScheduler;
+    final search = find.byType(TextField);
+    final browse = find.byKey(const ValueKey('catalog-deck-public-deck-7'));
+    expect(browse, findsOneWidget);
+    for (final edit in [' ', '  ', '   ', '\u00a0', '']) {
+      await tester.enterText(search, edit);
+      scheduler.advance(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(browse, findsOneWidget);
+      expect(repo.catalogCursors, [null]);
+      expect(repo.searches, isEmpty);
+    }
+    await tester.enterText(search, List.filled(121, '查').join());
+    await tester.pumpAndSettle();
+    expect(find.text('Enter up to 120 characters without control characters.'), findsOneWidget);
+    expect(repo.searches, isEmpty);
+    await tester.enterText(search, 'f');
     scheduler.advance(const Duration(milliseconds: 299));
-    await tester.pumpAndSettle();
-    expect(repo.catalogCursors, [null]);
-    expect(find.text('Squares'), findsOneWidget);
+    await tester.pump();
+    expect(repo.searches, isEmpty);
+    await tester.enterText(search, ' f ');
     scheduler.advance(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(repo.searches.single.query.q, 'f');
+    expect(find.text(AppLocalizations.of(tester.element(search)).loading), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.enterText(search, ' find  ');
+    expect(repo.searches.single.token!.isCancelled, isTrue);
+    stale.complete(PublicCatalogPage(items: [searchResult(title: 'Stale result')]));
+    await tester.pump();
+    expect(find.text('Stale result'), findsNothing);
+    scheduler.advance(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(repo.catalogCursors, [null, 'catalog-next']);
-    expect(find.text('Squares'), findsNothing);
-    expect(find.text('Woodland walk'), findsOneWidget);
-    expect(find.text('6 cards · English'), findsOneWidget);
-    expect(find.textContaining('en-GB'), findsNothing);
+    expect(repo.searches.map((request) => request.query.q), ['f', 'find']);
+    expect(find.text('File practice'), findsOneWidget);
+    expect(find.text('12 cards practise find'), findsOneWidget);
+    for (final edit in ['find', '  find', '  find  ']) {
+      await tester.enterText(search, edit);
+      scheduler.advance(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.text('File practice'), findsOneWidget);
+      expect(repo.searches, hasLength(2));
+      expect(repo.catalogCursors, [null]);
+    }
     final join = find.widgetWithText(FilledButton, 'Add to study');
     await tester.ensureVisible(join);
     await tester.tap(join);
     await tester.pumpAndSettle();
-    expect(repo.calls, contains('fork:walk:4'));
+    expect(repo.calls, contains('fork:files:4'));
+    final beforeClear = repo.catalogCursors.length;
+    final beforeClearSearches = repo.searches.length;
+    await tester.enterText(search, ' ');
+    scheduler.advance(const Duration(milliseconds: 299));
+    await tester.pump();
+    expect(repo.catalogCursors, hasLength(beforeClear));
+    scheduler.advance(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+    expect(repo.catalogCursors, hasLength(beforeClear + 1));
+    expect(repo.searches, hasLength(beforeClearSearches));
+    expect(browse, findsOneWidget);
+  });
+
+  for (final protocol in ['2.23.0', '2.24.0', '2.25.0', '2.26.0']) {
+    testWidgets('local metadata search reuses catalog pages on $protocol', (tester) async {
+      useWorkspace(protocol, 'owner');
+      final first = searchResult(id: 'initial', title: 'First page').toJson()..remove('search_match');
+      final next = searchResult(id: 'later', title: 'Second page').toJson()
+        ..remove('search_match')
+        ..['description'] = 'Learn to find files';
+      repo.catalogPage = PublicCatalogPage(items: [PublicDeckSummary.fromJson(first)], nextCursor: 'next-page');
+      repo.nextCatalogPage = PublicCatalogPage(items: [PublicDeckSummary.fromJson(next)]);
+      final c = await show(tester, const CommunityCatalogScreen());
+      final scheduler = c.read(schedulerProvider) as ManualScheduler;
+      await tester.enterText(find.byType(TextField), ' FIND  files ');
+      scheduler.advance(const Duration(milliseconds: 299));
+      await tester.pump();
+      expect(find.text('First page'), findsOneWidget);
+      expect(repo.catalogCursors, [null]);
+      scheduler.advance(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('First page'), findsNothing);
+      expect(find.text('Second page'), findsOneWidget);
+      expect(repo.catalogCursors, [null, 'next-page']);
+      expect(repo.searches, isEmpty);
+      await submitSearch(tester, 'find files');
+      expect(repo.catalogCursors, [null, 'next-page']);
+      expect(repo.searches, isEmpty);
+      await submitSearch(tester, '');
+      expect(find.text('First page'), findsOneWidget);
+      expect(find.text('Second page'), findsOneWidget);
+      expect(repo.catalogCursors, [null, 'next-page']);
+      expect(repo.searches, isEmpty);
+    });
+  }
+
+  testWidgets('a late concept response after disposal is ignored', (tester) async {
+    final pending = Completer<PublicCatalogPage>();
+    repo.searchResponse = (_) => pending.future;
+    await show(tester, const CommunityCatalogScreen(), reduceMotion: true);
+    await submitSearch(tester, 'find');
+    final request = repo.searches.single;
+    expect(request.token!.isCancelled, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(request.token!.isCancelled, isTrue);
+    pending.complete(PublicCatalogPage(items: [searchResult(title: 'Late result')]));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(repo.searches, hasLength(1));
+    expect(repo.catalogCursors, [null]);
+  });
+
+  testWidgets('search waits for an IME composition to commit even when its text is unchanged', (tester) async {
+    final c = await show(tester, const CommunityCatalogScreen());
+    final scheduler = c.read(schedulerProvider) as ManualScheduler;
+    await tester.showKeyboard(find.byType(TextField));
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '找',
+        composing: TextRange(start: 0, end: 1),
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
+    scheduler.advance(const Duration(milliseconds: 300));
+    expect(repo.searches, isEmpty);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(text: '找', selection: TextSelection.collapsed(offset: 1)),
+    );
+    scheduler.advance(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(repo.searches.single.query.q, '找');
+  });
+
+  for (final committed in ['找', 'find']) {
+    testWidgets('IME pauses a pending search until committing "$committed"', (tester) async {
+      final c = await show(tester, const CommunityCatalogScreen());
+      final scheduler = c.read(schedulerProvider) as ManualScheduler;
+      await tester.enterText(find.byType(TextField), 'find');
+      scheduler.advance(const Duration(milliseconds: 299));
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'find',
+          composing: TextRange(start: 0, end: 4),
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      scheduler.advance(const Duration(milliseconds: 300));
+      expect(repo.searches, isEmpty);
+      expect(repo.catalogCursors, [null]);
+
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: committed,
+          selection: TextSelection.collapsed(offset: committed.length),
+        ),
+      );
+      scheduler.advance(const Duration(milliseconds: 299));
+      expect(repo.searches, isEmpty);
+      scheduler.advance(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(repo.searches.single.query.q, committed);
+      expect(repo.catalogCursors, [null]);
+    });
+  }
+
+  testWidgets('language family, exact filters and cursor compose with ranked results', (tester) async {
+    repo.searchResponse = (query) async => PublicCatalogPage(
+      items: query.cursor == null
+          ? [searchResult(id: 'english', title: 'English shell')]
+          : [searchResult(id: 'chinese', title: 'Chinese shell', language: 'zh-CN')],
+      nextCursor: query.cursor == null ? 'ranked-page' : null,
+    );
+    await show(tester, const CommunityCatalogScreen());
+    await submitSearch(tester, 'find');
+    final language = find.widgetWithText(FilterChip, '中文');
+    await tester.ensureVisible(language);
+    await tester.tap(language.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('English shell'), findsNothing);
+    expect(find.text('Chinese shell'), findsOneWidget);
+    final tag = find.widgetWithText(FilterChip, '#shell');
+    await tester.ensureVisible(tag);
+    await tester.pumpAndSettle();
+    await tester.tap(tag.hitTestable());
+    await tester.pumpAndSettle();
+    final difficulty = find.byTooltip('Difficulty');
+    await tester.ensureVisible(difficulty);
+    await tester.pumpAndSettle();
+    await tester.tap(difficulty.hitTestable());
+    await tester.pumpAndSettle();
+    final rows = find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.byType(InkWell));
+    expect(rows, findsNWidgets(4));
+    final rects = [for (var i = 0; i < 4; i++) tester.getRect(rows.at(i))];
+    for (var i = 1; i < rects.length; i++) {
+      expect(rects[i].top - rects[i - 1].bottom, greaterThanOrEqualTo(8));
+    }
+    await tester.tap(find.text('Introductory').hitTestable());
+    await tester.pumpAndSettle();
+    final last = repo.searches.last.query;
+    expect(last.toJson(), {'q': 'find', 'tag': 'shell', 'difficulty': 'introductory', 'cursor': 'ranked-page'});
+    expect(repo.searches[repo.searches.length - 2].query.cursor, isNull);
+    expect(find.text('Chinese shell'), findsOneWidget);
+  });
+
+  for (final (locale, query, summary, snippets, highlight) in [
+    (
+      'en',
+      'find . -n',
+      '12 cards practise find . -n',
+      ['Try FIND . -n in a directory', 'Use find . -n here', 'Compare find . -name with find . -n', 'Fourth snippet'],
+      'FIND . -n',
+    ),
+    ('zh', '查找', '12 张卡练习 查找', ['用命令查找文件。', '在目录中查找', '查找普通文件', '第四条'], '查找'),
+  ]) {
+    testWidgets('evidence is grouped and visibly marked at 200% ($locale)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final semantics = tester.ensureSemantics();
+      try {
+        repo.searchResponse = (_) async => PublicCatalogPage(items: [searchResult(snippets: snippets)]);
+        await show(tester, const CommunityCatalogScreen(), locale: locale, textScale: 2, withPhoneInsets: true);
+        await submitSearch(tester, query);
+        expect(find.text(summary), findsOneWidget);
+        expect(find.text(snippets[3]), findsNothing);
+        final item = find.bySemanticsLabel(RegExp(RegExp.escape([summary, ...snippets.take(3)].join('. '))));
+        expect(item, findsOneWidget);
+        final node = tester.getSemantics(item);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        expect(node.rect.shortestSide, greaterThanOrEqualTo(48));
+        final text = tester.widget<Text>(find.text(snippets[0]));
+        final emphasized = (text.textSpan! as TextSpan).children!.whereType<TextSpan>().singleWhere(
+          (span) => span.text == highlight,
+        );
+        expect(emphasized.style?.fontWeight, FontWeight.bold);
+        expect(emphasized.style?.decoration, TextDecoration.underline);
+        expect(find.bySemanticsLabel(snippets[0]), findsNothing);
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  for (final (locale, command) in [('en', 'command find'), ('zh', '命令 find')]) {
+    testWidgets('command tag evidence is readable in $locale', (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        repo.searchResponse = (_) async => PublicCatalogPage(
+          items: [
+            searchResult(count: 1, snippets: ['CMD:find', 'internal:find']),
+          ],
+        );
+        await show(tester, const CommunityCatalogScreen(), locale: locale);
+        await submitSearch(tester, 'find');
+        expect(find.text(command), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(RegExp.escape(command))), findsOneWidget);
+        expect(find.text('internal:find'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('internal:find')), findsOneWidget);
+        final rawTag = RegExp('cmd:', caseSensitive: false);
+        expect(find.textContaining(rawTag, findRichText: true), findsNothing);
+        expect(find.bySemanticsLabel(rawTag), findsNothing);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  testWidgets('code evidence with colons remains visible and spoken', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      const snippets = ['alpine:3.20', 'localhost:8080', 'user@host:/path'];
+      repo.searchResponse = (_) async => PublicCatalogPage(items: [searchResult(snippets: snippets)]);
+      await show(tester, const CommunityCatalogScreen());
+      await submitSearch(tester, 'alpine');
+      for (final snippet in snippets) {
+        expect(find.text(snippet), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(RegExp.escape(snippet))), findsOneWidget);
+      }
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('Following keeps only followed search results and labels metadata-only evidence', (tester) async {
+    repo.searchResponse = (_) async => PublicCatalogPage(
+      items: [
+        searchResult(id: 'unfollowed', title: 'Unfollowed'),
+        searchResult(title: 'Followed', count: 0, snippets: []),
+      ],
+    );
+    await show(tester, const CommunityCatalogScreen());
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'find');
+    expect(find.text('Followed'), findsOneWidget);
+    expect(find.text('Deck details match find'), findsOneWidget);
+    expect(find.text('Unfollowed'), findsNothing);
+    expect(find.textContaining('0 cards practise'), findsNothing);
+  });
+
+  testWidgets('ranked results prefer matching code and prose samples in the signed-in preview', (tester) async {
+    final deck = linuxDeck();
+    repo.deck = PublicDeckDetail.fromJson({
+      ...deck.toJson(),
+      'snapshot': {
+        ...deck.snapshot.toJson(),
+        'cards': [
+          for (final prompt in ['Finding files', 'Second prompt', 'Third prompt', 'Try find yourself'])
+            {
+              'front': [TextBlock(text: prompt).toJson()],
+              'back': <Object>[],
+            },
+          deck.snapshot.cards.first.toJson(),
+        ],
+      },
+    });
+    repo.searchResponse = (_) async => PublicCatalogPage(items: [searchResult()]);
+    await show(tester, const CommunityCatalogScreen(), reduceMotion: true);
+    await submitSearch(tester, 'find');
+    await tester.tap(find.text('Shell exercises'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityDeckScreen), findsOneWidget);
+    expect(find.text('如何查找文件？ 1').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Next card').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Try find yourself').hitTestable(), findsOneWidget);
+    expect(find.text('Start learning').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('guest toolbar controls have clearance and older servers receive no search requests', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await show(tester, const RootGate(), guest: true, guestProtocol: '2.26.0', textScale: 2);
+    final search = find.byTooltip('Search decks');
+    final demo = find.byTooltip('Preview the app offline');
+    expect(search.hitTestable(), findsOneWidget);
+    expect(demo.hitTestable(), findsOneWidget);
+    final searchRect = tester.getRect(search);
+    final demoRect = tester.getRect(demo);
+    expect(searchRect.shortestSide, greaterThanOrEqualTo(48));
+    expect(demoRect.shortestSide, greaterThanOrEqualTo(48));
+    expect(demoRect.left - searchRect.right, greaterThanOrEqualTo(8));
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    await submitSearch(tester, 'find');
+    expect(find.text('Concept search is unavailable on this server.'), findsOneWidget);
+    expect(repo.catalogCursors, isEmpty);
+    expect(repo.searches, isEmpty);
+  });
+
+  for (final matchingSnapshot in [true, false]) {
+    testWidgets('guest search opens a preview and carries the exact join intent, snapshot=$matchingSnapshot', (
+      tester,
+    ) async {
+      final deck = linuxDeck();
+      final version = matchingSnapshot ? deck.publicVersion : deck.publicVersion + 1;
+      repo.guestPreview = CommunityPreview(
+        publicDeckId: deck.publicDeckId,
+        publicVersion: deck.publicVersion,
+        cardIndex: 0,
+        snapshot: deck.snapshot,
+      );
+      repo.searchResponse = (_) async => PublicCatalogPage(items: [searchResult(version: version)]);
+      final c = await show(tester, const RootGate(), guest: true);
+      await tester.tap(find.byTooltip('Search decks'));
+      await tester.pumpAndSettle();
+      expect(repo.catalogCursors, isEmpty);
+      expect(find.text('Search for a concept or command.'), findsOneWidget);
+      await submitSearch(tester, 'find');
+      await tester.tap(find.text('Shell exercises'));
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider), isNull);
+      expect(find.byType(CommunityDeckScreen), findsOneWidget);
+      expect(repo.calls.where((call) => call.startsWith('detail:')), isEmpty);
+      final s = AppLocalizations.of(tester.element(find.byType(CommunityDeckScreen)));
+      final action = find.widgetWithText(FilledButton, matchingSnapshot ? s.previewStartLearning : s.communitySignIn);
+      expect(find.byKey(const ValueKey('deck-sample-pages')), matchingSnapshot ? findsOneWidget : findsNothing);
+      if (!matchingSnapshot) expect(find.text('12 cards practise find'), findsOneWidget);
+      await tester.ensureVisible(action);
+      await tester.tap(action.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectScreen), findsOneWidget);
+      expect(find.byType(CommunityCatalogScreen), findsNothing);
+      expect(c.read(pendingCommunityIntentProvider)?.deckId, deck.publicDeckId);
+      expect(c.read(pendingCommunityIntentProvider)?.version, version);
+    });
+  }
+
+  for (final cardReports in [true, false]) {
+    testWidgets('guest search reports the original index of a ranked sample, capability=$cardReports', (tester) async {
+      useWorkspace('2.28.0', 'owner');
+      final deck = linuxDeck();
+      repo.guestPreview = CommunityPreview.fromJson({
+        'public_deck_id': deck.publicDeckId,
+        'public_version': deck.publicVersion,
+        'card_index': 2,
+        'delivery_id': null,
+        'snapshot': {
+          ...deck.snapshot.toJson(),
+          'cards': [
+            for (final prompt in ['First prompt', 'Second prompt', 'Third prompt'])
+              {
+                'front': [TextBlock(text: prompt).toJson()],
+                'back': <Object>[],
+              },
+            deck.snapshot.cards.first.toJson(),
+          ],
+        },
+      });
+      repo.searchResponse = (_) async => PublicCatalogPage(items: [searchResult()]);
+      final guest = await show(tester, const RootGate(), guest: true, cardReports: cardReports);
+      await tester.tap(find.byTooltip('Search decks'));
+      await tester.pumpAndSettle();
+      await submitSearch(tester, 'find');
+      expect(find.text('Find files with find . -type f'), findsOneWidget);
+      await tester.tap(find.text('Shell exercises'));
+      await tester.pumpAndSettle();
+      expect(find.text('如何查找文件？ 1').hitTestable(), findsOneWidget);
+      final more = find.byTooltip('More actions').hitTestable();
+      if (!cardReports) {
+        expect(more, findsNothing);
+        expect(guest.read(pendingCommunityIntentProvider), isNull);
+        return;
+      }
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report a problem with this card').hitTestable());
+      await tester.pumpAndSettle();
+      expect(repo.reportCommand, isNull);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectScreen), findsOneWidget);
+      expect(find.byType(CommunityCatalogScreen), findsNothing);
+      final intent = guest.read(pendingCommunityIntentProvider);
+      expect(intent?.action, CommunityAction.reportCard);
+      expect(intent?.deckId, deck.publicDeckId);
+      expect(intent?.version, deck.publicVersion);
+      expect(intent?.cardId, 'card-4');
+      expect(repo.reportCommand, isNull);
+    });
+  }
+
+  testWidgets('429, network failure and empty states stay below the search field and filters', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Object? failure = const ApiException(statusCode: 429, code: 'rate_limited', message: 'Slow down');
+    repo.searchResponse = (_) async {
+      if (failure case final error?) throw error;
+      return const PublicCatalogPage(items: []);
+    };
+    await show(tester, const CommunityCatalogScreen(), textScale: 2, withPhoneInsets: true);
+    await submitSearch(tester, 'find');
+    final error = find.byKey(const ValueKey('catalog-error'));
+    final filters = find.byKey(const ValueKey('catalog-filters'));
+    final retry = find.descendant(of: error, matching: find.widgetWithText(TextButton, 'Retry'));
+    expect(find.text('Too many searches. Wait a moment and try again.'), findsOneWidget);
+    expect(tester.getRect(filters).bottom, lessThan(tester.getRect(error).top));
+    expect(tester.getRect(retry).shortestSide, greaterThanOrEqualTo(48));
+    failure = const NetworkException('Offline');
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Too many searches. Wait a moment and try again.'), findsNothing);
+    expect(error.hitTestable(), findsOneWidget);
+    failure = null;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    final empty = find.text('No matching decks.');
+    expect(tester.getRect(filters).bottom, lessThan(tester.getRect(empty).top));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'find');
+    expect(repo.searches.every((call) => call.query.q == 'find'), isTrue);
   });
 
   testWidgets('pending agent proposal shows the client and approves its stored digest', (tester) async {

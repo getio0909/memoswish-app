@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../accessibility/motion.dart';
 import '../accessibility/motion_dropdown.dart';
 import '../l10n/localization.dart';
+import '../layout/reading_layout.dart';
 import 'appearance_controller.dart';
 
 class AppearanceSettings extends ConsumerWidget {
@@ -26,6 +27,7 @@ class AppearanceSettings extends ConsumerWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ReadingLayout.gap,
       children: [
         ListTile(
           title: Text(s.themeMode),

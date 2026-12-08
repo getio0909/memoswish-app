@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../brand_mark.dart';
 import '../connect/connect_controller.dart';
 import '../feed/widgets/feed_end_card.dart';
@@ -12,10 +13,14 @@ import '../feed/widgets/study_loading_card.dart';
 import '../feed/widgets/tiktok_viewport.dart';
 import '../l10n/localization.dart';
 import '../layout/main_navigation.dart';
+import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
+import 'card_report_sheet.dart';
+import 'catalog_screen.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
+import 'deck_preview_screen.dart';
 import 'preview_card.dart';
 
 typedef _Position = ({CommunityPreview preview, String? cursor, int index});
@@ -112,7 +117,11 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     unawaited(ref.read(sharedPreferencesProvider).setString(_key, jsonEncode({'cursor': p.cursor, 'index': p.index})));
   }
 
-  void _connect([CommunityAction? action, CommunityPreview? p]) {
+  void _connect([CommunityAction? action, CommunityPreview? p]) =>
+      _connectFor(action, deckId: p?.publicDeckId, version: p?.publicVersion);
+
+  void _connectFor(CommunityAction? action, {String? deckId, int? version, String? cardId}) {
+    if (action == CommunityAction.reportCard && ref.read(guestCardReportsProvider).asData?.value != true) return;
     ref
         .read(pendingCommunityIntentProvider.notifier)
         .set(
@@ -121,13 +130,21 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
               : (
                   server: ref.read(publicServerUrlProvider)!,
                   action: action,
-                  deckId: p?.publicDeckId,
-                  version: p?.publicVersion,
+                  deckId: deckId,
+                  version: version,
+                  cardId: cardId,
                 ),
         );
     widget.onConnect();
     if (action != null) unawaited(ref.read(connectControllerProvider.notifier).discoverPublicServer());
   }
+
+  void _connectCardReport(CommunityCardTarget target) => _connectFor(
+    CommunityAction.reportCard,
+    deckId: target.publicDeckId,
+    version: target.publicVersion,
+    cardId: target.cardId,
+  );
 
   @override
   void dispose() {
@@ -138,6 +155,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
   @override
   Widget build(BuildContext context) {
     ref.watch(guestRepositoryProvider);
+    final canReportCards = ref.watch(guestCardReportsProvider).asData?.value == true;
     final s = stringsOf(context);
     final preview = Scaffold(
       appBar: AppBar(
@@ -147,7 +165,50 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         title: Text(s.communityTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
+            tooltip: s.catalogSearch,
+            style: ReadingLayout.buttonStyle,
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              motionPageRoute<void>(
+                context,
+                builder: (_) => CommunityCatalogScreen.guest(
+                  onGuestPreview: (context, deck, search) {
+                    final snapshot = _items
+                        .map((entry) => entry.preview)
+                        .where(
+                          (preview) =>
+                              preview.publicDeckId == deck.publicDeckId && preview.publicVersion == deck.publicVersion,
+                        )
+                        .firstOrNull;
+                    void closeCatalog() {
+                      final route = ModalRoute.of(context);
+                      if (route != null && route.isActive) route.navigator!.removeRoute(route);
+                    }
+
+                    return openCommunityDetail(
+                      context,
+                      deck.publicDeckId,
+                      preview: snapshot,
+                      search: search,
+                      guestSummary: deck,
+                      onGuestAction: (action) {
+                        closeCatalog();
+                        _connectFor(action, deckId: deck.publicDeckId, version: deck.publicVersion);
+                      },
+                      onGuestReport: (target) {
+                        closeCatalog();
+                        _connectCardReport(target);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: ReadingLayout.gap),
+          IconButton(
             tooltip: s.selectDemo,
+            style: ReadingLayout.buttonStyle,
             onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
             icon: const Icon(Icons.play_circle_outline),
           ),
@@ -209,7 +270,24 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                     onPrevious: previous,
                     onNext: next,
                     canInteract: () => mounted && _destination == MainDestination.community && _current == logical,
-                    onAction: (a) => _connect(a, p),
+                    onReportCard: canReportCards
+                        ? (target) async {
+                            if (await confirmGuestCardReport(ctx) && mounted) {
+                              _connectCardReport(target);
+                            }
+                          }
+                        : null,
+                    onAction: (action) {
+                      if (action == CommunityAction.detail) {
+                        return openGuestCommunityDetail(
+                          ctx,
+                          p,
+                          (action) => _connect(action, p),
+                          onReport: _connectCardReport,
+                        );
+                      }
+                      _connect(action, p);
+                    },
                   ),
                 );
               },

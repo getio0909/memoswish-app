@@ -169,6 +169,11 @@ diagnostics = "diagnostics-v1"
     expect(screen, findsOneWidget);
     expect(find.descendant(of: screen, matching: find.text(testZh.settingsAbout)), findsOneWidget);
     final control = find.byKey(const ValueKey('diagnostic-consent'));
+    expect(control, findsNothing);
+    final advanced = find.text(testZh.settingsAdvanced);
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced.hitTestable());
+    await tester.pumpAndSettle();
     await tester.ensureVisible(control);
     expect(control.hitTestable(), findsOneWidget);
     if (lateGrant) {

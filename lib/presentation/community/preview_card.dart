@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../domain/domain.dart';
-import '../accessibility/motion.dart';
+import '../audio/pronunciation.dart';
+import '../feed/widgets/card_action_bar.dart';
 import '../feed/widgets/card_view.dart';
-import '../feed/widgets/code_block.dart';
 import '../l10n/localization.dart';
+import '../layout/deck_labels.dart';
 import '../layout/reading_layout.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
@@ -46,6 +45,16 @@ class CommunityPreviewCard extends StatefulWidget {
     this.onNext,
     this.onReaderOpened,
     this.canInteract,
+    this.onReportCard,
+    this.studyPrimary,
+    this.studyHeader,
+    this.studyNotices,
+    this.readingState,
+    this.backActions = const [],
+    this.onFlip,
+    this.onToggleTopBar,
+    this.topBarShown = false,
+    this.hasNextPage,
   });
   final CommunityPreview preview;
   final bool active;
@@ -53,7 +62,17 @@ class CommunityPreviewCard extends StatefulWidget {
   final bool followed;
   final bool newVersion;
   final bool compact;
-  final ValueChanged<CommunityAction> onAction;
+  final PreviewPrimaryAction? studyPrimary;
+  final Widget? studyHeader;
+  final Widget? studyNotices;
+  final CardReadingState? readingState;
+  final List<(String, IconData, VoidCallback?)> backActions;
+  final ValueChanged<bool>? onFlip;
+  final VoidCallback? onToggleTopBar;
+  final bool topBarShown;
+  final bool? hasNextPage;
+  final FutureOr<void> Function(CommunityAction) onAction;
+  final ValueChanged<CommunityCardTarget>? onReportCard;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback Function()? onReaderOpened;
@@ -64,141 +83,34 @@ class CommunityPreviewCard extends StatefulWidget {
 }
 
 class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
-  static const _speech = MethodChannel('com.memoswish.app/community-speech');
-  late final AppLifecycleListener _lifecycle;
   late FeedItem? _item;
-  bool _back = false;
-  bool _speaking = false;
-  int _speechGeneration = 0;
 
   bool get _available => mounted && widget.active && widget.tabSelected && (widget.canInteract?.call() ?? true);
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onInactive: _stop, onHide: _stop);
-    _item = _displayItem(widget.preview);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (ModalRoute.isCurrentOf(context) == false) _stop();
+    _item = _displayItem(widget.preview, study: widget.studyPrimary != null);
   }
 
   @override
   void didUpdateWidget(CommunityPreviewCard old) {
     super.didUpdateWidget(old);
-    if (!widget.tabSelected || !widget.active || old.preview != widget.preview) _stop();
-    if (!widget.active || old.preview != widget.preview) _back = false;
-    if (old.preview != widget.preview) _item = _displayItem(widget.preview);
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    _stop();
-    super.dispose();
-  }
-
-  void _stop() {
-    if (!_speaking) return;
-    _speaking = false;
-    _speechGeneration++;
-    unawaited(_speech.invokeMethod<void>('stop').catchError((Object _) {}));
-  }
-
-  Future<void> _speak() async {
-    if (!_available) return;
-    final preview = widget.preview;
-    final card = preview.snapshot.cards[preview.cardIndex];
-    final generation = ++_speechGeneration;
-    _speaking = true;
-    try {
-      await _speech.invokeMethod<void>('speak', {
-        'text': publicFaceText(_back ? card.back : card.front),
-        'language': preview.snapshot.language,
-      });
-    } catch (_) {
-      if (mounted && _available && generation == _speechGeneration) {
-        communityToast(context, stringsOf(context).communityUnavailable);
-      }
+    if (old.preview != widget.preview || (old.studyPrimary == null) != (widget.studyPrimary == null)) {
+      _item = _displayItem(widget.preview, study: widget.studyPrimary != null);
     }
   }
 
   void _act(CommunityAction action) {
     if (!_available) return;
-    _stop();
     widget.onAction(action);
   }
 
   Future<void> _openDeck() async {
     if (!_available) return;
-    _stop();
     final release = widget.onReaderOpened?.call();
-    final snapshot = widget.preview.snapshot;
     try {
-      await showModalBottomSheet<void>(
-        context: context,
-        sheetAnimationStyle: motionStyleOf(context),
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (context) {
-          final s = stringsOf(context);
-          final scheme = Theme.of(context).colorScheme;
-          return FractionallySizedBox(
-            heightFactor: .8,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: ReadingLayout.faceInset, end: 8),
-                  child: Row(
-                    children: [
-                      Expanded(child: Semantics(header: true, child: Text(s.communityPreview))),
-                      const CloseButton(),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(ReadingLayout.faceInset),
-                    itemCount: snapshot.cards.length + 1,
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(snapshot.title, style: Theme.of(context).textTheme.titleLarge),
-                            Text(_byline(context)),
-                            if (snapshot.description.isNotEmpty) Text(snapshot.description),
-                          ],
-                        );
-                      }
-                      final card = snapshot.cards[i - 1];
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Divider(),
-                          for (final block in [...card.front, ...card.back])
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: ReadingLayout.gap),
-                              child: ContentBlockView(
-                                block: block.content,
-                                accent: scheme.primary,
-                                textAlign: TextAlign.start,
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
+      await widget.onAction(CommunityAction.detail);
     } finally {
       release?.call();
     }
@@ -210,14 +122,10 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
         ' · ${communityLicenseLabel(p.snapshot.attribution.license)}';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final item = _item;
+  Widget _guestProvenance(BuildContext context) {
     final p = widget.preview;
     final s = stringsOf(context);
-    if (item == null) return Center(child: Text(s.communityUnavailable));
     final scheme = Theme.of(context).colorScheme;
-    final follow = widget.followed ? s.communityUnfollow : s.communityFollow;
     final communityLabel = DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -240,6 +148,36 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
     );
     // 大字号下共用一行标题，为卡面留出更多高度。
     final largeText = MediaQuery.textScalerOf(context).scale(12) >= 24;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (largeText)
+          Row(
+            spacing: ReadingLayout.gap,
+            children: [
+              communityLabel,
+              Flexible(child: deckTitle),
+            ],
+          )
+        else ...[
+          communityLabel,
+          deckTitle,
+        ],
+        Text(_byline(context), style: ReadingLayout.metadata, maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (widget.newVersion) Text(s.communityNew, style: ReadingLayout.metadata),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = _item;
+    final p = widget.preview;
+    final s = stringsOf(context);
+    if (item == null) return Center(child: Text(s.communityUnavailable));
+    final primary = widget.studyPrimary;
+    final follow = widget.followed ? s.communityUnfollow : s.communityFollow;
+    void toggleFollow() => _act(widget.followed ? CommunityAction.unfollow : CommunityAction.follow);
     return LearnCardView(
       key: ValueKey(item.card.id),
       item: item,
@@ -247,65 +185,78 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
       isActive: widget.active,
       isFavorite: widget.followed,
       muted: false,
+      pronunciationActive: widget.tabSelected,
+      publicPronunciationSource: publicPronunciationPath(p.publicDeckId, p.publicVersion, p.cardIndex),
       buffering: false,
       canInteract: () => _available,
-      onDoubleTap: () => _act(widget.followed ? CommunityAction.unfollow : CommunityAction.follow),
-      onFlip: (back) {
-        _stop();
-        _back = back;
-      },
+      onDoubleTap: toggleFollow,
+      onFlip: widget.onFlip ?? (_) {},
       onLongPress: _openDeck,
-      onToggleMute: _stop,
-      onReplay: _speak,
+      onToggleMute: () {},
+      onReplay: () {},
       onPrevious: widget.onPrevious,
       onNext: widget.onNext,
+      hasNextPage: widget.hasNextPage,
+      readingState: widget.readingState,
+      studyHeader: widget.studyHeader,
+      studyNotices: widget.studyNotices,
+      backActions: widget.backActions,
+      onToggleTopBar: widget.onToggleTopBar,
+      topBarShown: widget.topBarShown,
       onPreviewDeck: _openDeck,
+      onReportCard: widget.onReportCard == null
+          ? null
+          : () {
+              if (!_available) return;
+              widget.onReportCard!(CommunityCardTarget.atIndex(p.publicDeckId, p.publicVersion, p.cardIndex));
+            },
       favoriteLabel: follow,
       previewActions: [
         (s.communityPreview, Icons.menu_book_outlined, _openDeck),
-        if (defaultTargetPlatform case TargetPlatform.android || TargetPlatform.iOS)
-          (s.communityRead, Icons.volume_up_outlined, _speak),
-        if (widget.onReaderOpened != null)
-          (s.communityDeckDetails, Icons.info_outline, () => _act(CommunityAction.detail)),
+        if (primary != null) (follow, widget.followed ? Icons.favorite : Icons.favorite_border, toggleFollow),
         if (widget.onPrevious != null) (s.previousCard, Icons.arrow_upward, widget.onPrevious),
         if (widget.onNext != null) (s.nextCard, Icons.arrow_downward, widget.onNext),
       ],
-      previewHeader: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (largeText)
-            Row(
-              spacing: ReadingLayout.gap,
-              children: [
-                communityLabel,
-                Flexible(child: deckTitle),
-              ],
-            )
-          else ...[
-            communityLabel,
-            deckTitle,
-          ],
-          Text(_byline(context), style: ReadingLayout.metadata, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (widget.newVersion) Text(s.communityNew, style: ReadingLayout.metadata),
-        ],
-      ),
-      previewFooter: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: FilledButton.tonal(
-          key: const ValueKey('join-preview-deck'),
-          style: ReadingLayout.buttonStyle.copyWith(
-            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
-          ),
-          onPressed: () => _act(CommunityAction.add),
-          child: Text(s.communityJoin, textAlign: TextAlign.center),
-        ),
-      ),
+      previewHeader: primary == null
+          ? _guestProvenance(context)
+          : Text(
+              [s.communityTitle, shortDeckTitle(context, p.snapshot.title)].join(' · '),
+              semanticsLabel: [s.communityTitle, p.snapshot.title].join(' · '),
+              style: ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      previewPrimary: primary == null
+          ? null
+          : (
+              label: primary.label,
+              dockLabel: primary.dockLabel,
+              icon: primary.icon,
+              onPressed: primary.onPressed == null
+                  ? null
+                  : () {
+                      if (_available) primary.onPressed!();
+                    },
+            ),
+      previewFooter: primary != null
+          ? null
+          : Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonal(
+                key: const ValueKey('join-preview-deck'),
+                style: ReadingLayout.buttonStyle.copyWith(
+                  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+                ),
+                onPressed: () => _act(CommunityAction.add),
+                child: Text(s.communityJoin, textAlign: TextAlign.center),
+              ),
+            ),
     );
   }
 }
 
 // 只为共享卡面构造展示数据，不进入学习记录或预加载池。
-FeedItem? _displayItem(CommunityPreview preview) {
+FeedItem? _displayItem(CommunityPreview preview, {required bool study}) {
   final snapshot = preview.snapshot;
   final card = snapshot.cards.elementAtOrNull(preview.cardIndex);
   if (card == null) return null;
@@ -320,6 +271,15 @@ FeedItem? _displayItem(CommunityPreview preview) {
       front: _face(card.front),
       back: _face(card.back),
       tags: snapshot.tags,
+      attributes: study
+          ? {
+              'community_origin': CommunityFork(
+                publicDeckId: preview.publicDeckId,
+                publicVersion: preview.publicVersion,
+              ).toJson(),
+              'community_attribution': snapshot.attribution.toJson(),
+            }
+          : const {},
       createdAt: epoch,
       updatedAt: epoch,
     ),
@@ -329,8 +289,14 @@ FeedItem? _displayItem(CommunityPreview preview) {
 CardFace _face(List<PublicBlock> source) {
   final blocks = source.take(3).map((block) => block.content).toList();
   final lead = blocks.firstOrNull;
-  if (lead case TextBlock(:final text) when text.length <= 80 && !text.contains('\n')) {
-    return CardFace(title: text, blocks: blocks.skip(1).toList());
+  final titleLang = source.firstOrNull?.titleLang;
+  if (lead case TextBlock(:final text, lang: null) when titleLang != null || !text.contains('\n')) {
+    return CardFace(
+      title: text,
+      titleLang: titleLang,
+      titlePronunciationAudio: lead.assetRef,
+      blocks: blocks.skip(1).toList(),
+    );
   }
   return CardFace(blocks: blocks);
 }

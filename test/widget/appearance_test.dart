@@ -179,6 +179,25 @@ void main() {
     if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
 
+  test('card text size survives appearance writes, account retirement and reload', () async {
+    await store.save({'mode': 'dark', 'cardTextSize': 'unknown'});
+    expect(container.read(appearanceProvider).cardTextSize, CardTextSize.standard);
+    final controller = container.read(appearanceProvider.notifier);
+    await Future.wait([
+      controller.setCardTextSize(CardTextSize.larger),
+      controller.select('rose'),
+      controller.setMode(ThemeMode.light),
+    ]);
+    await controller.retire();
+    await prefs.reload();
+    expect(store.read()['cardTextSize'], 'larger');
+    container.invalidate(appearanceProvider);
+    final reloaded = container.read(appearanceProvider);
+    expect(reloaded.cardTextSize, CardTextSize.larger);
+    expect(reloaded.mode, ThemeMode.light);
+    expect(reloaded.background, 'default');
+  });
+
   Future<void> recover(AppearanceController controller) async {
     final cleared = Completer<void>();
     store.pendingCleared = cleared;

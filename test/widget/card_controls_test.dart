@@ -203,7 +203,7 @@ void main() {
 
       await activate(find.byTooltip('翻转'));
       await activate(find.byTooltip('重点'));
-      for (final label in ['上一张', '下一张', 'AI 深度解析', '静音', '重播', '隐藏卡片']) {
+      for (final label in ['上一张', '下一张', '要点整理', '静音', '重播', '隐藏卡片']) {
         await activate(find.byTooltip('更多操作'));
         final row = find.widgetWithText(ListTile, label);
         expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
@@ -372,6 +372,8 @@ void main() {
     final back = tester.renderObject<RenderParagraph>(find.text(answer));
     expect(back.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: answer.length)), hasLength(2));
     expect(find.text(answer).hitTestable(), findsOneWidget);
+    expect(find.text('已到底').hitTestable(), findsOneWidget);
+    expect(find.text('已到底 · 上滑下一张'), findsNothing);
   });
 
   testWidgets('quoted and overwide command tokens reflow on a narrow large-text card', (tester) async {
@@ -438,17 +440,22 @@ void main() {
     await tester.tap(find.byTooltip('翻转'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(title), findsOneWidget);
-    final examples = find.text('用法示例');
-    final heading = find.ancestor(of: examples, matching: find.byType(SingleChildScrollView)).first;
-    expect(examples.hitTestable(), findsNothing);
-    for (final target in [...tokens.map(find.text), examples]) {
+    final header = find.byKey(const ValueKey('study-back-header'));
+    expect(find.descendant(of: header, matching: find.text('用法示例 · 示例 1 / 1')).hitTestable(), findsOneWidget);
+    final back = find.byKey(const ValueKey('command-examples'));
+    for (final target in tokens.map(find.text)) {
       final visible = target.hitTestable(at: const Alignment(-.99, 0));
       for (var i = 0; i < 12 && visible.evaluate().isEmpty; i++) {
-        await tester.drag(heading, const Offset(0, -56));
+        await tester.drag(back, const Offset(0, -56));
         await tester.pumpAndSettle();
       }
       expect(visible, findsOneWidget);
     }
+    final scroll = find.descendant(of: back, matching: find.byType(Scrollable));
+    final copy = find.byTooltip('复制：$title --help');
+    await tester.scrollUntilVisible(copy, 56, scrollable: scroll);
+    await tester.pumpAndSettle();
+    expect(copy.hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('更多操作'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, '阅读完整内容'));
@@ -462,8 +469,8 @@ void main() {
     }
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    final swipeArea = find.byKey(const ValueKey('command-back-swipe-area'));
-    await tester.flingFrom(tester.getCenter(swipeArea), const Offset(0, -400), 1500);
+    final gutter = tester.getRect(back).centerLeft - const Offset(8, 0);
+    await tester.flingFrom(gutter, const Offset(0, -400), 1500);
     await tester.pumpAndSettle();
     expect(find.text('Next card').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
