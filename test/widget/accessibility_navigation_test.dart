@@ -63,7 +63,9 @@ void main() {
     expect(burst.top, cardSize.height / 2 - 48);
     await tester.pumpAndSettle();
     expect(calls.where((call) => call == 'favorite'), hasLength(2));
-    await tester.tap(find.text('阅读完整内容'));
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '阅读完整内容'));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
     expect(calls.where((call) => call == 'explain'), hasLength(1));

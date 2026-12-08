@@ -8,7 +8,10 @@ import 'package:memoswish/domain/domain.dart';
 
 import '../../e2e/test_daemon.dart';
 
-Future<String> startIsolatedLearningDaemon({String extraConfig = ''}) async {
+Future<String> startIsolatedLearningDaemon({
+  String extraConfig = '',
+  String rootConfig = 'mode = "single_user"',
+}) async {
   final e2eUrl = Platform.environment['MEMOSWISH_E2E_URL'];
   if (e2eUrl == null || e2eUrl.trim().isEmpty) {
     throw StateError('Integration prerequisite missing: MEMOSWISH_E2E_URL');
@@ -18,7 +21,7 @@ Future<String> startIsolatedLearningDaemon({String extraConfig = ''}) async {
   final config = File('${fixture.path}/test.toml');
   // 只准备学习场景所需的数据，启动时不生成演示卡组和发音。
   await config.writeAsString('''
-mode = "single_user"
+$rootConfig
 seed_demo = false
 [tts]
 default_engine = "placeholder"

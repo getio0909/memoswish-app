@@ -16,7 +16,6 @@ import 'package:uuid/uuid.dart';
 
 import '../core/clock.dart';
 import '../core/config.dart';
-import '../core/edition.dart';
 import '../core/errors.dart';
 import '../data/api/account_repository.dart';
 import '../data/api/api_repositories.dart';
@@ -47,12 +46,12 @@ import '../engine/auth/social_login.dart';
 import '../engine/feedback/feedback_uploader.dart';
 import '../engine/feedback/implicit_feedback_tracker.dart';
 import '../engine/library/library_coordinator.dart';
+import 'community/community_providers.dart';
+import 'l10n/localization.dart';
+import 'privacy/privacy_controller.dart';
 
-/// release 即使保留旧偏好也不能显示 HUD。
-final debugHudAvailableProvider = Provider<bool>((ref) => !kReleaseMode);
-
-/// 发行配置只由宿主注入，账户范围仍由原状态机管理。
-final editionProvider = Provider<EditionConfiguration>((ref) => EditionConfiguration.community);
+/// 仅调试构建允许显示 HUD。
+final debugHudAvailableProvider = Provider<bool>((ref) => kDebugMode);
 
 /// SharedPreferences 实例（必须在 `main()` 中 override）。
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -83,9 +82,7 @@ final eventIdGeneratorProvider = Provider<EventIdGenerator>(
 );
 
 /// 会话 / 设置存储。
-final sessionStoreProvider = Provider<SessionStore>(
-  (ref) => PrefsSessionStore(ref.watch(sharedPreferencesProvider), prefix: ref.watch(editionProvider).preferencePrefix),
-);
+final sessionStoreProvider = Provider<SessionStore>((ref) => PrefsSessionStore(ref.watch(sharedPreferencesProvider)));
 
 /// 系统认证会话能力与登录协调器。
 final authBrowserProvider = Provider<AuthBrowser>((ref) => SystemAuthBrowser());
@@ -93,7 +90,6 @@ final socialLoginProvider = Provider<SocialLogin>((ref) {
   final flow = SocialLogin(
     browser: ref.watch(authBrowserProvider),
     secrets: SecureLoginSecrets(),
-    callbackUri: ref.watch(editionProvider).returnUri,
     clock: ref.watch(clockProvider),
   );
   ref.onDispose(flow.cancel);
@@ -158,6 +154,13 @@ final apiProvider = Provider<MemoswishApi?>((ref) {
       throw const LegacyServerException('Legacy compatibility deadline reached');
     }
   };
+  api.beforeWorkspaceRequest = () {
+    if (!ref.mounted ||
+        !identical(session, ref.read(sessionProvider)) ||
+        ref.read(studyAccessProvider) != StudyAccess.confirmed) {
+      throw const RequestException('Current privacy policy must be confirmed');
+    }
+  };
   final resources = ref.read(sessionResourcesProvider);
   Future<void> close() async => api.close();
   resources.register(close);
@@ -184,14 +187,11 @@ final authRepositoryProvider = Provider<AuthRepository>(
 /// 当前会话的账户操作和导出目的地。
 final accountRepositoryProvider = Provider<AccountRepository>((ref) => ApiAccountRepository(_requireApi(ref)));
 final fileAccountExportProvider = Provider<FileAccountExport>((ref) {
-  final edition = ref.watch(editionProvider);
   final scope = ref.watch(accountScopeProvider);
   final prefs = ref.read(sharedPreferencesProvider);
   final destination = FileAccountExport(
-    registerOwnership: scope == null
-        ? null
-        : () => PrefsScopeRegistry(prefs, prefix: edition.preferencePrefix).remember(scope),
-    fileName: scope == null ? '${edition.exportPrefix}.json' : '${edition.exportPrefix}-${scopeKey(scope)}.json',
+    registerOwnership: scope == null ? null : () => PrefsScopeRegistry(prefs).remember(scope),
+    fileName: scope == null ? 'learntok-account-export.json' : FileAccountExport.scopedFileName(scopeKey(scope)),
     share: (path) async {
       if (!Platform.isLinux) {
         await SharePlus.instance.share(
@@ -212,7 +212,6 @@ final accountExportDestinationProvider = Provider<AccountExportDestination>(
   (ref) => ref.watch(fileAccountExportProvider),
 );
 final accountActionsProvider = Provider<AccountActions>((ref) {
-  final edition = ref.watch(editionProvider);
   final repository = ref.watch(accountRepositoryProvider);
   final destination = ref.watch(accountExportDestinationProvider);
   final sessions = ref.read(sessionProvider.notifier);
@@ -238,10 +237,7 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
       accountWide: accountWide,
       workspaceWide: workspaceWide,
       closeAdmission: false,
-      additionalScopes: PrefsScopeRegistry(
-        prefs,
-        prefix: edition.preferencePrefix,
-      ).knownScopes(scope, workspaceWide: workspaceWide),
+      additionalScopes: PrefsScopeRegistry(prefs).knownScopes(scope, workspaceWide: workspaceWide),
     );
     await sessions._eraseScope(scope, cleanup, accountWide: accountWide);
     await learning?.finishExternalCleanup(scope, accountWide: accountWide, workspaceWide: workspaceWide);
@@ -260,15 +256,12 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
       await learning?.eraseMatching(
         scope,
         workspaceWide: true,
-        additionalScopes: PrefsScopeRegistry(
-          prefs,
-          prefix: edition.preferencePrefix,
-        ).knownScopes(scope, workspaceWide: true),
+        additionalScopes: PrefsScopeRegistry(prefs).knownScopes(scope, workspaceWide: true),
       );
-      final registry = PrefsScopeRegistry(prefs, prefix: edition.preferencePrefix);
+      final registry = PrefsScopeRegistry(prefs);
       for (final known in registry.knownScopes(scope, workspaceWide: true)) {
-        await PrefsSessionStore(prefs, prefix: edition.preferencePrefix).eraseCachedData(known);
-        await PrefsFeedbackQueueStore(prefs, scope: known, prefix: edition.preferencePrefix).erase();
+        await PrefsSessionStore(prefs).eraseCachedData(known);
+        await PrefsFeedbackQueueStore(prefs, scope: known).erase();
         final directory = Directory('${cacheRoot.path}/scoped-v2/${scopeKey(known)}');
         if (await FileSystemEntity.type(directory.path, followLinks: false) == FileSystemEntityType.directory) {
           await directory.delete(recursive: true);
@@ -276,7 +269,7 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
         if (destination is FileAccountExport) {
           await FileAccountExport(
             share: (_) async {},
-            fileName: '${edition.exportPrefix}-${scopeKey(known)}.json',
+            fileName: FileAccountExport.scopedFileName(scopeKey(known)),
             documentsDirectory: destination.documentsDirectory,
             cacheDirectory: destination.cacheDirectory,
             temporaryDirectory: destination.temporaryDirectory,
@@ -292,18 +285,18 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
       await learning?.eraseMatching(
         scope,
         accountWide: true,
-        additionalScopes: PrefsScopeRegistry(prefs, prefix: edition.preferencePrefix).knownScopes(scope),
+        additionalScopes: PrefsScopeRegistry(prefs).knownScopes(scope),
       );
       await Future.wait([
         if (queue is LearningOutbox) queue.erase(),
-        PrefsFeedbackQueueStore(prefs, scope: scope, prefix: edition.preferencePrefix).erase(),
+        PrefsFeedbackQueueStore(prefs, scope: scope).erase(),
         if (assets is AssetDiskCache) assets.erase(),
         if (destination is FileAccountExport) destination.erase(),
       ]);
-      final registry = PrefsScopeRegistry(prefs, prefix: edition.preferencePrefix);
+      final registry = PrefsScopeRegistry(prefs);
       for (final known in registry.knownScopes(scope)) {
-        await PrefsSessionStore(prefs, prefix: edition.preferencePrefix).eraseCachedData(known);
-        await PrefsFeedbackQueueStore(prefs, scope: known, prefix: edition.preferencePrefix).erase();
+        await PrefsSessionStore(prefs).eraseCachedData(known);
+        await PrefsFeedbackQueueStore(prefs, scope: known).erase();
         final directory = Directory('${cacheRoot.path}/scoped-v2/${scopeKey(known)}');
         if (await FileSystemEntity.type(directory.path, followLinks: false) == FileSystemEntityType.directory) {
           await directory.delete(recursive: true);
@@ -311,7 +304,7 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
         if (destination is FileAccountExport) {
           await FileAccountExport(
             share: (_) async {},
-            fileName: '${edition.exportPrefix}-${scopeKey(known)}.json',
+            fileName: FileAccountExport.scopedFileName(scopeKey(known)),
             documentsDirectory: destination.documentsDirectory,
             cacheDirectory: destination.cacheDirectory,
             temporaryDirectory: destination.temporaryDirectory,
@@ -372,6 +365,12 @@ final feedSnapshotStoreProvider = Provider<ScopedFeedStore>((ref) {
 final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
+    community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
+    communityLanguage: () {
+      final setting = ref.read(settingsProvider).locale;
+      final platformLocale = WidgetsBinding.instance.platformDispatcher.locale;
+      return resolveAppLocale(setting == 'system' ? platformLocale.toLanguageTag() : setting).languageCode;
+    },
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
   ),
@@ -382,15 +381,13 @@ final feedbackRepositoryProvider = Provider<FeedbackRepository>((ref) => ApiFeed
 
 /// 资产仓储只扫描固定范围目录，旧版根目录不参与命中。
 final assetRepositoryProvider = Provider<AssetRepository>((ref) {
-  final edition = ref.watch(editionProvider);
   final scope = ref.watch(accountScopeProvider);
   if (scope == null) throw StateError('No active account scope');
   final root = ref.watch(assetCacheDirectoryProvider);
   final cache = AssetDiskCache(
     api: _requireApi(ref),
     directory: Directory('${root.path}/scoped-v2/${scopeKey(scope)}'),
-    registerOwnership: () =>
-        PrefsScopeRegistry(ref.read(sharedPreferencesProvider), prefix: edition.preferencePrefix).remember(scope),
+    registerOwnership: () => PrefsScopeRegistry(ref.read(sharedPreferencesProvider)).remember(scope),
   );
   final resources = ref.read(sessionResourcesProvider);
   resources.register(cache.retire);
@@ -402,13 +399,10 @@ final assetRepositoryProvider = Provider<AssetRepository>((ref) {
   return cache;
 });
 
-/// 宿主在启动时打开单发行数据库，测试可注入自己的真实文件或内存工厂。
+/// 宿主在启动时打开主包学习数据库，测试可注入自己的真实文件或内存工厂。
 final learningDatabaseProvider = Provider<LearningDatabase>((ref) {
   final root = ref.watch(assetCacheDirectoryProvider);
-  final edition = ref.watch(editionProvider);
-  final db = LearningDatabase.lazy(
-    () => LearningDatabase.open('${root.path}/learntok-${edition.name}-learning.sqlite'),
-  );
+  final db = LearningDatabase.lazy(() => LearningDatabase.open('${root.path}/${LearningDatabase.storageFileName}'));
   ref.onDispose(() => unawaited(db.close().catchError((Object _) {})));
   return db;
 });
@@ -422,10 +416,7 @@ final feedbackQueueStoreProvider = Provider<FeedbackQueueStore>((ref) {
   final outbox = SqlLearningOutbox(
     ref.watch(learningDatabaseProvider),
     scope,
-    migrate: LegacyFeedbackMigration(
-      ref.watch(sharedPreferencesProvider),
-      prefix: ref.watch(editionProvider).preferencePrefix,
-    ).migrate,
+    migrate: LegacyFeedbackMigration(ref.watch(sharedPreferencesProvider)).migrate,
   );
   // 先排空 uploader；退役句柄随后关闭，避免阻止已经准入的最终曝光提交。
   return outbox;
@@ -493,7 +484,6 @@ final audioPayloadInspectorProvider = Provider<AudioPayloadInspector>(
 /// 每个混音器取得自己的终态准备池，后继原生准备等待旧池排空。
 final audioPlayerFactoryProvider = Provider.autoDispose<AudioPlayerFactory Function()>((ref) {
   ref.watch(sessionProvider);
-  ref.watch(editionProvider);
   final generations = ref.watch(playbackPreparationGenerationsProvider);
   final backend = ref.watch(audioBackendFactoryProvider);
   final inspect = ref.watch(audioPayloadInspectorProvider);
@@ -515,6 +505,7 @@ final audioTimingObserverProvider = Provider<void Function(int, String, int)?>((
 
 /// 埋点上报器（随会话重建，销毁时停止定时器，未上报事件已持久化）。
 final feedbackUploaderProvider = Provider<FeedbackUploader>((ref) {
+  final session = ref.watch(sessionProvider);
   final uploader = FeedbackUploader(
     repository: ref.watch(feedbackRepositoryProvider),
     flushFavorites: ref.watch(libraryCoordinatorProvider)?.flush,
@@ -522,6 +513,10 @@ final feedbackUploaderProvider = Provider<FeedbackUploader>((ref) {
     clock: ref.watch(clockProvider),
     scheduler: ref.watch(schedulerProvider),
     clientId: ref.watch(sessionStoreProvider).clientId(),
+    canUpload: () =>
+        ref.mounted &&
+        identical(session, ref.read(sessionProvider)) &&
+        ref.read(studyAccessProvider) == StudyAccess.confirmed,
   );
   final resources = ref.read(sessionResourcesProvider);
   resources.register(uploader.dispose);
@@ -1326,34 +1321,21 @@ class SettingsController extends Notifier<AppSettings> {
   /// 设置静音。
   Future<void> setMuted(bool muted) => _update(state.copyWith(muted: muted));
 
+  Future<void> setListenMode(bool enabled) => _update(state.copyWith(listenMode: enabled));
+
+  Future<void> setSpeechRate(double rate) => _update(state.copyWith(speechRate: rate.clamp(0.5, 2.0)));
+
   /// 设置 BGM 音量。
   Future<void> setBgmVolume(double volume) => _update(state.copyWith(bgmVolume: volume.clamp(0.0, 1.0)));
 
   /// 切换实时调试 HUD。
   Future<void> setShowDebugHud(bool show) => _update(state.copyWith(showDebugHud: show));
 
-  /// 切换界面语言（`'zh'` 或 `'en'`）。
+  /// 保存界面语言偏好。
   Future<void> setLocale(String locale) => _update(state.copyWith(locale: locale));
 
   Future<void> _update(AppSettings next) async {
     state = next;
     await ref.read(sessionStoreProvider).saveSettings(next);
   }
-}
-
-/// 默认的自托管服务器地址（编译期覆盖 > 上次使用 > 平台默认）。
-String defaultServerUrl({
-  String? lastUsed,
-  required bool isAndroid,
-  bool development = kDebugMode,
-  String override = AppConfig.serverUrlOverride,
-}) {
-  if (override.isNotEmpty) {
-    return override;
-  }
-  if (lastUsed != null && lastUsed.isNotEmpty) {
-    return lastUsed;
-  }
-  if (!development) return '';
-  return isAndroid ? AppConfig.androidEmulatorServerUrl : AppConfig.defaultDevServerUrl;
 }

@@ -2,8 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/config.dart';
-import 'package:memoswish/core/edition.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
@@ -15,60 +13,33 @@ import '../data/auth_account_api_test.dart' show FakeHttp;
 import '../support/fakes.dart';
 
 void main() {
-  for (final cloud in [false, true]) {
-    for (final locale in ['en', 'zh']) {
-      testWidgets('remote HTTP login shows HTTPS guidance ($locale, cloud=$cloud)', (tester) async {
-        await _checkLogin(tester, url: 'http://learn.example:8787', cloud: cloud, locale: locale, allowed: false);
-      });
-    }
+  for (final locale in ['en', 'zh']) {
+    testWidgets('remote HTTP login shows HTTPS guidance in $locale', (tester) async {
+      await _checkLogin(tester, url: 'http://example.com:8787', locale: locale, allowed: false);
+    });
+  }
 
-    for (final (transport, url) in [
-      ('HTTPS', 'https://learn.example:8787'),
-      ('local HTTP', AppConfig.defaultDevServerUrl),
-    ]) {
-      testWidgets('$transport login reaches the adapter (cloud=$cloud)', (tester) async {
-        await _checkLogin(tester, url: url, cloud: cloud, allowed: true);
-      });
-    }
-
-    final configured = cloud ? AppConfig.cloudUrl : AppConfig.serverUrlOverride;
-    if (configured.isNotEmpty) {
-      testWidgets('build-time URL follows the credential transport policy (cloud=$cloud)', (tester) async {
-        final uri = Uri.parse(normalizeBaseUrl(configured));
-        await _checkLogin(
-          tester,
-          url: configured,
-          cloud: cloud,
-          allowed: AccountScope.allowsCredentialTransport(uri),
-          useBuildSettings: true,
-        );
-      });
-    }
+  for (final (transport, url) in [('HTTPS', 'https://example.com:8787'), ('local HTTP', 'http://localhost:8787')]) {
+    testWidgets('$transport login reaches the adapter', (tester) async {
+      await _checkLogin(tester, url: url, allowed: true);
+    });
   }
 }
 
 Future<void> _checkLogin(
   WidgetTester tester, {
   required String url,
-  required bool cloud,
   required bool allowed,
   String locale = 'en',
-  bool useBuildSettings = false,
 }) async {
   final store = MemorySessionStore();
-  if (!cloud) {
-    final rememberedUrl = url == AppConfig.defaultDevServerUrl
-        ? 'https://remembered.example:8787'
-        : AppConfig.defaultDevServerUrl;
-    await store.saveLastServerUrl(useBuildSettings ? rememberedUrl : url);
-  }
+  await store.saveLastServerUrl(url);
   final http = FakeHttp()
     ..body = {...loadFixture('server-info.json'), 'protocol_version': '2.10.0', 'mode': 'multi_tenant'};
   final container = ProviderContainer(
     overrides: [
       sessionStoreProvider.overrideWithValue(store),
-      editionProvider.overrideWithValue(EditionConfiguration.commercial),
-      if (cloud && !useBuildSettings) officialCloudUrlProvider.overrideWithValue(url),
+      publicServerUrlProvider.overrideWithValue(null),
       apiFactoryProvider.overrideWithValue(
         (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
             MemoswishApi(baseUrl: url, accessToken: accessToken, mode: mode, dio: Dio()..httpClientAdapter = http),
@@ -88,19 +59,11 @@ Future<void> _checkLogin(
     ),
   );
   await tester.pumpAndSettle();
-  if (cloud) {
-    container.read(connectControllerProvider.notifier).setMode(ConnectionMode.cloud);
-  } else {
-    final field = find.byKey(const ValueKey('server-url-field'));
-    if (useBuildSettings || AppConfig.serverUrlOverride.isEmpty) {
-      expect(tester.widget<TextField>(field).controller!.text, url);
-    } else {
-      await tester.enterText(field, url);
-    }
-    final button = find.byKey(const ValueKey('connect-button'));
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-  }
+  final field = find.byKey(const ValueKey('server-url-field'));
+  expect(tester.widget<TextField>(field).controller!.text, url);
+  final button = find.byKey(const ValueKey('connect-button'));
+  await tester.ensureVisible(button);
+  await tester.tap(button);
   await tester.pumpAndSettle();
 
   final baseUrl = normalizeBaseUrl(url);
@@ -126,7 +89,7 @@ Future<void> _checkLogin(
     expect(login.data, containsPair('password', 'sentinel'));
     expect(login.followRedirects, isFalse);
     expect(store.session?.baseUrl, baseUrl);
-    expect(store.session?.mode, cloud ? ConnectionMode.cloud : ConnectionMode.selfHosted);
+    expect(store.session?.mode, ConnectionMode.selfHosted);
   } else {
     expect(guidance, findsOneWidget);
     expect(http.requests, hasLength(1));

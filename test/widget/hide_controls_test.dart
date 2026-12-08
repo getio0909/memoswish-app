@@ -13,6 +13,7 @@ import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -116,6 +117,7 @@ void main() {
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
             audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             audioSessionProvider.overrideWithValue(SilentAudioSession()),
           ],
           child: const MaterialApp(
@@ -127,7 +129,7 @@ void main() {
       );
       await tester.pump();
       feed.pending.single.complete(liveResult(testPage(10)));
-      await tester.pump();
+      await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
       final controller = container.read(feedControllerProvider.notifier);
       final cardId = controller.tracker.currentCardId!;
@@ -170,7 +172,7 @@ void main() {
       await tester.pump();
       expect(feed.requests, hasLength(2));
       feed.pending[1].complete(liveResult(testPage(10)));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(container.read(feedControllerProvider).items.any((item) => item.card.id == cardId), isFalse);
       expect(controller.prefetch.items.any((item) => item.card.id == cardId), isFalse);
       expect(controller.tracker.currentCardId, 'card1');
@@ -207,6 +209,7 @@ void main() {
               feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
               assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
               audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+              studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
               audioSessionProvider.overrideWithValue(SilentAudioSession()),
             ],
             child: const MaterialApp(
@@ -218,7 +221,7 @@ void main() {
         );
         await tester.pump();
         feed.pending[0].complete(liveResult(testPage(10)));
-        await tester.pump();
+        await tester.pumpAndSettle();
         final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
         final controller = container.read(feedControllerProvider.notifier);
         final cardId = controller.tracker.currentCardId!;
@@ -229,7 +232,7 @@ void main() {
         await tester.pump();
         if (installBeforeSuccess) {
           feed.pending[1].complete(liveResult(testPage(10)));
-          await tester.pump();
+          await tester.pumpAndSettle();
           expect(controller.tracker.currentCardId, cardId);
           expect(players.players['tts']!.isPlaying, isTrue);
         }
@@ -261,7 +264,7 @@ void main() {
         // 新世代首屏即使携带旧卡，也必须在入池和曝光前应用排除。
         expect(feed.pending.length, 3);
         feed.pending[2].complete(liveResult(testPage(10)));
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(container.read(feedControllerProvider).selectedDeckId, 'deck');
         expect(container.read(feedControllerProvider).items.any((item) => item.card.id == cardId), isFalse);
         expect(controller.tracker.currentCardId, 'card1');
@@ -301,7 +304,7 @@ void main() {
         expect(container.read(feedControllerProvider).items, isEmpty);
         expect(controller.tracker.isActive, isFalse);
         feed.pending[5].complete(liveResult(FeedPage.fromJson(eligiblePage)));
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(controller.tracker.currentCardId, cardId);
         expect(container.read(feedControllerProvider).items.first.card.id, cardId);
         controller.tracker.discard();
@@ -357,6 +360,7 @@ void main() {
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
             audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             audioSessionProvider.overrideWithValue(SilentAudioSession()),
           ],
           child: const MaterialApp(
@@ -411,6 +415,7 @@ void main() {
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
             audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             audioSessionProvider.overrideWithValue(SilentAudioSession()),
           ],
           child: const MaterialApp(
@@ -423,8 +428,8 @@ void main() {
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
       final controller = container.read(feedControllerProvider.notifier);
-      controller.onSwipeStarted();
-      controller.onSwipeSettled(1, 1);
+      clock.advance(const Duration(seconds: 1));
+      tester.widget<PageView>(find.byType(PageView)).controller!.jumpToPage(1);
       await tester.pumpAndSettle();
       expect(container.read(feedControllerProvider).emittedFeedback, 1);
       final pending = container.read(feedbackUploaderProvider).pendingCount;

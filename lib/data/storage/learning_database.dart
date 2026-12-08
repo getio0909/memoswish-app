@@ -1,4 +1,4 @@
-/// 单发行数据库；范围、迁移标记及待办通过同一事务 API 管理。
+/// 本地学习数据库；范围、迁移标记及待办通过同一事务 API 管理。
 library;
 
 import 'dart:io';
@@ -10,6 +10,9 @@ import '../../domain/entities/account_scope.dart';
 import '../../domain/ports/learning_store.dart';
 
 class LearningDatabase {
+  // 保留原主包的数据库文件名以就地恢复待发操作。
+  static const storageFileName = 'learntok-community-learning.sqlite';
+
   LearningDatabase(Database database) : _database = Future.value(database);
   LearningDatabase.lazy(Future<LearningDatabase> Function() open) : _open = open;
   Future<LearningDatabase> Function()? _open;

@@ -19,7 +19,9 @@ void main() {
   test('fresh authenticated workspace installs, authors, imports and survives daemon restart', () async {
     final dir = await Directory.systemTemp.createTemp('memoswish-p31-live-');
     final config = File('${dir.path}/test.toml');
-    await config.writeAsString('mode="multi_tenant"\nregistration_open=true\nseed_demo=false\n');
+    await config.writeAsString(
+      'mode="multi_tenant"\nregistration_open=true\nseed_demo=false\n[community]\nenabled=true\n',
+    );
     Process? process;
     StreamSubscription<String>? log;
     StreamSubscription<List<int>>? stdout;
@@ -140,9 +142,100 @@ void main() {
       final exported = await api.exportPortableDeck(imported.id);
       expect(exported.version, '2.1');
       expect(exported.content.version, '1.1');
+      final publisher = CommunityRepository(api);
+      Future<PublicDeckDetail> share(LearnCard card, PublicationTarget target) async {
+        final proposal = await publisher.propose(
+          CommunityProposalRequest(
+            target: target,
+            sourceDeckId: deck.id,
+            sourceDeckRevision: deck.revision!,
+            cards: [CommunitySourceCard(cardId: card.id, revision: card.revision)],
+            title: deck.title,
+            description: 'Fixture for Community updates',
+            tags: const ['practice'],
+            language: 'en-US',
+            pseudonym: 'Sample author',
+            credits: 'Original exercise',
+            sources: const ['Original exercise notes'],
+            rightsStatement: 'Original writing',
+            modificationNote: 'Exercise edition',
+          ),
+        );
+        return publisher.approve(
+          CommunityApproval(
+            proposalId: proposal.receipt.proposalId,
+            snapshotDigest: proposal.receipt.snapshotDigest,
+            license: CommunityLicense.ccBySa40,
+          ),
+        );
+      }
+
+      final firstVersion = await share(corrected, const PublishTarget());
+      final learningRoot = await public.registerSession(
+        const RegisterRequest(
+          email: 'learner-live@example.com',
+          password: 'learner-test-password-long',
+          displayName: 'Learner',
+        ),
+      );
+      final learnerAccount = client(url, learningRoot.accessToken);
+      final learnerWorkspace = await learnerAccount.selectWorkspace(
+        (await learnerAccount.memberships()).single.tenantId,
+      );
+      final learner = client(url, learnerWorkspace.accessToken);
+      final community = CommunityRepository(learner);
+      final join = CommunityFork(publicDeckId: firstVersion.publicDeckId, publicVersion: firstVersion.publicVersion);
+      expect((await community.forkOverlap(join)).decks, isEmpty);
+      final copy = await community.fork(join);
+      final priorCard = (await learner.contentCards(copy.deckId)).single;
+      expect((await community.forkOverlap(join)).decks, isEmpty);
+      expect((await community.fork(join)).deckId, copy.deckId);
+      final overlap = await publisher.forkOverlap(join);
+      expect(overlap.decks.single.deckId, deck.id);
+      expect(overlap.decks.single.matchingCards, 1);
+      expect(overlap.decks.single.sameLineage, isTrue);
+
+      final edited = await api.saveContentCard(
+        CardSave(
+          card: CardDraft(
+            id: corrected.id,
+            deckId: deck.id,
+            expectedRevision: corrected.revision,
+            front: const CardFace(title: 'Question'),
+            back: const CardFace(
+              blocks: [CodeBlock(language: 'bash', source: 'find . -type f')],
+            ),
+          ),
+          provenance: const ContentProvenance(method: 'manual', rights: 'Apache-2.0'),
+          publish: true,
+        ),
+      );
+      final secondVersion = await share(edited, UpdateTarget(firstVersion.publicDeckId, firstVersion.publicVersion));
+      final diff = await community.forkDiff(
+        CommunityForkUpdate(
+          deckId: copy.deckId,
+          publicDeckId: copy.publicDeckId,
+          publicVersion: secondVersion.publicVersion,
+        ),
+      );
+      expect(diff.edited, 1);
+      expect(diff.entries.single.changes.single.after, [
+        (text: 'find . -type f', code: true),
+        (text: 'language: bash', code: false),
+      ]);
+      final applied = await community.updateFork(
+        CommunityForkUpdate(
+          deckId: copy.deckId,
+          publicDeckId: copy.publicDeckId,
+          publicVersion: secondVersion.publicVersion,
+          previewToken: diff.previewToken,
+        ),
+      );
+      expect(applied.updated, 1);
+      expect((await learner.contentCards(copy.deckId)).single.id, priorCard.id);
       await stop();
       final restarted = client(await start(), token);
-      expect((await restarted.card(corrected.id)).revision, corrected.revision);
+      expect((await restarted.card(edited.id)).revision, edited.revision);
       expect((await restarted.installContentStarter(starter.id, 'live-starter')).id, installed.id);
       expect((await restarted.importContent(input)).id, imported.id);
     } catch (error) {

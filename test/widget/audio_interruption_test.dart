@@ -9,6 +9,7 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/reader_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/audio_session.dart';
@@ -45,6 +46,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(assets),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: Consumer(
@@ -66,7 +68,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Audio paused. Select Resume audio to continue.'), findsOneWidget);
     expect(find.text('Resume audio'), findsOneWidget);
-    await tester.tap(find.text('Read full content'));
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
     await tester.pumpAndSettle();
     expect(find.byType(ReaderScreen), findsOneWidget);
     expect(container.read(feedControllerProvider).audioInterrupted, true);
@@ -94,6 +98,7 @@ void main() {
     final players = FakePlayerFactory();
     final assets = FakeAssetRepository(autoComplete: false);
     final audio = _Session();
+    final feedback = FakeFeedbackRepository();
     addTearDown(audio.close);
     final session = Session(
       mode: ConnectionMode.selfHosted,
@@ -107,10 +112,11 @@ void main() {
           clockProvider.overrideWithValue(clock),
           schedulerProvider.overrideWithValue(ManualScheduler(clock)),
           feedRepositoryProvider.overrideWithValue(FakeFeedRepository([testPage(10)])),
-          feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
+          feedbackRepositoryProvider.overrideWithValue(feedback),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(assets),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(audio),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -142,20 +148,29 @@ void main() {
     audio.source.add(AudioSessionEvent.interruptionBegan);
     clock.advance(const Duration(seconds: 30));
     players.players['tts']!.complete();
-    controller.onSwipeSettled(1, 1);
-    expect(container.read(feedControllerProvider).currentIndex, 0);
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    pages.jumpToPage(1);
+    await tester.pump();
+    expect(container.read(feedControllerProvider).currentIndex, 1);
+    expect(container.read(feedControllerProvider).lifecycle, isA<FeedPaused>());
+    expect(players.players['tts']!.isPlaying, isFalse);
+    clock.advance(const Duration(seconds: 5));
+    expect(controller.tracker.currentDwellMs(), 0);
     audio.source.add(AudioSessionEvent.interruptionEnded);
     await tester.pump();
     clock.advance(const Duration(seconds: 2));
     players.players['tts']!.complete();
     await tester.pump();
-    expect(controller.tracker.currentDwellMs(), 3000);
+    expect(controller.tracker.currentDwellMs(), 2000);
     expect(controller.mixer.loopCount, 0);
-    controller.onSwipeSettled(1, 1);
+    pages.jumpToPage(2);
     await tester.pump();
-    final event = container.read(feedbackUploaderProvider).pending.single.event;
-    expect(event.dwellTimeMs, 3000);
-    expect(event.loopCount, 0);
+    final events = [
+      for (final batch in feedback.batches) ...batch.events,
+      for (final item in container.read(feedbackUploaderProvider).pending) item.event,
+    ];
+    expect(events.map((event) => event.dwellTimeMs), [1000, 2000]);
+    expect(events.map((event) => event.loopCount), [0, 0]);
     controller.stop();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../privacy/privacy_controller.dart';
 import 'diagnostic_controller.dart';
@@ -42,7 +43,7 @@ class DiagnosticControl extends ConsumerWidget {
               } catch (_) {}
               if (!opened && context.mounted) {
                 ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: LocalizedText((s) => s.privacyLinkFailed)));
+                    .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.privacyLinkFailed)));
               }
             },
             child: Text(strings.diagnosticNotice),

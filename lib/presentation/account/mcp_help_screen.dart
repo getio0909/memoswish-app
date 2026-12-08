@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -34,7 +35,7 @@ class McpHelpScreen extends ConsumerWidget {
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: value));
           if (context.mounted && identical(ref.read(sessionProvider), session)) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.mcpCopied)));
+            ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.mcpCopied)));
           }
         },
       ),
@@ -50,12 +51,14 @@ class McpHelpScreen extends ConsumerWidget {
           const Divider(),
           Text(session.serverInfo.features.contains('mcp-oauth-workspace') ? s.mcpConsentHint : s.mcpUnconfirmed),
           copyField(s.mcpWorkspaceId, workspace),
+          Text(s.mcpCommunityPublishHelp),
           const Divider(),
           if (session.isOpaque && session.serverInfo.supportsAccessInventory) ...[
             Text(s.mcpGrantHelp),
             OutlinedButton(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                motionPageRoute<void>(
+                  context,
                   builder: (_) => AccessScreen(session: session, initialKind: AccessKind.grants),
                 ),
               ),

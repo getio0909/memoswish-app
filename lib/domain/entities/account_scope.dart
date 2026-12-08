@@ -56,6 +56,9 @@ class AccountScope {
   /// 版本化结构编码避免分隔符与路径注入歧义。
   String get encoding => jsonEncode([2, kind, server, tenantId, userId]);
 
+  /// 账户级政策与工作区无关，仍按服务端隔离。
+  String get accountEncoding => jsonEncode([1, kind, server, userId]);
+
   static String _identity(String value) {
     if (value.trim().isEmpty) throw const FormatException('Nonempty account identity required');
     return value;

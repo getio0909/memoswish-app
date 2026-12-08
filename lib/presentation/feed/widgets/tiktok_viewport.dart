@@ -1,14 +1,13 @@
-/// TikTok 式全屏吸附滑动容器（TikTok Viewport）。
-///
-/// - 纵向 PageView，单卡吸附，仅保留上下滑动；
-/// - 用原始指针事件 + [VelocityTracker] 测量抬手速度（不干扰手势竞技场）；
-/// - 滚动开始（手指拖动）回调 [onSwipeStarted]，滚动结束回调 [onSettled]（最终页码 + 视口高度/秒）。
+/// 纵向全屏吸附滑动容器。
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../engine/feedback/implicit_feedback_tracker.dart';
+import '../../accessibility/motion.dart';
 
 /// 全屏吸附滑动容器。
 class TikTokViewport extends StatefulWidget {
@@ -23,8 +22,9 @@ class TikTokViewport extends StatefulWidget {
     this.baseOffset = 0,
     this.currentIndex = 0,
     this.contextGeneration = 0,
-    this.enabled = true,
     this.findChildIndexCallback,
+    this.onIdlePage,
+    this.chainInnerScrolls = false,
   });
 
   /// 页面控制器。
@@ -35,10 +35,8 @@ class TikTokViewport extends StatefulWidget {
   final int baseOffset;
   final int currentIndex;
   final int contextGeneration;
-  final bool enabled;
   final int? Function(Key)? findChildIndexCallback;
-
-  /// 卡片构建器。
+  final bool chainInnerScrolls;
   final IndexedWidgetBuilder itemBuilder;
 
   /// 手指开始拖动。
@@ -47,96 +45,408 @@ class TikTokViewport extends StatefulWidget {
   /// 吸附完成：最终页码与划走速度（视口高度/秒）。
   final void Function(int index, double velocity) onSettled;
 
+  /// 布局完成后报告空闲视口中的整页，包括首次显示与原位替换。
+  final ValueChanged<int>? onIdlePage;
+
   @override
   State<TikTokViewport> createState() => _TikTokViewportState();
 }
 
-class _TikTokViewportState extends State<TikTokViewport> {
-  VelocityTracker? _velocityTracker;
+class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProviderStateMixin {
+  static const _pageEpsilon = 1e-6;
+  static const _edgeTolerance = 1.0;
+  final Set<int> _pointers = {};
+  late final AnimationController _animation;
+  _PagingDrag? _drag;
+  ({double from, int target})? _snap;
   double _releaseVelocityPx = 0;
-  double _viewportHeight = 1;
   bool _scrolling = false;
   bool _rebasing = false;
+  bool _idleCheckScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _animation = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 275),
+      animationBehavior: AnimationBehavior.preserve,
+    )..addListener(_applySnapFrame);
+    if (widget.onIdlePage != null) _scheduleIdleCheck();
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant TikTokViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final historyChanged = oldWidget.baseOffset != widget.baseOffset;
-    final contextChanged = oldWidget.contextGeneration != widget.contextGeneration;
-    final newlyBlocked = oldWidget.enabled && !widget.enabled;
-    if (!historyChanged && !contextChanged && !newlyBlocked) return;
-    _rebasing = true;
-    _scrolling = false;
-    if (widget.controller.hasClients) {
-      widget.controller.jumpToPage(widget.currentIndex - widget.baseOffset);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _rebasing = false;
-    });
-  }
-
-  void _onPointerDown(PointerDownEvent e) {
-    _velocityTracker = VelocityTracker.withKind(e.kind)..addPosition(e.timeStamp, e.position);
-  }
-
-  void _onPointerMove(PointerMoveEvent e) => _velocityTracker?.addPosition(e.timeStamp, e.position);
-
-  void _onPointerUp(PointerUpEvent e) {
-    final tracker = _velocityTracker;
-    if (tracker != null) {
-      tracker.addPosition(e.timeStamp, e.position);
-      _releaseVelocityPx = tracker.getVelocity().pixelsPerSecond.dy;
-    }
-    _velocityTracker = null;
-  }
-
-  bool _onScroll(ScrollNotification n) {
-    // 只关心 PageView 自身（depth 0），忽略卡片内部的滚动视图
-    if (n.depth != 0 || _rebasing) {
-      return false;
-    }
-    if (n is ScrollStartNotification) {
-      _scrolling = true;
-      if (n.dragDetails != null) {
-        widget.onSwipeStarted();
-      } else {
-        // 按钮与键盘导航不沿用上一次触摸的速度。
-        _releaseVelocityPx = 0;
-      }
-    } else if (n is ScrollEndNotification && _scrolling) {
+    final contextChanged =
+        oldWidget.contextGeneration != widget.contextGeneration || oldWidget.controller != widget.controller;
+    if (contextChanged) {
+      _drag = null;
+      _snap = null;
+      _animation.stop();
       _scrolling = false;
-      final page = widget.controller.hasClients ? (widget.controller.page ?? 0).round() : 0;
-      final velocity = ImplicitFeedbackTracker.viewportsPerSecond(_releaseVelocityPx, _viewportHeight);
       _releaseVelocityPx = 0;
-      widget.onSettled(widget.baseOffset + page, velocity);
+    }
+    if (contextChanged || oldWidget.baseOffset != widget.baseOffset) {
+      final position = widget.controller.hasClients ? widget.controller.position : null;
+      if (position != null) {
+        final page = widget.controller.page;
+        _rebasing = true;
+        if (!contextChanged && page != null && (_snap != null || _drag?.direct == true)) {
+          // 保留动画或拖动的逻辑位置，窗口裁剪只改变本地下标。
+          _jumpToLocalPage(page + oldWidget.baseOffset - widget.baseOffset);
+        } else {
+          _scrolling = false;
+          widget.controller.jumpToPage(widget.currentIndex - widget.baseOffset);
+        }
+        _rebasing = false;
+      }
+    }
+    if (_scrolling || widget.onIdlePage != null) _scheduleIdleCheck();
+  }
+
+  void _beginPointer(PointerEvent event) {
+    _pointers.add(event.pointer);
+    if (_pointers.length > 1) {
+      _drag?.cancelled = true;
+      return;
+    }
+    if (_snap != null) {
+      // 按住吸附时保留同一个目的页，抬手后继续剩余的动画。
+      _animation.stop();
+      return;
+    }
+    final controller = widget.controller;
+    if (!controller.hasClients || _scrolling) return;
+    final position = controller.position;
+    final origin = widget.currentIndex;
+    final page = controller.page;
+    if (page == null || (page + widget.baseOffset - origin).abs() > _pageEpsilon) return;
+    _drag = _PagingDrag(
+      event,
+      origin: origin,
+      generation: widget.contextGeneration,
+      height: position.viewportDimension,
+    );
+  }
+
+  void _movePointer(PointerEvent event, double y, {bool sampleVelocity = true}) {
+    final drag = _drag;
+    if (drag != null && event.pointer == drag.pointer && !drag.cancelled) {
+      drag.move(y, event.timeStamp, sampleVelocity: sampleVelocity);
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    // Flutter 补发的抬手坐标参与全程位移，不计入近期采样。
+    _movePointer(event, event.localPosition.dy, sampleVelocity: !event.synthesized);
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    _movePointer(event, event.localPosition.dy, sampleVelocity: false);
+    _finishPointer(event);
+  }
+
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent event) =>
+      _movePointer(event, event.localPosition.dy + event.localPan.dy);
+
+  void _finishPointer(PointerEvent event, {bool cancelled = false}) {
+    if (cancelled) _drag?.cancelled = true;
+    if (!_pointers.remove(event.pointer) || _pointers.isNotEmpty) return;
+    final drag = _drag;
+    _drag = null;
+    if (_snap != null && _animation.value < 1) {
+      if (reduceMotionOf(context)) {
+        _animation.value = 1;
+      } else {
+        _animation.forward();
+      }
+    } else if (drag != null && drag.generation == widget.contextGeneration) {
+      final velocity = drag.releaseVelocity(event.timeStamp);
+      final direction = drag.releaseDirection(velocity);
+      final fromEdge = widget.chainInnerScrolls && (drag.innerDirections?.contains(direction) ?? false);
+      if (drag.direct || fromEdge) {
+        final neighbor = drag.origin + direction;
+        final target = !_containsIndex(drag.origin)
+            ? widget.currentIndex
+            : (_containsIndex(neighbor) ? neighbor : drag.origin);
+        _releaseVelocityPx = velocity;
+        _startSnap(target);
+      }
+    }
+    if (_scrolling || widget.onIdlePage != null) _scheduleIdleCheck();
+  }
+
+  bool _containsIndex(int logicalIndex) =>
+      logicalIndex >= widget.baseOffset && logicalIndex < widget.baseOffset + widget.itemCount;
+
+  void _recordInnerDrag(ScrollNotification notification) {
+    final drag = _drag;
+    if (drag == null || drag.direct || !widget.chainInnerScrolls || notification.metrics.axis != Axis.vertical) return;
+    final metrics = notification.metrics;
+    final atMin = metrics.pixels - metrics.minScrollExtent <= _edgeTolerance;
+    final atMax = metrics.maxScrollExtent - metrics.pixels <= _edgeTolerance;
+    final axisSign = metrics.axisDirection == AxisDirection.up ? -1 : 1;
+    if (notification is ScrollStartNotification && notification.dragDetails != null && drag.innerDirections == null) {
+      // 两端的容差重叠时，保留两个方向，由实际移动决定。
+      drag.innerDirections = {if (atMin) -axisSign, if (atMax) axisSign};
+    } else if (notification is ScrollUpdateNotification && notification.dragDetails != null) {
+      final delta = (notification.scrollDelta ?? 0) * axisSign;
+      // 仅允许把起点处的边缘误差推完。向内容内部移动会将本次拖动留给内容。
+      if (delta != 0) {
+        final atEdge = delta < 0 ? atMin : atMax;
+        drag.innerDirections?.removeWhere((direction) => !atEdge || direction != delta.sign);
+      }
+    }
+  }
+
+  void _startSnap(int target) {
+    final page = widget.controller.page;
+    if (page == null) return;
+    _snap = (from: page + widget.baseOffset, target: target);
+    if (!_scrolling) {
+      _scrolling = true;
+      widget.onSwipeStarted();
+    }
+    if (reduceMotionOf(context) || (page + widget.baseOffset - target).abs() <= _pageEpsilon) {
+      _animation.value = 1;
+    } else {
+      _animation.forward(from: 0);
+    }
+  }
+
+  void _applySnapFrame() {
+    final snap = _snap;
+    if (snap == null || !widget.controller.hasClients) return;
+    final target = _containsIndex(snap.target) ? snap.target : widget.currentIndex;
+    final t = Curves.easeOutCubic.transform(_animation.value);
+    final landed = _animation.value == 1;
+    final page = landed ? target.toDouble() : snap.from + (target - snap.from) * t;
+    _jumpToLocalPage(page - widget.baseOffset);
+    if (landed) _scheduleIdleCheck();
+  }
+
+  void _jumpToLocalPage(double page) {
+    final position = widget.controller.position;
+    if (!position.hasContentDimensions || position.viewportDimension <= 0 || widget.itemCount == 0) return;
+    final local = page.clamp(0, widget.itemCount - 1);
+    final pixels = position.minScrollExtent + local * position.viewportDimension * widget.controller.viewportFraction;
+    position.jumpTo(pixels);
+  }
+
+  void _scheduleIdleCheck() {
+    if (_idleCheckScheduled) return;
+    _idleCheckScheduled = true;
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      _idleCheckScheduled = false;
+      if (mounted) _reportIdlePage();
+    });
+    binding.ensureVisualUpdate();
+  }
+
+  void _reportIdlePage() {
+    final controller = widget.controller;
+    if (_pointers.isNotEmpty || (_snap != null && _animation.value < 1) || !controller.hasClients) return;
+    final position = controller.position;
+    if (position.isScrollingNotifier.value ||
+        !position.hasContentDimensions ||
+        position.viewportDimension <= 0 ||
+        position.outOfRange) {
+      return;
+    }
+    final page = controller.page;
+    if (page == null) return;
+    final localIndex = page.round();
+    if ((page - localIndex).abs() > _pageEpsilon || localIndex < 0 || localIndex >= widget.itemCount) return;
+    final index = widget.baseOffset + localIndex;
+    _snap = null;
+    if (_scrolling) {
+      _scrolling = false;
+      final velocity = ImplicitFeedbackTracker.viewportsPerSecond(_releaseVelocityPx, position.viewportDimension);
+      _releaseVelocityPx = 0;
+      widget.onSettled(index, velocity);
+    }
+    widget.onIdlePage?.call(index);
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (_rebasing || _snap != null) return false;
+    if (notification.depth != 0) {
+      _recordInnerDrag(notification);
+    } else if (notification is ScrollStartNotification) {
+      final drag = _drag;
+      if (notification.dragDetails != null && (drag?.direct == false || _pointers.isEmpty)) {
+        if (drag != null) drag.direct = true;
+        widget.onSwipeStarted();
+      }
+      _scrolling = true;
+    } else if (notification is ScrollEndNotification && _scrolling) {
+      _scheduleIdleCheck();
     }
     return false;
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _viewportHeight = constraints.maxHeight.isFinite ? constraints.maxHeight : 1;
-        return Listener(
-          onPointerDown: _onPointerDown,
-          onPointerMove: _onPointerMove,
-          onPointerUp: _onPointerUp,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: PageView.builder(
-              key: const ValueKey('tiktok-viewport'),
-              controller: widget.controller,
-              scrollDirection: Axis.vertical,
-              physics: widget.enabled ? null : const NeverScrollableScrollPhysics(),
-              itemCount: widget.itemCount,
-              itemBuilder: widget.itemBuilder,
-              findChildIndexCallback: widget.findChildIndexCallback,
-            ),
-          ),
-        );
-      },
-    );
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: _beginPointer,
+    onPointerMove: _onPointerMove,
+    onPointerUp: _onPointerUp,
+    onPointerCancel: (event) => _finishPointer(event, cancelled: true),
+    onPointerPanZoomStart: _beginPointer,
+    onPointerPanZoomUpdate: _onPanZoomUpdate,
+    onPointerPanZoomEnd: _finishPointer,
+    child: NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: PageView.builder(
+        key: const ValueKey('tiktok-viewport'),
+        controller: widget.controller,
+        scrollDirection: Axis.vertical,
+        dragStartBehavior: DragStartBehavior.down,
+        pageSnapping: false,
+        physics: _StudyPagePhysics(
+          page: () => widget.currentIndex - widget.baseOffset,
+          pointerActive: () => _pointers.isNotEmpty || _snap != null,
+          dragAllowed: () => _drag?.cancelled == false && _snap == null,
+        ),
+        itemCount: widget.itemCount,
+        itemBuilder: widget.itemBuilder,
+        findChildIndexCallback: widget.findChildIndexCallback,
+      ),
+    ),
+  );
+}
+
+class _PagingDrag {
+  _PagingDrag(PointerEvent event, {required this.origin, required this.generation, required this.height})
+    : pointer = event.pointer,
+      _startY = event.localPosition.dy,
+      _startTime = event.timeStamp,
+      _lastY = event.localPosition.dy,
+      _samples = [(y: event.localPosition.dy, time: event.timeStamp)];
+
+  static const _minimumTravel = 24.0;
+  static const _minimumSpeed = 300.0;
+  static const _jitterTolerance = 2.0;
+  static const _movementTimeout = Duration(milliseconds: 40);
+  static const _averageVelocityWindow = Duration(milliseconds: 300);
+
+  final int pointer;
+  final int origin;
+  final int generation;
+  final double height;
+  final double _startY;
+  final Duration _startTime;
+  final List<({double y, Duration time})> _samples;
+  double _lastY;
+  bool cancelled = false;
+  bool direct = false;
+  Set<int>? innerDirections;
+
+  void move(double y, Duration time, {required bool sampleVelocity}) {
+    _lastY = y;
+    if (!sampleVelocity || y == _samples.last.y) return;
+    if (time == _samples.last.time) _samples.removeLast();
+    _samples.add((y: y, time: time));
+    // 保留窗口前的最后一个坐标，作为窗口内首个移动的起点。
+    while (_samples.length > 1 && time - _samples[1].time > _movementTimeout) {
+      _samples.removeAt(0);
+    }
+  }
+
+  double releaseVelocity(Duration time) {
+    if (cancelled) return 0;
+    final last = _samples.last;
+    final recentMovement = time - last.time <= _movementTimeout;
+    final recentVelocity = recentMovement ? _recentVelocity() : 0.0;
+    final elapsed = time - _startTime;
+    if (elapsed <= Duration.zero || elapsed > _averageVelocityWindow) return recentVelocity;
+
+    final movement = _lastY - _startY;
+    final liftShift = _lastY - last.y;
+    // 稀疏输入可能到抬手才给出终点，忽略容差内的抬手抖动。
+    final movedOnLift = liftShift.abs() > _jitterTolerance && liftShift.sign == movement.sign;
+    if (!movedOnLift && !_hasRecentTravel(time)) return recentVelocity;
+    final averageVelocity = movement * Duration.microsecondsPerSecond / elapsed.inMicroseconds;
+    return averageVelocity.abs() > recentVelocity.abs() ? averageVelocity : recentVelocity;
+  }
+
+  bool _hasRecentTravel(Duration time) {
+    var minY = _samples.last.y;
+    var maxY = minY;
+    for (var index = _samples.length - 1; index > 0; index--) {
+      if (time - _samples[index].time > _movementTimeout) break;
+      final previousY = _samples[index - 1].y;
+      minY = math.min(minY, previousY);
+      maxY = math.max(maxY, previousY);
+      if (maxY - minY > _jitterTolerance) return true;
+    }
+    return false;
+  }
+
+  double _recentVelocity() {
+    final last = _samples.last;
+    // 用最近一次连续同向移动估速，避免最后一个间隔主导结果。
+    var first = last;
+    var direction = 0.0;
+    for (var index = _samples.length - 2; index >= 0; index--) {
+      final sample = _samples[index];
+      if (last.time - sample.time > _movementTimeout) break;
+      final step = (first.y - sample.y).sign;
+      if (direction != 0 && step != direction) break;
+      direction = step;
+      first = sample;
+    }
+    final elapsed = (last.time - first.time).inMicroseconds;
+    return elapsed > 0 ? (last.y - first.y) * Duration.microsecondsPerSecond / elapsed : 0;
+  }
+
+  int releaseDirection(double velocity) {
+    final movement = _lastY - _startY;
+    if (cancelled || movement.abs() < _minimumTravel) return 0;
+    final farEnough = movement.abs() >= height * .2;
+    final fastEnough = velocity.abs() >= _minimumSpeed && velocity.sign == movement.sign;
+    return farEnough || fastEnough ? -movement.sign.toInt() : 0;
+  }
+}
+
+class _StudyPagePhysics extends ScrollPhysics {
+  const _StudyPagePhysics({required this.page, required this.pointerActive, required this.dragAllowed, super.parent});
+  final int Function() page;
+  final bool Function() pointerActive;
+  final bool Function() dragAllowed;
+
+  @override
+  _StudyPagePhysics applyTo(ScrollPhysics? ancestor) => _StudyPagePhysics(
+    page: page,
+    pointerActive: pointerActive,
+    dragAllowed: dragAllowed,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    // 触摸与触控板拖动只有一个抬手决定。保留鼠标滚轮与辅助操作的原生吸附。
+    if (pointerActive()) return null;
+    return PageScrollPhysics(parent: parent).createBallisticSimulation(position, velocity);
+  }
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    // 屏幕阅读器通过拖动回调滚动，没有对应的指针事件。
+    if (pointerActive() && !dragAllowed()) return 0;
+    final delta = super.applyPhysicsToUserOffset(position, offset);
+    if (position is! PageMetrics || position.page == null) return delta;
+    final span = position.viewportDimension * position.viewportFraction;
+    final distance = (position.page! - page()) * span;
+    // 拖动时只预览相邻卡片，抬手后才抵达整页。
+    final maxDrag = span - .5;
+    return delta.clamp(math.min(0, distance - maxDrag), math.max(0, distance + maxDrag));
   }
 }

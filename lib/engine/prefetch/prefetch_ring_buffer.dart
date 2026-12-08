@@ -11,10 +11,13 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import '../../core/config.dart';
 import '../../core/logging.dart';
 import '../../domain/entities/card.dart';
+import '../../domain/entities/community.dart';
+import '../../domain/entities/community_feed_page.dart';
 import '../../domain/entities/feed.dart';
 import '../../domain/ports/audio_track_player.dart';
 import '../../domain/repositories/repositories.dart';
@@ -89,6 +92,7 @@ class PrefetchRingBuffer {
     required AssetRepository assets,
     this.maxConcurrent = 3,
     this.capacity = AppConfig.retainedFeedItems,
+    this.canFetch,
     int windowBefore = AppConfig.defaultWindowBefore,
     int windowAfter = AppConfig.defaultWindowAfter,
   }) : _assets = assets,
@@ -106,11 +110,16 @@ class PrefetchRingBuffer {
 
   /// 保留卡片、slot 集合及 manifest 索引的共同上限。
   final int capacity;
+  final bool Function()? canFetch;
+  bool get _fetchAllowed => canFetch?.call() ?? true;
 
   final AssetRepository _assets;
-  final List<FeedItem> _items = [];
+  final List<MixedFeedItem> _items = [];
   final Map<int, PrefetchEntry> _entriesBySlot = {};
   final Set<int> _slots = {};
+  final Map<FeedItem, PrefetchEntry?> _startupItems = {};
+  final Map<FeedItem, int> _upgradedStartupSlots = {};
+  ({FeedItem item, PrefetchEntry? manifest})? _deferredStartupUpgrade;
   final Map<String, Future<String>> _inFlight = {};
   List<_Pending> _pending = [];
   Set<String> _resident = {};
@@ -138,14 +147,96 @@ class PrefetchRingBuffer {
   /// 按稳定逻辑位置读取卡片。
   FeedItem? itemAt(int index) {
     final local = index - _baseOffset;
-    return local >= 0 && local < length ? _items[local] : null;
+    return local >= 0 && local < length && _items[local] is MixedLearningItem
+        ? (_items[local] as MixedLearningItem).learning
+        : null;
+  }
+
+  bool isStartupItem(FeedItem item) => _startupItems.containsKey(item);
+
+  int? startupSlotOf(FeedItem item) => _upgradedStartupSlots[item] ?? (isStartupItem(item) ? item.slot : null);
+
+  int viewSlot(FeedItem item) {
+    final startupSlot = startupSlotOf(item);
+    return startupSlot == null ? item.slot : -1 - startupSlot;
+  }
+
+  /// 启动快照与实时投递拥有独立的 slot 空间，保留快照的原始反馈身份。
+  void seedStartupPage(FeedPage page) {
+    if (_items.isNotEmpty || _retired) return;
+    final cached = PrefetchRingBuffer(assets: _assets, capacity: capacity);
+    cached.appendPage(page);
+    _items.addAll(cached._items);
+    for (final item in cached.items) {
+      _startupItems[item] = cached._entriesBySlot[item.slot];
+    }
+  }
+
+  /// 保留看到过的快照页；实时页原样追加，避免改写服务端序号。
+  void appendStartupRefresh(FeedPage page, {required int lastSeen, required Set<String> excludedCardIds}) {
+    final retained = lastSeen - _baseOffset + 1;
+    final seenIds = _items.take(retained).whereType<MixedLearningItem>().map((entry) => entry.learning.card.id);
+    final excluded = {...excludedCardIds, ...seenIds};
+    final cachedTail = _items.sublist(retained);
+    _items.removeRange(retained, _items.length);
+    try {
+      appendPage(page, excludedCardIds: excluded);
+    } catch (_) {
+      _items.addAll(cachedTail);
+      rethrow;
+    }
+    for (final entry in cachedTail.whereType<MixedLearningItem>()) {
+      _startupItems.remove(entry.learning);
+    }
+
+    final liveById = <String, FeedItem>{};
+    for (final item in page.items) {
+      if (!excludedCardIds.contains(item.card.id)) liveById.putIfAbsent(item.card.id, () => item);
+    }
+    final manifestBySlot = {for (final entry in page.prefetch.entries) entry.slot: entry};
+    // 只在内容相同或卡片已离开视口时替换。当前曝光的反馈仍使用原投递。
+    for (var index = 0; index < retained; index++) {
+      final cached = (_items[index] as MixedLearningItem).learning;
+      final live = liveById.remove(cached.card.id);
+      if (live == null) continue;
+      final manifest = manifestBySlot[live.slot];
+      if (index + _baseOffset == _currentIndex &&
+          (cached.reason != live.reason || !_sameContent(cached.card, live.card))) {
+        _deferredStartupUpgrade = (item: live, manifest: manifest);
+      } else {
+        _upgradeStartupItem(index, live, manifest);
+      }
+    }
+  }
+
+  static bool _sameContent(LearnCard cached, LearnCard live) {
+    // 比较渲染、播放和署名使用的字段，忽略版本号及时间戳。
+    const metadata = {'revision', 'created_at', 'updated_at'};
+    final cachedContent = cached.toJson()..removeWhere((key, _) => metadata.contains(key));
+    final liveContent = live.toJson()..removeWhere((key, _) => metadata.contains(key));
+    return jsonEncode(cachedContent) == jsonEncode(liveContent);
+  }
+
+  void _upgradeStartupItem(int index, FeedItem live, PrefetchEntry? manifest) {
+    final cached = (_items[index] as MixedLearningItem).learning;
+    _items[index] = MixedLearningItem(live);
+    _startupItems.remove(cached);
+    _upgradedStartupSlots[live] = cached.slot;
+    _slots.add(live.slot);
+    if (manifest != null) _entriesBySlot[live.slot] = manifest;
   }
 
   /// 仅在吸附后为下一页腾出空间，保留当前卡及全部未读卡。
   void compactForNextPage() {
     if (available >= AppConfig.feedPageLimit) return;
     final remove = (_currentIndex - _baseOffset - _windowBefore).clamp(0, length);
-    for (final item in _items.take(remove)) {
+    for (final entry in _items.take(remove).whereType<MixedLearningItem>()) {
+      final item = entry.learning;
+      if (_startupItems.containsKey(item)) {
+        _startupItems.remove(item);
+        continue;
+      }
+      _upgradedStartupSlots.remove(item);
       _slots.remove(item.slot);
       _entriesBySlot.remove(item.slot);
     }
@@ -166,10 +257,14 @@ class PrefetchRingBuffer {
     _items.clear();
     _slots.clear();
     _entriesBySlot.clear();
+    _startupItems.clear();
+    _upgradedStartupSlots.clear();
+    _deferredStartupUpgrade = null;
   }
 
   /// 当前保留的信息流项，列表下标与逻辑位置相差 baseOffset。
-  List<FeedItem> get items => List.unmodifiable(_items);
+  List<MixedFeedItem> get entries => List.unmodifiable(_items);
+  List<FeedItem> get items => [for (final item in _items.whereType<MixedLearningItem>()) item.learning];
 
   /// 卡片总数。
   int get length => _items.length;
@@ -221,7 +316,18 @@ class PrefetchRingBuffer {
       previous = item.slot;
     }
     final fresh = page.items.where((item) => item.slot > _lastSlot).toList();
-    final admitted = fresh.where((item) => !excludedCardIds.contains(item.card.id)).toList();
+    final Iterable<MixedFeedItem> source = page is CommunityFeedPage
+        ? page.entries
+        : page.items.map(MixedLearningItem.new);
+    final admitted = source
+        .where(
+          (entry) => switch (entry) {
+            MixedLearningItem(:final learning) =>
+              learning.slot > _lastSlot && !excludedCardIds.contains(learning.card.id),
+            MixedCommunityPreview() => true,
+          },
+        )
+        .toList();
     if (admitted.length > available) throw const FormatException('Feed page exceeds retained capacity');
     final freshBySlot = {for (final item in fresh) item.slot: item};
     for (final entry in page.prefetch.entries) {
@@ -231,14 +337,8 @@ class PrefetchRingBuffer {
       }
     }
     _nextPageInFlight = false;
-    var added = 0;
-    for (final item in admitted) {
-      if (_slots.add(item.slot)) {
-        _items.add(item);
-        added++;
-        _lastSlot = item.slot;
-      }
-    }
+    _items.addAll(admitted);
+    _slots.addAll(admitted.whereType<MixedLearningItem>().map((entry) => entry.learning.slot));
     for (final e in page.prefetch.entries) {
       if (freshBySlot.containsKey(e.slot) && _slots.contains(e.slot)) _entriesBySlot[e.slot] = e;
     }
@@ -249,10 +349,10 @@ class PrefetchRingBuffer {
       _windowAfter = page.prefetch.windowAfter.clamp(0, capacity ~/ 4);
     }
     // 空页说明服务端暂时没有更多卡片
-    if (page.items.isEmpty) {
+    if (source.isEmpty) {
       _hasMore = false;
     }
-    return added;
+    return admitted.length;
   }
 
   /// 标记下一页请求已发出。
@@ -272,7 +372,7 @@ class PrefetchRingBuffer {
     }
     final seen = <String>{};
     final out = <AssetRef>[];
-    final fromManifest = _entriesBySlot[item.slot]?.assets ?? const <AssetRef>[];
+    final fromManifest = _manifestFor(item)?.assets ?? const <AssetRef>[];
     for (final a in [...fromManifest, ...item.card.assets]) {
       if (seen.add(a.sha256)) {
         out.add(a);
@@ -298,7 +398,10 @@ class PrefetchRingBuffer {
 
   /// 某张卡的资产是否全部就绪（无资产的卡视为就绪）。
   bool isReady(int index) =>
-      !_retired && itemAt(index) != null && assetsFor(index).every((a) => isAssetReady(a.sha256));
+      !_retired &&
+      index >= _baseOffset &&
+      index < _baseOffset + length &&
+      assetsFor(index).every((a) => isAssetReady(a.sha256));
 
   /// 用户划到 [index] 时调用：记录命中 / 未命中。
   PrefetchOutcome recordArrival(int index) {
@@ -316,7 +419,14 @@ class PrefetchRingBuffer {
       _currentIndex = 0;
       return const WindowUpdate(start: 0, end: -1, evicted: {}, scheduled: [], needsNextPage: true);
     }
-    _currentIndex = index.clamp(_baseOffset, _baseOffset + _items.length - 1);
+    final nextIndex = index.clamp(_baseOffset, _baseOffset + _items.length - 1);
+    final deferred = _deferredStartupUpgrade;
+    // 尾页共用最后一张卡的预取窗口，但已离开该卡的曝光。
+    if (deferred != null && index != _currentIndex) {
+      _upgradeStartupItem(_currentIndex - _baseOffset, deferred.item, deferred.manifest);
+      _deferredStartupUpgrade = null;
+    }
+    _currentIndex = nextIndex;
     final start = (_currentIndex - _windowBefore).clamp(_baseOffset, _baseOffset + _items.length - 1);
     final end = (_currentIndex + _windowAfter).clamp(_baseOffset, _baseOffset + _items.length - 1);
 
@@ -327,7 +437,7 @@ class PrefetchRingBuffer {
     for (var i = start; i <= end; i++) {
       final d = i - _currentIndex;
       final rank = d >= 0 ? d : _windowAfter + (-d);
-      final entryPriority = _entriesBySlot[itemAt(i)!.slot]?.priority ?? 255;
+      final entryPriority = _manifestFor(itemAt(i))?.priority ?? 255;
       for (final a in assetsFor(i)) {
         newResident.add(a.sha256);
         ranked.add(_Pending(a, rank, entryPriority, order++));
@@ -371,10 +481,14 @@ class PrefetchRingBuffer {
     return WindowUpdate(start: start, end: end, evicted: evicted, scheduled: scheduled, needsNextPage: needsNextPage);
   }
 
+  PrefetchEntry? _manifestFor(FeedItem? item) =>
+      item == null ? null : (_startupItems.containsKey(item) ? _startupItems[item] : _entriesBySlot[item.slot]);
+
   /// 立即以最高优先级获取某张卡的全部资产；在 [timeout] 内全部就绪返回 true。
   Future<bool> ensureReady(int index, {Duration timeout = AppConfig.prefetchMissTimeout}) async {
     if (_retired || itemAt(index) == null) return false;
     setCurrentIndex(index);
+    if (!_fetchAllowed) return isReady(index);
     final futures = <Future<String>>[];
     for (final a in assetsFor(index)) {
       if (isAssetReady(a.sha256)) {
@@ -405,7 +519,7 @@ class PrefetchRingBuffer {
   String? localPath(String sha256) => _assets.cachedPath(sha256);
 
   void _pump() {
-    while (!_retired && _inFlight.length < maxConcurrent && _pending.isNotEmpty) {
+    while (!_retired && _fetchAllowed && _inFlight.length < maxConcurrent && _pending.isNotEmpty) {
       final next = _pending.removeAt(0);
       unawaited(
         _start(next.asset).then(

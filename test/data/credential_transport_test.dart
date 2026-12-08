@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/config.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
@@ -120,7 +119,6 @@ void main() {
     'HTTPS://remote.example:80',
     'https://[2001:db8::1]:8787',
     'HTTP://localhost.:443',
-    AppConfig.androidEmulatorServerUrl,
     'http://[::1]:80',
   ]) {
     test('password login is allowed at $origin', () async {

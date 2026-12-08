@@ -87,7 +87,7 @@ class StudyActionButton extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: ReadingLayout.touchTarget, minHeight: ReadingLayout.touchTarget),
       tooltip: label,
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: Icon(icon, size: ReadingLayout.actionIcon, semanticLabel: label),
     ),
   );
 }

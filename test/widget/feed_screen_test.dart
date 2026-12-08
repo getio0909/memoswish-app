@@ -3,15 +3,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/core/logging.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/demo/demo_feed.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
@@ -19,11 +22,13 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/karaoke_text.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/appearance.dart';
+import '../support/card_finders.dart';
 import '../support/fakes.dart';
 import '../support/session_fakes.dart';
 
@@ -98,6 +103,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(queueStore),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -124,7 +130,7 @@ void main() {
     expect(find.text('finding'), findsOneWidget);
 
     // 双击：爱心动效 + 标记 double_tapped
-    final gesture = find.byKey(const ValueKey('card-gesture-0'));
+    final gesture = activeCardGesture(tester);
     await tester.tap(gesture);
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(gesture);
@@ -146,19 +152,23 @@ void main() {
     expect(find.text('质能方程说了什么？'), findsOneWidget);
     expect(find.text('Albert Einstein · 1905'), findsOneWidget);
     expect(tester.widget<Math>(find.byType(Math)).parseError, isNull);
-    expect(find.text('formula'), findsOneWidget);
+    expect(find.text(testZh.cardFormula), findsOneWidget);
     expect(find.text('field: physics'), findsOneWidget);
 
     // 轻点翻转到背面，验证全部 ContentBlock 变体正常渲染
-    await tester.tap(find.byKey(const ValueKey('card-gesture-1')));
+    await tester.tap(activeCardGesture(tester));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(find.text('质量与能量可以相互转化'), findsOneWidget);
-    expect(find.text('核裂变'), findsOneWidget);
-    expect(find.text('符号'), findsOneWidget);
-    expect(find.text('Einstein at the blackboard'), findsOneWidget);
-    expect(find.text('— Albert Einstein'), findsOneWidget);
-    expect(find.text('Wikipedia'), findsOneWidget);
+    final back = find.byKey(const ValueKey('study-back'));
+    final backScroll = find.descendant(of: back, matching: find.byType(Scrollable)).first;
+    for (final label in ['质量与能量可以相互转化', '核裂变', '符号', 'Einstein at the blackboard', '— Albert Einstein', 'Wikipedia']) {
+      final block = find.text(label);
+      await tester.scrollUntilVisible(block, 160, scrollable: backScroll);
+      await tester.pumpAndSettle();
+      expect(block.hitTestable(), findsOneWidget);
+    }
+    expect(container.read(feedControllerProvider).currentIndex, 1);
+    expect(container.read(feedControllerProvider).emittedFeedback, 1);
 
     final uploader = container.read(feedbackUploaderProvider);
     expect(uploader.pendingCount, 1);
@@ -241,10 +251,13 @@ void main() {
           clockProvider.overrideWithValue(clock),
           schedulerProvider.overrideWithValue(scheduler),
           feedRepositoryProvider.overrideWithValue(feedRepo),
+          serverAiConsentProvider.overrideWith((ref) async => true),
+          byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
           feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -256,16 +269,21 @@ void main() {
 
     // 1. 切换开启实时调试 HUD，验证指标面板渲染
     expect(find.byKey(const ValueKey('debug-hud-overlay')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('feed-overflow')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('debug-hud-button')));
     await tester.pump();
     expect(find.byKey(const ValueKey('debug-hud-overlay')), findsOneWidget);
     expect(find.textContaining('状态 '), findsOneWidget);
     expect(find.textContaining('待上报 '), findsOneWidget);
 
-    // 2. 长按呼出交互式 AI 深度解析抽屉，验证摘要、拆解要点、类比与自定义追问
-    await tester.longPress(find.byKey(const ValueKey('card-gesture-0')));
+    // 长按呼出要点整理，验证摘要、类比和自定义追问。
+    await tester.longPress(activeCardGesture(tester));
     await tester.pumpAndSettle();
-    expect(find.text(testZh.deepExplainTitle), findsOneWidget);
+    expect(find.text(testZh.keyPointsTitle), findsOneWidget);
+    expect(find.text(testZh.privacyHeuristic), findsOneWidget);
+    expect(find.text(testZh.deepExplainTitle), findsNothing);
+    expect(find.text('builtin-heuristic'), findsNothing);
     expect(find.text(testZh.explainSummary), findsOneWidget);
     expect(find.text(testZh.explainAnalogy), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('explain-question-field')));
@@ -307,7 +325,7 @@ void main() {
       version: '0.5.0',
       protocolVersion: '2.0.0',
       mode: DeploymentMode.multiTenant,
-      features: ['commercial-saas'],
+      features: [],
       registrationOpen: true,
       ttsEngines: ['placeholder'],
     );
@@ -325,6 +343,7 @@ void main() {
         child: const MaterialApp(home: ConnectScreen()),
       ),
     );
+    await tester.enterText(find.byKey(const ValueKey('server-url-field')), 'https://example.com');
     await tester.tap(find.byKey(const ValueKey('connect-button')));
     await tester.pump();
 
@@ -353,9 +372,7 @@ void main() {
     expect(testError(err), '配额已达上限，请在设置中查看套餐用量或升级');
   });
 
-  testWidgets('feed screen: shows reshuffle pill on last card when hasMore is false and reshuffles on tap', (
-    tester,
-  ) async {
+  testWidgets('feed screen: Alt paging enters and leaves the end card before reload', (tester) async {
     final clock = FakeClock();
     final scheduler = ManualScheduler(clock);
     final players = FakePlayerFactory();
@@ -382,6 +399,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: const MaterialApp(home: FeedScreen()),
@@ -394,21 +412,31 @@ void main() {
     // 在首张卡片时，即使后续页为空，未到末尾也不展示重新洗牌胶囊
     expect(find.byKey(const ValueKey('reshuffle-feed-button')), findsNothing);
 
-    // 划到最后一张卡片（下标 1），此时 prefetchHasMore 为 false，底部浮现重新洗牌按钮
-    await tester.fling(find.byType(PageView), const Offset(0, -600), 2000);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('reshuffle-feed-button')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('reshuffle-feed-button')));
-    await tester.pumpAndSettle();
-
     final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final reload = find.byKey(const ValueKey('reshuffle-feed-button')).hitTestable();
+    Future<void> pageWithAlt(LogicalKeyboardKey arrow, int expectedIndex) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(arrow);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      expect(pages.page, expectedIndex);
+      expect(container.read(feedControllerProvider).currentIndex, expectedIndex);
+    }
+
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 1);
+    expect(reload, findsNothing);
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 2);
+    expect(reload, findsOneWidget);
+    await pageWithAlt(LogicalKeyboardKey.arrowUp, 1);
+    expect(reload, findsNothing);
+    await pageWithAlt(LogicalKeyboardKey.arrowDown, 2);
+    await tester.tap(reload);
+    await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).currentIndex, 0);
   });
 
-  testWidgets('settings screen: supports bilingual language toggle (zh/en) and multi-tenant token refresh', (
-    tester,
-  ) async {
+  testWidgets('settings screen: offers three language preferences and multi-tenant token refresh', (tester) async {
     const multiInfo = ServerInfo(
       name: 'memoswishd',
       version: '0.5.0',
@@ -442,6 +470,7 @@ void main() {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
         ],
         child: Consumer(
@@ -456,16 +485,18 @@ void main() {
     );
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('locale-toggle-tile')), 200);
-    // 默认语言为中文
+    final language = find.byKey(const ValueKey('interface-language'));
+    await tester.scrollUntilVisible(language, 200);
     expect(find.text('中文'), findsOneWidget);
     expect(find.text('界面语言'), findsOneWidget);
 
-    // 点击语言切换条目后切换为英文
-    await tester.ensureVisible(find.byKey(const ValueKey('locale-toggle-tile')));
+    await tester.ensureVisible(language);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('locale-toggle-tile')));
-    await tester.pump();
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    expect(find.text(testZh.themeSystem).hitTestable(), findsOneWidget);
+    await tester.tap(find.text('English').hitTestable());
+    await tester.pumpAndSettle();
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
     expect(store.settings.locale, 'en');

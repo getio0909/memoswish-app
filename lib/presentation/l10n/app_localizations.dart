@@ -92,6 +92,18 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
+  /// 启动时显示本机快照卡片的状态
+  ///
+  /// In zh, this message translates to:
+  /// **'本机卡片'**
+  String get startupSavedCard;
+
+  /// 当前隐私政策无法验证时的学习状态
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认当前政策'**
+  String get startupPolicyUnavailable;
+
   /// 界面文案 privacyTitle
   ///
   /// In zh, this message translates to:
@@ -200,6 +212,12 @@ abstract class AppLocalizations {
   /// **'当前选择不能进入托管学习；可使用离线演示，已有账户仍可登录管理隐私、导出或删除数据。'**
   String get privacyRouteBlocked;
 
+  /// 注册时政策版本已变化
+  ///
+  /// In zh, this message translates to:
+  /// **'政策已更新。请查看当前版本，重新确认后再注册。'**
+  String get registrationPolicyChanged;
+
   /// 界面文案 privacyRegistrationClosed
   ///
   /// In zh, this message translates to:
@@ -251,13 +269,19 @@ abstract class AppLocalizations {
   /// 界面文案 privacyHeuristic
   ///
   /// In zh, this message translates to:
-  /// **'本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。'**
+  /// **'这些要点由内置规则整理，未经教师审核，可能有误。'**
   String get privacyHeuristic;
+
+  /// 服务器返回内置要点时提示可能已向外部 AI 服务发送数据
+  ///
+  /// In zh, this message translates to:
+  /// **'如果服务器之前尝试使用外部 AI 服务，可能已经向该服务发送了数据。'**
+  String get privacyHeuristicExternalFallback;
 
   /// 界面文案 startupUnavailable
   ///
   /// In zh, this message translates to:
-  /// **'启动失败，请检查发行配置和安全存储后重试'**
+  /// **'启动失败，请检查应用安装和安全存储后重试'**
   String get startupUnavailable;
 
   /// 界面文案 oldestHistory
@@ -295,18 +319,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'刷着刷着就学会'**
   String get slogan;
-
-  /// 界面文案 modeSelfHosted
-  ///
-  /// In zh, this message translates to:
-  /// **'自托管服务器'**
-  String get modeSelfHosted;
-
-  /// 界面文案 modeCloud
-  ///
-  /// In zh, this message translates to:
-  /// **'官方云端'**
-  String get modeCloud;
 
   /// 界面文案 serverUrl
   ///
@@ -379,12 +391,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'该服务器为多租户模式，请登录'**
   String get loginRequired;
-
-  /// 界面文案 cloudUnavailable
-  ///
-  /// In zh, this message translates to:
-  /// **'官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。'**
-  String get cloudUnavailable;
 
   /// 界面文案 connecting
   ///
@@ -479,7 +485,7 @@ abstract class AppLocalizations {
   /// 界面文案 tapToFlip
   ///
   /// In zh, this message translates to:
-  /// **'轻点翻转 · 双击收藏 · 长按 AI 解析'**
+  /// **'轻点翻转 · 双击收藏 · 长按查看要点'**
   String get tapToFlip;
 
   /// 界面文案 allDecks
@@ -503,7 +509,7 @@ abstract class AppLocalizations {
   /// 界面文案 offlineModeBadge
   ///
   /// In zh, this message translates to:
-  /// **'离线缓存'**
+  /// **'离线'**
   String get offlineModeBadge;
 
   /// 界面文案 demoModeBadge
@@ -2003,13 +2009,7 @@ abstract class AppLocalizations {
   /// 政策等待期间的本地学习恢复
   ///
   /// In zh, this message translates to:
-  /// **'正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。'**
-  String get localLearningPolicyPending;
-
-  /// 政策等待期间的本地学习恢复
-  ///
-  /// In zh, this message translates to:
-  /// **'此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。'**
+  /// **'暂无可离线阅读的卡片。'**
   String get localLearningEmpty;
 
   /// UI1 appearance control themeMode
@@ -2114,12 +2114,6 @@ abstract class AppLocalizations {
   /// **'无法更新外观，请重试。'**
   String get appearanceError;
 
-  /// 商业参考版本应用名，沿用唯一基础名称
-  ///
-  /// In zh, this message translates to:
-  /// **'{name}商业参考'**
-  String commercialAppName(String name);
-
   /// 远程服务器凭据传输被拒绝时的提示
   ///
   /// In zh, this message translates to:
@@ -2141,7 +2135,7 @@ abstract class AppLocalizations {
   /// 设置页的公共服务器名称
   ///
   /// In zh, this message translates to:
-  /// **'{name} 公共服务器'**
+  /// **'{name}公共服务器'**
   String publicServer(String name);
 
   /// 退出当前会话并返回服务器选择页
@@ -2198,6 +2192,18 @@ abstract class AppLocalizations {
   /// **'Codex CLI（终端）'**
   String get mcpCli;
 
+  /// 保存本人用于社区提案的工作区公开笔名
+  ///
+  /// In zh, this message translates to:
+  /// **'保存公开笔名'**
+  String get communitySavePseudonym;
+
+  /// 社区提案的授权和本人确认流程
+  ///
+  /// In zh, this message translates to:
+  /// **'如需让助手提议发布社区卡组，请在授权时明确授予 community:publish，并在社区发布页保存笔名。每个提案都须由你在 App 待审列表或浏览器确认链接中预览并批准。'**
+  String get mcpCommunityPublishHelp;
+
   /// 打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。
   ///
   /// In zh, this message translates to:
@@ -2221,6 +2227,1488 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已复制'**
   String get mcpCopied;
+
+  /// 社区
+  ///
+  /// In zh, this message translates to:
+  /// **'社区'**
+  String get communityTitle;
+
+  /// 登录或注册
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或注册'**
+  String get communitySignIn;
+
+  /// 只看自己的知识
+  ///
+  /// In zh, this message translates to:
+  /// **'只看自己的知识'**
+  String get communityOwn;
+
+  /// 保存到我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到我的学习'**
+  String get communitySave;
+
+  /// 加入我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'加入我的学习'**
+  String get communityAdd;
+
+  /// 已加入我的学习
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入我的学习'**
+  String get communityAdded;
+
+  /// 关注卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'关注卡组'**
+  String get communityFollow;
+
+  /// 取消关注
+  ///
+  /// In zh, this message translates to:
+  /// **'取消关注'**
+  String get communityUnfollow;
+
+  /// 已关注
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注'**
+  String get communityFollowing;
+
+  /// 有新版本
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本'**
+  String get communityNew;
+
+  /// 隐藏卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏卡组'**
+  String get communityHide;
+
+  /// 屏蔽作者
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽作者'**
+  String get communityBlock;
+
+  /// Community card reporting: Action
+  ///
+  /// In zh, this message translates to:
+  /// **'报告此卡问题'**
+  String get cardReportAction;
+
+  /// Community card reporting: Incorrect
+  ///
+  /// In zh, this message translates to:
+  /// **'内容错误'**
+  String get cardReportIncorrect;
+
+  /// Community card reporting: Unclear
+  ///
+  /// In zh, this message translates to:
+  /// **'表述不清'**
+  String get cardReportUnclear;
+
+  /// Community card reporting: Licence
+  ///
+  /// In zh, this message translates to:
+  /// **'许可或署名有问题'**
+  String get cardReportLicence;
+
+  /// Community card reporting: Copyright
+  ///
+  /// In zh, this message translates to:
+  /// **'版权'**
+  String get cardReportCopyright;
+
+  /// Community card reporting: Privacy
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私'**
+  String get cardReportPrivacy;
+
+  /// Community card reporting: Abuse
+  ///
+  /// In zh, this message translates to:
+  /// **'辱骂或骚扰'**
+  String get cardReportAbuse;
+
+  /// Community card reporting: Spam
+  ///
+  /// In zh, this message translates to:
+  /// **'垃圾内容'**
+  String get cardReportSpam;
+
+  /// Community card reporting: Unsafe
+  ///
+  /// In zh, this message translates to:
+  /// **'不安全内容'**
+  String get cardReportUnsafe;
+
+  /// Community card reporting: Other
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get cardReportOther;
+
+  /// Community card reporting: Note
+  ///
+  /// In zh, this message translates to:
+  /// **'补充说明（选填）'**
+  String get cardReportNote;
+
+  /// Community card reporting: NotePrivacy
+  ///
+  /// In zh, this message translates to:
+  /// **'只有社区管理员能看到你的补充说明。'**
+  String get cardReportNotePrivacy;
+
+  /// Community card reporting: InvalidNote
+  ///
+  /// In zh, this message translates to:
+  /// **'请使用单行文字，最多 500 字。'**
+  String get cardReportInvalidNote;
+
+  /// Community card reporting: Send
+  ///
+  /// In zh, this message translates to:
+  /// **'提交报告'**
+  String get cardReportSend;
+
+  /// Community card reporting: Sent
+  ///
+  /// In zh, this message translates to:
+  /// **'报告已提交。'**
+  String get cardReportSent;
+
+  /// 当前连接的服务器不支持逐卡报告
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器不支持逐卡报告。'**
+  String get cardReportUnavailable;
+
+  /// Community card reporting: SignIn
+  ///
+  /// In zh, this message translates to:
+  /// **'请登录后报告这张卡的问题。'**
+  String get cardReportSignIn;
+
+  /// 举报此版本
+  ///
+  /// In zh, this message translates to:
+  /// **'举报此版本'**
+  String get communityReport;
+
+  /// 举报原因
+  ///
+  /// In zh, this message translates to:
+  /// **'举报原因'**
+  String get communityReason;
+
+  /// 已保存
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get communityDone;
+
+  /// 此服务器暂未提供该功能。
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器暂未提供该功能。'**
+  String get communityUnavailable;
+
+  /// 查看背面
+  ///
+  /// In zh, this message translates to:
+  /// **'查看背面'**
+  String get communityBack;
+
+  /// 查看正面
+  ///
+  /// In zh, this message translates to:
+  /// **'查看正面'**
+  String get communityFront;
+
+  /// 这里暂时没有公开卡片。
+  ///
+  /// In zh, this message translates to:
+  /// **'这里暂时没有公开卡片。'**
+  String get communityEmpty;
+
+  /// 连接 MCP Agent
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 MCP Agent'**
+  String get communityAgent;
+
+  /// 在 MCP 客户端中添加此地址，然后登录授权。
+  ///
+  /// In zh, this message translates to:
+  /// **'在 MCP 客户端中添加此地址，然后登录授权。'**
+  String get communityAgentHint;
+
+  /// 复制链接
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get communityCopy;
+
+  /// 链接已复制
+  ///
+  /// In zh, this message translates to:
+  /// **'链接已复制'**
+  String get communityLinkCopied;
+
+  /// 公开发布卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'公开发布卡组'**
+  String get communityPublish;
+
+  /// 公开笔名
+  ///
+  /// In zh, this message translates to:
+  /// **'公开笔名'**
+  String get communityName;
+
+  /// 我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。
+  ///
+  /// In zh, this message translates to:
+  /// **'我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。'**
+  String get communityRights;
+
+  /// 贡献者与署名
+  ///
+  /// In zh, this message translates to:
+  /// **'贡献者与署名'**
+  String get communityCredits;
+
+  /// 来源（每行一项）
+  ///
+  /// In zh, this message translates to:
+  /// **'来源（每行一项）'**
+  String get communitySources;
+
+  /// 修改说明
+  ///
+  /// In zh, this message translates to:
+  /// **'修改说明'**
+  String get communityChanges;
+
+  /// 预览待发布快照
+  ///
+  /// In zh, this message translates to:
+  /// **'预览待发布快照'**
+  String get communityStage;
+
+  /// 同意并发布此版本
+  ///
+  /// In zh, this message translates to:
+  /// **'同意并发布此版本'**
+  String get communityApprove;
+
+  /// 待我批准
+  ///
+  /// In zh, this message translates to:
+  /// **'待我批准'**
+  String get communityPending;
+
+  /// 已从公开版中省略
+  ///
+  /// In zh, this message translates to:
+  /// **'已从公开版中省略'**
+  String get communityOmitted;
+
+  /// 标签
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get communityTag;
+
+  /// 语言
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get communityLanguage;
+
+  /// 应用筛选
+  ///
+  /// In zh, this message translates to:
+  /// **'应用筛选'**
+  String get communityFilter;
+
+  /// 加载更多
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get communityMore;
+
+  /// 预览卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'预览卡组'**
+  String get communityPreview;
+
+  /// 本实例公开
+  ///
+  /// In zh, this message translates to:
+  /// **'本实例公开'**
+  String get communityAudience;
+
+  /// 选择可写工作区。该工作区的成员可以看到副本。
+  ///
+  /// In zh, this message translates to:
+  /// **'选择可写工作区。该工作区的成员可以看到副本。'**
+  String get communityDestination;
+
+  /// 没有可写的工作区。
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可写的工作区。'**
+  String get communityNoWorkspace;
+
+  /// 在此设备朗读
+  ///
+  /// In zh, this message translates to:
+  /// **'在此设备朗读'**
+  String get communityRead;
+
+  /// 下一张
+  ///
+  /// In zh, this message translates to:
+  /// **'下一张'**
+  String get communityNext;
+
+  /// 上一张
+  ///
+  /// In zh, this message translates to:
+  /// **'上一张'**
+  String get communityPrevious;
+
+  /// 已有 {count} 位学习者加入
+  ///
+  /// In zh, this message translates to:
+  /// **'已有 {count} 位学习者加入'**
+  String communityAddedCount(int count);
+
+  /// 版本 {version}
+  ///
+  /// In zh, this message translates to:
+  /// **'版本 {version}'**
+  String communityVersion(int version);
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'在学习信息流中隐藏社区预览。'**
+  String get communityOwnHint;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'社区作品署名'**
+  String get communityAttribution;
+
+  /// 尚未验证社区作者时的署名按钮文字
+  ///
+  /// In zh, this message translates to:
+  /// **'署名'**
+  String get communityCreditButton;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'来源'**
+  String get communitySourceList;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'权利声明'**
+  String get communityRightsStatement;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'打开分享页'**
+  String get communityOpenShare;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开分享页。'**
+  String get communityShareOpenFailed;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法查看完整署名。'**
+  String get communityAttributionUnavailable;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有关注任何社区卡组。'**
+  String get communityFollowingEmpty;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合筛选条件的卡组。'**
+  String get communityNoMatches;
+
+  /// Community feed, settings, and attribution
+  ///
+  /// In zh, this message translates to:
+  /// **'这个卡组已无法在社区查看。'**
+  String get communityDeckUnavailable;
+
+  /// 此卡组没有可公开的已发布卡片。
+  ///
+  /// In zh, this message translates to:
+  /// **'此卡组没有可公开的已发布卡片。'**
+  String get communityNoSource;
+
+  /// 学习卡片界面文案 cardMoreActions
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get cardMoreActions;
+
+  /// 在学习卡片背面重新显示顶部栏
+  ///
+  /// In zh, this message translates to:
+  /// **'显示顶部栏'**
+  String get showStudyTopBar;
+
+  /// 收起学习卡片背面的顶部栏
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏顶部栏'**
+  String get hideStudyTopBar;
+
+  /// 学习卡片界面文案 cardCopyCommand
+  ///
+  /// In zh, this message translates to:
+  /// **'复制命令'**
+  String get cardCopyCommand;
+
+  /// 学习卡片界面文案 cardCopied
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get cardCopied;
+
+  /// 学习卡片界面文案 cardExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'用法示例'**
+  String get cardExamples;
+
+  /// 学习卡片界面文案 cardBackExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'背面 · 用法示例'**
+  String get cardBackExamples;
+
+  /// 学习卡片界面文案 cardTags
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get cardTags;
+
+  /// 学习卡片界面文案 cardUserAttributes
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片属性'**
+  String get cardUserAttributes;
+
+  /// 学习卡片界面文案 cardCreditSection
+  ///
+  /// In zh, this message translates to:
+  /// **'署名'**
+  String get cardCreditSection;
+
+  /// 学习卡片界面文案 cardFormula
+  ///
+  /// In zh, this message translates to:
+  /// **'公式'**
+  String get cardFormula;
+
+  /// 学习卡片界面文案 cardCloze
+  ///
+  /// In zh, this message translates to:
+  /// **'填空'**
+  String get cardCloze;
+
+  /// 学习卡片界面文案 cardMoreTags
+  ///
+  /// In zh, this message translates to:
+  /// **'+{count}'**
+  String cardMoreTags(int count);
+
+  /// 搜索卡组
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索卡组'**
+  String get searchDecks;
+
+  /// 导航菜单
+  ///
+  /// In zh, this message translates to:
+  /// **'导航菜单'**
+  String get navigationMenu;
+
+  /// navStudy
+  ///
+  /// In zh, this message translates to:
+  /// **'学习'**
+  String get navStudy;
+
+  /// navProfile
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get navProfile;
+
+  /// navUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'当前连接无法浏览社区。'**
+  String get navUnavailable;
+
+  /// navSignInStudy
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后开始自己的学习。'**
+  String get navSignInStudy;
+
+  /// settingsAccount
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get settingsAccount;
+
+  /// 本机学习卡片字号设置
+  ///
+  /// In zh, this message translates to:
+  /// **'学习卡片字号'**
+  String get cardTextSize;
+
+  /// 本机学习卡片字号设置
+  ///
+  /// In zh, this message translates to:
+  /// **'较小'**
+  String get cardTextSmaller;
+
+  /// 本机学习卡片字号设置
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get cardTextStandard;
+
+  /// 本机学习卡片字号设置
+  ///
+  /// In zh, this message translates to:
+  /// **'较大'**
+  String get cardTextLarger;
+
+  /// settingsLearning
+  ///
+  /// In zh, this message translates to:
+  /// **'学习偏好'**
+  String get settingsLearning;
+
+  /// settingsAppearance
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get settingsAppearance;
+
+  /// settingsAbout
+  ///
+  /// In zh, this message translates to:
+  /// **'关于'**
+  String get settingsAbout;
+
+  /// closeDeckPicker
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭卡组选择'**
+  String get closeDeckPicker;
+
+  /// catalogAllLanguages
+  ///
+  /// In zh, this message translates to:
+  /// **'全部语言'**
+  String get catalogAllLanguages;
+
+  /// catalogOtherLanguage
+  ///
+  /// In zh, this message translates to:
+  /// **'其他语言'**
+  String get catalogOtherLanguage;
+
+  /// Readable evidence from a command tag
+  ///
+  /// In zh, this message translates to:
+  /// **'命令 {name}'**
+  String catalogCommandEvidence(String name);
+
+  /// catalogMatchingCards
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张卡练习 {query}'**
+  String catalogMatchingCards(int count, String query);
+
+  /// catalogMetadataMatch
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组信息匹配 {query}'**
+  String catalogMetadataMatch(String query);
+
+  /// catalogSearchHint
+  ///
+  /// In zh, this message translates to:
+  /// **'输入要查找的概念或命令。'**
+  String get catalogSearchHint;
+
+  /// catalogSearchInvalid
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入不超过 120 个字符，且不含控制字符。'**
+  String get catalogSearchInvalid;
+
+  /// catalogSearchRateLimited
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索过于频繁，请稍后重试。'**
+  String get catalogSearchRateLimited;
+
+  /// catalogSearchUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器暂不支持概念搜索。'**
+  String get catalogSearchUnavailable;
+
+  /// catalogClearSearch
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get catalogClearSearch;
+
+  /// catalogDifficulty
+  ///
+  /// In zh, this message translates to:
+  /// **'难度'**
+  String get catalogDifficulty;
+
+  /// catalogAllDifficulties
+  ///
+  /// In zh, this message translates to:
+  /// **'全部难度'**
+  String get catalogAllDifficulties;
+
+  /// catalogIntroductory
+  ///
+  /// In zh, this message translates to:
+  /// **'入门'**
+  String get catalogIntroductory;
+
+  /// catalogIntermediate
+  ///
+  /// In zh, this message translates to:
+  /// **'进阶'**
+  String get catalogIntermediate;
+
+  /// catalogAdvanced
+  ///
+  /// In zh, this message translates to:
+  /// **'高级'**
+  String get catalogAdvanced;
+
+  /// catalogGuestPreviewSignIn
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可试练此卡组。'**
+  String get catalogGuestPreviewSignIn;
+
+  /// catalogSearch
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索社区卡组'**
+  String get catalogSearch;
+
+  /// catalogNoSearchResults
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的卡组。'**
+  String get catalogNoSearchResults;
+
+  /// catalogJoin
+  ///
+  /// In zh, this message translates to:
+  /// **'加入学习'**
+  String get catalogJoin;
+
+  /// deckCardCount
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张卡片'**
+  String deckCardCount(int count);
+
+  /// catalogLearners
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 人在学'**
+  String catalogLearners(int count);
+
+  /// 无命令示例的学习卡片背面标题栏副标题
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片背面'**
+  String get cardBackContext;
+
+  /// 学习卡片背面标题栏中的当前命令示例和总数
+  ///
+  /// In zh, this message translates to:
+  /// **'用法示例 · 示例 {current} / {total}'**
+  String cardBackContextProgress(int current, int total);
+
+  /// Study back end when the next page is unavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'已到底'**
+  String get cardBackEnd;
+
+  /// Study back end and gesture for advancing
+  ///
+  /// In zh, this message translates to:
+  /// **'已到底 · 上滑下一张'**
+  String get cardBackEndNext;
+
+  /// cardCopyExact
+  ///
+  /// In zh, this message translates to:
+  /// **'复制：{command}'**
+  String cardCopyExact(String command);
+
+  /// 界面文案 profileLibraryHint
+  ///
+  /// In zh, this message translates to:
+  /// **'复习记录与收藏'**
+  String get profileLibraryHint;
+
+  /// 界面文案 profileContentHint
+  ///
+  /// In zh, this message translates to:
+  /// **'创建和编辑卡组'**
+  String get profileContentHint;
+
+  /// 界面文案 profileMetric
+  ///
+  /// In zh, this message translates to:
+  /// **'{metric} {count}'**
+  String profileMetric(String metric, int count);
+
+  /// Visible label for the Study preview join dock action
+  ///
+  /// In zh, this message translates to:
+  /// **'加入'**
+  String get studyPreviewJoinShort;
+
+  /// Continue studying the private copy from a Study preview
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get studyPreviewContinue;
+
+  /// 界面文案 catalogContinue
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 · 继续学习'**
+  String get catalogContinue;
+
+  /// 界面文案 catalogUpdate
+  ///
+  /// In zh, this message translates to:
+  /// **'有新版本 · 更新'**
+  String get catalogUpdate;
+
+  /// 界面文案 catalogUpdateTo
+  ///
+  /// In zh, this message translates to:
+  /// **'{title} 有新版本 · 更新到 v{version}'**
+  String catalogUpdateTo(String title, int version);
+
+  /// 界面文案 catalogAddVersion
+  ///
+  /// In zh, this message translates to:
+  /// **'加入新版'**
+  String get catalogAddVersion;
+
+  /// 界面文案 catalogUpdateCopyHint
+  ///
+  /// In zh, this message translates to:
+  /// **'新版会加入为单独的卡组。旧卡组及其复习记录会保留。'**
+  String get catalogUpdateCopyHint;
+
+  /// 卡组原地更新的确认提示
+  ///
+  /// In zh, this message translates to:
+  /// **'会更新现有卡组并保留复习记录。你修改过的卡片会保留原样。作者移除的卡片会离开学习流。'**
+  String get catalogUpdateHint;
+
+  /// 原地更新结果计数
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新 {updated} 张，新增 {added} 张，归档 {archived} 张，保留本地版本 {keptLocal} 张。'**
+  String catalogUpdateSummary(int updated, int added, int archived, int keptLocal);
+
+  /// 学习卡片停靠操作栏中的重点按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'重点'**
+  String get studyDockSave;
+
+  /// 学习卡片停靠操作栏中已加入重点的按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'重点'**
+  String get studyDockSaved;
+
+  /// cardMore
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get cardMore;
+
+  /// communityUpdateAction
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get communityUpdateAction;
+
+  /// communityDismissUpdate
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭版本提醒'**
+  String get communityDismissUpdate;
+
+  /// catalogDeckAction
+  ///
+  /// In zh, this message translates to:
+  /// **'{action}：{deck}'**
+  String catalogDeckAction(String action, String deck);
+
+  /// 界面文案 feedEnd
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时刷完了。'**
+  String get feedEnd;
+
+  /// 界面文案 communityJoin
+  ///
+  /// In zh, this message translates to:
+  /// **'加入学习'**
+  String get communityJoin;
+
+  /// 界面文案 communityDeckDetails
+  ///
+  /// In zh, this message translates to:
+  /// **'社区卡组详情'**
+  String get communityDeckDetails;
+
+  /// 社区目录及卡组预览 catalogDiscover
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get catalogDiscover;
+
+  /// 社区目录及卡组预览 previewTryCards
+  ///
+  /// In zh, this message translates to:
+  /// **'试学 {count} 张'**
+  String previewTryCards(int count);
+
+  /// 社区目录及卡组预览 previewSamplePosition
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {number} 张，共 {count} 张'**
+  String previewSamplePosition(int number, int count);
+
+  /// 社区目录及卡组预览 previewPracticeOnly
+  ///
+  /// In zh, this message translates to:
+  /// **'试学不计入学习进度。'**
+  String get previewPracticeOnly;
+
+  /// 社区目录及卡组预览 previewPrompt
+  ///
+  /// In zh, this message translates to:
+  /// **'题目'**
+  String get previewPrompt;
+
+  /// 社区目录及卡组预览 previewAnswer
+  ///
+  /// In zh, this message translates to:
+  /// **'答案'**
+  String get previewAnswer;
+
+  /// 社区目录及卡组预览 previewExplanation
+  ///
+  /// In zh, this message translates to:
+  /// **'解析'**
+  String get previewExplanation;
+
+  /// 社区目录及卡组预览 previewRevealAnswer
+  ///
+  /// In zh, this message translates to:
+  /// **'查看答案'**
+  String get previewRevealAnswer;
+
+  /// 社区目录及卡组预览 previewShowPrompt
+  ///
+  /// In zh, this message translates to:
+  /// **'返回题目'**
+  String get previewShowPrompt;
+
+  /// 社区目录及卡组预览 previewStartLearning
+  ///
+  /// In zh, this message translates to:
+  /// **'开始学习'**
+  String get previewStartLearning;
+
+  /// 社区目录及卡组预览 previewViewAll
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部 {count} 张'**
+  String previewViewAll(int count);
+
+  /// 社区目录及卡组预览 previewSourceLicence
+  ///
+  /// In zh, this message translates to:
+  /// **'来源与许可'**
+  String get previewSourceLicence;
+
+  /// 社区目录及卡组预览 previewDeckDescription
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组简介'**
+  String get previewDeckDescription;
+
+  /// 社区目录及卡组预览 previewOutcomeFallback
+  ///
+  /// In zh, this message translates to:
+  /// **'先试一张，看看能学到什么。'**
+  String get previewOutcomeFallback;
+
+  /// 社区目录及卡组预览 previewMore
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get previewMore;
+
+  /// 社区目录及卡组预览 previewRetryFollowing
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载关注状态'**
+  String get previewRetryFollowing;
+
+  /// 界面文案 communityDiffTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片变更'**
+  String get communityDiffTitle;
+
+  /// 界面文案 communityDiffVersions
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {from} 版 → 第 {to} 版'**
+  String communityDiffVersions(int from, int to);
+
+  /// 界面文案 communityDiffAddedCount
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 张'**
+  String communityDiffAddedCount(int count);
+
+  /// 界面文案 communityDiffEditedCount
+  ///
+  /// In zh, this message translates to:
+  /// **'修改 {count} 张'**
+  String communityDiffEditedCount(int count);
+
+  /// 界面文案 communityDiffArchivedCount
+  ///
+  /// In zh, this message translates to:
+  /// **'归档 {count} 张'**
+  String communityDiffArchivedCount(int count);
+
+  /// 界面文案 communityDiffKeptCount
+  ///
+  /// In zh, this message translates to:
+  /// **'保留本地 {count} 张'**
+  String communityDiffKeptCount(int count);
+
+  /// 界面文案 communityDiffUnchangedCount
+  ///
+  /// In zh, this message translates to:
+  /// **'未变更 {count} 张'**
+  String communityDiffUnchangedCount(int count);
+
+  /// 界面文案 communityDiffAdded
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get communityDiffAdded;
+
+  /// 界面文案 communityDiffEdited
+  ///
+  /// In zh, this message translates to:
+  /// **'修改 · 保留复习历史'**
+  String get communityDiffEdited;
+
+  /// 界面文案 communityDiffArchived
+  ///
+  /// In zh, this message translates to:
+  /// **'归档 · 从学习流移除，保留复习历史'**
+  String get communityDiffArchived;
+
+  /// 界面文案 communityDiffKept
+  ///
+  /// In zh, this message translates to:
+  /// **'保留本地 · 保留你的更改和复习历史'**
+  String get communityDiffKept;
+
+  /// 界面文案 communityDiffLegacy
+  ///
+  /// In zh, this message translates to:
+  /// **'原副本的卡片会保留，此版本的卡片会加入卡组。'**
+  String get communityDiffLegacy;
+
+  /// 界面文案 communityDiffFront
+  ///
+  /// In zh, this message translates to:
+  /// **'正面'**
+  String get communityDiffFront;
+
+  /// 界面文案 communityDiffBack
+  ///
+  /// In zh, this message translates to:
+  /// **'背面'**
+  String get communityDiffBack;
+
+  /// 界面文案 communityDiffLanguage
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get communityDiffLanguage;
+
+  /// 界面文案 communityDiffTags
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get communityDiffTags;
+
+  /// 界面文案 communityDiffBefore
+  ///
+  /// In zh, this message translates to:
+  /// **'更新前'**
+  String get communityDiffBefore;
+
+  /// 界面文案 communityDiffAfter
+  ///
+  /// In zh, this message translates to:
+  /// **'更新后'**
+  String get communityDiffAfter;
+
+  /// 界面文案 communityDiffEmptyField
+  ///
+  /// In zh, this message translates to:
+  /// **'空白'**
+  String get communityDiffEmptyField;
+
+  /// 界面文案 communityDiffLoading
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载卡片变更…'**
+  String get communityDiffLoading;
+
+  /// 界面文案 communityDiffMore
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多变更'**
+  String get communityDiffMore;
+
+  /// 界面文案 communityDiffRefresh
+  ///
+  /// In zh, this message translates to:
+  /// **'重新加载变更'**
+  String get communityDiffRefresh;
+
+  /// 界面文案 communityDiffStale
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组已有变化，请重新加载以查看当前变更。'**
+  String get communityDiffStale;
+
+  /// 界面文案 communityOverlapTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'你可能已有这些卡片'**
+  String get communityOverlapTitle;
+
+  /// 界面文案 communityOverlapCount
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 张卡片，其中 {count} 张重叠'**
+  String communityOverlapCount(int count, int total);
+
+  /// 界面文案 communityOverlapPartial
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 张卡片，至少 {count} 张重叠'**
+  String communityOverlapPartial(int count, int total);
+
+  /// 界面文案 communityOverlapLineage
+  ///
+  /// In zh, this message translates to:
+  /// **'来自同一个社区卡组'**
+  String get communityOverlapLineage;
+
+  /// 界面文案 communityOverlapOpen
+  ///
+  /// In zh, this message translates to:
+  /// **'打开 {title}'**
+  String communityOverlapOpen(String title);
+
+  /// 界面文案 communityOverlapMore
+  ///
+  /// In zh, this message translates to:
+  /// **'还有其他卡组存在重叠。'**
+  String get communityOverlapMore;
+
+  /// 界面文案 communityOverlapJoin
+  ///
+  /// In zh, this message translates to:
+  /// **'仍然加入'**
+  String get communityOverlapJoin;
+
+  /// 界面文案 settingsAdvanced
+  ///
+  /// In zh, this message translates to:
+  /// **'高级'**
+  String get settingsAdvanced;
+
+  /// 界面文案 keyPointsTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'要点整理'**
+  String get keyPointsTitle;
+
+  /// 界面文案 serverInfoLastRefreshed
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存的服务器信息 · 上次更新于 {date}'**
+  String serverInfoLastRefreshed(String date);
+
+  /// 界面文案 serverInfoRefreshUnknown
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存的服务器信息 · 更新时间未知'**
+  String get serverInfoRefreshUnknown;
+
+  /// 界面文案 listenMode
+  ///
+  /// In zh, this message translates to:
+  /// **'听读模式'**
+  String get listenMode;
+
+  /// 界面文案 listenModeDescription
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片停稳时朗读正面词句，翻面后朗读第一条例句。'**
+  String get listenModeDescription;
+
+  /// 界面文案 pronunciationRate
+  ///
+  /// In zh, this message translates to:
+  /// **'朗读语速'**
+  String get pronunciationRate;
+
+  /// 界面文案 pronunciationSpeak
+  ///
+  /// In zh, this message translates to:
+  /// **'朗读：{text}'**
+  String pronunciationSpeak(String text);
+
+  /// 界面文案 pronunciationMissingVoice
+  ///
+  /// In zh, this message translates to:
+  /// **'请在 Android 文字转语音设置中安装 {language} 的离线语音。'**
+  String pronunciationMissingVoice(String language);
+
+  /// 设备没有注册文字转语音服务
+  ///
+  /// In zh, this message translates to:
+  /// **'这部手机没有安装文字转语音服务。'**
+  String get pronunciationNoService;
+
+  /// 前往隐私页启用服务端发音的入口
+  ///
+  /// In zh, this message translates to:
+  /// **'启用服务端发音'**
+  String get pronunciationEnableServer;
+
+  /// 外部语音用途的接收方说明
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端发音会向 ElevenLabs 发送所选词句的文字和语言。'**
+  String get pronunciationRecipient;
+
+  /// 界面文案 pronunciationSettings
+  ///
+  /// In zh, this message translates to:
+  /// **'文字转语音设置'**
+  String get pronunciationSettings;
+
+  /// 界面文案 pronunciationUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法朗读。'**
+  String get pronunciationUnavailable;
+
+  /// AI 助手界面文案 byoAiTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 助手'**
+  String get byoAiTitle;
+
+  /// AI 助手界面文案 byoAiEnable
+  ///
+  /// In zh, this message translates to:
+  /// **'使用我自己的 AI 服务'**
+  String get byoAiEnable;
+
+  /// AI 助手界面文案 byoAiSettingsHint
+  ///
+  /// In zh, this message translates to:
+  /// **'手机直接连接你配置的 OpenAI 兼容服务。更改后请保存。'**
+  String get byoAiSettingsHint;
+
+  /// AI 助手界面文案 byoAiBase
+  ///
+  /// In zh, this message translates to:
+  /// **'API 基础网址'**
+  String get byoAiBase;
+
+  /// AI 助手界面文案 byoAiKey
+  ///
+  /// In zh, this message translates to:
+  /// **'API 密钥'**
+  String get byoAiKey;
+
+  /// AI 助手界面文案 byoAiKeySaved
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存，留空继续使用'**
+  String get byoAiKeySaved;
+
+  /// AI 助手界面文案 byoAiModel
+  ///
+  /// In zh, this message translates to:
+  /// **'模型 ID'**
+  String get byoAiModel;
+
+  /// AI 助手界面文案 byoAiDailyCap
+  ///
+  /// In zh, this message translates to:
+  /// **'每日请求上限'**
+  String get byoAiDailyCap;
+
+  /// AI 助手界面文案 byoAiCapHint
+  ///
+  /// In zh, this message translates to:
+  /// **'1–200 次，按 UTC 日期重置。获取模型和测试也计入。'**
+  String get byoAiCapHint;
+
+  /// AI 助手界面文案 byoAiFetchModels
+  ///
+  /// In zh, this message translates to:
+  /// **'获取模型列表'**
+  String get byoAiFetchModels;
+
+  /// AI 助手界面文案 byoAiTest
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get byoAiTest;
+
+  /// AI 助手界面文案 byoAiSave
+  ///
+  /// In zh, this message translates to:
+  /// **'保存设置'**
+  String get byoAiSave;
+
+  /// AI 助手界面文案 byoAiWithdraw
+  ///
+  /// In zh, this message translates to:
+  /// **'撤回同意'**
+  String get byoAiWithdraw;
+
+  /// AI 助手界面文案 byoAiDelete
+  ///
+  /// In zh, this message translates to:
+  /// **'删除密钥和设置'**
+  String get byoAiDelete;
+
+  /// AI 助手界面文案 byoAiConsentTitle
+  ///
+  /// In zh, this message translates to:
+  /// **'允许使用此 AI 服务？'**
+  String get byoAiConsentTitle;
+
+  /// AI 助手界面文案 byoAiConsentText
+  ///
+  /// In zh, this message translates to:
+  /// **'解释和生成例句时，手机会把卡片文字和你输入的问题直接发给此服务。检查句子时，还会发送你写的句子。服务可能存储这些文字并对请求收费。你可以在此撤回同意。'**
+  String get byoAiConsentText;
+
+  /// AI 助手界面文案 byoAiCleartextWarning
+  ///
+  /// In zh, this message translates to:
+  /// **'此地址使用未加密的 HTTP。局域网中的其他人可能读到密钥和文字。仅在信任此网络时继续。'**
+  String get byoAiCleartextWarning;
+
+  /// AI 助手界面文案 byoAiAgree
+  ///
+  /// In zh, this message translates to:
+  /// **'同意并继续'**
+  String get byoAiAgree;
+
+  /// AI 助手界面文案 byoAiInvalid
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查网址、密钥、模型 ID 和每日上限。网址须使用 HTTPS，本机和受支持的局域网 IP 可使用 HTTP。'**
+  String get byoAiInvalid;
+
+  /// AI 助手界面文案 byoAiLimitReached
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的 AI 请求已达上限。'**
+  String get byoAiLimitReached;
+
+  /// AI 助手界面文案 byoAiUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法从自带 AI 服务获取结果。'**
+  String get byoAiUnavailable;
+
+  /// AI 助手界面文案 byoAiModelsUnavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'无法获取模型列表。可以手动输入模型 ID，再测试连接。'**
+  String get byoAiModelsUnavailable;
+
+  /// AI 助手界面文案 byoAiConnected
+  ///
+  /// In zh, this message translates to:
+  /// **'连接测试成功。'**
+  String get byoAiConnected;
+
+  /// AI 助手界面文案 byoAiSaved
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 设置已保存。'**
+  String get byoAiSaved;
+
+  /// AI 助手界面文案 byoAiWithdrawn
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤回同意并关闭自带 AI。'**
+  String get byoAiWithdrawn;
+
+  /// AI 助手界面文案 byoAiDeleted
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除密钥、设置和同意记录。'**
+  String get byoAiDeleted;
+
+  /// AI 助手界面文案 byoAiExplain
+  ///
+  /// In zh, this message translates to:
+  /// **'解释这张卡'**
+  String get byoAiExplain;
+
+  /// AI 助手界面文案 byoAiExamples
+  ///
+  /// In zh, this message translates to:
+  /// **'更多例句'**
+  String get byoAiExamples;
+
+  /// AI 助手界面文案 byoAiCheck
+  ///
+  /// In zh, this message translates to:
+  /// **'检查我的句子'**
+  String get byoAiCheck;
+
+  /// AI 助手界面文案 byoAiSentence
+  ///
+  /// In zh, this message translates to:
+  /// **'用卡片中的词或句型写一句话'**
+  String get byoAiSentence;
+
+  /// AI 助手界面文案 byoAiDisclosure
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 生成，可能有误'**
+  String get byoAiDisclosure;
+
+  /// AI 助手界面文案 byoAiPrivateCopy
+  ///
+  /// In zh, this message translates to:
+  /// **'保存副本到私有卡组'**
+  String get byoAiPrivateCopy;
+
+  /// AI 助手界面文案 byoAiSaveNotice
+  ///
+  /// In zh, this message translates to:
+  /// **'选择卡组后，例句会发送到当前学习服务器，在该卡组中保存为一张未发布的卡片。'**
+  String get byoAiSaveNotice;
+
+  /// AI 助手界面文案 byoAiCopySaved
+  ///
+  /// In zh, this message translates to:
+  /// **'例句已保存为未发布的卡片。'**
+  String get byoAiCopySaved;
+
+  /// AI 助手界面文案 byoAiNoDeck
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在「我的」中创建私有卡组。'**
+  String get byoAiNoDeck;
+
+  /// AI 结果来源和准确性说明
+  ///
+  /// In zh, this message translates to:
+  /// **'手机直连 · AI 生成，可能有误'**
+  String get byoAiPhoneSource;
+
+  /// AI 结果来源和准确性说明
+  ///
+  /// In zh, this message translates to:
+  /// **'学习服务器 · AI 生成，可能有误'**
+  String get byoAiServerSource;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

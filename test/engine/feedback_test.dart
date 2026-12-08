@@ -84,18 +84,35 @@ void main() {
       tracker.begin(cardId: 'c1', slot: 0);
       tracker.setMuted(true);
       tracker.setMuted(false);
+      clock.advance(const Duration(milliseconds: 1));
       expect(tracker.end(direction: SwipeDirection.next, velocity: 1)!.muted, isTrue);
       tracker.setMuted(true);
       tracker.begin(cardId: 'c2', slot: 1);
+      clock.advance(const Duration(milliseconds: 1));
       expect(tracker.end(direction: SwipeDirection.next, velocity: 1)!.muted, isTrue);
     });
 
     test('begin while active closes the previous exposure with direction none', () {
       tracker.begin(cardId: 'c1', slot: 0);
+      clock.advance(const Duration(milliseconds: 1));
       final prev = tracker.begin(cardId: 'c2', slot: 1)!;
       expect(prev.cardId, 'c1');
       expect(prev.swipeDirection, SwipeDirection.none);
       expect(tracker.currentCardId, 'c2');
+    });
+
+    test('zero dwell cannot emit feedback or allocate an event ID', () {
+      tracker.begin(cardId: 'hidden', slot: 0);
+      tracker.pause();
+      clock.advance(const Duration(seconds: 5));
+      tracker.markLongPressed();
+      expect(tracker.end(direction: SwipeDirection.next, velocity: 2), isNull);
+      expect(tracker.isActive, isFalse);
+
+      tracker.begin(cardId: 'transient', slot: 1);
+      expect(tracker.begin(cardId: 'visible', slot: 2), isNull);
+      clock.advance(const Duration(milliseconds: 1));
+      expect(tracker.end(direction: SwipeDirection.none, velocity: 0)!.eventId, 'evt-0');
     });
 
     test('end without begin returns null; interactions without exposure are ignored', () {

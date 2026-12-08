@@ -17,7 +17,7 @@ void main() {
     'protocol_version': version,
   });
   Session legacy() => Session(
-    mode: ConnectionMode.cloud,
+    mode: ConnectionMode.selfHosted,
     baseUrl: 'https://learn.example',
     serverInfo: info(),
     accessToken: 'jwt',

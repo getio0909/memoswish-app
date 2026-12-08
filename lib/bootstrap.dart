@@ -1,6 +1,8 @@
 /// 公开宿主启动面，原生发行核验先于偏好、安全存储及网络访问。
 library;
 
+import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -13,69 +15,42 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/clock.dart';
 import 'core/config.dart';
-import 'core/edition.dart';
+import 'core/logging.dart';
 import 'data/api/memoswish_api.dart';
 import 'data/auth/account_export.dart';
+import 'data/storage/appearance_store.dart';
 import 'data/storage/learning_cleanup.dart';
 import 'data/storage/learning_database.dart';
 import 'data/storage/prefs_stores.dart';
 import 'data/storage/secure_session_store.dart';
 import 'engine/auth/session_bootstrap.dart';
+import 'presentation/appearance/appearance_controller.dart';
 import 'presentation/providers.dart';
 import 'presentation/startup_failure.dart';
 
-/// 仅宿主层解析 Flutter flavor，桌面公开发行只接受社区版。
-EditionConfiguration resolveEdition({required TargetPlatform platform, String? flavor, String configuredEdition = ''}) {
-  final name = flavor ?? (configuredEdition.isEmpty ? 'community' : configuredEdition);
-  final edition = switch (name) {
-    'community' => EditionConfiguration.community,
-    'commercial' => EditionConfiguration.commercial,
-    _ => throw StateError('Unknown edition'),
-  };
-  if (configuredEdition.isNotEmpty && configuredEdition != name) throw StateError('Edition flavor mismatch');
-  if (platform != TargetPlatform.android && platform != TargetPlatform.iOS && name != 'community') {
-    throw StateError('Desktop supports community only');
-  }
-  return edition;
-}
+/// 在读取凭据前核对 Android 和 iOS 安装身份及系统回调。
+Future<void> validateNativeIdentity(TargetPlatform platform) async {
+  if (platform != TargetPlatform.android && platform != TargetPlatform.iOS) return;
 
-/// 原生宿主返回安装身份和实际注册的回调，缺少桥接或配置不符均停止启动。
-Future<void> validateNativeEdition(EditionConfiguration edition, TargetPlatform platform) async {
-  edition.validate();
-  if (platform != TargetPlatform.android && platform != TargetPlatform.iOS) {
-    if (edition.name != 'community' || edition.namespace.isNotEmpty) {
-      throw StateError('Desktop supports community only');
-    }
-    return;
-  }
   final identity = await const MethodChannel('com.memoswish.app/edition').invokeMapMethod<String, String>('identity');
-  if (identity?['edition'] != edition.name ||
-      identity?['applicationId'] != edition.applicationId ||
-      identity?['callbackScheme'] != edition.callbackScheme ||
-      identity?['namespace'] != edition.namespace) {
-    throw StateError('Native edition identity mismatch');
+  if (identity?['edition'] != 'community' ||
+      identity?['applicationId'] != 'com.memoswish.app' ||
+      identity?['callbackScheme'] != 'com.memoswish.app' ||
+      identity?['namespace'] != '') {
+    throw StateError('Native app identity mismatch');
   }
 }
 
 /// 独立宿主可以等待准备完成后，将返回的根组件交给 runApp。
-Future<Widget> prepareMemoswish({EditionConfiguration? edition}) async {
+Future<Widget> prepareMemoswish({VoidCallback? onFirstMeaningfulFrame}) async {
   AppConfig.validateEnvironment();
   WidgetsFlutterBinding.ensureInitialized();
-  const configuredEdition = String.fromEnvironment('MEMOSWISH_EDITION');
-  final configuration =
-      edition ??
-      resolveEdition(platform: defaultTargetPlatform, flavor: appFlavor, configuredEdition: configuredEdition);
-  if ((appFlavor != null && configuration.name != appFlavor) ||
-      (configuredEdition.isNotEmpty && configuredEdition != configuration.name)) {
-    throw StateError('Host edition flavor mismatch');
-  }
-  await validateNativeEdition(configuration, defaultTargetPlatform);
+  await validateNativeIdentity(defaultTargetPlatform);
   final prefs = await SharedPreferences.getInstance();
-  final sessions = SecureSessionStore(
-    prefs,
-    PlatformCredentialVault(edition: configuration),
-    prefix: configuration.preferencePrefix,
-  );
+  if (Platform.isAndroid) {
+    await syncAndroidLaunchTheme(storedThemeMode(AppearanceStore(prefs, getApplicationSupportDirectory)));
+  }
+  final sessions = SecureSessionStore(prefs, PlatformCredentialVault());
   await sessions.initialize();
   final restorationError = await prepareStoredSession(
     store: sessions,
@@ -90,36 +65,51 @@ Future<Widget> prepareMemoswish({EditionConfiguration? edition}) async {
     },
   );
   final support = await getApplicationSupportDirectory();
-  final learning = await LearningDatabase.open('${support.path}/learntok-${configuration.name}-learning.sqlite');
+  final learning = await LearningDatabase.open('${support.path}/${LearningDatabase.storageFileName}');
+  final assets = Directory('${support.path}/learntok_assets');
   await LearningCleanup(
     database: learning,
     prefs: prefs,
-    edition: configuration,
-    assets: Directory('${support.path}/${configuration.assetDirectoryName}'),
-    eraseExport: (scope) => FileAccountExport(
-      share: (_) async {},
-      fileName: '${configuration.exportPrefix}-${scopeKey(scope)}.json',
-    ).erase(),
+    assets: assets,
+    eraseExport: (scope) =>
+        FileAccountExport(share: (_) async {}, fileName: FileAccountExport.scopedFileName(scopeKey(scope))).erase(),
   ).resume();
   return ProviderScope(
     overrides: [
       learningDatabaseProvider.overrideWithValue(learning),
-      editionProvider.overrideWithValue(configuration),
       sharedPreferencesProvider.overrideWithValue(prefs),
       sessionStoreProvider.overrideWithValue(sessions),
       initialSessionErrorProvider.overrideWithValue(restorationError),
-      assetCacheDirectoryProvider.overrideWithValue(Directory('${support.path}/${configuration.assetDirectoryName}')),
+      assetCacheDirectoryProvider.overrideWithValue(assets),
     ],
-    child: const MemoswishApp(),
+    child: MemoswishApp(onFirstMeaningfulFrame: onFirstMeaningfulFrame),
   );
 }
 
 /// 默认入口与独立宿主共用启动失败界面，重试重新核验原生身份。
-Future<void> runMemoswish({EditionConfiguration? edition}) async {
-  WidgetsFlutterBinding.ensureInitialized();
+Future<void> runMemoswish() async {
+  final started = Stopwatch()..start();
+  final binding = WidgetsFlutterBinding.ensureInitialized()..deferFirstFrame();
+  var released = false;
+  void reveal({required bool ready}) {
+    if (released) return;
+    released = true;
+    binding.allowFirstFrame();
+    if (ready && kProfileMode) {
+      unawaited(
+        binding.waitUntilFirstFrameRasterized.then((_) {
+          final elapsed = started.elapsedMilliseconds;
+          developer.Timeline.instantSync('Memoswish.firstMeaningfulFrame', arguments: {'elapsedMs': elapsed});
+          const Logger('startup').info('First meaningful Flutter frame: $elapsed ms');
+        }),
+      );
+    }
+  }
+
   try {
-    runApp(await prepareMemoswish(edition: edition));
+    runApp(await prepareMemoswish(onFirstMeaningfulFrame: () => reveal(ready: true)));
   } catch (_) {
-    runApp(StartupFailureApp(onRetry: () => runMemoswish(edition: edition)));
+    runApp(const StartupFailureApp(onRetry: runMemoswish));
+    reveal(ready: false);
   }
 }

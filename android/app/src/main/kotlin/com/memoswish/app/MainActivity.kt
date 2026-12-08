@@ -1,13 +1,32 @@
 package com.memoswish.app
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val backgroundPicker by lazy { BackgroundPicker(this) }
+    private val communitySpeech by lazy { CommunitySpeech(this) }
+
+    override fun onResume() {
+        super.onResume()
+        communitySpeech.resume()
+    }
+
+    override fun onDestroy() {
+        communitySpeech.close()
+        super.onDestroy()
+    }
+
+    override fun onPause() {
+        communitySpeech.pause()
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val pending = savedInstanceState?.takeIf { it.containsKey(BackgroundPicker.PENDING) }
@@ -30,8 +49,37 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/community-speech")
+            .setMethodCallHandler(communitySpeech::handle)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/pronunciation-accessibility")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    communitySpeech.listenForAccessibility(events)
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    communitySpeech.listenForAccessibility(null)
+                }
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
             .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/appearance")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "themeMode") {
+                    result.notImplemented()
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        // 系统保存应用夜间配置，供下一次创建启动窗口使用。
+                        val mode = when (call.arguments) {
+                            "light" -> UiModeManager.MODE_NIGHT_NO
+                            "dark" -> UiModeManager.MODE_NIGHT_YES
+                            else -> UiModeManager.MODE_NIGHT_AUTO
+                        }
+                        getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+                    }
+                    result.success(null)
+                }
+            }
         // 使用安装包身份与实际回调资源，先于 Dart 凭据恢复完成核验。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/edition")
             .setMethodCallHandler { call, result ->

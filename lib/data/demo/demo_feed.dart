@@ -2,6 +2,7 @@
 library;
 
 import '../../domain/domain.dart';
+import '../../domain/local_card_explanation.dart';
 
 /// 构建包含多学科卡片的演示信息流页（可按 [deckId] 过滤）。
 FeedPage buildDemoFeedPage({String? deckId}) {
@@ -103,42 +104,14 @@ DeckPack buildDemoDeckPack(String deckId) {
   );
 }
 
-/// 为指定卡片生成离线启发式 AI 深度解析（支持追问 [question]）。
-CardExplanation buildDemoCardExplanation(LearnCard card, {String? question, String? locale}) {
-  final q = question?.trim();
-  final frontTitle = card.front.title;
-  final backTitle = card.back.title.isNotEmpty ? card.back.title : card.back.primaryText;
-  final baseSummary = backTitle.isNotEmpty ? '$frontTitle：$backTitle' : '$frontTitle 的核心概念拆解。';
-  final summary = (q != null && q.isNotEmpty) ? '针对「$q」：$baseSummary' : baseSummary;
-
-  final keyPoints = <String>[
-    if (card.front.subtitle != null && card.front.subtitle!.isNotEmpty) '核心提示 / 标注：${card.front.subtitle}',
-    if (card.front.primaryText.isNotEmpty) '正面语境：${card.front.primaryText}',
-    if (card.back.primaryText.isNotEmpty) '释义展开：${card.back.primaryText}',
-    if (card.tags.isNotEmpty) '关联标签：${card.tags.map((t) => '#$t').join(' ')}',
-  ];
-  if (keyPoints.isEmpty) {
-    keyPoints.add('结合正反面内容建立主动回忆线索。');
-  }
-
-  final analogy = switch (card.template) {
-    'code' => '就像流水线上的自动安检门：正常包裹直接放行，异常包裹立刻退回起点。',
-    'formula' => '把复杂现象压缩成一把万能钥匙，抓住了量纲关系就抓住了物理直觉。',
-    _ => '就像去书店找工具书，却在旁边书架偶遇了改变视野的灵感。',
-  };
-
-  final followUps = <String>['$frontTitle 在真实场景中怎么应用？', '$frontTitle 最容易混淆的近似概念是什么？', '如何用一句话向初学者解释 $frontTitle？'];
-
-  return CardExplanation(
-    cardId: card.id,
-    summary: summary,
-    keyPoints: keyPoints,
-    analogy: analogy,
-    followUpQuestions: followUps,
-    provider: 'builtin-heuristic',
-    generatedAt: DateTime.utc(2026, 9, 21, 16, 16, 40),
-  );
-}
+/// 为演示卡片提供固定时间的本地要点。
+CardExplanation buildDemoCardExplanation(LearnCard card, {String? question, String? locale}) =>
+    buildLocalCardExplanation(
+      card,
+      question: question,
+      locale: locale,
+      generatedAt: DateTime.utc(2026, 9, 21, 16, 16, 40),
+    );
 
 /// 跨学科演示卡片列表：英语词汇、Rust 代码、物理公式、中文成语。
 final List<LearnCard> demoCards = [
@@ -149,13 +122,14 @@ final List<LearnCard> demoCards = [
     language: 'en-US',
     front: const CardFace(
       title: 'serendipity',
+      titleLang: 'en-US',
       subtitle: '/ˌserənˈdɪpəti/',
       blocks: [TextBlock(text: 'Finding something good without looking for it.')],
     ),
     back: const CardFace(
       title: '意外发现美好事物的运气',
       blocks: [
-        QuoteBlock(text: 'It was pure serendipity that we met.'),
+        QuoteBlock(text: 'It was pure serendipity that we met.', lang: 'en-US'),
         TextBlock(text: '我们相遇纯属机缘巧合。'),
       ],
     ),

@@ -12,6 +12,7 @@ import 'package:memoswish/data/storage/prefs_stores.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/learning_store.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -359,6 +360,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
         sharedPreferencesProvider.overrideWithValue(prefs),
         sessionStoreProvider.overrideWithValue(storage),
         clockProvider.overrideWithValue(clock),

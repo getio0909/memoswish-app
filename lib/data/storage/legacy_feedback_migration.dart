@@ -12,12 +12,11 @@ import 'learning_outbox.dart';
 import 'prefs_stores.dart';
 
 class LegacyFeedbackMigration {
-  const LegacyFeedbackMigration(this.prefs, {this.prefix = '', this.remove});
+  const LegacyFeedbackMigration(this.prefs, {this.remove});
   final Future<bool> Function(String)? remove;
   final SharedPreferences prefs;
-  final String prefix;
   Future<void> migrate(SqlLearningOutbox store) async {
-    final key = '${prefix}ltk.feedback_queue.v2.${scopeKey(store.scope)}';
+    final key = 'ltk.feedback_queue.v2.${scopeKey(store.scope)}';
     final raw = prefs.getString(key);
     if (raw == null) return;
     if (utf8.encode(raw).length > store.scopeBytes) throw const LearningStoreException(LearningStoreFailure.capacity);

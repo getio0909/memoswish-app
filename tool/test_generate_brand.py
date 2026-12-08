@@ -61,7 +61,8 @@ class BrandGenerationTest(unittest.TestCase):
         self.assertEqual(set(manifest['outputs']), set(outputs) - {'assets/brand/generated.json'})
         self.assertEqual(len(calls), len(set(calls)))
         self.assertIn('android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml', outputs)
-        self.assertIn('ios/Runner/Assets.xcassets/AppIconCommercial.appiconset/icon.png', outputs)
+        self.assertIn('ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png', outputs)
+        self.assertFalse(any('commercial' in name.lower() for name in outputs))
         self.assertEqual(outputs['lib/assets/brand/icon.png'], outputs['assets/brand/icon.png'])
         self.assertEqual(outputs, generate(self.source, lambda svg, size: f'PNG:{size}:{svg}'.encode()))
 

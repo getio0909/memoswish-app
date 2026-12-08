@@ -93,7 +93,7 @@ final class TtsSpeechStarted extends MixerEvent {
   const TtsSpeechStarted(super.cardToken);
 }
 
-/// 被中断的一遍结束，只更新发声状态，不累加完整循环。
+/// 旁白暂时停止发声，只更新发声状态，不累加完整循环。
 final class TtsSpeechEnded extends MixerEvent {
   const TtsSpeechEnded(super.cardToken);
 }
@@ -282,6 +282,8 @@ class DualTrackMixer {
   int get pendingPlayerOperations => _pendingPlayerOperations.length;
   bool _positionObserved = false;
   bool _loopInterrupted = false;
+  Object? _pronunciation;
+  bool _resumeNarration = false;
   Cancelable? _ticker;
   Cancelable? _loopTimer;
 
@@ -377,6 +379,7 @@ class DualTrackMixer {
   /// 进入新卡片：重启 TTS、按策略处理 BGM、更新闪避参数。返回本次卡片令牌。
   Future<int> enterCard(LearnCard card, {int? sampleId, String? preparationIdentity}) async {
     _ensureNotDisposed();
+    _clearPronunciation();
     final token = ++_cardToken;
     _sampleId = sampleId ?? token;
     _preparationIdentity = preparationIdentity ?? '$token/${card.cacheKey}';
@@ -456,6 +459,7 @@ class DualTrackMixer {
 
   /// 新曝光在缓冲前同步撤销旧人声及迟到加载，保留已播放的跨卡 BGM。
   Future<void> leaveCard() async {
+    _clearPronunciation();
     _cardToken++;
     _sampleId = null;
     _ttsGeneration = null;
@@ -478,6 +482,44 @@ class DualTrackMixer {
     await Future.wait(stops);
   }
 
+  /// 本机发音与录制旁白共用闪避。只有录制旁白的完成事件计入反馈。
+  Future<void> withPronunciation(Future<void> Function() speak) async {
+    if (_disposed || _paused || _muted) return;
+    final request = Object();
+    final token = _cardToken;
+    _pronunciation = request;
+    _resumeNarration = _resumeNarration || _speaking;
+    final wasSpeaking = _speaking;
+    _speaking = false;
+    _ducking.speechStarted(_clock.monotonicMs());
+    _ensureTicker();
+    _tick(force: true);
+    try {
+      if (wasSpeaking) {
+        _emit(TtsSpeechEnded(token));
+      }
+      if (_ttsReady(token) && _resumeNarration) await _tts.pause();
+      if (identical(_pronunciation, request) && !_paused && !_muted) await speak();
+    } finally {
+      if (identical(_pronunciation, request)) {
+        final resumeNarration = _resumeNarration;
+        _clearPronunciation();
+        if (_paused) {
+          _ttsWasPlayingBeforePause = _ttsWasPlayingBeforePause || resumeNarration;
+        } else if (resumeNarration) {
+          await _startSpeech(token);
+        }
+      }
+    }
+  }
+
+  void _clearPronunciation() {
+    if (_pronunciation == null) return;
+    _pronunciation = null;
+    _resumeNarration = false;
+    _ducking.speechEnded(_clock.monotonicMs());
+  }
+
   /// 重新朗读当前卡（例如用户点击“重播”）。
   Future<void> replay() async {
     final token = _cardToken;
@@ -497,8 +539,9 @@ class DualTrackMixer {
       return;
     }
     _paused = true;
-    _ttsWasPlayingBeforePause = _ttsReady(_cardToken) && _tts.isPlaying;
-    if (_speaking) _loopInterrupted = true;
+    _ttsWasPlayingBeforePause = _ttsReady(_cardToken) && (_tts.isPlaying || _resumeNarration);
+    if (_speaking || _resumeNarration) _loopInterrupted = true;
+    _clearPronunciation();
     _observe('paused');
     _loopTimer?.cancel();
     _loopTimer = null;
@@ -547,6 +590,7 @@ class DualTrackMixer {
 
   /// 停止全部播放（登出 / 离开信息流）。
   Future<void> stopAll() async {
+    _clearPronunciation();
     _cardToken++;
     _sampleId = null;
     _ttsGeneration = null;
@@ -595,6 +639,10 @@ class DualTrackMixer {
     if (!_ttsReady(token) || _paused) {
       return;
     }
+    if (_pronunciation != null) {
+      _resumeNarration = true;
+      return;
+    }
     _speaking = true;
     _ducking.speechStarted(_clock.monotonicMs());
     _emit(TtsSpeechStarted(token));
@@ -627,6 +675,7 @@ class DualTrackMixer {
     _loopTimer?.cancel();
     if (!_ttsReady(token) || _paused) return;
     _loopTimer = _scheduler.schedule(loopGap, () {
+      _loopTimer = null;
       if (!_ttsReady(token) || _paused) {
         return;
       }

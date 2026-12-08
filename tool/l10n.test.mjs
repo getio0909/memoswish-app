@@ -40,15 +40,15 @@ test('ICU escaped braces are literal and placeholder ordering can differ', () =>
   validateCatalogs(left, right);
 });
 
-test('native display names follow one localized base name for both editions', async () => {
+test('native display names follow one localized base name across platforms', async () => {
   const { nativeNames } = await import('./l10n.mjs');
   const changed = { ...zh, appName: '可替换名称' };
   const outputs = nativeNames(changed, en);
   assert.match(outputs['android/app/src/community/res/values-zh/product_name.xml'], /可替换名称/);
-  assert.match(outputs['android/app/src/commercial/res/values-zh/product_name.xml'], /可替换名称商业参考/);
-  assert.match(outputs['ios/Runner/Brand/commercial/zh-Hans.lproj/InfoPlist.strings'], /可替换名称商业参考/);
+  assert.match(outputs['ios/Runner/Brand/community/zh-Hans.lproj/InfoPlist.strings'], /可替换名称/);
+  assert.match(outputs['android/app/src/community/res/values/product_name.xml'], /Memoswish/);
+  assert(!Object.keys(outputs).some(file => file.includes('commercial')));
   assert.match(outputs['macos/Runner/Brand/community/zh-Hans.lproj/InfoPlist.strings'], /可替换名称/);
-  assert.match(outputs['android/app/src/commercial/res/values/product_name.xml'], /Memoswish Commercial Reference/);
   const escaped = nativeNames({ ...zh, appName: "A&B<'" }, en);
   assert.match(escaped['android/app/src/community/res/values-zh/product_name.xml'], /A&amp;B&lt;\\'/);
   const drifted = { ...outputs, 'ios/Runner/Brand/community/en.lproj/InfoPlist.strings': 'stale' };

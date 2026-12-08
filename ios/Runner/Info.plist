@@ -20,7 +20,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>选择仅保存在此设备上的学习背景图片</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接局域网内的自托管 $(MEMOSWISH_DISPLAY_NAME) 服务器</string>
+	<string>连接局域网内的自托管 $(MEMOSWISH_DISPLAY_NAME) 服务器或你配置的 AI 服务</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

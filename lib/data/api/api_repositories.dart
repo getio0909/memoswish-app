@@ -63,9 +63,14 @@ class ApiAuthRepository implements AuthRepository {
 
 /// 信息流仓储统一决定来源与精确查询缓存资格。
 class ApiFeedRepository implements FeedRepository {
-  ApiFeedRepository(this._api, {required ScopedFeedStore sessionStore, required Clock clock})
-    : _sessionStore = sessionStore,
-      _clock = clock {
+  ApiFeedRepository(
+    this._api, {
+    this.community,
+    this.communityLanguage,
+    required ScopedFeedStore sessionStore,
+    required Clock clock,
+  }) : _sessionStore = sessionStore,
+       _clock = clock {
     if (_api.isOfflineDemo != (_sessionStore.scope == const AccountScope.demo())) {
       throw ArgumentError('API mode and account scope must agree');
     }
@@ -74,6 +79,8 @@ class ApiFeedRepository implements FeedRepository {
   final MemoswishApi _api;
   final ScopedFeedStore _sessionStore;
   final Clock _clock;
+  final CommunityRepository? Function()? community;
+  final String Function()? communityLanguage;
   int _firstPageGeneration = 0;
 
   Future<RepositoryResult<T>> _request<T>(Future<T> Function() request) async {
@@ -102,8 +109,19 @@ class ApiFeedRepository implements FeedRepository {
     final firstPage = sessionId == null && cursor == null;
     final snapshotGeneration = _sessionStore.generation;
     final generation = firstPage ? ++_firstPageGeneration : _firstPageGeneration;
+    final mixed = deckId == null ? community?.call() : null;
     final result = await _request(
-      () => _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit, deckId: deckId),
+      () => mixed != null
+          ? mixed.mixedFeed(
+              FeedQuery(
+                sessionId: sessionId,
+                cursor: cursor,
+                requestId: requestId,
+                limit: requestLimit,
+                preferredCommunityLanguage: communityLanguage?.call(),
+              ),
+            )
+          : _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit, deckId: deckId),
     );
     // 隐藏前开始的请求不能重新展示或写回旧的服务端回执页。
     if (snapshotGeneration != _sessionStore.generation) {
@@ -113,7 +131,7 @@ class ApiFeedRepository implements FeedRepository {
       case Live<FeedPage>() when firstPage && generation == _firstPageGeneration:
         try {
           await _sessionStore.saveCachedFeedPage(
-            result.value,
+            result.value is CommunityFeedPage ? FeedPage.fromJson(result.value.toJson()) : result.value,
             acquiredAt: result.acquiredAt,
             deckId: deckId,
             limit: requestLimit,
@@ -155,8 +173,14 @@ class ApiFeedRepository implements FeedRepository {
       _request(() => _api.starredCards(deckId: deckId));
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) =>
-      _request(() => _api.explainCard(card.id, question: question, locale: locale ?? card.language));
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) => _request(
+    () => _api.explainCard(card.id, question: question, locale: locale ?? card.language, requestId: requestId),
+  );
 
   @override
   Future<RepositoryResult<DeckPack>> exportDeck(String deckId) => _request(() => _api.exportDeck(deckId));

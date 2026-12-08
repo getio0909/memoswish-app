@@ -5,18 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../account/account_screen.dart';
+import '../ai/ai_settings_screen.dart';
 import '../appearance/appearance_settings.dart';
+import '../audio/pronunciation.dart';
 import '../brand_mark.dart';
+import '../community/preference_tile.dart';
 import '../connect/connect_controller.dart';
 import '../diagnostics/diagnostic_control.dart';
 import '../feed/feed_controller.dart';
+import '../l10n/interface_language_tile.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../privacy/privacy_screen.dart';
 import '../providers.dart';
+import 'card_text_size_tile.dart';
 import 'learning_controls_screen.dart';
+import 'server_info_provider.dart';
 
 /// 设置页。
 class SettingsScreen extends ConsumerWidget {
@@ -32,8 +39,11 @@ class SettingsScreen extends ConsumerWidget {
     }
     final settings = ref.watch(settingsProvider);
     final strings = stringsOf(context);
-    final feed = ref.watch(feedControllerProvider);
     final uploader = ref.watch(feedbackUploaderProvider);
+    final liveInfo = ref.watch(liveServerInfoProvider);
+    final live = liveInfo.isLoading || liveInfo.hasError ? null : liveInfo.asData?.value;
+    final cached = live == null ? ref.watch(cachedServerInfoProvider) : null;
+    final info = live?.info ?? cached?.info ?? session.serverInfo;
     final isMultiTenant = session.serverInfo.mode == DeploymentMode.multiTenant || session.accessToken != null;
 
     final publicUrl = ref.watch(publicServerUrlProvider);
@@ -58,40 +68,10 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: ReadingLayout.appBar(context, title: strings.settings),
       body: ScreenList(
+        compactTiles: true,
+        spacing: ReadingLayout.gap,
         children: [
-          ListTile(
-            leading: const BrandMark(),
-            title: Text(strings.applicationName(ref.watch(editionProvider))),
-            subtitle: Text(
-              '${strings.brand} · ${strings.slogan}',
-              // 标题已播报应用名，副标题仅播报标语，避免英文品牌名重复。
-              semanticsLabel: strings.slogan,
-            ),
-          ),
-          const AppearanceSettings(),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.dns_outlined),
-            title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
-            subtitle: Text(
-              '${session.baseUrl}\n${session.serverInfo.name} ${session.serverInfo.version} · '
-              '${strings.serverProtocol(session.serverInfo.protocolVersion)}',
-            ),
-          ),
-          if (publicUrl != null)
-            ListTile(
-              key: const ValueKey('switch-server'),
-              leading: const Icon(Icons.swap_horiz),
-              title: Text(strings.disconnectToSwitch),
-              onTap: disconnect,
-            ),
-          ListTile(
-            leading: const Icon(Icons.apartment_outlined),
-            title: Text(strings.deploymentMode),
-            subtitle: Text(
-              session.serverInfo.mode == DeploymentMode.singleUser ? strings.singleUser : strings.multiTenant,
-            ),
-          ),
+          _SettingsHeading(strings.settingsAccount),
           if (session.user != null)
             ListTile(
               leading: const Icon(Icons.person_outline),
@@ -103,17 +83,19 @@ class SettingsScreen extends ConsumerWidget {
               key: const ValueKey('manage-account'),
               title: Text(strings.accountTitle),
               leading: const Icon(Icons.manage_accounts_outlined),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen())),
+              onTap: () =>
+                  Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AccountScreen())),
             ),
           ListTile(
             key: const ValueKey('privacy-settings'),
             title: Text(strings.privacyTitle),
             leading: const Icon(Icons.privacy_tip_outlined),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+            onTap: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const PrivacyScreen())),
           ),
           if (isMultiTenant)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: OutlinedButton.icon(
                 key: const ValueKey('refresh-token-button'),
                 icon: const Icon(Icons.refresh),
@@ -123,12 +105,12 @@ class SettingsScreen extends ConsumerWidget {
                     await ref.read(sessionProvider.notifier).refreshSession();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
+                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
                     }
                   } catch (e) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
+                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
                     }
                   }
                 },
@@ -159,27 +141,65 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ],
-          const DiagnosticControl(),
+          if (publicUrl != null)
+            ListTile(
+              key: const ValueKey('switch-server'),
+              leading: const Icon(Icons.swap_horiz),
+              title: Text(strings.disconnectToSwitch),
+              onTap: disconnect,
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.logout),
+              label: Text(strings.logout),
+              onPressed: disconnect,
+            ),
+          ),
+          _SettingsHeading(strings.settingsLearning),
+          ListTile(
+            key: const ValueKey('byo-ai-settings'),
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: Text(strings.byoAiTitle),
+            minTileHeight: ReadingLayout.touchTarget,
+            onTap: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AiSettingsScreen())),
+          ),
+          const CardTextSizeTile(),
+          if (supportsPronunciation) ...[
+            SwitchListTile(
+              secondary: const Icon(Icons.hearing_outlined),
+              title: Text(strings.listenMode),
+              subtitle: Text(strings.listenModeDescription),
+              value: settings.listenMode,
+              onChanged: ref.read(settingsProvider.notifier).setListenMode,
+            ),
+            ListTile(
+              leading: const Icon(Icons.speed_outlined),
+              title: Text(strings.pronunciationRate),
+              subtitle: Semantics(
+                label: strings.pronunciationRate,
+                child: Slider(
+                  value: settings.speechRate,
+                  min: 0.5,
+                  max: 2,
+                  divisions: 15,
+                  label: '${localizedNumber(context, settings.speechRate)}×',
+                  semanticFormatterCallback: (rate) => '${localizedNumber(context, rate)}×',
+                  onChanged: ref.read(settingsProvider.notifier).setSpeechRate,
+                ),
+              ),
+            ),
+          ],
+          const CommunityPreferenceTile(),
           if (supportsLearningControls(session))
             ListTile(
               leading: const Icon(Icons.school_outlined),
               title: Text(strings.learningControls),
               onTap: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LearningControlsScreen())),
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
             ),
-          const Divider(),
-          ListTile(
-            key: const ValueKey('locale-toggle-tile'),
-            leading: const Icon(Icons.language_outlined),
-            title: Text(strings.languageLabel),
-            subtitle: Text(
-              resolveAppLocale(settings.locale).languageCode == 'en' ? strings.localeEn : strings.localeZh,
-            ),
-            onTap: () {
-              final next = resolveAppLocale(settings.locale).languageCode == 'en' ? 'zh' : 'en';
-              ref.read(settingsProvider.notifier).setLocale(next);
-            },
-          ),
           SwitchListTile(
             secondary: const Icon(Icons.volume_off_outlined),
             title: Text(strings.muteAll),
@@ -189,45 +209,109 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.music_note_outlined),
             title: Text(strings.bgmVolume),
-            subtitle: Slider(
-              value: settings.bgmVolume,
-              label: strings.hitRate(settings.bgmVolume),
-              semanticFormatterCallback: strings.hitRate,
-              onChanged: (v) => ref.read(settingsProvider.notifier).setBgmVolume(v),
+            subtitle: Semantics(
+              label: strings.bgmVolume,
+              child: Slider(
+                value: settings.bgmVolume,
+                label: strings.hitRate(settings.bgmVolume),
+                semanticFormatterCallback: strings.hitRate,
+                onChanged: (v) => ref.read(settingsProvider.notifier).setBgmVolume(v),
+              ),
             ),
           ),
-          if (ref.watch(debugHudAvailableProvider))
-            SwitchListTile(
-              secondary: const Icon(Icons.bug_report_outlined),
-              title: Text(strings.debugHud),
-              value: settings.showDebugHud,
-              onChanged: (v) => ref.read(settingsProvider.notifier).setShowDebugHud(v),
-            ),
-          const Divider(),
+          _SettingsHeading(strings.settingsAppearance),
+          InterfaceLanguageTile(
+            key: const ValueKey('interface-language'),
+            value: settings.locale,
+            onChanged: ref.read(settingsProvider.notifier).setLocale,
+          ),
+          const AppearanceSettings(),
+          _SettingsHeading(strings.settingsAbout),
           ListTile(
-            leading: const Icon(Icons.speed_outlined),
-            title: Text(strings.prefetchHitRate),
+            leading: const BrandMark(),
+            title: Text(strings.appName),
             subtitle: Text(
-              '${strings.hitRate(feed.stats.hitRate)} '
-              '(${localizedNumber(context, feed.stats.hits)}/${localizedNumber(context, feed.stats.hits + feed.stats.misses)})',
+              '${strings.brand} · ${strings.slogan}',
+              // 标题已播报应用名，副标题仅播报标语，避免英文品牌名重复。
+              semanticsLabel: strings.slogan,
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.cloud_upload_outlined),
-            title: Text(strings.pendingFeedback),
-            subtitle: Text(localizedNumber(context, uploader.pendingCount)),
-          ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: Text(strings.logout),
-              onPressed: disconnect,
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
+            subtitle: Text(
+              [
+                if (session.baseUrl.isNotEmpty) session.baseUrl,
+                '${info.name} ${info.version} · ${strings.serverProtocol(info.protocolVersion)}',
+                if (cached != null) strings.serverInfoLastRefreshed(localizedDateTime(context, cached.refreshedAt)),
+                if (liveInfo.hasError && cached == null) strings.serverInfoRefreshUnknown,
+              ].join('\n'),
             ),
+          ),
+          ExpansionTile(
+            title: Text(strings.settingsAdvanced),
+            minTileHeight: ReadingLayout.touchTarget,
+            expansionAnimationStyle: motionStyleOf(context),
+            childrenPadding: const EdgeInsets.only(top: ReadingLayout.gap),
+            children: [
+              if (ref.watch(debugHudAvailableProvider))
+                SwitchListTile(
+                  secondary: const Icon(Icons.bug_report_outlined),
+                  title: Text(strings.debugHud),
+                  value: settings.showDebugHud,
+                  onChanged: (v) => ref.read(settingsProvider.notifier).setShowDebugHud(v),
+                ),
+              ListTile(
+                leading: const Icon(Icons.apartment_outlined),
+                title: Text(strings.deploymentMode),
+                subtitle: Text(info.mode == DeploymentMode.singleUser ? strings.singleUser : strings.multiTenant),
+              ),
+              const DiagnosticControl(),
+              const _LearningDiagnostics(),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _LearningDiagnostics extends ConsumerWidget {
+  const _LearningDiagnostics();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = stringsOf(context);
+    final stats = ref.watch(feedControllerProvider.select((feed) => feed.stats));
+    final uploader = ref.watch(feedbackUploaderProvider);
+    return Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.speed_outlined),
+          title: Text(strings.prefetchHitRate),
+          subtitle: Text(
+            '${strings.hitRate(stats.hitRate)} '
+            '(${localizedNumber(context, stats.hits)}/${localizedNumber(context, stats.hits + stats.misses)})',
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.cloud_upload_outlined),
+          title: Text(strings.pendingFeedback),
+          subtitle: Text(localizedNumber(context, uploader.pendingCount)),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsHeading extends StatelessWidget {
+  const _SettingsHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    child: Semantics(header: true, child: Text(label, style: ReadingLayout.sectionHeading)),
+  );
 }

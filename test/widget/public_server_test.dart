@@ -5,8 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/config.dart';
-import 'package:memoswish/core/edition.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
@@ -40,15 +38,22 @@ void main() {
     }
   });
 
-  test('build define belongs to the community flavor', () {
-    for (final edition in [EditionConfiguration.community, EditionConfiguration.commercial]) {
-      final c = ProviderContainer(overrides: [editionProvider.overrideWithValue(edition)]);
-      addTearDown(c.dispose);
-      expect(
-        c.read(publicServerUrlProvider),
-        edition == EditionConfiguration.community ? parsePublicServerUrl(AppConfig.defaultServerUrl) : null,
-      );
+  testWidgets('onboarding uses the build-time default and leaves fresh manual input empty', (tester) async {
+    final store = MemorySessionStore();
+    final http = FakeHttp();
+    final url = parsePublicServerUrl(const String.fromEnvironment('MEMOSWISH_DEFAULT_SERVER_URL'));
+    final c = await _show(tester, store, http, useBuildDefault: true);
+    expect(c.read(publicServerUrlProvider), url);
+    final field = find.byKey(const ValueKey('server-url-field'));
+    if (url != null) {
+      expect(field, findsNothing);
+      final strings = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(find.text(strings.useOwnServer));
+      await tester.pumpAndSettle();
     }
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(store.lastServerUrl(), isNull);
+    expect(http.requests, isEmpty);
   });
 
   for (final locale in ['en', 'zh']) {
@@ -95,8 +100,7 @@ void main() {
     expect(store.session, isNull);
   });
 
-  for (final (open, hosted) in [(false, false), (true, false), (true, true)]) {
-    final canRegister = open && !hosted;
+  for (final (open, hosted) in [(false, false), (false, true), (true, false), (true, true)]) {
     testWidgets('public discovery and account submission preserve the prefix, open=$open hosted=$hosted', (
       tester,
     ) async {
@@ -111,11 +115,28 @@ void main() {
       expect(http.requests.every((r) => !r.headers.containsKey('Authorization')), isTrue);
       expect(store.lastServerUrl(), _custom);
       final toggle = find.byKey(const ValueKey('toggle-register-button'));
-      expect(toggle, canRegister ? findsOneWidget : findsNothing);
-      if (canRegister) {
+      expect(toggle, open ? findsOneWidget : findsNothing);
+      if (open) {
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
+        if (hosted) {
+          await container.read(connectControllerProvider.notifier).register(email: '', password: '', displayName: '');
+          expect(http.requests, hasLength(2));
+          for (final name in [
+            'registration-notice',
+            'registration-terms',
+            'registration-adult',
+            'registration-region',
+          ]) {
+            final control = find.byKey(ValueKey(name));
+            await tester.ensureVisible(control);
+            await tester.tap(control);
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(find.text('example-region').last);
+          await tester.pumpAndSettle();
+        }
         await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
       } else {
         await container.read(connectControllerProvider.notifier).register(email: '', password: '', displayName: '');
@@ -129,8 +150,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         http.requests.last.uri.toString(),
-        canRegister ? '$_public/v1/auth/sessions/register' : '$_public/v1/auth/sessions',
+        open ? '$_public/v1/auth/sessions/register' : '$_public/v1/auth/sessions',
       );
+      final submitted = http.requests.last.data as Map<String, dynamic>;
+      if (open && hosted) {
+        expect(submitted['consent'], {
+          'notice_version': 'notice-v1',
+          'terms_version': 'terms-v1',
+          'adult_region': 'example-region',
+        });
+      } else {
+        expect(submitted.containsKey('consent'), isFalse);
+      }
       expect(http.requests.last.followRedirects, isFalse);
       expect(store.session?.baseUrl, _public);
       expect(store.session?.mode, ConnectionMode.selfHosted);
@@ -142,13 +173,14 @@ Future<ProviderContainer> _show(
   WidgetTester tester,
   MemorySessionStore store,
   FakeHttp http, {
-  required String? publicUrl,
+  String? publicUrl,
+  bool useBuildDefault = false,
   String locale = 'en',
 }) async {
   final c = ProviderContainer(
     overrides: [
       sessionStoreProvider.overrideWithValue(store),
-      publicServerUrlProvider.overrideWithValue(publicUrl),
+      if (!useBuildDefault) publicServerUrlProvider.overrideWithValue(publicUrl),
       apiFactoryProvider.overrideWithValue(
         (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
             MemoswishApi(baseUrl: url, accessToken: accessToken, mode: mode, dio: Dio()..httpClientAdapter = http),
@@ -184,7 +216,7 @@ class _AccountHttp extends FakeHttp {
         'mode': 'multi_tenant',
         'registration_open': open,
       },
-      '/memoswish/v1/privacy/policy' => {'hosted': hosted},
+      '/memoswish/v1/privacy/policy' => {...loadFixture('privacy-policy.json'), 'hosted': hosted},
       '/memoswish/v1/auth/sessions' ||
       '/memoswish/v1/auth/sessions/register' => loadFixture('session-response.json')..remove('workspace'),
       _ => throw StateError('Unexpected request path'),

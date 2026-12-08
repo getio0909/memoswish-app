@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/app.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/auth/account_export.dart';
 import 'package:memoswish/data/cache/asset_disk_cache.dart';
@@ -16,10 +17,12 @@ import 'package:memoswish/data/storage/secure_session_store.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/domain/ports/learning_store.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
 import 'package:memoswish/presentation/feed/widgets/stats_starred_sheet.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,7 +35,7 @@ Session account({
   String user = 'a',
   String token = 'old',
 }) => Session(
-  mode: ConnectionMode.cloud,
+  mode: ConnectionMode.selfHosted,
   baseUrl: server,
   serverInfo: ServerInfo.fromJson({
     ...loadFixture('server-info.json'),
@@ -45,6 +48,9 @@ Session account({
 
 class SwitchingApi extends MemoswishApi {
   SwitchingApi({required super.baseUrl, super.accessToken});
+  @override
+  Future<ServerInfo> serverInfo() async => ServerInfo.fromJson(loadFixture('server-info.json'));
+
   @override
   Future<PrivacyPolicy> privacyPolicy() async => const PrivacyPolicy();
   @override
@@ -102,8 +108,12 @@ class DeferredFeedRepository extends FakeFeedRepository {
   Future<RepositoryResult<LearningStats>> fetchStats({String? deckId}) => stats.future.then(liveResult);
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) =>
-      explanation.future.then(liveResult);
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) => explanation.future.then(liveResult);
 }
 
 class TransitionVault implements CredentialVault {
@@ -150,6 +160,7 @@ void main() {
     players = FakePlayerFactory();
     container = ProviderContainer(
       overrides: [
+        studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
         sharedPreferencesProvider.overrideWithValue(prefs),
         appearanceStoreProvider.overrideWithValue(testAppearanceStore(prefs)),
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: account())),
@@ -452,21 +463,30 @@ void main() {
   });
 
   test('feed close drains playback and final exposure before account installation', () async {
-    final listener = container.listen(feedControllerProvider, (_, _) {});
+    final loaded = Completer<FeedViewState>();
+    final listener = container.listen(feedControllerProvider, (_, state) {
+      if (!loaded.isCompleted && state.selectedDeckId == 'a-deck' && state.entries.isNotEmpty) {
+        loaded.complete(state);
+      }
+    });
     final feed = container.read(feedControllerProvider.notifier);
     feed.start();
-    await Future<void>.delayed(Duration.zero);
     feed.selectDeck('a-deck');
-    await Future<void>.delayed(Duration.zero);
+    final view = await loaded.future;
+    final entry = view.entries[view.currentIndex - view.baseOffset] as MixedLearningItem;
     final oldPlayers = players.players.values.toList();
     expect(container.read(feedControllerProvider).selectedDeckId, 'a-deck');
-    feed.tracker.begin(cardId: 'private', slot: 0);
+    feed.onStudyPageVisible(view.currentIndex, entry, generation: feed.viewportGeneration);
+    clock.advance(const Duration(seconds: 1));
     final oldQueue = container.read(feedbackQueueStoreProvider);
     final oldScope = container.read(accountScopeProvider)!;
     final db = container.read(learningDatabaseProvider);
     await container.read(sessionProvider.notifier).connect(account(tenant: 'new'));
     await expectLater(oldQueue.load(), throwsA(isA<LearningStoreException>()));
-    expect((await SqlLearningOutbox(db, oldScope).load()).last.event.cardId, 'private');
+    final exposure = (await SqlLearningOutbox(db, oldScope).load()).single;
+    expect(exposure.sessionId, view.provenance!.value.sessionId);
+    expect(exposure.event.cardId, entry.learning.card.id);
+    expect(exposure.event.deliveryId, entry.learning.deliveryId);
     expect(oldPlayers, isNotEmpty);
     for (final player in oldPlayers) {
       expect(player.calls, contains('dispose'));
@@ -514,7 +534,7 @@ void main() {
 
   test('restored missing account identity creates no private resource namespace', () async {
     final invalid = Session(
-      mode: ConnectionMode.cloud,
+      mode: ConnectionMode.selfHosted,
       baseUrl: 'https://learn.example',
       serverInfo: account().serverInfo,
       accessToken: 'invalid',
@@ -627,6 +647,8 @@ void main() {
                 SwitchingApi(baseUrl: url, accessToken: accessToken),
           ),
           feedRepositoryProvider.overrideWithValue(repository),
+          byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+          serverAiConsentProvider.overrideWith((ref) async => true),
           feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),

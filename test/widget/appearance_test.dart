@@ -23,7 +23,7 @@ import '../support/fakes.dart';
 import '../support/session_fakes.dart';
 
 class _FailingStore extends AppearanceStore {
-  _FailingStore(super.prefs, super.directory, super.prefix);
+  _FailingStore(super.prefs, super.directory);
   bool failSave = false;
   bool failAfterSave = false;
   bool failPartialWrite = false;
@@ -162,7 +162,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     directory = Directory.systemTemp.createTempSync('ui1-appearance-');
-    store = _FailingStore(prefs, () async => directory, 'test.');
+    store = _FailingStore(prefs, () async => directory);
     picker = _Picker();
     container = ProviderContainer(
       overrides: [
@@ -177,6 +177,25 @@ void main() {
   tearDown(() async {
     container.dispose();
     if (directory.existsSync()) directory.deleteSync(recursive: true);
+  });
+
+  test('card text size survives appearance writes, account retirement and reload', () async {
+    await store.save({'mode': 'dark', 'cardTextSize': 'unknown'});
+    expect(container.read(appearanceProvider).cardTextSize, CardTextSize.standard);
+    final controller = container.read(appearanceProvider.notifier);
+    await Future.wait([
+      controller.setCardTextSize(CardTextSize.larger),
+      controller.select('rose'),
+      controller.setMode(ThemeMode.light),
+    ]);
+    await controller.retire();
+    await prefs.reload();
+    expect(store.read()['cardTextSize'], 'larger');
+    container.invalidate(appearanceProvider);
+    final reloaded = container.read(appearanceProvider);
+    expect(reloaded.cardTextSize, CardTextSize.larger);
+    expect(reloaded.mode, ThemeMode.light);
+    expect(reloaded.background, 'default');
   });
 
   Future<void> recover(AppearanceController controller) async {

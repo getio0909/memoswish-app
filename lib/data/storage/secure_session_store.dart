@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/edition.dart';
 import '../../core/json.dart';
 import '../../domain/domain.dart';
 import 'prefs_stores.dart';
@@ -15,18 +14,14 @@ abstract interface class CredentialVault {
 }
 
 class PlatformCredentialVault implements CredentialVault {
-  PlatformCredentialVault({EditionConfiguration edition = EditionConfiguration.community})
-    : _key = edition.credentialKey,
+  PlatformCredentialVault({String key = 'ltk.secure_session.v1', String? androidNamespace})
+    : _key = key,
       _storage = FlutterSecureStorage(
-        aOptions: AndroidOptions(
-          resetOnError: false,
-          storageNamespace: edition.namespace.isEmpty ? null : edition.namespace,
-        ),
-        iOptions: IOSOptions(
-          accountName: edition.namespace.isEmpty ? AppleOptions.defaultAccountName : 'learntok.${edition.namespace}',
-          accessibility: KeychainAccessibility.unlocked_this_device,
-        ),
+        aOptions: AndroidOptions(resetOnError: false, storageNamespace: androidNamespace),
+        iOptions: const IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
       );
+
+  // 沿用主包凭据键及平台默认存储命名空间。
   final String _key;
   final FlutterSecureStorage _storage;
   @override
@@ -43,7 +38,7 @@ class PlatformCredentialVault implements CredentialVault {
 
 /// 启动前异步加载；写入安全存储成功后才移除旧明文，失败不回退明文登录。
 class SecureSessionStore extends PrefsSessionStore {
-  SecureSessionStore(this.prefs, this.vault, {super.prefix}) : super(prefs);
+  SecureSessionStore(this.prefs, this.vault) : super(prefs);
   final SharedPreferences prefs;
   final CredentialVault vault;
   Session? _session;
@@ -54,7 +49,7 @@ class SecureSessionStore extends PrefsSessionStore {
     _session = null;
     _pending = [];
     final secure = await vault.read();
-    final legacy = prefs.getString(prefix + PrefsKeys.session);
+    final legacy = prefs.getString(PrefsKeys.session);
     final raw = secure ?? legacy;
     Session? restored;
     if (raw != null) {
@@ -83,7 +78,7 @@ class SecureSessionStore extends PrefsSessionStore {
         if (await vault.read() != raw) throw StateError('Secure session verification failed');
       }
     }
-    if (legacy != null && !await prefs.remove(prefix + PrefsKeys.session)) {
+    if (legacy != null && !await prefs.remove(PrefsKeys.session)) {
       throw StateError('Could not remove legacy session');
     }
     _session = restored;
@@ -101,7 +96,7 @@ class SecureSessionStore extends PrefsSessionStore {
       final nextSession = replaceSession ? session : _session;
       final nextPending = pending ?? _pending;
       final clearing = replaceSession && session == null;
-      if (clearing && !await prefs.remove(prefix + PrefsKeys.session)) {
+      if (clearing && !await prefs.remove(PrefsKeys.session)) {
         throw StateError('Could not clear legacy session');
       }
       if (nextSession == null && nextPending.isEmpty) {
@@ -120,7 +115,7 @@ class SecureSessionStore extends PrefsSessionStore {
         await vault.write(encoded);
         if (await vault.read() != encoded) throw StateError('Secure session verification failed');
       }
-      if (!clearing && !await prefs.remove(prefix + PrefsKeys.session)) {
+      if (!clearing && !await prefs.remove(PrefsKeys.session)) {
         throw StateError('Could not remove legacy session');
       }
       _session = nextSession;

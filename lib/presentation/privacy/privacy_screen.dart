@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/errors.dart';
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../account/account_screen.dart';
+import '../audio/server_pronunciation.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
-import 'local_learning_screen.dart';
+import '../settings/server_info_provider.dart';
 import 'privacy_controller.dart';
 
 class PolicyLinks extends ConsumerStatefulWidget {
@@ -78,7 +80,7 @@ class _AgeRoutingChoiceState extends State<AgeRoutingChoice> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(stringsOf(context).privacyAge),
-      DropdownButton<String>(
+      MotionDropdown<String>(
         itemHeight: null,
         key: const ValueKey('privacy-region'),
         hint: Text(stringsOf(context).privacyRegion),
@@ -90,7 +92,7 @@ class _AgeRoutingChoiceState extends State<AgeRoutingChoice> {
         ],
         onChanged: (v) => setState(() => region = v ?? ''),
       ),
-      DropdownButton<String>(
+      MotionDropdown<String>(
         itemHeight: null,
         key: const ValueKey('privacy-age'),
         hint: Text(stringsOf(context).privacyAge),
@@ -122,19 +124,35 @@ class _AgeRoutingChoiceState extends State<AgeRoutingChoice> {
 }
 
 // 资格门仅控制托管业务入口，账户权利和退出始终可达。
-class PrivacyGate extends ConsumerWidget {
+class PrivacyGate extends ConsumerStatefulWidget {
   const PrivacyGate({super.key, required this.child});
   final Widget child;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider)!;
-    final policy = ref.watch(publicPrivacyPolicyProvider(session.baseUrl));
-    if (policy.isLoading || policy.error is NetworkException) return const LocalLearningScreen();
-    if (policy.hasError) return const PrivacyScreen();
-    if (policy.asData?.value.hosted == false) return child;
-    final view = ref.watch(privacyControllerProvider);
-    if (view.asData?.value case final data? when !data.policy.hosted || data.eligible) return child;
-    return const PrivacyScreen();
+  ConsumerState<PrivacyGate> createState() => _PrivacyGateState();
+}
+
+class _PrivacyGateState extends ConsumerState<PrivacyGate> {
+  bool _decisionRequired = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final access = ref.watch(studyAccessProvider);
+    if (access == StudyAccess.confirmed) _decisionRequired = false;
+    if (access == StudyAccess.decision && !_decisionRequired) {
+      _decisionRequired = true;
+      // 当前政策要求决定时关闭此前打开的私有阅读页。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _decisionRequired) Navigator.of(context).popUntil((route) => route.isFirst);
+      });
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Visibility(visible: !_decisionRequired, maintainState: true, child: widget.child),
+        if (_decisionRequired) const PrivacyScreen(),
+      ],
+    );
   }
 }
 
@@ -208,9 +226,18 @@ class PrivacyScreen extends ConsumerWidget {
                     key: ValueKey('privacy-purpose-$kind'),
                     title: Text(stringsOf(context).privacyPurpose(kind)),
                     subtitle: Text(
-                      active && record!.version != version
-                          ? '${record.version} · ${stringsOf(context).privacyOldPurpose}'
-                          : version,
+                      [
+                        if (kind == 'external_tts' &&
+                            (ref.watch(liveServerInfoProvider).value?.info ?? ref.watch(sessionProvider)?.serverInfo)
+                                    ?.features
+                                    .contains(serverPronunciationCapability) ==
+                                true)
+                          stringsOf(context).pronunciationRecipient,
+                        if (active && record!.version != version)
+                          '${record.version} · ${stringsOf(context).privacyOldPurpose}'
+                        else
+                          version,
+                      ].join('\n'),
                     ),
                     value: active,
                     onChanged: active || (known && version.isNotEmpty && view.eligible)
@@ -233,7 +260,8 @@ class PrivacyScreen extends ConsumerWidget {
             ),
           TextButton(
             key: const ValueKey('privacy-account-rights'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen())),
+            onPressed: () =>
+                Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AccountScreen())),
             child: Text(stringsOf(context).privacyRights),
           ),
           TextButton(

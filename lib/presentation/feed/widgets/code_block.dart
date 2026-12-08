@@ -5,13 +5,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../../../domain/entities/card.dart';
+import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
+import '../../layout/reading_layout.dart';
 import '../../privacy/privacy_controller.dart';
 import '../../providers.dart';
 import '../../theme.dart';
@@ -22,7 +25,13 @@ import 'syntax_highlighting.dart';
 /// 单一内容块渲染器：根据 [ContentBlock] 子类型分发渲染。
 class ContentBlockView extends StatelessWidget {
   /// 构造内容块视图。
-  const ContentBlockView({super.key, required this.block, required this.accent, this.textAlign = TextAlign.center});
+  const ContentBlockView({
+    super.key,
+    required this.block,
+    required this.accent,
+    this.textAlign = TextAlign.center,
+    this.studyExamples = false,
+  });
 
   /// 内容块模型。
   final ContentBlock block;
@@ -32,11 +41,12 @@ class ContentBlockView extends StatelessWidget {
 
   /// 文本块对齐方式。
   final TextAlign textAlign;
+  final bool studyExamples;
 
   @override
   Widget build(BuildContext context) {
     return switch (block) {
-      final TextBlock b => LiteMarkdown(b.text, textAlign: textAlign),
+      final TextBlock b => LiteMarkdown(b.text, textAlign: textAlign, studyExamples: studyExamples),
       final CodeBlock b => CodeBlockView(block: b, accent: accent),
       final MathBlock b => _MathBlockView(block: b, accent: accent),
       final QuoteBlock b => _QuoteBlockView(block: b, accent: accent),
@@ -49,10 +59,20 @@ class ContentBlockView extends StatelessWidget {
   }
 }
 
-/// 等宽代码块保留行号、强调行和横向滚动。
+bool isShellLanguage(String language) => const {'shell', 'sh', 'bash'}.contains(language.toLowerCase());
+
+/// 等宽代码块换行显示，保留行号、强调行及原样复制。
 class CodeBlockView extends StatefulWidget {
-  const CodeBlockView({super.key, required this.block, required this.accent});
+  const CodeBlockView({
+    super.key,
+    required this.block,
+    required this.accent,
+    this.copyable = false,
+    this.exampleStrip = false,
+  });
   final CodeBlock block;
+  final bool copyable;
+  final bool exampleStrip;
   final Color accent;
 
   @override
@@ -87,51 +107,132 @@ class _CodeBlockViewState extends State<CodeBlockView> {
     final block = widget.block;
     final brightness = Theme.of(context).brightness;
     final palette = codeTheme(brightness);
-    final surface = palette['root']!.backgroundColor!;
+    final colors = Theme.of(context).colorScheme;
+    final surface = widget.exampleStrip
+        ? brightness == Brightness.dark
+              ? colors.surfaceContainerHigh
+              : colors.surfaceContainerLow
+        : palette['root']!.backgroundColor!;
+    final border = widget.exampleStrip ? colors.outlineVariant : null;
     final foreground = palette['root']!.color!;
+    final shell = isShellLanguage(block.language);
+    final copyable = shell || widget.copyable;
     if (!RenderingBudget.code(block.source)) {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: PlainSource(block.source, budgetExceeded: true),
+      final fallback = PlainSource(block.source, budgetExceeded: true);
+      return copyable
+          ? CopyableCode(content: fallback, source: block.source, surface: surface, border: border)
+          : fallback;
+    }
+    final display = block.source.replaceFirst(RegExp(r'\r?\n$'), '');
+    if (shell && !display.contains('\n')) {
+      return CopyableCode(
+        source: block.source,
+        border: border,
+        surface: block.highlightLines.contains(1) ? codeHighlightSurface(brightness) : surface,
+        content: Text.rich(
+          display.endsWith('\r') || block.source.endsWith('\r\n')
+              ? TextSpan(text: display)
+              : _lines?.first ?? TextSpan(text: display),
+          style: ReadingLayout.stripCode.copyWith(color: foreground),
+          textDirection: TextDirection.ltr,
+          semanticsLabel: block.source,
+        ),
       );
     }
     final lines = block.source.split('\n');
     final highlight = block.highlightLines.toSet();
-    return DecoratedBox(
+    final numbered = DecoratedBox(
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12)),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Semantics(
-          label: block.source,
-          excludeSemantics: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(block.language, style: TextStyle(color: readableAccent(widget.accent, surface))),
-              ),
-              for (var i = 0; i < lines.length; i++)
-                Container(
-                  key: ValueKey('code-line-${i + 1}'),
-                  color: highlight.contains(i + 1) ? codeHighlightSurface(brightness) : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '${i + 1}  '),
-                        _lines?[i] ?? TextSpan(text: lines[i]),
-                      ],
-                    ),
-                    style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: foreground, height: 1.4),
+      child: Semantics(
+        label: block.source,
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(block.language, style: TextStyle(color: readableAccent(widget.accent, surface))),
+            ),
+            for (var i = 0; i < lines.length; i++)
+              Container(
+                key: ValueKey('code-line-${i + 1}'),
+                color: highlight.contains(i + 1) ? codeHighlightSurface(brightness) : null,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '${i + 1}  '),
+                      _lines?[i] ?? TextSpan(text: lines[i]),
+                    ],
                   ),
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: foreground, height: 1.4),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
+    return copyable
+        ? CopyableCode(content: numbered, source: block.source, surface: surface, border: border)
+        : numbered;
   }
+}
+
+class CopyableCode extends StatelessWidget {
+  const CopyableCode({super.key, required this.content, required this.source, required this.surface, this.border});
+  final Widget content;
+  final String source;
+  final Color surface;
+  final Color? border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: surface,
+      borderRadius: BorderRadius.circular(8),
+      border: border == null ? null : Border.all(color: border!),
+    ),
+    padding: EdgeInsetsDirectional.only(start: border == null ? 10 : 11),
+    child: Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: border == null ? 0 : 8),
+            child: content,
+          ),
+        ),
+        const SizedBox(width: ReadingLayout.gap),
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: border == null ? 0 : 1),
+          child: Tooltip(
+            message: stringsOf(context).cardCopyExact(source.trim()),
+            excludeFromSemantics: true,
+            child: IconButton(
+              constraints: const BoxConstraints.tightFor(
+                width: ReadingLayout.touchTarget,
+                height: ReadingLayout.touchTarget,
+              ),
+
+              icon: Icon(
+                Icons.content_copy,
+                semanticLabel: stringsOf(context).cardCopyExact(source.trim()),
+                size: ReadingLayout.actionIcon,
+                color: readableAccent(Theme.of(context).colorScheme.primary, surface),
+              ),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: source));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).cardCopied)));
+                }
+              },
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 公式语义读取原文，按 TextScaler 缩放基准字号并关闭依赖的重复缩放。
@@ -374,7 +475,7 @@ Future<void> openContentLink(BuildContext context, WidgetRef ref, String raw) as
     opened = false;
   }
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)));
+    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)));
   }
 }
 
@@ -413,10 +514,19 @@ class PlainSource extends StatelessWidget {
 
 /// Markdown 使用受控图片、链接、代码与可横向滚动的表格。
 class LiteMarkdown extends ConsumerWidget {
-  const LiteMarkdown(this.source, {super.key, this.fontSize = 16, this.textAlign = TextAlign.center});
+  const LiteMarkdown(
+    this.source, {
+    super.key,
+    this.fontSize = 16,
+    this.textAlign = TextAlign.center,
+    this.paragraphStyle,
+    this.studyExamples = false,
+  });
   final String source;
   final double fontSize;
   final TextAlign textAlign;
+  final TextStyle? paragraphStyle;
+  final bool studyExamples;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -428,10 +538,18 @@ class LiteMarkdown extends ConsumerWidget {
         if (href != null) openContentLink(context, ref, href);
       },
       imageBuilder: (_, _, alt) => Text(stringsOf(context).inlineImage(alt ?? '')),
-      builders: {'pre': _FencedCodeBuilder()},
+      markCodeSpacing: studyExamples,
+      builders: {'pre': _FencedCodeBuilder(studyExamples: studyExamples)},
       styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-        p: TextStyle(fontSize: fontSize, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
+        p:
+            paragraphStyle ??
+            (studyExamples
+                ? ReadingLayout.explanation.copyWith(color: Theme.of(context).colorScheme.onSurface)
+                : null) ??
+            TextStyle(fontSize: fontSize, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
         textAlign: textAlign == TextAlign.center ? WrapAlignment.center : WrapAlignment.start,
+        blockSpacing: studyExamples ? ReadingLayout.descriptionGap : null,
+        codeblockDecoration: studyExamples ? const BoxDecoration() : null,
         tableColumnWidth: const FixedColumnWidth(180),
         code: TextStyle(fontFamily: 'monospace', color: Theme.of(context).colorScheme.secondary),
       ),
@@ -440,6 +558,10 @@ class LiteMarkdown extends ConsumerWidget {
 }
 
 class _FencedCodeBuilder extends MarkdownElementBuilder {
+  _FencedCodeBuilder({required this.studyExamples});
+
+  final bool studyExamples;
+
   @override
   bool isBlockElement() => true;
 
@@ -452,9 +574,20 @@ class _FencedCodeBuilder extends MarkdownElementBuilder {
   ) {
     final code = element.children?.whereType<md.Element>().firstOrNull;
     final language = code?.attributes['class']?.replaceFirst('language-', '') ?? '';
-    return CodeBlockView(
-      block: CodeBlock(language: language, source: element.textContent),
+    final shell = isShellLanguage(language);
+    final exampleStrip = studyExamples && shell;
+    final strip = CodeBlockView(
+      exampleStrip: exampleStrip,
+      block: CodeBlock(
+        language: language,
+        source: shell ? element.attributes['data-source'] ?? element.textContent : element.textContent,
+      ),
       accent: Theme.of(context).colorScheme.secondary,
+    );
+    if (!exampleStrip || !element.attributes.containsKey('data-code-spacing')) return strip;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ReadingLayout.sectionGap - ReadingLayout.descriptionGap),
+      child: strip,
     );
   }
 }

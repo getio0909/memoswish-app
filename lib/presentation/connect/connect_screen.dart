@@ -1,11 +1,12 @@
 /// 连接页：选择服务器，发现其登录与注册方式。
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/domain.dart';
+import '../../domain/domain.dart' show OidcProviderInfo, RegistrationConsent;
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../account/password_screen.dart';
 import '../brand_mark.dart';
 import '../l10n/localization.dart';
@@ -17,7 +18,9 @@ import 'connect_controller.dart';
 /// 连接页。
 class ConnectScreen extends ConsumerStatefulWidget {
   /// 构造。
-  const ConnectScreen({super.key});
+  const ConnectScreen({super.key, this.onBack, this.onBrowse});
+  final VoidCallback? onBrowse;
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
@@ -25,6 +28,10 @@ class ConnectScreen extends ConsumerStatefulWidget {
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _enterCustomUrl = false;
+  bool _noticeAccepted = false;
+  bool _termsAccepted = false;
+  bool _adultDeclared = false;
+  String? _adultRegion;
   late final TextEditingController _url;
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
@@ -34,12 +41,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   @override
   void initState() {
     super.initState();
-    _url = TextEditingController(
-      text: defaultServerUrl(
-        lastUsed: ref.read(sessionStoreProvider).lastServerUrl(),
-        isAndroid: defaultTargetPlatform == TargetPlatform.android,
-      ),
-    );
+    _url = TextEditingController(text: ref.read(sessionStoreProvider).lastServerUrl());
   }
 
   @override
@@ -63,24 +65,44 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(connectControllerProvider, (previous, next) {
+      if (previous?.isRegister != next.isRegister || !identical(previous?.privacyPolicy, next.privacyPolicy)) {
+        setState(() {
+          _noticeAccepted = false;
+          _termsAccepted = false;
+          _adultDeclared = false;
+          _adultRegion = null;
+        });
+      }
+    });
     final state = ref.watch(connectControllerProvider);
+    final policy = state.privacyPolicy;
+    final needsConsent = state.isRegister && policy?.hosted == true;
+    final eligibleRegion = policy?.allowedRegions.contains(_adultRegion) == true ? _adultRegion : null;
+    final consent = needsConsent && _noticeAccepted && _termsAccepted && _adultDeclared && eligibleRegion != null
+        ? RegistrationConsent(
+            noticeVersion: policy!.noticeVersion,
+            termsVersion: policy.termsVersion,
+            adultRegion: eligibleRegion,
+          )
+        : null;
     final controller = ref.read(connectControllerProvider.notifier);
     final browserSupported = ref.watch(authBrowserProvider).supported;
     final publicUrl = ref.watch(publicServerUrlProvider);
     final usePublic = publicUrl != null && !_enterCustomUrl;
     final strings = stringsOf(context);
-    final cloudReady = ref.watch(officialCloudUrlProvider).isNotEmpty;
     final sessionError = ref.read(sessionProvider.notifier).restorationError;
     final error = state.error ?? sessionError;
     final errorText = switch (error) {
       null => null,
-      ConnectIssue.privacyUnavailable => stringsOf(context).privacyUnavailable,
+      ConnectIssue.privacyUnavailable => strings.privacyUnavailable,
+      ConnectIssue.registrationPolicyChanged => strings.registrationPolicyChanged,
       ConnectIssue.socialError => stringsOf(context).socialError,
-      ConnectIssue.cloudUnavailable => stringsOf(context).cloudUnavailable,
       _ => localizedError(stringsOf(context), error),
     };
 
     return Scaffold(
+      appBar: widget.onBack == null ? null : AppBar(leading: BackButton(onPressed: widget.onBack)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -91,7 +113,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 const Center(child: BrandMark(size: 88)),
                 const SizedBox(height: 12),
                 Text(
-                  stringsOf(context).applicationName(ref.watch(editionProvider)),
+                  stringsOf(context).appName,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 48,
@@ -107,24 +129,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   style: TextStyle(color: Theme.of(context).colorScheme.secondary),
                 ),
                 const SizedBox(height: 32),
-                if (ref.watch(editionProvider).officialCloud)
-                  SegmentedButton<ConnectionMode>(
-                    direction: Axis.vertical,
-                    segments: [
-                      ButtonSegment(
-                        value: ConnectionMode.selfHosted,
-                        label: Text(stringsOf(context).modeSelfHosted),
-                        icon: const Icon(Icons.dns),
-                      ),
-                      ButtonSegment(
-                        value: ConnectionMode.cloud,
-                        label: Text(stringsOf(context).modeCloud),
-                        icon: const Icon(Icons.cloud),
-                      ),
-                    ],
-                    selected: {state.mode},
-                    onSelectionChanged: state.busy ? null : (s) => controller.setMode(s.first),
-                  ),
                 const SizedBox(height: 24),
                 if (usePublic && state.pendingInfo == null) ...[
                   FilledButton(
@@ -132,7 +136,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     child: Text(state.busy ? strings.connecting : strings.usePublicServer(strings.appName)),
                   ),
                   OutlinedButton(onPressed: () => _chooseServer(custom: true), child: Text(strings.useOwnServer)),
-                ] else if (state.mode == ConnectionMode.selfHosted && state.pendingInfo == null) ...[
+                ] else if (state.pendingInfo == null) ...[
                   TextField(
                     key: const ValueKey('server-url-field'),
                     controller: _url,
@@ -154,7 +158,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 ],
                 if (state.privacyPolicy case final policy?) ...[
                   PolicyLinks(key: ValueKey('policy-${state.pendingBaseUrl}'), policy: policy),
-                  if (policy.hosted) ...[
+                  if (policy.hosted && !state.canRegister) ...[
                     AgeRoutingChoice(key: ValueKey('age-${state.pendingBaseUrl}'), policy: policy),
                     Text(stringsOf(context).privacyRegistrationClosed),
                   ],
@@ -175,24 +179,14 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   TextButton(
                     onPressed: state.busy
                         ? null
-                        : switch (state.mode) {
-                            ConnectionMode.cloud => controller.discoverCloud,
-                            _ when usePublic => controller.discoverPublicServer,
-                            _ => () => controller.probe(state.pendingBaseUrl ?? _url.text),
-                          },
+                        : usePublic
+                        ? controller.discoverPublicServer
+                        : () => controller.probe(state.pendingBaseUrl ?? _url.text),
                     child: Text(stringsOf(context).privacyRefresh),
                   ),
                   if (publicUrl != null) TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
                 ],
                 if (state.needsLogin && state.policyReady) ...[
-                  if (state.mode == ConnectionMode.cloud && !cloudReady)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        stringsOf(context).cloudUnavailable,
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                    ),
                   if (state.pendingInfo != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -214,6 +208,42 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       onPressed: controller.cancelLogin,
                       child: Text(stringsOf(context).cancelAction),
                     ),
+                  if (needsConsent) ...[
+                    Text(
+                      '${strings.privacyPolicy}: ${policy!.noticeVersion}\n${strings.privacyTerms}: ${policy.termsVersion}',
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-notice'),
+                      title: Text(strings.privacyNoticeChoice),
+                      value: _noticeAccepted,
+                      onChanged: state.busy ? null : (value) => setState(() => _noticeAccepted = value == true),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-terms'),
+                      title: Text(strings.privacyTermsChoice),
+                      value: _termsAccepted,
+                      onChanged: state.busy ? null : (value) => setState(() => _termsAccepted = value == true),
+                    ),
+                    MotionDropdown<String>(
+                      key: const ValueKey('registration-region'),
+                      itemHeight: null,
+                      isExpanded: true,
+                      value: eligibleRegion,
+                      hint: Text(strings.privacyRegion),
+                      items: [
+                        for (final region in policy.allowedRegions)
+                          DropdownMenuItem(value: region, child: Text(region)),
+                      ],
+                      onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('registration-adult'),
+                      title: Text(strings.privacyAdult),
+                      value: _adultDeclared,
+                      onChanged: state.busy ? null : (value) => setState(() => _adultDeclared = value == true),
+                    ),
+                    Text(strings.privacyAgeHint),
+                  ],
                   TextField(
                     key: const ValueKey('email-field'),
                     controller: _email,
@@ -245,7 +275,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     key: const ValueKey('auth-submit-button'),
-                    onPressed: state.busy || (state.mode == ConnectionMode.cloud && !cloudReady)
+                    onPressed: state.busy || (needsConsent && consent == null)
                         ? null
                         : () {
                             if (state.isRegister) {
@@ -254,6 +284,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                                 password: _password.text,
                                 displayName: _displayName.text,
                                 tenantName: _tenantName.text,
+                                consent: consent,
                               );
                             } else {
                               controller.login(_email.text, _password.text);
@@ -270,7 +301,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       onPressed: state.busy
                           ? null
                           : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
+                              motionPageRoute<void>(
+                                context,
                                 builder: (_) => PasswordScreen(baseUrl: state.pendingBaseUrl!, email: _email.text),
                               ),
                             ),
@@ -288,6 +320,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     TextButton(onPressed: _chooseServer, child: Text(stringsOf(context).changeServer)),
                 ],
                 const SizedBox(height: 16),
+                if (widget.onBrowse != null)
+                  TextButton(onPressed: state.busy ? null : widget.onBrowse, child: Text(strings.communityTitle)),
                 TextButton(
                   key: const ValueKey('select-demo-button'),
                   onPressed: state.busy ? null : controller.selectDemo,

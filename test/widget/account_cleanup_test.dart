@@ -105,7 +105,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final auth = AuthResponse.fromJson(loadFixture('auth-response.json'));
     final session = Session(
-      mode: ConnectionMode.cloud,
+      mode: ConnectionMode.selfHosted,
       baseUrl: 'https://learn.example',
       serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': '2.5.0'}),
       accessToken: 'old-jwt',
@@ -166,7 +166,7 @@ void main() {
         scopedExports = true;
         final original = container.read(sessionProvider)!;
         Session session(String tenant) => Session(
-          mode: ConnectionMode.cloud,
+          mode: ConnectionMode.selfHosted,
           baseUrl: original.baseUrl,
           serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'mode': 'multi_tenant'}),
           accessToken: 'token-$tenant',
@@ -316,7 +316,7 @@ void main() {
     test('serialized CloseAccount cleans all known A scopes and preserves queued B sameAccount=$sameAccount', () async {
       final original = container.read(sessionProvider)!;
       Session session(String tenant, String user) => Session(
-        mode: ConnectionMode.cloud,
+        mode: ConnectionMode.selfHosted,
         baseUrl: original.baseUrl,
         serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'mode': 'multi_tenant'}),
         accessToken: 'new',

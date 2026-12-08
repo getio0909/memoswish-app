@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/data/ai/byo_ai_service.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/auth/account_actions.dart';
@@ -12,6 +13,7 @@ import 'package:memoswish/presentation/account/access_screen.dart';
 import 'package:memoswish/presentation/account/account_screen.dart';
 import 'package:memoswish/presentation/account/password_screen.dart';
 import 'package:memoswish/presentation/account/workspace_screen.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
@@ -25,6 +27,7 @@ import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
 import 'package:memoswish/presentation/layout/screen_list.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
+import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/privacy/privacy_screen.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/learning_controls_screen.dart';
@@ -219,10 +222,13 @@ void main() {
                     contentRepositoryProvider.overrideWithValue(repo),
                     libraryRepositoryProvider.overrideWithValue(LibraryFake()),
                     feedRepositoryProvider.overrideWithValue(FakeFeedRepository([testPage(3)])),
+                    byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+                    serverAiConsentProvider.overrideWith((ref) async => true),
                     feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
                     feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
                     assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
                     audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+                    studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
                     audioSessionProvider.overrideWithValue(SilentAudioSession()),
                     apiFactoryProvider.overrideWithValue(
                       (url, {accessToken, mode = ConnectionMode.selfHosted}) => screen == 'workspace'
@@ -312,7 +318,11 @@ void main() {
                   expect(find.text(s.contentCorrect), findsOneWidget);
                 }
                 if (screen == 'history') expect(find.textContaining('r1\n'), findsOneWidget);
-                final targetFinder = screen == 'feed' || screen == 'explanation'
+                if (screen == 'feed') {
+                  await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
+                  await tester.pumpAndSettle();
+                }
+                final targetFinder = screen == 'explanation'
                     ? find.byTooltip(target)
                     : screen == 'stats'
                     ? find.byWidgetPredicate((w) => w is Text && (w.data?.startsWith('$target (') ?? false))
@@ -353,7 +363,7 @@ void main() {
                 } else {
                   expect(targetFinder.hitTestable(), findsOneWidget);
                 }
-                if (screen == 'feed' || screen == 'explanation') {
+                if (screen == 'explanation') {
                   expect(tester.getSemantics(targetFinder).getSemanticsData().tooltip, target);
                 } else if (screen == 'content-agent') {
                   expect(tester.getSemantics(targetFinder).getSemanticsData().attributedValue.string, target);
@@ -403,7 +413,7 @@ void main() {
     final s = lookupAppLocalizations(const Locale('en'));
     await tester.scrollUntilVisible(find.text(s.networkError), 150, scrollable: find.byType(Scrollable).first);
     expect(find.text(s.networkError), findsOneWidget);
-    await container.read(settingsProvider.notifier).setLocale('unsupported');
+    await container.read(settingsProvider.notifier).setLocale('zh');
     await tester.pumpAndSettle();
     expect(find.text(lookupAppLocalizations(const Locale('zh')).networkError), findsOneWidget);
     expect(auth.requests, 1);
@@ -474,7 +484,7 @@ void main() {
           sessionStoreProvider.overrideWithValue(
             MemorySessionStore(
               session: Session(
-                mode: ConnectionMode.cloud,
+                mode: ConnectionMode.selfHosted,
                 baseUrl: 'https://learn.example',
                 accessToken: 'synthetic-token',
                 user: AuthResponse.fromJson(loadFixture('auth-response.json')).user,
@@ -548,10 +558,13 @@ void main() {
             clockProvider.overrideWithValue(clock),
             schedulerProvider.overrideWithValue(ManualScheduler(clock)),
             feedRepositoryProvider.overrideWithValue(feed),
+            byoAiSettingsProvider.overrideWith((ref) async => const ByoAiSettings()),
+            serverAiConsentProvider.overrideWith((ref) async => true),
             feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
             feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
             assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
             audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+            studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
             audioSessionProvider.overrideWithValue(SilentAudioSession()),
           ],
         );
@@ -562,7 +575,14 @@ void main() {
         await tester.pumpAndSettle();
         final feedBounds = tester.getRect(find.byType(PageView));
         if (!viaStats) {
-          await _tapVisible(tester, find.byTooltip(s.hideCard).first);
+          await _tapVisible(tester, find.byTooltip(s.cardMoreActions));
+          final hide = find.widgetWithText(ListTile, s.hideCard);
+          await tester.scrollUntilVisible(
+            hide,
+            100,
+            scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
+          );
+          await _tapVisible(tester, hide);
           for (final label in [s.suspendCard, s.buryCard]) {
             await tester.ensureVisible(find.text(label));
             await tester.pumpAndSettle();
@@ -577,7 +597,14 @@ void main() {
             find.descendant(of: find.byType(StatsAndStarredSheet), matching: find.byType(ListTile)).first,
           );
         } else {
-          await _tapVisible(tester, find.byTooltip(s.deepExplainTitle).first);
+          await _tapVisible(tester, find.byTooltip(s.cardMoreActions));
+          final explain = find.widgetWithText(ListTile, s.keyPointsTitle);
+          await tester.scrollUntilVisible(
+            explain,
+            100,
+            scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
+          );
+          await _tapVisible(tester, explain);
         }
         expect(find.byType(DeepExplainDrawer), findsOneWidget);
         expect(feed.explainRequests, hasLength(1));
@@ -628,7 +655,7 @@ void main() {
         final session = command == 'revoke'
             ? opaque(clock)
             : Session(
-                mode: ConnectionMode.cloud,
+                mode: ConnectionMode.selfHosted,
                 baseUrl: 'https://learn.example',
                 accessToken: 'synthetic-token',
                 user: AuthResponse.fromJson(loadFixture('auth-response.json')).user,
@@ -801,7 +828,12 @@ void main() {
     await tester.pumpWidget(StartupFailureApp(onRetry: () => retries++));
     await tester.pumpAndSettle();
     final before = tester.widget<Text>(find.byType(Text).first).data;
-    await tester.tap(find.ancestor(of: find.textContaining('中文 / English'), matching: find.byType(TextButton)));
+    final language = find.byIcon(Icons.language_outlined);
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    final english = lookupAppLocalizations(const Locale('en'));
+    final next = before == english.startupUnavailable ? english.localeZh : english.localeEn;
+    await tester.tap(find.widgetWithText(ListTile, next));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byType(Text).first).data, isNot(before));
     final retry = find.byType(TextButton).first;

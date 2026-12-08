@@ -65,6 +65,7 @@ void main() {
       await tester.tap(find.text(s.mcpHelpTitle));
       await tester.pumpAndSettle();
       expect(find.text(ready ? s.mcpConsentHint : s.mcpUnconfirmed), findsOneWidget);
+      expect(find.text(s.mcpCommunityPublishHelp), findsOneWidget);
       for (final item in [
         (s.mcpEndpoint, url),
         (s.mcpWorkspaceId, 'one'),

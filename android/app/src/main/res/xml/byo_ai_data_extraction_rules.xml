@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- 同时排除云端备份和设备之间的复制。 -->
+    <cloud-backup>
+        <exclude domain="sharedpref" path="MemoswishByoAi.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:MemoswishByoAi.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="MemoswishByoAi.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:MemoswishByoAi.xml" />
+    </device-transfer>
+</data-extraction-rules>

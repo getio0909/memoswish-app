@@ -5,6 +5,7 @@
 library;
 
 import '../../core/json.dart';
+import 'community.dart';
 import 'content_lifecycle.dart';
 
 /// 默认卡片渲染模板。
@@ -78,7 +79,7 @@ sealed class ContentBlock {
   /// 该块中适合朗读的纯文本（仅文本与引用块返回非空）。
   String? get speakableText => null;
 
-  /// 该块引用的二进制资产（仅图片块返回非空）。
+  /// 该块引用的二进制资产（图片或发音录音）。
   AssetRef? get assetRef => null;
 
   /// 序列化为 JSON。
@@ -88,13 +89,22 @@ sealed class ContentBlock {
 /// 文本内容块（支持轻量 Markdown）。
 final class TextBlock extends ContentBlock {
   /// 构造文本块。
-  const TextBlock({required this.text});
+  const TextBlock({required this.text, this.lang, this.pronunciationAudio});
 
   /// 从 JSON 解析。
-  factory TextBlock.fromJson(JsonMap json) => TextBlock(text: json.reqString('text'));
+  factory TextBlock.fromJson(JsonMap json) => TextBlock(
+    text: json.reqString('text'),
+    lang: json.optString('lang'),
+    pronunciationAudio: json.optObject('pronunciation_audio', AssetRef.fromJson),
+  );
 
   /// 文本内容。
   final String text;
+  final String? lang;
+  final AssetRef? pronunciationAudio;
+
+  @override
+  AssetRef? get assetRef => pronunciationAudio;
 
   @override
   String get type => 'text';
@@ -103,7 +113,12 @@ final class TextBlock extends ContentBlock {
   String? get speakableText => text;
 
   @override
-  JsonMap toJson() => {'text': text, 'type': type};
+  JsonMap toJson() => {
+    'text': text,
+    'type': type,
+    if (lang != null) 'lang': lang,
+    if (pronunciationAudio != null) 'pronunciation_audio': pronunciationAudio!.toJson(),
+  };
 }
 
 /// 代码片段内容块。
@@ -196,17 +211,26 @@ final class ImageBlock extends ContentBlock {
 /// 引用 / 名言内容块。
 final class QuoteBlock extends ContentBlock {
   /// 构造引用块。
-  const QuoteBlock({required this.text, this.source});
+  const QuoteBlock({required this.text, this.source, this.lang, this.pronunciationAudio});
 
   /// 从 JSON 解析。
-  factory QuoteBlock.fromJson(JsonMap json) =>
-      QuoteBlock(text: json.reqString('text'), source: json.optString('source'));
+  factory QuoteBlock.fromJson(JsonMap json) => QuoteBlock(
+    text: json.reqString('text'),
+    source: json.optString('source'),
+    lang: json.optString('lang'),
+    pronunciationAudio: json.optObject('pronunciation_audio', AssetRef.fromJson),
+  );
 
   /// 引用正文。
   final String text;
 
   /// 出处或作者（可选）。
   final String? source;
+  final String? lang;
+  final AssetRef? pronunciationAudio;
+
+  @override
+  AssetRef? get assetRef => pronunciationAudio;
 
   @override
   String get type => 'quote';
@@ -218,6 +242,8 @@ final class QuoteBlock extends ContentBlock {
   JsonMap toJson() {
     final map = <String, dynamic>{'text': text, 'type': type};
     putIfNotNull(map, 'source', source);
+    putIfNotNull(map, 'lang', lang);
+    putIfNotNull(map, 'pronunciation_audio', pronunciationAudio?.toJson());
     return map;
   }
 }
@@ -320,7 +346,13 @@ final class UnknownContentBlock extends ContentBlock {
 /// 卡片的一面（正面 / 背面）。
 class CardFace {
   /// 构造卡面。
-  const CardFace({this.title = '', this.subtitle, this.blocks = const []});
+  const CardFace({
+    this.title = '',
+    this.titleLang,
+    this.titlePronunciationAudio,
+    this.subtitle,
+    this.blocks = const [],
+  });
 
   /// 便捷构造：标题 + 可选单段文本块。
   factory CardFace.simple({required String title, String text = '', String? subtitle}) => CardFace(
@@ -332,12 +364,16 @@ class CardFace {
   /// 从 JSON 解析。
   factory CardFace.fromJson(JsonMap json) => CardFace(
     title: json.optString('title') ?? '',
+    titleLang: json.optString('title_lang'),
+    titlePronunciationAudio: json.optObject('title_pronunciation_audio', AssetRef.fromJson),
     subtitle: json.optString('subtitle'),
     blocks: json.objectList('blocks', ContentBlock.fromJson),
   );
 
   /// 主标题。
   final String title;
+  final String? titleLang;
+  final AssetRef? titlePronunciationAudio;
 
   /// 副标题：音标 / 拼音 / 年代 / 化学式 / 作者等任意短注释（可选）。
   final String? subtitle;
@@ -370,6 +406,8 @@ class CardFace {
   JsonMap toJson() {
     final map = <String, dynamic>{'blocks': blocks.map((b) => b.toJson()).toList(), 'title': title};
     putIfNotNull(map, 'subtitle', subtitle);
+    putIfNotNull(map, 'title_lang', titleLang);
+    putIfNotNull(map, 'title_pronunciation_audio', titlePronunciationAudio?.toJson());
     return map;
   }
 }
@@ -841,14 +879,16 @@ class LearnCard {
   /// 客户端卡片缓存键：`card_id + revision`。
   String get cacheKey => '$id@$revision';
 
-  /// 该卡片引用的全部资产（TTS、BGM、正反面图片块与背景图），按播放重要性排序并按 sha256 去重。
+  /// 该卡片引用的全部资产（TTS、BGM、发音录音、正反面图片块与背景图），按播放重要性排序并按 sha256 去重。
   List<AssetRef> get assets {
     final seen = <String>{};
     final out = <AssetRef>[];
     final candidates = <AssetRef?>[
       tts?.audio,
       bgm?.track.asset,
+      front.titlePronunciationAudio,
       for (final b in front.blocks) b.assetRef,
+      back.titlePronunciationAudio,
       for (final b in back.blocks) b.assetRef,
       visual.image,
     ];
@@ -951,7 +991,14 @@ class Deck {
 /// 卡组内容包（Deck Pack）：用于一键导出与跨实例导入卡组及卡片元数据。
 class DeckPack {
   /// 构造卡组内容包。
-  const DeckPack({required this.deck, required this.cards, required this.exportedAt, this.version = '1.0'});
+  const DeckPack({
+    required this.deck,
+    required this.cards,
+    required this.exportedAt,
+    this.communityNotice,
+    this.communityNotices = const {},
+    this.version = '1.0',
+  });
 
   /// 从 JSON 解析。
   factory DeckPack.fromJson(JsonMap json) => DeckPack(
@@ -959,6 +1006,14 @@ class DeckPack {
     deck: json.reqObject('deck', Deck.fromJson),
     cards: json.objectList('cards', LearnCard.fromJson),
     exportedAt: json.reqDateTime('exported_at'),
+    communityNotice: json.optObject('community_notice', CommunityDeckNotice.fromJson),
+    communityNotices:
+        json.optObject(
+          'community_notices',
+          (notices) =>
+              notices.map((digest, value) => MapEntry(digest, CommunityAttributionNotice.fromJson(asJsonMap(value)))),
+        ) ??
+        const {},
   );
 
   /// 内容包格式版本（默认 `1.0`）。
@@ -970,6 +1025,9 @@ class DeckPack {
   /// 卡组内的卡片列表。
   final List<LearnCard> cards;
 
+  final CommunityDeckNotice? communityNotice;
+  final Map<String, CommunityAttributionNotice> communityNotices;
+
   /// 导出时间（UTC）。
   final DateTime exportedAt;
 
@@ -978,6 +1036,9 @@ class DeckPack {
     'cards': cards.map((c) => c.toJson()).toList(),
     'deck': deck.toJson(),
     'exported_at': formatRfc3339(exportedAt),
+    if (communityNotice != null) 'community_notice': communityNotice!.toJson(),
+    if (communityNotices.isNotEmpty)
+      'community_notices': communityNotices.map((digest, notice) => MapEntry(digest, notice.toJson())),
     'version': version,
   };
 }
@@ -1059,6 +1120,9 @@ class CardExplanation {
 
   /// 解析来源（如 `builtin-heuristic` 或 `openai:gpt-4o-mini`）。
   final String provider;
+
+  /// 只有当前协议已知的模型来源才标记为 AI。
+  bool get usesAi => provider.startsWith('openai:') && provider.length > 'openai:'.length;
 
   /// 生成时间（UTC）。
   final DateTime generatedAt;

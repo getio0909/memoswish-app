@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/config.dart';
-import '../../core/edition.dart';
 import '../../core/errors.dart';
 import '../../core/logging.dart';
 import '../../data/api/api_repositories.dart';
@@ -15,9 +14,6 @@ import '../../engine/auth/session_bootstrap.dart';
 import '../l10n/app_localizations_en.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
-
-/// 官方地址由发行配置提供，是否支持云入口独立由 edition 决定。
-final officialCloudUrlProvider = Provider<String>((ref) => AppConfig.cloudUrl);
 
 /// 编译参数必须显式指定 HTTPS；无效值只保留自托管入口。
 String? parsePublicServerUrl(String value) {
@@ -40,19 +36,14 @@ String? parsePublicServerUrl(String value) {
   }
 }
 
-final publicServerUrlProvider = Provider<String?>(
-  (ref) => ref.watch(editionProvider).name == EditionConfiguration.community.name
-      ? parsePublicServerUrl(AppConfig.defaultServerUrl)
-      : null,
-);
+final publicServerUrlProvider = Provider<String?>((ref) => parsePublicServerUrl(AppConfig.defaultServerUrl));
 
 /// 连接页状态。
-enum ConnectIssue { privacyUnavailable, socialError, cloudUnavailable }
+enum ConnectIssue { privacyUnavailable, registrationPolicyChanged, socialError }
 
 class ConnectState {
   /// 构造。
   const ConnectState({
-    this.mode = ConnectionMode.selfHosted,
     this.busy = false,
     this.isRegister = false,
     this.error,
@@ -60,9 +51,6 @@ class ConnectState {
     this.pendingBaseUrl,
     this.privacyPolicy,
   });
-
-  /// 当前模式。
-  final ConnectionMode mode;
 
   /// 是否请求中。
   final bool busy;
@@ -82,15 +70,14 @@ class ConnectState {
   final PrivacyPolicy? privacyPolicy;
 
   /// 是否处于“登录 / 注册”步骤。
-  bool get needsLogin => mode == ConnectionMode.cloud || pendingInfo?.requiresLogin == true;
+  bool get needsLogin => pendingInfo?.requiresLogin == true;
 
   /// 当前服务器是否开放自助注册。
-  bool get canRegister => privacyPolicy?.hosted != true && (pendingInfo?.registrationOpen ?? false);
+  bool get canRegister => pendingInfo?.registrationOpen ?? false;
   bool get policyReady => pendingInfo != null && (!supportsPrivacy(pendingInfo!) || privacyPolicy != null);
 
   /// 复制并修改。
   ConnectState copyWith({
-    ConnectionMode? mode,
     bool? busy,
     bool? isRegister,
     Object? error,
@@ -98,15 +85,15 @@ class ConnectState {
     ServerInfo? pendingInfo,
     String? pendingBaseUrl,
     bool clearPending = false,
+    bool clearPolicy = false,
     PrivacyPolicy? privacyPolicy,
   }) => ConnectState(
-    mode: mode ?? this.mode,
     busy: busy ?? this.busy,
     isRegister: isRegister ?? this.isRegister,
     error: clearError ? null : (error ?? this.error),
     pendingInfo: clearPending ? null : (pendingInfo ?? this.pendingInfo),
     pendingBaseUrl: clearPending ? null : (pendingBaseUrl ?? this.pendingBaseUrl),
-    privacyPolicy: clearPending ? null : (privacyPolicy ?? this.privacyPolicy),
+    privacyPolicy: clearPending || clearPolicy ? null : (privacyPolicy ?? this.privacyPolicy),
   );
 }
 
@@ -130,35 +117,15 @@ class ConnectController extends Notifier<ConnectState> {
     }
   }
 
-  bool _allowCloud() {
-    if (ref.read(editionProvider).officialCloud) return true;
-    _operation++;
-    state = const ConnectState(error: ConnectIssue.cloudUnavailable);
-    return false;
-  }
-
-  Future<void> discoverCloud() async {
-    if (!_allowCloud()) return;
-    if (ref.read(officialCloudUrlProvider).isEmpty) {
-      state = state.copyWith(error: ConnectIssue.cloudUnavailable, clearPending: true);
-      return;
-    }
-    await _discoverAccountServer(ref.read(officialCloudUrlProvider));
-  }
-
   Future<void> discoverPublicServer() async {
     final url = ref.read(publicServerUrlProvider);
-    if (url != null) await _discoverAccountServer(url, requireAccounts: true);
-  }
-
-  Future<void> _discoverAccountServer(String address, {bool requireAccounts = false}) async {
+    if (url == null) return;
     final operation = ++_operation;
     state = state.copyWith(busy: true, clearPending: true, clearError: true, isRegister: false);
     try {
-      final url = normalizeBaseUrl(address);
       final info = await ref.read(authRepositoryProvider).fetchServerInfo(url);
       if (!ref.mounted || operation != _operation) return;
-      if (requireAccounts && !info.requiresLogin) {
+      if (!info.requiresLogin) {
         state = state.copyWith(error: const IncompatibleServerException('Public server requires account sign-in'));
         return;
       }
@@ -168,9 +135,7 @@ class ConnectController extends Notifier<ConnectState> {
       state = state.copyWith(pendingInfo: info, pendingBaseUrl: url, privacyPolicy: policy);
     } catch (error) {
       if (ref.mounted && operation == _operation) {
-        state = state.copyWith(
-          error: requireAccounts && state.pendingInfo == null ? error : ConnectIssue.privacyUnavailable,
-        );
+        state = state.copyWith(error: state.pendingInfo == null ? error : ConnectIssue.privacyUnavailable);
       }
     } finally {
       if (ref.mounted && operation == _operation) state = state.copyWith(busy: false);
@@ -178,12 +143,10 @@ class ConnectController extends Notifier<ConnectState> {
   }
 
   Future<void> loginWithProvider(String provider) async {
-    if (state.mode == ConnectionMode.cloud && !_allowCloud()) return;
     if (state.busy || !state.policyReady || !(state.pendingInfo?.oidcProviders.any((p) => p.id == provider) ?? false)) {
       return;
     }
     final operation = ++_operation;
-    final mode = state.mode;
     final info = state.pendingInfo!;
     final baseUrl = state.pendingBaseUrl!;
     state = state.copyWith(busy: true, clearError: true);
@@ -192,7 +155,7 @@ class ConnectController extends Notifier<ConnectState> {
       if (info.opaqueSessions) {
         try {
           final result = await ref.read(socialLoginProvider).runSession(api, provider);
-          await _installOpaque(result, mode, baseUrl, info, operation);
+          await _installOpaque(result, baseUrl, info, operation);
         } finally {
           api.close();
         }
@@ -213,7 +176,7 @@ class ConnectController extends Notifier<ConnectState> {
           .read(sessionProvider.notifier)
           .connect(
             Session(
-              mode: mode,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: info,
               accessToken: result.accessToken,
@@ -237,23 +200,12 @@ class ConnectController extends Notifier<ConnectState> {
   @override
   ConnectState build() {
     _operation++;
-    ref.watch(editionProvider);
-    ref.watch(officialCloudUrlProvider);
     _factory = ref.read(apiFactoryProvider);
     _clock = ref.read(clockProvider);
     // 先完成恢复校验，再读取错误；不兼容会话不会暴露给 API providers。
     ref.read(sessionProvider);
     final error = ref.watch(sessionNoticeProvider) ?? ref.read(sessionProvider.notifier).restorationError;
     return ConnectState(error: error);
-  }
-
-  /// 切换模式。
-  void setMode(ConnectionMode mode) {
-    if (mode == ConnectionMode.cloud && !_allowCloud()) return;
-    _operation++;
-    ref.read(socialLoginProvider).cancel();
-    state = ConnectState(mode: mode);
-    if (mode == ConnectionMode.cloud && ref.read(officialCloudUrlProvider).isNotEmpty) discoverCloud();
   }
 
   /// 切换登录 / 注册模式。
@@ -271,7 +223,7 @@ class ConnectController extends Notifier<ConnectState> {
   void reset() {
     _operation++;
     ref.read(socialLoginProvider).cancel();
-    state = ConnectState(mode: state.mode);
+    state = const ConnectState();
   }
 
   /// 演示模式只能由此明确操作进入并持久化。
@@ -352,12 +304,7 @@ class ConnectController extends Notifier<ConnectState> {
   Future<void> startLearning() async {
     final info = state.pendingInfo;
     final baseUrl = state.pendingBaseUrl;
-    if (state.busy ||
-        state.mode != ConnectionMode.selfHosted ||
-        info == null ||
-        info.requiresLogin ||
-        baseUrl == null ||
-        !state.policyReady) {
+    if (state.busy || info == null || info.requiresLogin || baseUrl == null || !state.policyReady) {
       return;
     }
     final operation = ++_operation;
@@ -378,27 +325,22 @@ class ConnectController extends Notifier<ConnectState> {
     }
   }
 
-  /// 登录（多租户自托管或官方云端）。
+  /// 登录多租户服务器。
   Future<void> login(String email, String password) async {
-    if (state.mode == ConnectionMode.cloud && !_allowCloud()) return;
     if (state.busy || !state.policyReady) return;
-    final operation = ++_operation;
-    final mode = state.mode;
     final baseUrl = state.pendingBaseUrl;
-    if (baseUrl == null || baseUrl.isEmpty) {
-      state = state.copyWith(error: ConnectIssue.cloudUnavailable);
-      return;
-    }
+    if (baseUrl == null || baseUrl.isEmpty) return;
+    final operation = ++_operation;
+    final info = state.pendingInfo!;
     state = state.copyWith(busy: true, clearError: true);
     try {
       final auth = ref.read(authRepositoryProvider);
-      final info = state.pendingInfo ?? await auth.fetchServerInfo(baseUrl);
       if (!ref.mounted || operation != _operation) return;
       final request = LoginRequest(email: email.trim(), password: password);
       if (info.opaqueSessions) {
         final api = _factory(baseUrl);
         try {
-          await _installOpaque(await api.loginSession(request), mode, baseUrl, info, operation);
+          await _installOpaque(await api.loginSession(request), baseUrl, info, operation);
         } finally {
           api.close();
         }
@@ -414,7 +356,7 @@ class ConnectController extends Notifier<ConnectState> {
           .read(sessionProvider.notifier)
           .connect(
             Session(
-              mode: mode,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: info,
               accessToken: res.accessToken,
@@ -432,16 +374,15 @@ class ConnectController extends Notifier<ConnectState> {
     }
   }
 
-  Future<void> _installOpaque(
-    SessionResponse response,
-    ConnectionMode mode,
-    String baseUrl,
-    ServerInfo info,
-    int operation,
-  ) async {
+  Future<void> _installOpaque(SessionResponse response, String baseUrl, ServerInfo info, int operation) async {
     final root = SessionCredential.issue(response, _clock.nowUtc());
     if (response.workspace != null) throw StateError('Account-root response required');
-    final session = Session(mode: mode, baseUrl: baseUrl, serverInfo: info, accountCredentials: root);
+    final session = Session(
+      mode: ConnectionMode.selfHosted,
+      baseUrl: baseUrl,
+      serverInfo: info,
+      accountCredentials: root,
+    );
     if (!ref.mounted || operation != _operation) {
       final api = _factory(baseUrl, accessToken: response.accessToken);
       try {
@@ -455,26 +396,31 @@ class ConnectController extends Notifier<ConnectState> {
     await ref.read(sessionProvider.notifier).connect(session, stillValid: () => ref.mounted && operation == _operation);
   }
 
-  /// 自助注册新账号并登录（多租户自托管或官方云端）。
+  /// 在多租户服务器上自助注册新账号并登录。
   Future<void> register({
     required String email,
     required String password,
     required String displayName,
     String? tenantName,
+    RegistrationConsent? consent,
   }) async {
-    if (state.mode == ConnectionMode.cloud && !_allowCloud()) return;
     if (state.busy || !state.policyReady || !state.canRegister) return;
-    final operation = ++_operation;
-    final mode = state.mode;
-    final baseUrl = state.pendingBaseUrl;
-    if (baseUrl == null || baseUrl.isEmpty) {
-      state = state.copyWith(error: ConnectIssue.cloudUnavailable);
+    final policy = state.privacyPolicy;
+    if (policy != null &&
+        policy.hosted &&
+        (consent == null ||
+            consent.noticeVersion != policy.noticeVersion ||
+            consent.termsVersion != policy.termsVersion ||
+            !policy.allowedRegions.contains(consent.adultRegion))) {
       return;
     }
+    final baseUrl = state.pendingBaseUrl;
+    if (baseUrl == null || baseUrl.isEmpty) return;
+    final operation = ++_operation;
+    final info = state.pendingInfo!;
     state = state.copyWith(busy: true, clearError: true);
     try {
       final auth = ref.read(authRepositoryProvider);
-      final info = state.pendingInfo ?? await auth.fetchServerInfo(baseUrl);
       if (!ref.mounted || operation != _operation) return;
       final trimmedTenant = tenantName?.trim();
       final request = RegisterRequest(
@@ -482,11 +428,12 @@ class ConnectController extends Notifier<ConnectState> {
         password: password,
         displayName: displayName.trim(),
         tenantName: trimmedTenant != null && trimmedTenant.isNotEmpty ? trimmedTenant : null,
+        consent: policy?.hosted == true ? consent : null,
       );
       if (info.opaqueSessions) {
         final api = _factory(baseUrl);
         try {
-          await _installOpaque(await api.registerSession(request), mode, baseUrl, info, operation);
+          await _installOpaque(await api.registerSession(request), baseUrl, info, operation);
         } finally {
           api.close();
         }
@@ -502,7 +449,7 @@ class ConnectController extends Notifier<ConnectState> {
           .read(sessionProvider.notifier)
           .connect(
             Session(
-              mode: mode,
+              mode: ConnectionMode.selfHosted,
               baseUrl: baseUrl,
               serverInfo: info,
               accessToken: res.accessToken,
@@ -513,8 +460,22 @@ class ConnectController extends Notifier<ConnectState> {
           );
     } catch (e, st) {
       if (!ref.mounted || operation != _operation) return;
-      _log.warning('Registration failed for $baseUrl', e, st);
-      state = state.copyWith(busy: false, error: e);
+      if (e case ApiException(code: 'registration_policy_required')) {
+        state = state.copyWith(clearPolicy: true);
+        try {
+          final policy = await _policy(baseUrl, info);
+          if (ref.mounted && operation == _operation) {
+            state = state.copyWith(privacyPolicy: policy, error: ConnectIssue.registrationPolicyChanged);
+          }
+        } catch (_) {
+          if (ref.mounted && operation == _operation) {
+            state = state.copyWith(error: ConnectIssue.privacyUnavailable);
+          }
+        }
+      } else {
+        _log.warning('Registration failed for $baseUrl', e, st);
+        state = state.copyWith(error: e);
+      }
     } finally {
       if (ref.mounted && operation == _operation) state = state.copyWith(busy: false);
     }

@@ -17,7 +17,7 @@ import 'deep_explain_drawer.dart';
 Future<void> showStatsAndStarredSheet(BuildContext context, {String? deckId}) {
   return showModalBottomSheet<void>(
     context: context,
-    sheetAnimationStyle: reduceMotionOf(context) ? AnimationStyle.noAnimation : null,
+    sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -245,7 +245,15 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       trailing: Icon(Icons.auto_awesome, size: 18, color: Theme.of(context).colorScheme.secondary),
-                      onTap: () => showDeepExplainDrawer(context, card),
+                      onTap: () => showDeepExplainDrawer(
+                        context,
+                        card,
+                        deck: ref
+                            .read(feedControllerProvider)
+                            .decks
+                            .where((deck) => deck.id == card.deckId)
+                            .firstOrNull,
+                      ),
                     ),
                   ),
             ],

@@ -325,7 +325,12 @@ class FakeFeedRepository implements FeedRepository {
       liveResult(buildDemoStarredCards(deckId: deckId));
 
   @override
-  Future<RepositoryResult<CardExplanation>> explainCard(LearnCard card, {String? question, String? locale}) async {
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+  }) async {
     explainRequests.add((cardId: card.id, question: question));
     return liveResult(buildDemoCardExplanation(card, question: question, locale: locale));
   }
@@ -371,7 +376,7 @@ class MemoryFeedbackQueueStore implements FeedbackQueueStore {
 /// 内存会话存储。
 class MemorySessionStore implements SessionStore {
   /// 构造。
-  MemorySessionStore({this.session});
+  MemorySessionStore({this.session, this.settings = const AppSettings(locale: 'zh')});
 
   /// 当前会话。
   Session? session;
@@ -387,7 +392,7 @@ class MemorySessionStore implements SessionStore {
   }
 
   /// 当前设置。
-  AppSettings settings = const AppSettings();
+  AppSettings settings;
 
   String? _lastUrl;
 
@@ -415,7 +420,20 @@ class MemorySessionStore implements SessionStore {
   @override
   Future<void> saveLastServerUrl(String url) async => _lastUrl = url;
 
+  final _deniedStudyAccounts = <String>{};
   final Map<String, FeedSnapshot> _cachedPages = {};
+
+  @override
+  bool cachedStudyDenied(AccountScope scope) => _deniedStudyAccounts.contains(scope.accountEncoding);
+
+  @override
+  Future<void> saveCachedStudyDecision(AccountScope scope, {required bool denied}) async {
+    if (denied) {
+      _deniedStudyAccounts.add(scope.accountEncoding);
+    } else {
+      _deniedStudyAccounts.remove(scope.accountEncoding);
+    }
+  }
 
   @override
   Future<void> eraseCachedData(AccountScope scope) async {

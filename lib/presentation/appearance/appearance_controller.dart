@@ -3,21 +3,38 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/logging.dart';
 import '../../data/storage/appearance_store.dart';
 import '../../data/storage/picker_copies.dart';
 import '../../domain/domain.dart';
 import '../providers.dart';
 
+ThemeMode storedThemeMode(AppearanceStore store) {
+  final name = store.read()['mode'];
+  return ThemeMode.values.where((mode) => mode.name == name).firstOrNull ?? ThemeMode.system;
+}
+
+Future<void> syncAndroidLaunchTheme(ThemeMode mode) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await const MethodChannel('com.memoswish.app/appearance').invokeMethod<void>('themeMode', mode.name);
+  } on MissingPluginException {
+    // 保留没有实现本机外观通道的独立宿主。
+  } on PlatformException {
+    const Logger('appearance').warning('Could not synchronize Android launch theme');
+  }
+}
+
 final appearanceStoreProvider = Provider<AppearanceStore>((ref) {
-  final edition = ref.watch(editionProvider);
   return AppearanceStore(ref.watch(sharedPreferencesProvider), () async {
     final root = Platform.isIOS ? await getApplicationCacheDirectory() : await getApplicationSupportDirectory();
-    return Directory('${root.path}/learntok-${edition.name}-backgrounds');
-  }, edition.preferencePrefix);
+    return Directory('${root.path}/learntok-community-backgrounds');
+  });
 });
 final appearanceInitializationProvider = FutureProvider<void>((ref) async {
   try {
@@ -32,6 +49,16 @@ final galleryPickerProvider = Provider<ImagePicker>((ref) => BackgroundGalleryPi
 final pickerCopiesProvider = Provider<PickerCopies>((ref) => PickerCopies.platform());
 final appearanceProvider = NotifierProvider<AppearanceController, AppearanceState>(AppearanceController.new);
 
+enum CardTextSize {
+  smaller(0.9),
+  standard(1),
+  larger(1.15);
+
+  const CardTextSize(this.multiplier);
+
+  final double multiplier;
+}
+
 class AppearanceState {
   const AppearanceState({
     this.mode = ThemeMode.system,
@@ -39,20 +66,29 @@ class AppearanceState {
     this.image,
     this.dim = 0.2,
     this.blur = 0,
+    this.cardTextSize = CardTextSize.standard,
   });
   final ThemeMode mode;
   final String background;
   final String? image;
   final double dim;
   final double blur;
-  AppearanceState copyWith({ThemeMode? mode, String? background, String? image, double? dim, double? blur}) =>
-      AppearanceState(
-        mode: mode ?? this.mode,
-        background: background ?? this.background,
-        image: image ?? this.image,
-        dim: dim ?? this.dim,
-        blur: blur ?? this.blur,
-      );
+  final CardTextSize cardTextSize;
+  AppearanceState copyWith({
+    ThemeMode? mode,
+    String? background,
+    String? image,
+    double? dim,
+    double? blur,
+    CardTextSize? cardTextSize,
+  }) => AppearanceState(
+    mode: mode ?? this.mode,
+    background: background ?? this.background,
+    image: image ?? this.image,
+    dim: dim ?? this.dim,
+    blur: blur ?? this.blur,
+    cardTextSize: cardTextSize ?? this.cardTextSize,
+  );
 }
 
 /// 所有磁盘变更串行提交，异步选择持有世代以拒绝跨账户及重置后的晚到结果。
@@ -67,8 +103,7 @@ class AppearanceController extends Notifier<AppearanceState> {
   @override
   AppearanceState build() {
     _store = ref.read(appearanceStoreProvider);
-    final data = _store.read();
-    final mode = ThemeMode.values.where((m) => m.name == data['mode']).firstOrNull ?? ThemeMode.system;
+    final mode = storedThemeMode(_store);
     final resources = ref.read(sessionResourcesProvider);
     resources.registerAccount(retire);
     ref.onDispose(() {
@@ -99,6 +134,8 @@ class AppearanceController extends Notifier<AppearanceState> {
       image: owned && data['image'] is String ? data['image'] as String : null,
       dim: _number(data['dim'], 0.2, 0, 0.8),
       blur: _number(data['blur'], 0, 0, 20),
+      cardTextSize:
+          CardTextSize.values.where((size) => size.name == data['cardTextSize']).firstOrNull ?? CardTextSize.standard,
     );
   }
 
@@ -118,10 +155,21 @@ class AppearanceController extends Notifier<AppearanceState> {
     'image': state.image,
     'dim': state.dim,
     'blur': state.blur,
+    'cardTextSize': state.cardTextSize.name,
   };
 
   Future<void> setMode(ThemeMode mode) {
     state = state.copyWith(mode: mode);
+    final snapshot = _snapshot();
+    return _serial(() async {
+      final current = ref.mounted ? _snapshot() : snapshot;
+      await _store.save(current);
+      await syncAndroidLaunchTheme(ThemeMode.values.byName(current['mode'] as String));
+    });
+  }
+
+  Future<void> setCardTextSize(CardTextSize size) {
+    state = state.copyWith(cardTextSize: size);
     final snapshot = _snapshot();
     return _serial(() => _store.save(ref.mounted ? _snapshot() : snapshot));
   }
@@ -130,7 +178,13 @@ class AppearanceController extends Notifier<AppearanceState> {
     if (!['default', 'rose', 'ocean', 'forest'].contains(background)) throw ArgumentError('Unknown background');
     _generation++;
     _picking = false;
-    state = AppearanceState(mode: state.mode, background: background, dim: state.dim, blur: state.blur);
+    state = AppearanceState(
+      mode: state.mode,
+      background: background,
+      dim: state.dim,
+      blur: state.blur,
+      cardTextSize: state.cardTextSize,
+    );
     final snapshot = _snapshot();
     final copies = ref.read(pickerCopiesProvider);
     return _serial(() => _saveAndPrune(snapshot, copies));
@@ -172,7 +226,7 @@ class AppearanceController extends Notifier<AppearanceState> {
   Future<void> retire() {
     _generation++;
     _picking = false;
-    state = AppearanceState(mode: state.mode);
+    state = AppearanceState(mode: state.mode, cardTextSize: state.cardTextSize);
     final snapshot = _snapshot();
     final copies = ref.read(pickerCopiesProvider);
     return _serial(() => _saveAndPrune(snapshot, copies));
@@ -306,6 +360,7 @@ class AppearanceController extends Notifier<AppearanceState> {
                   image: previous.image,
                   dim: state.dim,
                   blur: state.blur,
+                  cardTextSize: state.cardTextSize,
                 );
                 // preferences 可能先更新内存缓存再报告失败，串行回写旧选择以恢复归属。
                 try {

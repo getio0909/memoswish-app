@@ -18,8 +18,9 @@ import 'card_editor_controller.dart';
 import 'content_providers.dart';
 
 class ContentScreen extends ConsumerStatefulWidget {
-  const ContentScreen({super.key, this.initialCard});
+  const ContentScreen({super.key, this.initialCard, this.initialDeckId});
   final LearnCard? initialCard;
+  final String? initialDeckId;
   @override
   ConsumerState<ContentScreen> createState() => _ContentScreenState();
 }
@@ -50,6 +51,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       repository: ref.watch(contentRepositoryProvider),
       canEdit: session.user?.role != 'learner',
       initialCard: widget.initialCard,
+      initialDeckId: widget.initialDeckId,
       scopeIdentity: session,
     );
   }
@@ -62,11 +64,13 @@ class _Workspace extends StatefulWidget {
     required this.canEdit,
     required this.scopeIdentity,
     this.initialCard,
+    this.initialDeckId,
   });
   final ContentRepository repository;
   final bool canEdit;
   final Object scopeIdentity;
   final LearnCard? initialCard;
+  final String? initialDeckId;
   @override
   State<_Workspace> createState() => _WorkspaceState();
 }
@@ -124,7 +128,10 @@ class _WorkspaceState extends State<_Workspace> {
   Future<void> _load() async {
     await _run(() async {
       final result = await widget.repository.decks();
-      if (mounted) setState(() => decks = result);
+      if (!mounted) return;
+      setState(() => decks = result);
+      final initialDeck = result.where((deck) => deck.id == widget.initialDeckId).firstOrNull;
+      if (initialDeck != null && mode == 'home') await _readDeckCards(initialDeck, 0);
     });
   }
 

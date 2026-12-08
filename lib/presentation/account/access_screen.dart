@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
+import '../accessibility/motion_dropdown.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -58,6 +60,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   Future<void> _revoke(AccessSummary row) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: motionStyleOf(context),
       builder: (context) => AlertDialog(
         scrollable: true,
         title: LocalizedText((s) => s.accessConfirm),
@@ -107,7 +110,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(s.accessHint),
-          DropdownButton<AccessKind>(
+          MotionDropdown<AccessKind>(
             itemHeight: null,
             value: _kind,
             isExpanded: true,

@@ -2,7 +2,7 @@
 
 > **Read-only mirror:** `getio0909/memoswish-app` is a read-only component mirror. Do not open issues or pull requests in this repository—changes made directly here are overwritten on sync.
 
-Submit all bug reports, feature requests, and discussions of changes in the canonical public repository. Until the single public-upstream cutover (OPEN7), all code changes land through the single writable upstream and are synced out—do not open direct pull requests on the public code repositories before cutover (website-only pull requests are welcome on [`getio0909/memoswish-website`](https://github.com/getio0909/memoswish-website)):
+Submit all bug reports, feature requests, and discussions of changes in the canonical public repository. Until the single public-upstream cutover, all code changes land through the single writable upstream and are synced out—do not open direct pull requests on the public code repositories before cutover (website-only pull requests are welcome on [`getio0909/memoswish-website`](https://github.com/getio0909/memoswish-website)):
 
 - Issues: <https://github.com/getio0909/memoswish/issues>
 - Discussions: <https://github.com/getio0909/memoswish/discussions>
@@ -13,7 +13,7 @@ Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in all issues and discussions. 
 
 ## Local app checks (mirror checkout)
 
-The commands below verify the app tree locally. Until the single public-upstream cutover (OPEN7), propose changes through issues or discussions in [`getio0909/memoswish`](https://github.com/getio0909/memoswish); direct public pull requests open on `getio0909/memoswish` after cutover, where server, app, and wire-contract changes are reviewed together.
+The commands below verify the app tree locally. Until the single public-upstream cutover, propose changes through issues or discussions in [`getio0909/memoswish`](https://github.com/getio0909/memoswish); direct public pull requests open on `getio0909/memoswish` after cutover, where server, app, and wire-contract changes are reviewed together.
 
 - Keep HTTP transport and platform integrations behind the existing client interfaces, add focused tests for behavior changes, and update both language catalogs for new interface text.
 - Run the format check, analyzer, unit tests, and bundle build listed in [README.md](README.md).
@@ -50,4 +50,4 @@ Configure four repository Actions secrets. `ANDROID_KEYSTORE_BASE64` holds the b
 
 Dispatch **Android release** with `dry_run` enabled to build and verify the workflow artifacts. Download `android-release` for the release candidate and `android-profile` for device measurements.
 
-Create 1.0 tags from the protected `release/1.0` branch. Use the version before the `+` in `pubspec.yaml` for the tag and increment the build number for a new Android upload. Pushing `v1.0.0-rc.1`, for example, publishes a verified prerelease with Android version name `1.0.0-rc.1`. Pushing `v1.0.0` stages a draft. To publish it as latest, dispatch **Promote Android release** from the default branch with the exact final tag. Promotion downloads and verifies the staged files. A retry checks the existing assets and fails if the draft is incomplete.
+Create 1.0 tags from the protected `release/1.0` branch. Use the version before the `+` in `pubspec.yaml` for the tag and increment the build number for a new Android upload. An RC tag such as `v1.0.0-rc.2` stages a verified draft. The final tag stages its own draft. To publish it, dispatch **Promote Android release** from the default branch with the final tag, approved release ID and SHA-256 of the original **android-release-snapshot** artifact's JSON file. Promotion verifies the approved snapshot, downloaded bytes and exact APK signer. A retry checks the original approval for drift.

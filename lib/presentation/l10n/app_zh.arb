@@ -1,4 +1,12 @@
 {
+  "startupSavedCard": "本机卡片",
+  "@startupSavedCard": {
+    "description": "启动时显示本机快照卡片的状态"
+  },
+  "startupPolicyUnavailable": "暂时无法确认当前政策",
+  "@startupPolicyUnavailable": {
+    "description": "当前隐私政策无法验证时的学习状态"
+  },
   "@@locale": "zh",
   "privacyTitle": "隐私与数据用途",
   "@privacyTitle": {
@@ -72,6 +80,10 @@
   "@privacyRouteBlocked": {
     "description": "界面文案 privacyRouteBlocked"
   },
+  "registrationPolicyChanged": "政策已更新。请查看当前版本，重新确认后再注册。",
+  "@registrationPolicyChanged": {
+    "description": "注册时政策版本已变化"
+  },
   "privacyRegistrationClosed": "此托管服务尚未开放资格先行的自助开户，请联系运营方。",
   "@privacyRegistrationClosed": {
     "description": "界面文案 privacyRegistrationClosed"
@@ -104,11 +116,15 @@
   "@privacyDisconnect": {
     "description": "界面文案 privacyDisconnect"
   },
-  "privacyHeuristic": "本地启发式辅助：按卡片规则整理，可能不准确，未经过教师审核。若从外部服务回退，传输可能已发生。",
+  "privacyHeuristic": "这些要点由内置规则整理，未经教师审核，可能有误。",
   "@privacyHeuristic": {
     "description": "界面文案 privacyHeuristic"
   },
-  "startupUnavailable": "启动失败，请检查发行配置和安全存储后重试",
+  "privacyHeuristicExternalFallback": "如果服务器之前尝试使用外部 AI 服务，可能已经向该服务发送了数据。",
+  "@privacyHeuristicExternalFallback": {
+    "description": "服务器返回内置要点时提示可能已向外部 AI 服务发送数据"
+  },
+  "startupUnavailable": "启动失败，请检查应用安装和安全存储后重试",
   "@startupUnavailable": {
     "description": "界面文案 startupUnavailable"
   },
@@ -135,14 +151,6 @@
   "slogan": "刷着刷着就学会",
   "@slogan": {
     "description": "界面文案 slogan"
-  },
-  "modeSelfHosted": "自托管服务器",
-  "@modeSelfHosted": {
-    "description": "界面文案 modeSelfHosted"
-  },
-  "modeCloud": "官方云端",
-  "@modeCloud": {
-    "description": "界面文案 modeCloud"
   },
   "serverUrl": "服务器地址",
   "@serverUrl": {
@@ -191,10 +199,6 @@
   "loginRequired": "该服务器为多租户模式，请登录",
   "@loginRequired": {
     "description": "界面文案 loginRequired"
-  },
-  "cloudUnavailable": "官方云端尚未开放（v1.0 规划中），请先使用自托管服务器。",
-  "@cloudUnavailable": {
-    "description": "界面文案 cloudUnavailable"
   },
   "connecting": "正在连接…",
   "@connecting": {
@@ -256,7 +260,7 @@
   "@buffering": {
     "description": "界面文案 buffering"
   },
-  "tapToFlip": "轻点翻转 · 双击收藏 · 长按 AI 解析",
+  "tapToFlip": "轻点翻转 · 双击收藏 · 长按查看要点",
   "@tapToFlip": {
     "description": "界面文案 tapToFlip"
   },
@@ -272,7 +276,7 @@
   "@surpriseBanner": {
     "description": "界面文案 surpriseBanner"
   },
-  "offlineModeBadge": "离线缓存",
+  "offlineModeBadge": "离线",
   "@offlineModeBadge": {
     "description": "界面文案 offlineModeBadge"
   },
@@ -1411,11 +1415,7 @@
       }
     }
   },
-  "localLearningPolicyPending": "正在等待当前政策。可阅读本机保存的卡片。新增学习记录、音频及服务端操作须先完成当前政策检查。",
-  "@localLearningPolicyPending": {
-    "description": "政策等待期间的本地学习恢复"
-  },
-  "localLearningEmpty": "此连接没有可用的缓存卡片。可重试政策检查，或断开后选择服务器。",
+  "localLearningEmpty": "暂无可离线阅读的卡片。",
   "@localLearningEmpty": {
     "description": "政策等待期间的本地学习恢复"
   },
@@ -1492,15 +1492,6 @@
   "@appearanceError": {
     "description": "UI1 appearance control appearanceError"
   },
-  "commercialAppName": "{name}商业参考",
-  "@commercialAppName": {
-    "description": "商业参考版本应用名，沿用唯一基础名称",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "remoteHttpsRequired": "连接远程服务器时，请使用 HTTPS 传输凭据。",
   "@remoteHttpsRequired": {
     "description": "远程服务器凭据传输被拒绝时的提示"
@@ -1518,7 +1509,7 @@
   "@useOwnServer": {
     "description": "打开自托管服务器地址输入框"
   },
-  "publicServer": "{name} 公共服务器",
+  "publicServer": "{name}公共服务器",
   "@publicServer": {
     "description": "设置页的公共服务器名称",
     "placeholders": {
@@ -1563,6 +1554,14 @@
   "@mcpCli": {
     "description": "Codex CLI（终端）"
   },
+  "communitySavePseudonym": "保存公开笔名",
+  "@communitySavePseudonym": {
+    "description": "保存本人用于社区提案的工作区公开笔名"
+  },
+  "mcpCommunityPublishHelp": "如需让助手提议发布社区卡组，请在授权时明确授予 community:publish，并在社区发布页保存笔名。每个提案都须由你在 App 待审列表或浏览器确认链接中预览并批准。",
+  "@mcpCommunityPublishHelp": {
+    "description": "社区提案的授权和本人确认流程"
+  },
   "mcpGrantHelp": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。",
   "@mcpGrantHelp": {
     "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
@@ -1583,5 +1582,1168 @@
   "mcpCopied": "已复制",
   "@mcpCopied": {
     "description": "已复制"
+  },
+  "communityTitle": "社区",
+  "@communityTitle": {
+    "description": "社区"
+  },
+  "communitySignIn": "登录或注册",
+  "@communitySignIn": {
+    "description": "登录或注册"
+  },
+  "communityOwn": "只看自己的知识",
+  "@communityOwn": {
+    "description": "只看自己的知识"
+  },
+  "communitySave": "保存到我的学习",
+  "@communitySave": {
+    "description": "保存到我的学习"
+  },
+  "communityAdd": "加入我的学习",
+  "@communityAdd": {
+    "description": "加入我的学习"
+  },
+  "communityAdded": "已加入我的学习",
+  "@communityAdded": {
+    "description": "已加入我的学习"
+  },
+  "communityFollow": "关注卡组",
+  "@communityFollow": {
+    "description": "关注卡组"
+  },
+  "communityUnfollow": "取消关注",
+  "@communityUnfollow": {
+    "description": "取消关注"
+  },
+  "communityFollowing": "已关注",
+  "@communityFollowing": {
+    "description": "已关注"
+  },
+  "communityNew": "有新版本",
+  "@communityNew": {
+    "description": "有新版本"
+  },
+  "communityHide": "隐藏卡组",
+  "@communityHide": {
+    "description": "隐藏卡组"
+  },
+  "communityBlock": "屏蔽作者",
+  "@communityBlock": {
+    "description": "屏蔽作者"
+  },
+  "cardReportAction": "报告此卡问题",
+  "@cardReportAction": {
+    "description": "Community card reporting: Action"
+  },
+  "cardReportIncorrect": "内容错误",
+  "@cardReportIncorrect": {
+    "description": "Community card reporting: Incorrect"
+  },
+  "cardReportUnclear": "表述不清",
+  "@cardReportUnclear": {
+    "description": "Community card reporting: Unclear"
+  },
+  "cardReportLicence": "许可或署名有问题",
+  "@cardReportLicence": {
+    "description": "Community card reporting: Licence"
+  },
+  "cardReportCopyright": "版权",
+  "@cardReportCopyright": {
+    "description": "Community card reporting: Copyright"
+  },
+  "cardReportPrivacy": "隐私",
+  "@cardReportPrivacy": {
+    "description": "Community card reporting: Privacy"
+  },
+  "cardReportAbuse": "辱骂或骚扰",
+  "@cardReportAbuse": {
+    "description": "Community card reporting: Abuse"
+  },
+  "cardReportSpam": "垃圾内容",
+  "@cardReportSpam": {
+    "description": "Community card reporting: Spam"
+  },
+  "cardReportUnsafe": "不安全内容",
+  "@cardReportUnsafe": {
+    "description": "Community card reporting: Unsafe"
+  },
+  "cardReportOther": "其他",
+  "@cardReportOther": {
+    "description": "Community card reporting: Other"
+  },
+  "cardReportNote": "补充说明（选填）",
+  "@cardReportNote": {
+    "description": "Community card reporting: Note"
+  },
+  "cardReportNotePrivacy": "只有社区管理员能看到你的补充说明。",
+  "@cardReportNotePrivacy": {
+    "description": "Community card reporting: NotePrivacy"
+  },
+  "cardReportInvalidNote": "请使用单行文字，最多 500 字。",
+  "@cardReportInvalidNote": {
+    "description": "Community card reporting: InvalidNote"
+  },
+  "cardReportSend": "提交报告",
+  "@cardReportSend": {
+    "description": "Community card reporting: Send"
+  },
+  "cardReportSent": "报告已提交。",
+  "@cardReportSent": {
+    "description": "Community card reporting: Sent"
+  },
+  "cardReportUnavailable": "此服务器不支持逐卡报告。",
+  "@cardReportUnavailable": {
+    "description": "当前连接的服务器不支持逐卡报告"
+  },
+  "cardReportSignIn": "请登录后报告这张卡的问题。",
+  "@cardReportSignIn": {
+    "description": "Community card reporting: SignIn"
+  },
+  "communityReport": "举报此版本",
+  "@communityReport": {
+    "description": "举报此版本"
+  },
+  "communityReason": "举报原因",
+  "@communityReason": {
+    "description": "举报原因"
+  },
+  "communityDone": "已保存",
+  "@communityDone": {
+    "description": "已保存"
+  },
+  "communityUnavailable": "此服务器暂未提供该功能。",
+  "@communityUnavailable": {
+    "description": "此服务器暂未提供该功能。"
+  },
+  "communityBack": "查看背面",
+  "@communityBack": {
+    "description": "查看背面"
+  },
+  "communityFront": "查看正面",
+  "@communityFront": {
+    "description": "查看正面"
+  },
+  "communityEmpty": "这里暂时没有公开卡片。",
+  "@communityEmpty": {
+    "description": "这里暂时没有公开卡片。"
+  },
+  "communityAgent": "连接 MCP Agent",
+  "@communityAgent": {
+    "description": "连接 MCP Agent"
+  },
+  "communityAgentHint": "在 MCP 客户端中添加此地址，然后登录授权。",
+  "@communityAgentHint": {
+    "description": "在 MCP 客户端中添加此地址，然后登录授权。"
+  },
+  "communityCopy": "复制链接",
+  "@communityCopy": {
+    "description": "复制链接"
+  },
+  "communityLinkCopied": "链接已复制",
+  "@communityLinkCopied": {
+    "description": "链接已复制"
+  },
+  "communityPublish": "公开发布卡组",
+  "@communityPublish": {
+    "description": "公开发布卡组"
+  },
+  "communityName": "公开笔名",
+  "@communityName": {
+    "description": "公开笔名"
+  },
+  "communityRights": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。",
+  "@communityRights": {
+    "description": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。"
+  },
+  "communityCredits": "贡献者与署名",
+  "@communityCredits": {
+    "description": "贡献者与署名"
+  },
+  "communitySources": "来源（每行一项）",
+  "@communitySources": {
+    "description": "来源（每行一项）"
+  },
+  "communityChanges": "修改说明",
+  "@communityChanges": {
+    "description": "修改说明"
+  },
+  "communityStage": "预览待发布快照",
+  "@communityStage": {
+    "description": "预览待发布快照"
+  },
+  "communityApprove": "同意并发布此版本",
+  "@communityApprove": {
+    "description": "同意并发布此版本"
+  },
+  "communityPending": "待我批准",
+  "@communityPending": {
+    "description": "待我批准"
+  },
+  "communityOmitted": "已从公开版中省略",
+  "@communityOmitted": {
+    "description": "已从公开版中省略"
+  },
+  "communityTag": "标签",
+  "@communityTag": {
+    "description": "标签"
+  },
+  "communityLanguage": "语言",
+  "@communityLanguage": {
+    "description": "语言"
+  },
+  "communityFilter": "应用筛选",
+  "@communityFilter": {
+    "description": "应用筛选"
+  },
+  "communityMore": "加载更多",
+  "@communityMore": {
+    "description": "加载更多"
+  },
+  "communityPreview": "预览卡组",
+  "@communityPreview": {
+    "description": "预览卡组"
+  },
+  "communityAudience": "本实例公开",
+  "@communityAudience": {
+    "description": "本实例公开"
+  },
+  "communityDestination": "选择可写工作区。该工作区的成员可以看到副本。",
+  "@communityDestination": {
+    "description": "选择可写工作区。该工作区的成员可以看到副本。"
+  },
+  "communityNoWorkspace": "没有可写的工作区。",
+  "@communityNoWorkspace": {
+    "description": "没有可写的工作区。"
+  },
+  "communityRead": "在此设备朗读",
+  "@communityRead": {
+    "description": "在此设备朗读"
+  },
+  "communityNext": "下一张",
+  "@communityNext": {
+    "description": "下一张"
+  },
+  "communityPrevious": "上一张",
+  "@communityPrevious": {
+    "description": "上一张"
+  },
+  "communityAddedCount": "已有 {count} 位学习者加入",
+  "@communityAddedCount": {
+    "description": "已有 {count} 位学习者加入",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityVersion": "版本 {version}",
+  "@communityVersion": {
+    "description": "版本 {version}",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "communityOwnHint": "在学习信息流中隐藏社区预览。",
+  "@communityOwnHint": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttribution": "社区作品署名",
+  "@communityAttribution": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityCreditButton": "署名",
+  "@communityCreditButton": {
+    "description": "尚未验证社区作者时的署名按钮文字"
+  },
+  "communitySourceList": "来源",
+  "@communitySourceList": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityRightsStatement": "权利声明",
+  "@communityRightsStatement": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityOpenShare": "打开分享页",
+  "@communityOpenShare": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityShareOpenFailed": "无法打开分享页。",
+  "@communityShareOpenFailed": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityAttributionUnavailable": "暂时无法查看完整署名。",
+  "@communityAttributionUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityFollowingEmpty": "你还没有关注任何社区卡组。",
+  "@communityFollowingEmpty": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityNoMatches": "没有符合筛选条件的卡组。",
+  "@communityNoMatches": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityDeckUnavailable": "这个卡组已无法在社区查看。",
+  "@communityDeckUnavailable": {
+    "description": "Community feed, settings, and attribution"
+  },
+  "communityNoSource": "此卡组没有可公开的已发布卡片。",
+  "@communityNoSource": {
+    "description": "此卡组没有可公开的已发布卡片。"
+  },
+  "cardMoreActions": "更多操作",
+  "@cardMoreActions": {
+    "description": "学习卡片界面文案 cardMoreActions"
+  },
+  "showStudyTopBar": "显示顶部栏",
+  "@showStudyTopBar": {
+    "description": "在学习卡片背面重新显示顶部栏"
+  },
+  "hideStudyTopBar": "隐藏顶部栏",
+  "@hideStudyTopBar": {
+    "description": "收起学习卡片背面的顶部栏"
+  },
+  "cardCopyCommand": "复制命令",
+  "@cardCopyCommand": {
+    "description": "学习卡片界面文案 cardCopyCommand"
+  },
+  "cardCopied": "已复制",
+  "@cardCopied": {
+    "description": "学习卡片界面文案 cardCopied"
+  },
+  "cardExamples": "用法示例",
+  "@cardExamples": {
+    "description": "学习卡片界面文案 cardExamples"
+  },
+  "cardBackExamples": "背面 · 用法示例",
+  "@cardBackExamples": {
+    "description": "学习卡片界面文案 cardBackExamples"
+  },
+  "cardTags": "标签",
+  "@cardTags": {
+    "description": "学习卡片界面文案 cardTags"
+  },
+  "cardUserAttributes": "卡片属性",
+  "@cardUserAttributes": {
+    "description": "学习卡片界面文案 cardUserAttributes"
+  },
+  "cardCreditSection": "署名",
+  "@cardCreditSection": {
+    "description": "学习卡片界面文案 cardCreditSection"
+  },
+  "cardFormula": "公式",
+  "@cardFormula": {
+    "description": "学习卡片界面文案 cardFormula"
+  },
+  "cardCloze": "填空",
+  "@cardCloze": {
+    "description": "学习卡片界面文案 cardCloze"
+  },
+  "cardMoreTags": "+{count}",
+  "@cardMoreTags": {
+    "description": "学习卡片界面文案 cardMoreTags",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDecks": "搜索卡组",
+  "@searchDecks": {
+    "description": "搜索卡组"
+  },
+  "navigationMenu": "导航菜单",
+  "@navigationMenu": {
+    "description": "导航菜单"
+  },
+  "navStudy": "学习",
+  "@navStudy": {
+    "description": "navStudy"
+  },
+  "navProfile": "我的",
+  "@navProfile": {
+    "description": "navProfile"
+  },
+  "navUnavailable": "当前连接无法浏览社区。",
+  "@navUnavailable": {
+    "description": "navUnavailable"
+  },
+  "navSignInStudy": "登录后开始自己的学习。",
+  "@navSignInStudy": {
+    "description": "navSignInStudy"
+  },
+  "settingsAccount": "账户",
+  "@settingsAccount": {
+    "description": "settingsAccount"
+  },
+  "cardTextSize": "学习卡片字号",
+  "@cardTextSize": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextSmaller": "较小",
+  "@cardTextSmaller": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextStandard": "标准",
+  "@cardTextStandard": {
+    "description": "本机学习卡片字号设置"
+  },
+  "cardTextLarger": "较大",
+  "@cardTextLarger": {
+    "description": "本机学习卡片字号设置"
+  },
+  "settingsLearning": "学习偏好",
+  "@settingsLearning": {
+    "description": "settingsLearning"
+  },
+  "settingsAppearance": "外观",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAbout": "关于",
+  "@settingsAbout": {
+    "description": "settingsAbout"
+  },
+  "closeDeckPicker": "关闭卡组选择",
+  "@closeDeckPicker": {
+    "description": "closeDeckPicker"
+  },
+  "catalogAllLanguages": "全部语言",
+  "@catalogAllLanguages": {
+    "description": "catalogAllLanguages"
+  },
+  "catalogOtherLanguage": "其他语言",
+  "@catalogOtherLanguage": {
+    "description": "catalogOtherLanguage"
+  },
+  "catalogCommandEvidence": "命令 {name}",
+  "@catalogCommandEvidence": {
+    "description": "Readable evidence from a command tag",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogMatchingCards": "{count} 张卡练习 {query}",
+  "@catalogMatchingCards": {
+    "description": "catalogMatchingCards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogMetadataMatch": "卡组信息匹配 {query}",
+  "@catalogMetadataMatch": {
+    "description": "catalogMetadataMatch",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogSearchHint": "输入要查找的概念或命令。",
+  "@catalogSearchHint": {
+    "description": "catalogSearchHint"
+  },
+  "catalogSearchInvalid": "请输入不超过 120 个字符，且不含控制字符。",
+  "@catalogSearchInvalid": {
+    "description": "catalogSearchInvalid"
+  },
+  "catalogSearchRateLimited": "搜索过于频繁，请稍后重试。",
+  "@catalogSearchRateLimited": {
+    "description": "catalogSearchRateLimited"
+  },
+  "catalogSearchUnavailable": "此服务器暂不支持概念搜索。",
+  "@catalogSearchUnavailable": {
+    "description": "catalogSearchUnavailable"
+  },
+  "catalogClearSearch": "清除搜索",
+  "@catalogClearSearch": {
+    "description": "catalogClearSearch"
+  },
+  "catalogDifficulty": "难度",
+  "@catalogDifficulty": {
+    "description": "catalogDifficulty"
+  },
+  "catalogAllDifficulties": "全部难度",
+  "@catalogAllDifficulties": {
+    "description": "catalogAllDifficulties"
+  },
+  "catalogIntroductory": "入门",
+  "@catalogIntroductory": {
+    "description": "catalogIntroductory"
+  },
+  "catalogIntermediate": "进阶",
+  "@catalogIntermediate": {
+    "description": "catalogIntermediate"
+  },
+  "catalogAdvanced": "高级",
+  "@catalogAdvanced": {
+    "description": "catalogAdvanced"
+  },
+  "catalogGuestPreviewSignIn": "登录后可试练此卡组。",
+  "@catalogGuestPreviewSignIn": {
+    "description": "catalogGuestPreviewSignIn"
+  },
+  "catalogSearch": "搜索社区卡组",
+  "@catalogSearch": {
+    "description": "catalogSearch"
+  },
+  "catalogNoSearchResults": "没有找到匹配的卡组。",
+  "@catalogNoSearchResults": {
+    "description": "catalogNoSearchResults"
+  },
+  "catalogJoin": "加入学习",
+  "@catalogJoin": {
+    "description": "catalogJoin"
+  },
+  "deckCardCount": "{count} 张卡片",
+  "@deckCardCount": {
+    "description": "deckCardCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogLearners": "{count} 人在学",
+  "@catalogLearners": {
+    "description": "catalogLearners",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardBackContext": "卡片背面",
+  "@cardBackContext": {
+    "description": "无命令示例的学习卡片背面标题栏副标题"
+  },
+  "cardBackContextProgress": "用法示例 · 示例 {current} / {total}",
+  "@cardBackContextProgress": {
+    "description": "学习卡片背面标题栏中的当前命令示例和总数",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cardBackEnd": "已到底",
+  "@cardBackEnd": {
+    "description": "Study back end when the next page is unavailable"
+  },
+  "cardBackEndNext": "已到底 · 上滑下一张",
+  "@cardBackEndNext": {
+    "description": "Study back end and gesture for advancing"
+  },
+  "cardCopyExact": "复制：{command}",
+  "@cardCopyExact": {
+    "description": "cardCopyExact",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "profileLibraryHint": "复习记录与收藏",
+  "@profileLibraryHint": {
+    "description": "界面文案 profileLibraryHint"
+  },
+  "profileContentHint": "创建和编辑卡组",
+  "@profileContentHint": {
+    "description": "界面文案 profileContentHint"
+  },
+  "profileMetric": "{metric} {count}",
+  "@profileMetric": {
+    "description": "界面文案 profileMetric",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPreviewJoinShort": "加入",
+  "@studyPreviewJoinShort": {
+    "description": "Visible label for the Study preview join dock action"
+  },
+  "studyPreviewContinue": "继续",
+  "@studyPreviewContinue": {
+    "description": "Continue studying the private copy from a Study preview"
+  },
+  "catalogContinue": "已加入 · 继续学习",
+  "@catalogContinue": {
+    "description": "界面文案 catalogContinue"
+  },
+  "catalogUpdate": "有新版本 · 更新",
+  "@catalogUpdate": {
+    "description": "界面文案 catalogUpdate"
+  },
+  "catalogUpdateTo": "{title} 有新版本 · 更新到 v{version}",
+  "@catalogUpdateTo": {
+    "description": "界面文案 catalogUpdateTo",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddVersion": "加入新版",
+  "@catalogAddVersion": {
+    "description": "界面文案 catalogAddVersion"
+  },
+  "catalogUpdateCopyHint": "新版会加入为单独的卡组。旧卡组及其复习记录会保留。",
+  "@catalogUpdateCopyHint": {
+    "description": "界面文案 catalogUpdateCopyHint"
+  },
+  "catalogUpdateHint": "会更新现有卡组并保留复习记录。你修改过的卡片会保留原样。作者移除的卡片会离开学习流。",
+  "@catalogUpdateHint": {
+    "description": "卡组原地更新的确认提示"
+  },
+  "catalogUpdateSummary": "已更新 {updated} 张，新增 {added} 张，归档 {archived} 张，保留本地版本 {keptLocal} 张。",
+  "@catalogUpdateSummary": {
+    "description": "原地更新结果计数",
+    "placeholders": {
+      "updated": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "archived": {
+        "type": "int"
+      },
+      "keptLocal": {
+        "type": "int"
+      }
+    }
+  },
+  "studyDockSave": "重点",
+  "@studyDockSave": {
+    "description": "学习卡片停靠操作栏中的重点按钮"
+  },
+  "studyDockSaved": "重点",
+  "@studyDockSaved": {
+    "description": "学习卡片停靠操作栏中已加入重点的按钮"
+  },
+  "cardMore": "更多",
+  "@cardMore": {
+    "description": "cardMore"
+  },
+  "communityUpdateAction": "更新",
+  "@communityUpdateAction": {
+    "description": "communityUpdateAction"
+  },
+  "communityDismissUpdate": "关闭版本提醒",
+  "@communityDismissUpdate": {
+    "description": "communityDismissUpdate"
+  },
+  "catalogDeckAction": "{action}：{deck}",
+  "@catalogDeckAction": {
+    "description": "catalogDeckAction",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "feedEnd": "暂时刷完了。",
+  "@feedEnd": {
+    "description": "界面文案 feedEnd"
+  },
+  "communityJoin": "加入学习",
+  "@communityJoin": {
+    "description": "界面文案 communityJoin"
+  },
+  "communityDeckDetails": "社区卡组详情",
+  "@communityDeckDetails": {
+    "description": "界面文案 communityDeckDetails"
+  },
+  "catalogDiscover": "发现",
+  "@catalogDiscover": {
+    "description": "社区目录及卡组预览 catalogDiscover"
+  },
+  "previewTryCards": "试学 {count} 张",
+  "@previewTryCards": {
+    "description": "社区目录及卡组预览 previewTryCards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewSamplePosition": "第 {number} 张，共 {count} 张",
+  "@previewSamplePosition": {
+    "description": "社区目录及卡组预览 previewSamplePosition",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewPracticeOnly": "试学不计入学习进度。",
+  "@previewPracticeOnly": {
+    "description": "社区目录及卡组预览 previewPracticeOnly"
+  },
+  "previewPrompt": "题目",
+  "@previewPrompt": {
+    "description": "社区目录及卡组预览 previewPrompt"
+  },
+  "previewAnswer": "答案",
+  "@previewAnswer": {
+    "description": "社区目录及卡组预览 previewAnswer"
+  },
+  "previewExplanation": "解析",
+  "@previewExplanation": {
+    "description": "社区目录及卡组预览 previewExplanation"
+  },
+  "previewRevealAnswer": "查看答案",
+  "@previewRevealAnswer": {
+    "description": "社区目录及卡组预览 previewRevealAnswer"
+  },
+  "previewShowPrompt": "返回题目",
+  "@previewShowPrompt": {
+    "description": "社区目录及卡组预览 previewShowPrompt"
+  },
+  "previewStartLearning": "开始学习",
+  "@previewStartLearning": {
+    "description": "社区目录及卡组预览 previewStartLearning"
+  },
+  "previewViewAll": "查看全部 {count} 张",
+  "@previewViewAll": {
+    "description": "社区目录及卡组预览 previewViewAll",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewSourceLicence": "来源与许可",
+  "@previewSourceLicence": {
+    "description": "社区目录及卡组预览 previewSourceLicence"
+  },
+  "previewDeckDescription": "卡组简介",
+  "@previewDeckDescription": {
+    "description": "社区目录及卡组预览 previewDeckDescription"
+  },
+  "previewOutcomeFallback": "先试一张，看看能学到什么。",
+  "@previewOutcomeFallback": {
+    "description": "社区目录及卡组预览 previewOutcomeFallback"
+  },
+  "previewMore": "更多",
+  "@previewMore": {
+    "description": "社区目录及卡组预览 previewMore"
+  },
+  "previewRetryFollowing": "重新加载关注状态",
+  "@previewRetryFollowing": {
+    "description": "社区目录及卡组预览 previewRetryFollowing"
+  },
+  "communityDiffTitle": "卡片变更",
+  "@communityDiffTitle": {
+    "description": "界面文案 communityDiffTitle"
+  },
+  "communityDiffVersions": "第 {from} 版 → 第 {to} 版",
+  "@communityDiffVersions": {
+    "description": "界面文案 communityDiffVersions",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffAddedCount": "新增 {count} 张",
+  "@communityDiffAddedCount": {
+    "description": "界面文案 communityDiffAddedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffEditedCount": "修改 {count} 张",
+  "@communityDiffEditedCount": {
+    "description": "界面文案 communityDiffEditedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffArchivedCount": "归档 {count} 张",
+  "@communityDiffArchivedCount": {
+    "description": "界面文案 communityDiffArchivedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffKeptCount": "保留本地 {count} 张",
+  "@communityDiffKeptCount": {
+    "description": "界面文案 communityDiffKeptCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffUnchangedCount": "未变更 {count} 张",
+  "@communityDiffUnchangedCount": {
+    "description": "界面文案 communityDiffUnchangedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityDiffAdded": "新增",
+  "@communityDiffAdded": {
+    "description": "界面文案 communityDiffAdded"
+  },
+  "communityDiffEdited": "修改 · 保留复习历史",
+  "@communityDiffEdited": {
+    "description": "界面文案 communityDiffEdited"
+  },
+  "communityDiffArchived": "归档 · 从学习流移除，保留复习历史",
+  "@communityDiffArchived": {
+    "description": "界面文案 communityDiffArchived"
+  },
+  "communityDiffKept": "保留本地 · 保留你的更改和复习历史",
+  "@communityDiffKept": {
+    "description": "界面文案 communityDiffKept"
+  },
+  "communityDiffLegacy": "原副本的卡片会保留，此版本的卡片会加入卡组。",
+  "@communityDiffLegacy": {
+    "description": "界面文案 communityDiffLegacy"
+  },
+  "communityDiffFront": "正面",
+  "@communityDiffFront": {
+    "description": "界面文案 communityDiffFront"
+  },
+  "communityDiffBack": "背面",
+  "@communityDiffBack": {
+    "description": "界面文案 communityDiffBack"
+  },
+  "communityDiffLanguage": "语言",
+  "@communityDiffLanguage": {
+    "description": "界面文案 communityDiffLanguage"
+  },
+  "communityDiffTags": "标签",
+  "@communityDiffTags": {
+    "description": "界面文案 communityDiffTags"
+  },
+  "communityDiffBefore": "更新前",
+  "@communityDiffBefore": {
+    "description": "界面文案 communityDiffBefore"
+  },
+  "communityDiffAfter": "更新后",
+  "@communityDiffAfter": {
+    "description": "界面文案 communityDiffAfter"
+  },
+  "communityDiffEmptyField": "空白",
+  "@communityDiffEmptyField": {
+    "description": "界面文案 communityDiffEmptyField"
+  },
+  "communityDiffLoading": "正在加载卡片变更…",
+  "@communityDiffLoading": {
+    "description": "界面文案 communityDiffLoading"
+  },
+  "communityDiffMore": "加载更多变更",
+  "@communityDiffMore": {
+    "description": "界面文案 communityDiffMore"
+  },
+  "communityDiffRefresh": "重新加载变更",
+  "@communityDiffRefresh": {
+    "description": "界面文案 communityDiffRefresh"
+  },
+  "communityDiffStale": "卡组已有变化，请重新加载以查看当前变更。",
+  "@communityDiffStale": {
+    "description": "界面文案 communityDiffStale"
+  },
+  "communityOverlapTitle": "你可能已有这些卡片",
+  "@communityOverlapTitle": {
+    "description": "界面文案 communityOverlapTitle"
+  },
+  "communityOverlapCount": "共 {total} 张卡片，其中 {count} 张重叠",
+  "@communityOverlapCount": {
+    "description": "界面文案 communityOverlapCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "communityOverlapPartial": "共 {total} 张卡片，至少 {count} 张重叠",
+  "@communityOverlapPartial": {
+    "description": "界面文案 communityOverlapPartial",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "communityOverlapLineage": "来自同一个社区卡组",
+  "@communityOverlapLineage": {
+    "description": "界面文案 communityOverlapLineage"
+  },
+  "communityOverlapOpen": "打开 {title}",
+  "@communityOverlapOpen": {
+    "description": "界面文案 communityOverlapOpen",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "communityOverlapMore": "还有其他卡组存在重叠。",
+  "@communityOverlapMore": {
+    "description": "界面文案 communityOverlapMore"
+  },
+  "communityOverlapJoin": "仍然加入",
+  "@communityOverlapJoin": {
+    "description": "界面文案 communityOverlapJoin"
+  },
+  "settingsAdvanced": "高级",
+  "@settingsAdvanced": {
+    "description": "界面文案 settingsAdvanced"
+  },
+  "keyPointsTitle": "要点整理",
+  "@keyPointsTitle": {
+    "description": "界面文案 keyPointsTitle"
+  },
+  "serverInfoLastRefreshed": "已保存的服务器信息 · 上次更新于 {date}",
+  "@serverInfoLastRefreshed": {
+    "description": "界面文案 serverInfoLastRefreshed",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "serverInfoRefreshUnknown": "已保存的服务器信息 · 更新时间未知",
+  "@serverInfoRefreshUnknown": {
+    "description": "界面文案 serverInfoRefreshUnknown"
+  },
+  "listenMode": "听读模式",
+  "@listenMode": {
+    "description": "界面文案 listenMode"
+  },
+  "listenModeDescription": "卡片停稳时朗读正面词句，翻面后朗读第一条例句。",
+  "@listenModeDescription": {
+    "description": "界面文案 listenModeDescription"
+  },
+  "pronunciationRate": "朗读语速",
+  "@pronunciationRate": {
+    "description": "界面文案 pronunciationRate"
+  },
+  "pronunciationSpeak": "朗读：{text}",
+  "pronunciationMissingVoice": "请在 Android 文字转语音设置中安装 {language} 的离线语音。",
+  "pronunciationNoService": "这部手机没有安装文字转语音服务。",
+  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "pronunciationEnableServer": "启用服务端发音",
+  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "pronunciationRecipient": "服务端发音会向 ElevenLabs 发送所选词句的文字和语言。",
+  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "pronunciationSettings": "文字转语音设置",
+  "@pronunciationSettings": {
+    "description": "界面文案 pronunciationSettings"
+  },
+  "pronunciationUnavailable": "暂时无法朗读。",
+  "@pronunciationUnavailable": {
+    "description": "界面文案 pronunciationUnavailable"
+  },
+  "@pronunciationSpeak": {
+    "description": "界面文案 pronunciationSpeak",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@pronunciationMissingVoice": {
+    "description": "界面文案 pronunciationMissingVoice",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "byoAiTitle": "AI 助手",
+  "@byoAiTitle": {
+    "description": "AI 助手界面文案 byoAiTitle"
+  },
+  "byoAiEnable": "使用我自己的 AI 服务",
+  "@byoAiEnable": {
+    "description": "AI 助手界面文案 byoAiEnable"
+  },
+  "byoAiSettingsHint": "手机直接连接你配置的 OpenAI 兼容服务。更改后请保存。",
+  "@byoAiSettingsHint": {
+    "description": "AI 助手界面文案 byoAiSettingsHint"
+  },
+  "byoAiBase": "API 基础网址",
+  "@byoAiBase": {
+    "description": "AI 助手界面文案 byoAiBase"
+  },
+  "byoAiKey": "API 密钥",
+  "@byoAiKey": {
+    "description": "AI 助手界面文案 byoAiKey"
+  },
+  "byoAiKeySaved": "已保存，留空继续使用",
+  "@byoAiKeySaved": {
+    "description": "AI 助手界面文案 byoAiKeySaved"
+  },
+  "byoAiModel": "模型 ID",
+  "@byoAiModel": {
+    "description": "AI 助手界面文案 byoAiModel"
+  },
+  "byoAiDailyCap": "每日请求上限",
+  "@byoAiDailyCap": {
+    "description": "AI 助手界面文案 byoAiDailyCap"
+  },
+  "byoAiCapHint": "1–200 次，按 UTC 日期重置。获取模型和测试也计入。",
+  "@byoAiCapHint": {
+    "description": "AI 助手界面文案 byoAiCapHint"
+  },
+  "byoAiFetchModels": "获取模型列表",
+  "@byoAiFetchModels": {
+    "description": "AI 助手界面文案 byoAiFetchModels"
+  },
+  "byoAiTest": "测试连接",
+  "@byoAiTest": {
+    "description": "AI 助手界面文案 byoAiTest"
+  },
+  "byoAiSave": "保存设置",
+  "@byoAiSave": {
+    "description": "AI 助手界面文案 byoAiSave"
+  },
+  "byoAiWithdraw": "撤回同意",
+  "@byoAiWithdraw": {
+    "description": "AI 助手界面文案 byoAiWithdraw"
+  },
+  "byoAiDelete": "删除密钥和设置",
+  "@byoAiDelete": {
+    "description": "AI 助手界面文案 byoAiDelete"
+  },
+  "byoAiConsentTitle": "允许使用此 AI 服务？",
+  "@byoAiConsentTitle": {
+    "description": "AI 助手界面文案 byoAiConsentTitle"
+  },
+  "byoAiConsentText": "解释和生成例句时，手机会把卡片文字和你输入的问题直接发给此服务。检查句子时，还会发送你写的句子。服务可能存储这些文字并对请求收费。你可以在此撤回同意。",
+  "@byoAiConsentText": {
+    "description": "AI 助手界面文案 byoAiConsentText"
+  },
+  "byoAiCleartextWarning": "此地址使用未加密的 HTTP。局域网中的其他人可能读到密钥和文字。仅在信任此网络时继续。",
+  "@byoAiCleartextWarning": {
+    "description": "AI 助手界面文案 byoAiCleartextWarning"
+  },
+  "byoAiAgree": "同意并继续",
+  "@byoAiAgree": {
+    "description": "AI 助手界面文案 byoAiAgree"
+  },
+  "byoAiInvalid": "请检查网址、密钥、模型 ID 和每日上限。网址须使用 HTTPS，本机和受支持的局域网 IP 可使用 HTTP。",
+  "@byoAiInvalid": {
+    "description": "AI 助手界面文案 byoAiInvalid"
+  },
+  "byoAiLimitReached": "今天的 AI 请求已达上限。",
+  "@byoAiLimitReached": {
+    "description": "AI 助手界面文案 byoAiLimitReached"
+  },
+  "byoAiUnavailable": "暂时无法从自带 AI 服务获取结果。",
+  "@byoAiUnavailable": {
+    "description": "AI 助手界面文案 byoAiUnavailable"
+  },
+  "byoAiModelsUnavailable": "无法获取模型列表。可以手动输入模型 ID，再测试连接。",
+  "@byoAiModelsUnavailable": {
+    "description": "AI 助手界面文案 byoAiModelsUnavailable"
+  },
+  "byoAiConnected": "连接测试成功。",
+  "@byoAiConnected": {
+    "description": "AI 助手界面文案 byoAiConnected"
+  },
+  "byoAiSaved": "AI 设置已保存。",
+  "@byoAiSaved": {
+    "description": "AI 助手界面文案 byoAiSaved"
+  },
+  "byoAiWithdrawn": "已撤回同意并关闭自带 AI。",
+  "@byoAiWithdrawn": {
+    "description": "AI 助手界面文案 byoAiWithdrawn"
+  },
+  "byoAiDeleted": "已删除密钥、设置和同意记录。",
+  "@byoAiDeleted": {
+    "description": "AI 助手界面文案 byoAiDeleted"
+  },
+  "byoAiExplain": "解释这张卡",
+  "@byoAiExplain": {
+    "description": "AI 助手界面文案 byoAiExplain"
+  },
+  "byoAiExamples": "更多例句",
+  "@byoAiExamples": {
+    "description": "AI 助手界面文案 byoAiExamples"
+  },
+  "byoAiCheck": "检查我的句子",
+  "@byoAiCheck": {
+    "description": "AI 助手界面文案 byoAiCheck"
+  },
+  "byoAiSentence": "用卡片中的词或句型写一句话",
+  "@byoAiSentence": {
+    "description": "AI 助手界面文案 byoAiSentence"
+  },
+  "byoAiDisclosure": "AI 生成，可能有误",
+  "@byoAiDisclosure": {
+    "description": "AI 助手界面文案 byoAiDisclosure"
+  },
+  "byoAiPrivateCopy": "保存副本到私有卡组",
+  "@byoAiPrivateCopy": {
+    "description": "AI 助手界面文案 byoAiPrivateCopy"
+  },
+  "byoAiSaveNotice": "选择卡组后，例句会发送到当前学习服务器，在该卡组中保存为一张未发布的卡片。",
+  "@byoAiSaveNotice": {
+    "description": "AI 助手界面文案 byoAiSaveNotice"
+  },
+  "byoAiCopySaved": "例句已保存为未发布的卡片。",
+  "@byoAiCopySaved": {
+    "description": "AI 助手界面文案 byoAiCopySaved"
+  },
+  "byoAiNoDeck": "请先在「我的」中创建私有卡组。",
+  "@byoAiNoDeck": {
+    "description": "AI 助手界面文案 byoAiNoDeck"
+  },
+  "byoAiPhoneSource": "手机直连 · AI 生成，可能有误",
+  "@byoAiPhoneSource": {
+    "description": "AI 结果来源和准确性说明"
+  },
+  "byoAiServerSource": "学习服务器 · AI 生成，可能有误",
+  "@byoAiServerSource": {
+    "description": "AI 结果来源和准确性说明"
   }
 }

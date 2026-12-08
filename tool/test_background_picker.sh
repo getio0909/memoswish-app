@@ -16,6 +16,6 @@ elif ! command -v java >/dev/null; then
 fi
 tool_dir=$(cd "$(dirname "$0")" && pwd)
 cd "$tool_dir/../android"
-exec "${GRADLE:-./gradlew}" :app:testCommunityDebugUnitTest :app:testCommercialDebugUnitTest \
+exec "${GRADLE:-./gradlew}" :app:testCommunityDebugUnitTest \
     --tests com.memoswish.app.BackgroundPickerStateTest \
     --tests com.memoswish.app.BackgroundPickerResultTest

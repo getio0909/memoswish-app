@@ -7,6 +7,47 @@ import 'package:memoswish/engine/prefetch/prefetch_ring_buffer.dart';
 import '../support/fakes.dart';
 
 void main() {
+  for (final (field, changesContent) in [('revision', false), ('tts', true), ('attributes', true), ('reason', true)]) {
+    test('retained delivery keeps active content when $field changes', () {
+      final cachedPage = testPage(2);
+      final original = cachedPage.items.first;
+      final card = original.card.toJson();
+      if (field != 'reason') {
+        card[field] = switch (field) {
+          'revision' => 2,
+          'tts' => testCard('card0', tts: testAsset('new-track')).tts!.toJson(),
+          _ => {'community_attribution': 'a' * 64},
+        };
+      }
+      final live = FeedItem(
+        slot: 0,
+        reason: field == 'reason' ? FeedReason.surprise : original.reason,
+        card: LearnCard.fromJson(card),
+        deliveryId: 'live',
+      );
+      final ring = PrefetchRingBuffer(assets: FakeAssetRepository())..seedStartupPage(cachedPage);
+      ring.setCurrentIndex(1);
+      ring.setCurrentIndex(0);
+      ring.appendStartupRefresh(
+        FeedPage(
+          sessionId: 'live',
+          items: [live],
+          nextCursor: 'next',
+          prefetch: const PrefetchManifest(windowBefore: 0, windowAfter: 0, entries: []),
+          generatedAt: cachedPage.generatedAt,
+        ),
+        lastSeen: 1,
+        excludedCardIds: const {},
+      );
+      ring.setCurrentIndex(0);
+      expect(ring.itemAt(0)!.deliveryId, changesContent ? original.deliveryId : 'live');
+      ring.setCurrentIndex(1);
+      expect(ring.itemAt(0), same(live));
+      expect(ring.viewSlot(live), -1 - original.slot);
+      ring.retire();
+    });
+  }
+
   test('excluded cards consume slots without installing items, manifests or downloads', () async {
     final assets = FakeAssetRepository();
     final ring = PrefetchRingBuffer(assets: assets);

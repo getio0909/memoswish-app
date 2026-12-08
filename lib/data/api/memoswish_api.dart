@@ -16,6 +16,11 @@ import '../../domain/ports/social_login.dart';
 import '../demo/demo_feed.dart';
 import 'credential_transport.dart';
 
+part 'community_repository.dart';
+
+const serverPronunciationCapability = 'server-pronunciation-v1';
+const _speechConfigPrefix = 'server-pronunciation-config-v1:';
+
 /// 规范化用户输入的服务器地址：去空白，按主机推断缺省协议，去掉末尾 `/`。
 String normalizeBaseUrl(String input) {
   return AccountScope.canonicalServer(input);
@@ -84,6 +89,23 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 请求边界可拒绝已退役或超过兼容截止的凭据，不等待自身排空。
   void Function()? beforeRequest;
 
+  /// 会话所有者在工作区请求边界校验当前政策，账户权利保留独立入口。
+  void Function()? beforeWorkspaceRequest;
+
+  void _authorizeRequest(String path) {
+    beforeRequest?.call();
+    final endpoint = '/${path.split('?').first.replaceFirst(RegExp(r'^/'), '')}';
+    if (endpoint.startsWith('/v1/auth/') ||
+        endpoint.startsWith('/v1/account/') ||
+        endpoint == '/v1/account' ||
+        endpoint == '/v1/privacy/state' ||
+        endpoint == '/v1/privacy/policy' ||
+        endpoint == '/v1/workspace/export') {
+      return;
+    }
+    beforeWorkspaceRequest?.call();
+  }
+
   Future<AccessPage> accessPage(AccessKind kind, {String? after}) async => AccessPage.fromJson(
     asJsonMap(await _get('/v1/account/access/${kind.wire}', query: {'limit': 50, 'after': ?after})),
   );
@@ -136,6 +158,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   Future<void> sendDiagnostic(DiagnosticReport report, CancelToken cancelToken) async {
     try {
       beforeRequest?.call();
+      beforeWorkspaceRequest?.call();
       final response = await _dio.postUri<ResponseBody>(
         resolve('/v1/diagnostics/reports'),
         data: report.toJson(),
@@ -225,12 +248,56 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// bearer 只属于配置 API 的精确 origin 和资产端点，逐跳重新计算。
   Map<String, String> assetHeaders(Uri uri) {
     final base = Uri.parse(baseUrl);
-    final prefix = '${base.path.replaceFirst(RegExp(r'/$'), '')}/assets/';
-    return uri.origin == base.origin && uri.path.startsWith(prefix) ? authHeaders : const {};
+    if (uri.origin != base.origin) return const {};
+    final prefix = base.path.replaceFirst(RegExp(r'/$'), '');
+    if (uri.path.startsWith('$prefix/assets/')) return authHeaders;
+    if (uri.path.startsWith('$prefix/v1/') && _serverSpeechClip.hasMatch(uri.path.substring(prefix.length))) {
+      return authHeaders;
+    }
+    final community = '$prefix/v1/community/decks/';
+    if (uri.path.startsWith(community) &&
+        RegExp(r'^[A-Za-z0-9_-]+/versions/[0-9]+/pronunciation/[a-f0-9]{64}\.(mp3|ogg)$')
+            .hasMatch(uri.path.substring(community.length))) {
+      return authHeaders;
+    }
+    return const {};
   }
 
   /// `GET /v1/server-info`。
   Future<ServerInfo> serverInfo() async => ServerInfo.fromJson(asJsonMap(await _get('/v1/server-info')));
+
+  static final _serverSpeechClip = RegExp(
+    r'^/v1/(cards/[A-Za-z0-9_-]+/pronunciation/[0-9]+|community/decks/[A-Za-z0-9_-]+/versions/[0-9]+/cards/[0-9]+/pronunciation)/[a-f0-9]{64}/[a-f0-9]{64}\.wav$',
+  );
+
+  Future<String?> serverPronunciationConfiguration() async {
+    final info = await serverInfo();
+    if (info.protocolMajor != AppConfig.supportedProtocolMajor) {
+      throw const IncompatibleServerException('Unsupported server-info protocol major');
+    }
+    if (!info.features.contains(serverPronunciationCapability)) return null;
+    for (final feature in info.features) {
+      if (!feature.startsWith(_speechConfigPrefix)) continue;
+      final identity = feature.substring(_speechConfigPrefix.length);
+      if (RegExp(r'^[a-f0-9]{64}$').hasMatch(identity)) return identity;
+    }
+    return null;
+  }
+
+  Future<AssetRef> serverPronunciation(String path, {required String configuration, required bool generate}) async {
+    final headers = {'x-memoswish-speech-config': configuration};
+    final data = generate ? await _post(path, const {}, headers: headers) : await _get(path, headers: headers);
+    final asset = asJsonMap(data).reqObject('audio', AssetRef.fromJson);
+    if (asset.mime != 'audio/wav' ||
+        asset.bytes < 44 ||
+        asset.bytes > 10 * 1024 * 1024 ||
+        asset.key != '${asset.sha256}.wav' ||
+        asset.url != '$path/${asset.key}' ||
+        !_serverSpeechClip.hasMatch(asset.url)) {
+      throw const ProtocolException('Invalid pronunciation asset');
+    }
+    return asset;
+  }
 
   /// 公开政策由无凭据客户端读取，账户状态通过会话命令读取和更新。
   Future<PrivacyPolicy> privacyPolicy() async => PrivacyPolicy.fromJson(asJsonMap(await _get('/v1/privacy/policy')));
@@ -330,6 +397,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     if (isOfflineDemo) {
       throw const ProtocolException('Lifecycle requires a live server');
     }
+    beforeRequest?.call();
     try {
       final response = await _dio.postUri<String>(
         resolve(path),
@@ -353,7 +421,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       _delete('/v1/cards/${Uri.encodeComponent(card.id)}?expected_revision=${card.revision}');
 
   Future<int> _delete(String path) async {
-    beforeRequest?.call();
+    _authorizeRequest(path);
     try {
       final response = await _dio.deleteUri<String>(
         resolve(path),
@@ -540,6 +608,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 流式有界下载；独立 HTTP 实例不会继承 API 的 Cookie、拦截器或默认认证头。
   Future<void> download(Uri url, String savePath, {int? expectedBytes}) async {
     beforeRequest?.call();
+    beforeWorkspaceRequest?.call();
     const ceiling = 64 * 1024 * 1024;
     if (expectedBytes != null && (expectedBytes < 0 || expectedBytes > ceiling)) {
       throw const FormatException('Invalid asset size');
@@ -551,6 +620,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     IOSink? sink;
     try {
       for (var hop = 0; hop <= 5; hop++) {
+        beforeWorkspaceRequest?.call();
         _validateAssetUri(destination);
         if (destination.queryParameters.containsKey('access_token')) {
           final query = Map<String, List<String>>.from(destination.queryParametersAll)..remove('access_token');
@@ -620,12 +690,22 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     }
   }
 
-  Future<Object?> _get(String path, {Map<String, dynamic>? query}) async {
-    beforeRequest?.call();
+  Future<Object?> _get(
+    String path, {
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+    Map<String, String>? headers,
+  }) async {
+    _authorizeRequest(path);
     try {
       final res = await _dio.getUri<String>(
         resolve(path).replace(queryParameters: query == null || query.isEmpty ? null : _stringify(query)),
-        options: Options(headers: authHeaders, responseType: ResponseType.plain, followRedirects: false),
+        cancelToken: cancelToken,
+        options: Options(
+          headers: {...authHeaders, ...?headers},
+          responseType: ResponseType.plain,
+          followRedirects: false,
+        ),
       );
       return _decode(res.data);
     } on DioException catch (e) {
@@ -633,13 +713,17 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     }
   }
 
-  Future<Object?> _post(String path, JsonMap body, {Map<String, String>? headers}) async {
-    beforeRequest?.call();
+  Future<Object?> _post(String path, JsonMap body, {Map<String, String>? headers}) =>
+      _write('POST', path, body, headers: headers);
+
+  Future<Object?> _write(String method, String path, JsonMap body, {Map<String, String>? headers}) async {
+    _authorizeRequest(path);
     try {
-      final res = await _dio.postUri<String>(
+      final res = await _dio.requestUri<String>(
         resolve(path),
         data: body,
         options: Options(
+          method: method,
           headers: {...authHeaders, ...?headers},
           contentType: Headers.jsonContentType,
           responseType: ResponseType.plain,
@@ -681,7 +765,16 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     final status = res.statusCode ?? 0;
     try {
       final err = ApiError.fromJson(asJsonMap(_decode(res.data)));
-      final sensitive = e.requestOptions.path.contains('/auth/') || e.requestOptions.path.endsWith('/account/password');
+      final path = e.requestOptions.path;
+      final registration = path.endsWith('/v1/auth/register') || path.endsWith('/v1/auth/sessions/register');
+      if (registration && status == 409 && err.code == 'registration_policy_required') {
+        return const ApiException(
+          statusCode: 409,
+          code: 'registration_policy_required',
+          message: 'Current registration policy required',
+        );
+      }
+      final sensitive = path.contains('/auth/') || path.endsWith('/account/password');
       return ApiException(
         statusCode: status,
         code: sensitive ? 'http_$status' : err.code,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/errors.dart';
 import '../../data/api/memoswish_api.dart';
 import '../../domain/domain.dart';
 import '../diagnostics/diagnostic_controller.dart';
@@ -24,6 +25,49 @@ Uri? policyDestination(String raw) {
 bool supportsPrivacy(ServerInfo info) =>
     info.protocolMajor == 2 && (int.tryParse(info.protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 12;
 
+enum StudyAccess { checking, offline, unavailable, decision, confirmed }
+
+final cachedStudyDeniedProvider = Provider.autoDispose<bool>((ref) {
+  final scope = ref.watch(accountScopeProvider);
+  return scope != null && ref.watch(sessionStoreProvider).cachedStudyDenied(scope);
+});
+
+final studyAccessProvider = Provider<StudyAccess>((ref) {
+  final session = ref.watch(sessionProvider);
+  if (session == null || session.isAccountOnly || session.mode == ConnectionMode.demo) {
+    return StudyAccess.confirmed;
+  }
+  if (!supportsPrivacy(session.serverInfo)) {
+    return ref.watch(cachedStudyDeniedProvider) ? StudyAccess.unavailable : StudyAccess.confirmed;
+  }
+  final policy = ref.watch(publicPrivacyPolicyProvider(session.baseUrl));
+  if (policy.isLoading) return StudyAccess.checking;
+  if (policy.hasError) {
+    return policy.error is NetworkException ? StudyAccess.offline : StudyAccess.unavailable;
+  }
+  final current = policy.requireValue;
+  if (!current.hosted) {
+    return ref.watch(cachedStudyDeniedProvider) ? StudyAccess.unavailable : StudyAccess.confirmed;
+  }
+  if (current.noticeVersion.isEmpty || current.termsVersion.isEmpty || current.allowedRegions.isEmpty) {
+    return StudyAccess.unavailable;
+  }
+  final records = ref.watch(privacyControllerProvider);
+  if (records.isLoading) return StudyAccess.checking;
+  if (records.hasError) {
+    return records.error is NetworkException ? StudyAccess.offline : StudyAccess.unavailable;
+  }
+  if (!identical(records.requireValue.policy, current)) return StudyAccess.checking;
+  return records.requireValue.eligible && !ref.watch(cachedStudyDeniedProvider)
+      ? StudyAccess.confirmed
+      : StudyAccess.decision;
+});
+
+void refreshStudyPolicy(WidgetRef ref, Session session) {
+  if (session.mode == ConnectionMode.demo || !supportsPrivacy(session.serverInfo)) return;
+  ref.invalidate(publicPrivacyPolicyProvider(session.baseUrl));
+}
+
 // 公开政策不共用带凭据的会话 API，不将上次成功值作为离线授权。
 final publicPrivacyPolicyProvider = FutureProvider.autoDispose.family<PrivacyPolicy, String>((ref, url) async {
   final api = ref.read(apiFactoryProvider)(url);
@@ -31,12 +75,14 @@ final publicPrivacyPolicyProvider = FutureProvider.autoDispose.family<PrivacyPol
   return api.privacyPolicy();
 }, retry: (count, error) => null);
 
+const _eligibilityKinds = {'notice', 'terms', 'age'};
+
 class PrivacyView {
   const PrivacyView(this.policy, this.records);
   final PrivacyPolicy policy;
   final PrivacyState records;
   PrivacyRecord? record(String kind) {
-    final source = {'notice', 'terms', 'age'}.contains(kind) ? records.accountRecords : records.purposeRecords;
+    final source = _eligibilityKinds.contains(kind) ? records.accountRecords : records.purposeRecords;
     return source.where((r) => r.kind == kind).firstOrNull;
   }
 
@@ -54,6 +100,7 @@ class PrivacyView {
 
 final privacyControllerProvider = AsyncNotifierProvider.autoDispose<PrivacyController, PrivacyView>(
   PrivacyController.new,
+  retry: (_, _) => null,
 );
 
 class PrivacyController extends AsyncNotifier<PrivacyView> {
@@ -67,22 +114,47 @@ class PrivacyController extends AsyncNotifier<PrivacyView> {
       throw StateError('Workspace session required');
     }
     final policy = await ref.watch(publicPrivacyPolicyProvider(session.baseUrl).future);
-    final records = await _command(session, (api) => api.privacyState());
-    return PrivacyView(policy, records);
+    return _command(session, policy, (api) => api.privacyState());
   }
 
-  Future<T> _command<T>(Session captured, Future<T> Function(MemoswishApi api) operation) {
+  Future<PrivacyView> _command(
+    Session captured,
+    PrivacyPolicy policy,
+    Future<PrivacyState> Function(MemoswishApi api) operation, {
+    bool withdrawingEligibility = false,
+  }) {
     final sessions = ref.read(sessionProvider.notifier);
     return sessions.runAccountCommand(captured, () async {
       // 队列等待期间可能已 refresh、切服或注销，禁止复用捕获的旧凭据。
       if (!ref.mounted || !identical(captured, ref.read(sessionProvider))) throw StateError('Privacy session retired');
+      final store = ref.read(sessionStoreProvider);
+      Future<void> saveDecision({required bool denied}) async {
+        final scope = AccountScope.fromSession(captured);
+        try {
+          await store.saveCachedStudyDecision(scope, denied: denied);
+        } finally {
+          if (ref.mounted) ref.invalidate(cachedStudyDeniedProvider);
+        }
+      }
+
+      // 撤回先落盘，再发送请求。响应丢失时保留禁读标记。
+      if (withdrawingEligibility) await saveDecision(denied: true);
+      if (!ref.mounted || !identical(captured, ref.read(sessionProvider))) throw StateError('Privacy session retired');
       // 沿用 API provider 的凭据截止、401 通知及资源退役控制。
-      final api = ref.read(apiProvider)!;
-      final result = await operation(api);
+      final view = PrivacyView(policy, await operation(ref.read(apiProvider)!));
+      // 只有当前政策的接受证据才能解除禁读。
+      final currentPolicy = ref.mounted ? ref.read(publicPrivacyPolicyProvider(captured.baseUrl)) : null;
+      if (policy.hosted && !withdrawingEligibility) {
+        if (!view.eligible) {
+          await saveDecision(denied: true);
+        } else if (currentPolicy?.isLoading == false && identical(policy, currentPolicy?.asData?.value)) {
+          await saveDecision(denied: false);
+        }
+      }
       if (!ref.mounted || !identical(captured, ref.read(sessionProvider))) {
         throw StateError('Privacy session retired');
       }
-      return result;
+      return view;
     });
   }
 
@@ -99,6 +171,7 @@ class PrivacyController extends AsyncNotifier<PrivacyView> {
       }
       final result = await _command(
         session,
+        current.policy,
         (api) => api.updatePrivacy(
           PrivacyUpdate(
             expectedRevision: current.records.revision,
@@ -108,9 +181,12 @@ class PrivacyController extends AsyncNotifier<PrivacyView> {
             value: value,
           ),
         ),
+        withdrawingEligibility: current.policy.hosted && !decision && _eligibilityKinds.contains(kind),
       );
-      if (ref.mounted && identical(session, _session)) {
-        state = AsyncData(PrivacyView(current.policy, result));
+      if (ref.mounted &&
+          identical(session, _session) &&
+          identical(current.policy, ref.read(publicPrivacyPolicyProvider(session.baseUrl)).asData?.value)) {
+        state = AsyncData(result);
         ref.invalidate(diagnosticControllerProvider);
       }
     } catch (error, stack) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -82,6 +83,111 @@ void main() {
     ]) {
       expect(() => api.resolve(bad), throwsFormatException, reason: bad);
     }
+  });
+
+  test('server speech cache follows the advertised configuration online and remembers it offline', () async {
+    final firstConfiguration = 'a' * 64;
+    final secondConfiguration = 'b' * 64;
+    String? identity = firstConfiguration;
+    DioExceptionType? discoveryError;
+    var discoveryStatus = 200;
+    final path = '/v1/cards/example/pronunciation/1/${'c' * 64}';
+    AssetRef audioRef(int byte) {
+      final digest = sha256.convert(List<int>.filled(48, byte)).toString();
+      return AssetRef(key: '$digest.wav', url: '$path/$digest.wav', mime: 'audio/wav', bytes: 48, sha256: digest);
+    }
+
+    final first = audioRef(0);
+    final second = audioRef(1);
+    final jsonAdapter = ScriptAdapter((options) {
+      if (options.uri.path == '/study/v1/server-info') {
+        if (discoveryError != null) throw DioException(requestOptions: options, type: discoveryError);
+        if (discoveryStatus != 200) return ResponseBody.fromString('Temporary failure', discoveryStatus);
+        return ResponseBody.fromString(
+          jsonEncode({
+            'name': 'Memoswish',
+            'version': '1',
+            'protocol_version': '2.33.0',
+            'mode': 'multi_tenant',
+            'registration_open': true,
+            'tts_engines': [],
+            'features': [
+              if (identity != null) ...[serverPronunciationCapability, 'server-pronunciation-config-v1:$identity'],
+            ],
+          }),
+          200,
+        );
+      }
+      expect(options.method, 'POST');
+      expect(options.uri.path, '/study$path');
+      expect(options.headers['x-memoswish-speech-config'], identity);
+      return ResponseBody.fromString(
+        jsonEncode({'audio': (identity == firstConfiguration ? first : second).toJson()}),
+        200,
+      );
+    });
+    final audioAdapter = ScriptAdapter((options) {
+      final original = options.uri.path == '/study${first.url}';
+      expect(options.uri.path, '/study${(original ? first : second).url}');
+      expect(options.headers['Authorization'], 'Bearer TEST_TOKEN');
+      return ResponseBody.fromBytes(List<int>.filled(48, original ? 0 : 1), 200);
+    });
+    final api = MemoswishApi(
+      baseUrl: 'https://example.com/study',
+      accessToken: 'TEST_TOKEN',
+      dio: Dio()..httpClientAdapter = jsonAdapter,
+      assetDio: Dio()..httpClientAdapter = audioAdapter,
+    );
+    final cache = AssetDiskCache(api: api, directory: dir);
+    final (identity: originalIdentity, online: discoveredOnline) = await cache.serverPronunciationConfiguration();
+    expect((originalIdentity, discoveredOnline), (firstConfiguration, true));
+    final result = await cache.fetchServerPronunciation(
+      path,
+      configuration: originalIdentity!,
+      generate: true,
+      cancelled: () => false,
+    );
+    expect(result?.sha256, first.sha256);
+    identity = secondConfiguration;
+    final changed = await cache.serverPronunciationConfiguration();
+    expect(changed.identity, secondConfiguration);
+    expect(await cache.cachedServerPronunciation(path, configuration: changed.identity!), isNull);
+    final updated = await cache.fetchServerPronunciation(
+      path,
+      configuration: changed.identity!,
+      generate: true,
+      cancelled: () => false,
+    );
+    expect(updated?.sha256, second.sha256);
+    await cache.retire();
+    final reopened = AssetDiskCache(api: api, directory: dir);
+    for (final failure in [
+      503,
+      502,
+      504,
+      500,
+      429,
+      408,
+      DioExceptionType.connectionError,
+      DioExceptionType.receiveTimeout,
+    ]) {
+      discoveryStatus = failure is int ? failure : 200;
+      discoveryError = failure is DioExceptionType ? failure : null;
+      final lastKnown = await reopened.serverPronunciationConfiguration();
+      expect(lastKnown, (identity: secondConfiguration, online: false), reason: failure.toString());
+      final cached = await reopened.cachedServerPronunciation(path, configuration: lastKnown.identity!);
+      expect(cached?.sha256, second.sha256, reason: failure.toString());
+      expect(reopened.cachedPath(second.sha256), isNotNull, reason: failure.toString());
+    }
+    discoveryStatus = 200;
+    discoveryError = null;
+    identity = null;
+    expect((await reopened.serverPronunciationConfiguration()).identity, isNull);
+    discoveryStatus = 503;
+    expect(await reopened.serverPronunciationConfiguration(), (identity: null, online: false));
+    expect(audioAdapter.requests, hasLength(2));
+    await reopened.erase();
+    api.close();
   });
 
   for (final suffix in ['', '/']) {

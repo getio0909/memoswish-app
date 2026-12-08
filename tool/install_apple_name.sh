@@ -13,8 +13,8 @@ for legacy_suffix in EDITION NAMESPACE CALLBACK_SCHEME DISPLAY_NAME; do
     exit 1
   fi
 done
-# 构建配置选择发行身份，资源由 ARB 生成后复制，失败时中止构建。
-case "$MEMOSWISH_EDITION" in community|commercial) ;; *) echo 'Invalid edition for localized product name' >&2; exit 1 ;; esac
+# 核对主包身份后复制本地化资源，失败时中止构建。
+case "$MEMOSWISH_EDITION" in community) ;; *) echo 'Invalid edition for localized product name' >&2; exit 1 ;; esac
 for locale in en zh-Hans; do
   destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$locale.lproj"
   mkdir -p "$destination"

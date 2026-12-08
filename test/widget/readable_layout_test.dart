@@ -59,8 +59,9 @@ void main() {
       expect(find.byType(PlainSource), findsOneWidget);
       expect(find.text(entry.value), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Read full content'));
-      await tester.tap(find.text('Read full content'));
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
       await tester.pumpAndSettle();
       expect(find.byType(ReaderScreen), findsOneWidget);
       expect(tester.widget<Switch>(find.byType(Switch)).value, false);
@@ -114,8 +115,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('Read full content'));
-        await tester.tap(find.text('Read full content'));
+        await tester.tap(find.byTooltip('More actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Read full content'));
         await tester.pumpAndSettle();
         expect(find.byType(ReaderScreen), findsOneWidget);
         await tester.scrollUntilVisible(
@@ -125,6 +127,8 @@ void main() {
               .descendant(of: find.byKey(const ValueKey('reader-scroll')), matching: find.byType(Scrollable))
               .first,
         );
+        await tester.ensureVisible(find.text('Back'));
+        await tester.pumpAndSettle();
         final back = tester.getRect(find.text('Back'));
         expect(back.top, greaterThanOrEqualTo(0));
         expect(back.bottom, lessThanOrEqualTo(size.height));

@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memoswish/core/edition.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/data/api/content_repository.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
@@ -64,17 +63,15 @@ Future<AppLocalizations> _openImport(
   ContentRepository repository, {
   required String fixture,
   Locale locale = const Locale('en'),
-  EditionConfiguration edition = EditionConfiguration.community,
 }) async {
   final session = Session(
-    mode: edition.officialCloud ? ConnectionMode.cloud : ConnectionMode.selfHosted,
+    mode: ConnectionMode.selfHosted,
     baseUrl: 'https://learn.example',
     serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
   );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        editionProvider.overrideWithValue(edition),
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
         contentRepositoryProvider.overrideWithValue(repository),
       ],
@@ -107,9 +104,9 @@ Future<void> _tap(WidgetTester tester, String label) async {
 }
 
 void main() {
-  for (final (edition, locale, fixture) in [
-    (EditionConfiguration.community, const Locale('en'), 'portable-deck-pack.json'),
-    (EditionConfiguration.commercial, const Locale('zh'), 'apkg-import-request.json'),
+  for (final (locale, fixture) in [
+    (const Locale('en'), 'portable-deck-pack.json'),
+    (const Locale('zh'), 'apkg-import-request.json'),
   ]) {
     testWidgets('import shows the first page of cards from $fixture', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -117,7 +114,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _ImportRepository();
-      final strings = await _openImport(tester, repository, fixture: fixture, locale: locale, edition: edition);
+      final strings = await _openImport(tester, repository, fixture: fixture, locale: locale);
       await _tap(tester, strings.contentImportDraft);
 
       expect(repository.packRequests.length + repository.apkgRequests.length, 1);

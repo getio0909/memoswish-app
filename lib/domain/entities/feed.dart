@@ -3,6 +3,7 @@ library;
 
 import '../../core/json.dart';
 import 'card.dart';
+import 'community.dart';
 
 /// 某张卡进入信息流的原因（可变奖赏机制的可观测性）。
 enum FeedReason {
@@ -29,7 +30,14 @@ enum FeedReason {
 /// 信息流中的一项。
 class FeedItem {
   /// 构造信息流项。
-  const FeedItem({required this.slot, required this.reason, required this.card, this.deliveryId, this.retrievability});
+  const FeedItem({
+    required this.slot,
+    required this.reason,
+    required this.card,
+    this.deliveryId,
+    this.retrievability,
+    this.communityReportTarget,
+  });
 
   /// 从 JSON 解析。
   factory FeedItem.fromJson(JsonMap json) => FeedItem(
@@ -38,6 +46,7 @@ class FeedItem {
     card: json.reqObject('card', LearnCard.fromJson),
     deliveryId: json.optString('delivery_id'),
     retrievability: json.optDouble('retrievability'),
+    communityReportTarget: json.optObject('community_report_target', CommunityCardTarget.fromJson),
   );
 
   /// 会话内全局递增序号，埋点必须原样回传。
@@ -48,6 +57,9 @@ class FeedItem {
 
   /// 卡片。
   final LearnCard card;
+
+  /// 服务端对当前投递修订核验的逐卡报告目标。
+  final CommunityCardTarget? communityReportTarget;
 
   /// FSRS 可提取度（可选）。
   final double? retrievability;
@@ -60,6 +72,7 @@ class FeedItem {
     final map = <String, dynamic>{'card': card.toJson(), 'reason': reason.wire, 'slot': slot};
     putIfNotNull(map, 'retrievability', retrievability);
     putIfNotNull(map, 'delivery_id', deliveryId);
+    putIfNotNull(map, 'community_report_target', communityReportTarget?.toJson());
     return map;
   }
 }
@@ -199,9 +212,20 @@ class FeedPage {
 
 /// 信息流请求；首次身份由调用方在发送前生成并在重试时保留。
 class FeedQuery {
-  const FeedQuery({this.mode, this.sessionId, this.cursor, this.requestId, this.limit, this.deckId});
+  const FeedQuery({
+    this.includeCommunity,
+    this.preferredCommunityLanguage,
+    this.mode,
+    this.sessionId,
+    this.cursor,
+    this.requestId,
+    this.limit,
+    this.deckId,
+  });
 
   factory FeedQuery.fromJson(JsonMap json) => FeedQuery(
+    includeCommunity: json['include_community'] == null ? null : json.reqBool('include_community'),
+    preferredCommunityLanguage: json.optString('preferred_community_language'),
     mode: json.optString('mode'),
     sessionId: json.optString('session_id'),
     cursor: json.optString('cursor'),
@@ -216,6 +240,8 @@ class FeedQuery {
   final String? mode;
   final int? limit;
   final String? deckId;
+  final bool? includeCommunity;
+  final String? preferredCommunityLanguage;
 
   JsonMap toJson() {
     final map = <String, dynamic>{};
@@ -225,6 +251,8 @@ class FeedQuery {
     putIfNotNull(map, 'mode', mode);
     putIfNotNull(map, 'limit', limit);
     putIfNotNull(map, 'deck_id', deckId);
+    putIfNotNull(map, 'include_community', includeCommunity);
+    putIfNotNull(map, 'preferred_community_language', preferredCommunityLanguage);
     return map;
   }
 }

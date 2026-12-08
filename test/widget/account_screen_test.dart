@@ -30,7 +30,7 @@ void main() {
     bool lifecycle = false,
   }) async {
     final session = Session(
-      mode: ConnectionMode.cloud,
+      mode: ConnectionMode.selfHosted,
       baseUrl: 'https://learn.example',
       serverInfo: ServerInfo.fromJson({
         ...loadFixture('server-info-oidc.json'),

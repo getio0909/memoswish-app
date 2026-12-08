@@ -1,5 +1,7 @@
 // 双轨混音器测试：TTS 重启、自动循环、BGM 策略（continue / switch_on_theme / silence）与闪避。
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/engine/audio/dual_track_mixer.dart';
@@ -125,6 +127,54 @@ void main() {
     expect(mixer.isSpeaking, isTrue);
     expect(tts().calls, contains('seek:0'));
     expect(events.whereType<TtsSpeechStarted>(), hasLength(2));
+  });
+
+  test('local pronunciation ducks BGM without reporting a narration loop', () async {
+    await mixer.enterCard(testCard('word', bgm: _bgm('focus', 'calm')));
+    await advance(const Duration(milliseconds: 700));
+    final utterance = Completer<void>();
+    final speech = mixer.withPronunciation(() => utterance.future);
+    await advance(const Duration(milliseconds: 150));
+    mixer.tick();
+    await advance(Duration.zero);
+    expect(bgmA().volume, closeTo(0.15, 1e-6));
+    utterance.complete();
+    await speech;
+    await advance(const Duration(milliseconds: 550));
+    expect(bgmA().volume, closeTo(0.6, 1e-6));
+    expect(events.whereType<TtsLoopCompleted>(), isEmpty);
+  });
+
+  test('local pronunciation pauses narration and does not resume a departed card', () async {
+    await mixer.enterCard(testCard('word', tts: testAsset('narration')));
+    final began = Completer<void>();
+    final utterance = Completer<void>();
+    final speech = mixer.withPronunciation(() {
+      began.complete();
+      return utterance.future;
+    });
+    await began.future;
+    expect(tts().isPlaying, isFalse);
+    await mixer.leaveCard();
+    utterance.complete();
+    await speech;
+    expect(tts().isPlaying, isFalse);
+    expect(events.whereType<TtsLoopCompleted>(), isEmpty);
+  });
+
+  test('narration completed after a pronunciation pause counts as a full loop', () async {
+    await mixer.enterCard(testCard('word', tts: testAsset('narration')));
+    const position = Duration(milliseconds: 400);
+    tts().emitPosition(position);
+    await mixer.withPronunciation(() async {
+      expect(tts().isPlaying, isFalse);
+      expect(mixer.loopCount, 0);
+    });
+    expect(tts().isPlaying, isTrue);
+    expect(tts().position, position);
+    tts().complete();
+    await advance(Duration.zero);
+    expect(events.whereType<TtsLoopCompleted>().single.loopCount, 1);
   });
 
   test('switching cards restarts TTS and keeps BGM under continue policy', () async {

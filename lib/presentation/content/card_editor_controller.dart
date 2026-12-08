@@ -26,8 +26,11 @@ class CardEditorController {
 
   CardFace _face(CardFace? original, String title, String text) => CardFace(
     title: title,
+    titleLang: title.trim().isEmpty ? null : original?.titleLang,
     subtitle: original?.subtitle,
-    blocks: original != null && !simple(original) ? original.blocks : [if (text.isNotEmpty) TextBlock(text: text)],
+    blocks: original != null && !simple(original)
+        ? original.blocks
+        : [if (text.isNotEmpty) TextBlock(text: text, lang: (original?.blocks.firstOrNull as TextBlock?)?.lang)],
   );
   Future<LearnCard?> save({required bool publish, String? reportId, ContentProvenance? provenance}) async {
     if (busy || retired) return null;

@@ -4,7 +4,7 @@ import 'package:memoswish/domain/repositories/library.dart';
 
 import 'fakes.dart';
 
-class FavoriteMemory implements FavoriteStore {
+mixin class FavoriteMemory implements FavoriteStore {
   final values = <String, FavoriteState>{};
   final queue = <QueuedFavorite>[];
   final conflicts = <String>{};
@@ -22,10 +22,23 @@ class FavoriteMemory implements FavoriteStore {
   }
 
   @override
+  Future<void> enqueueFavoriteIntent(QueuedFavorite item) async => queue.add(item);
+
+  @override
+  Future<void> resolveFavorite(QueuedFavorite item, FavoriteCommand command) async {
+    queue[queue.indexOf(item)] = QueuedFavorite(item.cardId, command);
+    values[item.cardId] = FavoriteState(
+      cardId: item.cardId,
+      starred: command.desiredState,
+      revision: command.expectedRevision + 1,
+    );
+  }
+
+  @override
   Future<List<QueuedFavorite>> pendingFavorites() async => queue.where((q) => !conflicts.contains(q.cardId)).toList();
   @override
   Future<void> settleFavorite(QueuedFavorite q, FavoriteState state) async {
-    queue.removeWhere((i) => i.command.operationId == q.command.operationId);
+    queue.removeWhere((i) => i.operationId == q.operationId);
     if (!queue.any((q) => q.cardId == state.cardId)) values[state.cardId] = state;
   }
 
@@ -37,6 +50,7 @@ class FavoriteMemory implements FavoriteStore {
 
 class LibraryFake implements LibraryRepository {
   Object? failure;
+  Object? writeFailure;
   LearnerCardControl? control;
   int reads = 0;
   final commands = <FavoriteCommand>[];
@@ -71,6 +85,7 @@ class LibraryFake implements LibraryRepository {
   @override
   Future<FavoriteState> setFavorite(String card, FavoriteCommand c) async {
     commands.add(c);
+    if (writeFailure != null) throw writeFailure!;
     if (failure != null) throw failure!;
     return FavoriteState(cardId: card, starred: c.desiredState, revision: c.expectedRevision + 1);
   }

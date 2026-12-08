@@ -21,13 +21,15 @@ import '../../engine/feedback/implicit_feedback_tracker.dart';
 import '../../engine/feedback/pending_favorites.dart';
 import '../../engine/lifecycle/feed_lifecycle.dart';
 import '../../engine/prefetch/prefetch_ring_buffer.dart';
+import '../privacy/local_recovery_access.dart';
+import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 
 /// 信息流页面状态。
 class FeedViewState {
   /// 构造。
   const FeedViewState({
-    this.items = const [],
+    this.entries = const [],
     this.decks = const [],
     this.selectedDeckId,
     this.provenance,
@@ -46,7 +48,8 @@ class FeedViewState {
   });
 
   /// 已加载卡片。
-  final List<FeedItem> items;
+  final List<MixedFeedItem> entries;
+  List<FeedItem> get items => [for (final entry in entries.whereType<MixedLearningItem>()) entry.learning];
 
   /// 可选卡组列表。
   final List<Deck> decks;
@@ -78,6 +81,13 @@ class FeedViewState {
 
   /// 预加载池是否仍有后续卡片可拉取。
   final bool prefetchHasMore;
+
+  bool get hasEndCard => entries.isNotEmpty;
+  int get endIndex => baseOffset + entries.length;
+  bool get isSettlingFromEnd => switch (lifecycle) {
+    FeedSettling(resumeTo: FeedEnd()) => true,
+    _ => false,
+  };
 
   /// 原始类型化错误仅在展示时翻译。
   final Object? error;
@@ -114,7 +124,7 @@ class FeedViewState {
 
   /// 复制并修改。
   FeedViewState copyWith({
-    List<FeedItem>? items,
+    List<MixedFeedItem>? entries,
     List<Deck>? decks,
     String? selectedDeckId,
     bool clearSelectedDeck = false,
@@ -135,7 +145,7 @@ class FeedViewState {
     PrefetchStats? stats,
     int? emittedFeedback,
   }) => FeedViewState(
-    items: items ?? this.items,
+    entries: entries ?? this.entries,
     decks: decks ?? this.decks,
     selectedDeckId: clearSelectedDeck ? null : (selectedDeckId ?? this.selectedDeckId),
     provenance: clearProvenance ? null : (provenance ?? this.provenance),
@@ -165,6 +175,7 @@ class FeedController extends Notifier<FeedViewState> {
   // 进程内统一分配，控制器重建和播放重试都不会复用曝光样本身份。
   static int _nextExposureId = 0;
   int? _exposureId;
+  int? _pendingFeedbackIndex;
 
   late FeedRepository _feedRepo;
   late FeedbackUploader _uploader;
@@ -196,6 +207,12 @@ class FeedController extends Notifier<FeedViewState> {
   Object _audioOwner = Object();
   int _readers = 0;
   String? _sessionId;
+  String? _exposureSessionId;
+  FeedSnapshot? _startupSnapshot;
+  bool _awaitingStartupPage = false;
+  bool _fetchingStartupPage = false;
+  int _lastSeenStartupIndex = 0;
+  Live<FeedPage>? _settledStartupRefresh;
   String? _nextCursor;
   String? _firstRequestId;
   int _generation = 0;
@@ -210,11 +227,13 @@ class FeedController extends Notifier<FeedViewState> {
     final generation = ++_generation;
     _decksGeneration++;
     _sessionId = null;
+    _resetStartup();
     _nextCursor = null;
     _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
     _pendingEvents.clear();
     _hiddenCards = {};
     _exposureId = null;
+    _pendingFeedbackIndex = null;
     _tokenToIndex.clear();
     _feedRepo = ref.watch(feedRepositoryProvider);
     _uploader = ref.watch(feedbackUploaderProvider);
@@ -224,7 +243,7 @@ class FeedController extends Notifier<FeedViewState> {
     final scheduler = ref.watch(schedulerProvider);
     final settings = ref.read(settingsProvider);
 
-    _ring = PrefetchRingBuffer(assets: assets);
+    _ring = PrefetchRingBuffer(assets: assets, canFetch: _workspaceConfirmed);
     _ringOwner = [_ring];
     _tracker = ImplicitFeedbackTracker(clock: clock, newEventId: ref.watch(eventIdGeneratorProvider))
       ..setMuted(settings.muted);
@@ -235,7 +254,7 @@ class FeedController extends Notifier<FeedViewState> {
       observe: ref.watch(audioTimingObserverProvider),
       resolveSource: (asset, {durationHint}) async => AudioSourceSpec(
         uri: assets.resolveUrl(asset),
-        localPath: await assets.fetch(asset),
+        localPath: assets.cachedPath(asset.sha256) ?? await assets.fetch(asset),
         durationHint: durationHint,
         debugLabel: asset.key,
         assetDigest: asset.sha256,
@@ -249,6 +268,8 @@ class FeedController extends Notifier<FeedViewState> {
         if (blocked) {
           _tracker.pause();
           _runAudio(_mixer.pause());
+        } else {
+          _commitStartupRefresh();
         }
       },
       onFailure: (error) {
@@ -277,6 +298,9 @@ class FeedController extends Notifier<FeedViewState> {
       _mixer.setUserBgmVolume(next.bgmVolume);
       _tracker.setMuted(next.muted);
     });
+    ref.listen(studyAccessProvider, (_, next) {
+      if (next == StudyAccess.confirmed) _hydrateCard(_itemAt(state.currentIndex));
+    });
 
     final resources = ref.read(sessionResourcesProvider);
     final ringOwner = _ringOwner;
@@ -287,7 +311,7 @@ class FeedController extends Notifier<FeedViewState> {
     Future<void>? closing;
     Future<void> close() {
       if (closing != null) return closing!;
-      final sessionId = _sessionId;
+      final sessionId = _exposureSessionId;
       final feedback = tracker.end(direction: SwipeDirection.none, velocity: 0);
       if (sessionId != null && feedback != null) favorites.admit(feedback);
       favorites.endExposure();
@@ -348,8 +372,90 @@ class FeedController extends Notifier<FeedViewState> {
     unawaited(loadDecks());
   }
 
+  void beginStartup({required bool allowCache}) {
+    final session = ref.read(sessionProvider);
+    final snapshot = allowCache && session != null && session.mode != ConnectionMode.demo
+        ? ref.read(feedSnapshotStoreProvider).loadCachedFeedPage(limit: AppConfig.feedPageLimit)
+        : null;
+    if (snapshot != null && snapshot.page.items.isNotEmpty) {
+      try {
+        _ring.seedStartupPage(snapshot.page);
+        _startupSnapshot = snapshot;
+      } on FormatException catch (error, stack) {
+        _log.warning('Ignored invalid startup snapshot', error, stack);
+      }
+    }
+    _awaitingStartupPage = true;
+    state = state.copyWith(entries: _ring.entries, prefetchHasMore: false);
+    dispatch(StartupRequested(_ring.length));
+  }
+
+  void loadStartupPage() {
+    if (!_awaitingStartupPage || _fetchingStartupPage || _settledStartupRefresh != null || !_workspaceConfirmed()) {
+      return;
+    }
+    if (state.lifecycle is FeedError) {
+      state = state.copyWith(lifecycle: const FeedLoading(), clearError: true);
+    }
+    if (ref.read(libraryCoordinatorProvider) != null) {
+      unawaited(
+        _uploader.flush().then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stack) {
+            _log.warning('Failed to restore pending learning actions', error, stack);
+          },
+        ),
+      );
+    }
+    // 阅读器暂停时也准备当前卡，音频准入仍由协调器控制。
+    if (state.lifecycle case FeedPlaying() || FeedPaused(resumeTo: FeedPlaying()) when _tokenToIndex.isEmpty) {
+      _run(StartPlayback(state.currentIndex));
+    }
+    _fetchingStartupPage = true;
+    final generation = _generation;
+    unawaited(
+      _fetchFirstPage().whenComplete(() {
+        if (!_disposed && _generation == generation) _fetchingStartupPage = false;
+      }),
+    );
+    unawaited(loadDecks());
+  }
+
+  void _resetStartup() {
+    _exposureSessionId = null;
+    _startupSnapshot = null;
+    _awaitingStartupPage = false;
+    _fetchingStartupPage = false;
+    _lastSeenStartupIndex = 0;
+    _settledStartupRefresh = null;
+  }
+
+  bool isStartupItem(FeedItem item) => _ring.isStartupItem(item);
+  DateTime? get currentSnapshotDate {
+    final item = _itemAt(state.currentIndex);
+    return item != null && _ring.startupSlotOf(item) != null ? _startupSnapshot?.acquiredAt : null;
+  }
+
+  int favoriteSlot(FeedItem item) => _ring.viewSlot(item);
+
+  bool _workspaceConfirmed() => ref.mounted && ref.read(studyAccessProvider) == StudyAccess.confirmed;
+
+  bool _readingAllowed() {
+    final access = ref.read(studyAccessProvider);
+    if (access == StudyAccess.confirmed) return true;
+    if (access != StudyAccess.checking && access != StudyAccess.offline) return false;
+    final session = ref.read(cachedReadingSessionProvider);
+    if (session != null && localRecoveryCredentialsValid(session, ref.read(clockProvider).nowUtc())) return true;
+    ref.invalidate(cachedReadingSessionProvider);
+    return false;
+  }
+
   /// 重试首屏加载或刷完后重新洗牌。
   void retry() {
+    if (_awaitingStartupPage) {
+      loadStartupPage();
+      return;
+    }
     _generation++;
     if (state.lifecycle is FeedEmpty || state.lifecycle is FeedError) {
       if (state.lifecycle is FeedEmpty) _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
@@ -357,7 +463,7 @@ class FeedController extends Notifier<FeedViewState> {
       _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
       _ringOwner[0] = _ring;
       state = state.copyWith(
-        items: const [],
+        entries: const [],
         clearProvenance: true,
         prefetchHasMore: true,
         loadingMore: false,
@@ -367,6 +473,7 @@ class FeedController extends Notifier<FeedViewState> {
       return;
     }
     dispatch(const FeedStopped());
+    _resetStartup();
     _sessionId = null;
     _nextCursor = null;
     _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
@@ -375,7 +482,7 @@ class FeedController extends Notifier<FeedViewState> {
     _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
     _ringOwner[0] = _ring;
     state = state.copyWith(
-      items: const [],
+      entries: const [],
       clearProvenance: true,
       currentIndex: 0,
       baseOffset: 0,
@@ -389,7 +496,12 @@ class FeedController extends Notifier<FeedViewState> {
 
   /// 隐藏只修改服务端控制；成功后退役当前曝光与预取页，不伪造复习。
   Future<void> hideCard(String cardId, String action, {required int generation}) async {
-    if (_controlPending || _disposed || generation != _generation || state.offlineMode || state.demoMode) {
+    if (_controlPending ||
+        _disposed ||
+        generation != _generation ||
+        !_workspaceConfirmed() ||
+        state.offlineMode ||
+        state.demoMode) {
       throw const NetworkException('Learning controls unavailable');
     }
     final api = ref.read(apiProvider);
@@ -399,7 +511,7 @@ class FeedController extends Notifier<FeedViewState> {
     _controlPending = true;
     try {
       final control = await api.cardControl(cardId);
-      if (_disposed || generation != _generation) return;
+      if (_disposed || generation != _generation || !_workspaceConfirmed()) return;
       final confirmed = await api.setCardControl(
         cardId,
         CardControlCommand(expectedRevision: control.revision, action: action),
@@ -410,7 +522,10 @@ class FeedController extends Notifier<FeedViewState> {
         hiddenCards[cardId] = confirmed;
         if (_tracker.currentCardId == cardId) _tracker.discard();
         // 离开信息流后的确认只更新排除与缓存，显式 start 才能恢复加载和播放。
-        if (state.lifecycle is! FeedIdle) retry();
+        if (state.lifecycle is! FeedIdle) {
+          _awaitingStartupPage = false;
+          retry();
+        }
       }
       await invalidating;
     } finally {
@@ -420,23 +535,47 @@ class FeedController extends Notifier<FeedViewState> {
 
   /// 用户手指开始拖动。
   void onSwipeStarted({int? generation}) {
-    if ((generation != null && generation != _generation) || _audio.blocked) return;
+    if ((generation != null && generation != _generation) || !_readingAllowed()) return;
     dispatch(const SwipeStarted());
   }
 
   /// 页面吸附完成（[velocity] 单位：视口高度/秒）。
   void onSwipeSettled(int toIndex, double velocity, {int? generation}) {
     if (generation != null && generation != _generation) return;
-    if (_itemAt(toIndex) == null || state.lifecycle is FeedPaused) return;
-    if (toIndex != state.currentIndex) {
-      state = state.copyWith(currentIndex: toIndex);
+    final atEnd = state.hasEndCard && toIndex == state.endIndex;
+    if ((!_hasEntry(toIndex) && !atEnd) || !_readingAllowed()) return;
+    dispatch(SwipeSettled(toIndex: toIndex, velocity: velocity, atEnd: atEnd));
+    _commitStartupRefresh();
+  }
+
+  /// 只有可见视口报告实际吸附的卡片后，才开始反馈计时。
+  void onStudyPageVisible(int index, MixedFeedItem entry, {required int generation}) {
+    if (_disposed ||
+        generation != _generation ||
+        _audio.blockers.contains(PlaybackBlocker.background) ||
+        !_readingAllowed() ||
+        index != state.currentIndex ||
+        !identical(state.entries.elementAtOrNull(index - state.baseOffset), entry)) {
+      return;
     }
-    dispatch(SwipeSettled(toIndex: toIndex, velocity: velocity));
+    // 续页可原位替换尾页，仍须等视口绘制并确认吸附。
+    if (state.lifecycle is FeedEnd) onSwipeSettled(index, 0, generation: generation);
+    if (entry is! MixedLearningItem || _pendingFeedbackIndex != index) return;
+    _pendingFeedbackIndex = null;
+    final item = entry.learning;
+    _exposureSessionId = isStartupItem(item) ? _startupSnapshot!.page.sessionId : _sessionId;
+    _tracker.beginItem(entry);
+    if (_audio.blockers.isNotEmpty) _tracker.pause();
   }
 
   /// 显式控件拒绝已退役或已替换卡片的旧回调。
   bool canInteract(int index, {required int generation}) =>
-      !_disposed && generation == _generation && index == state.currentIndex && _itemAt(index) != null;
+      !_disposed &&
+      generation == _generation &&
+      index == state.currentIndex &&
+      !state.isSettlingFromEnd &&
+      _hasEntry(index) &&
+      _readingAllowed();
 
   /// 双击：点赞 / 加入重点记忆库。
   void onDoubleTap(int index, {int? generation}) {
@@ -452,7 +591,7 @@ class FeedController extends Notifier<FeedViewState> {
       final currentGeneration = _generation;
       unawaited(() async {
         try {
-          final favorite = await library.set(item.card.id, desired);
+          final favorite = await library.set(item.card.id, desired, canResolve: _workspaceConfirmed);
           if (_disposed || currentGeneration != _generation) return;
           ref.read(favoriteStatesProvider.notifier).put(favorite);
           final result = await _uploader.flush(force: true);
@@ -467,7 +606,7 @@ class FeedController extends Notifier<FeedViewState> {
     }
     _tracker.markDoubleTapped();
     _favoritesProjection.mark(item.card, _uploader.pending);
-    state = state.copyWith(favorites: {...state.favorites, item.slot});
+    state = state.copyWith(favorites: {...state.favorites, favoriteSlot(item)});
   }
 
   /// 翻转到背面。
@@ -484,6 +623,17 @@ class FeedController extends Notifier<FeedViewState> {
     if (index == state.currentIndex) {
       _tracker.markLongPressed();
     }
+  }
+
+  int? get pronunciationVisit => _exposureId;
+
+  Future<void> pronounce(int index, int generation, Future<void> Function() speak) async {
+    if (!canInteract(index, generation: generation) ||
+        state.lifecycle is! FeedPlaying ||
+        ref.read(settingsProvider).muted) {
+      return;
+    }
+    if (_workspaceConfirmed() && !_audio.blocked) await _mixer.withPronunciation(speak);
   }
 
   /// 重播当前卡发音。
@@ -519,7 +669,10 @@ class FeedController extends Notifier<FeedViewState> {
   }
 
   /// App 生命周期：进入后台。
-  void onAppPaused() => _audio.setBackground(true);
+  void onAppPaused() {
+    _audio.setBackground(true);
+    unawaited(_uploader.onAppPaused());
+  }
 
   /// App 生命周期：回到前台。
   void onAppResumed() => _audio.setBackground(false);
@@ -529,13 +682,14 @@ class FeedController extends Notifier<FeedViewState> {
     _generation++;
     _decksGeneration++;
     dispatch(const FeedStopped());
+    _resetStartup();
     _ring.retire();
     _ring = PrefetchRingBuffer(assets: ref.read(assetRepositoryProvider));
     _ringOwner[0] = _ring;
     _sessionId = null;
     _nextCursor = null;
     _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
-    state = state.copyWith(items: const [], currentIndex: 0, baseOffset: 0, favorites: const {}, loadingMore: false);
+    state = state.copyWith(entries: const [], currentIndex: 0, baseOffset: 0, favorites: const {}, loadingMore: false);
   }
 
   /// 切换卡组过滤并重新拉取首屏信息流（[deckId] 为 null 表示全部卡组）。
@@ -545,6 +699,7 @@ class FeedController extends Notifier<FeedViewState> {
     }
     _generation++;
     dispatch(const FeedStopped());
+    _resetStartup();
     _sessionId = null;
     _nextCursor = null;
     _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
@@ -555,7 +710,7 @@ class FeedController extends Notifier<FeedViewState> {
     state = state.copyWith(
       selectedDeckId: deckId,
       clearSelectedDeck: deckId == null,
-      items: const [],
+      entries: const [],
       clearProvenance: true,
       loadingMore: false,
       currentIndex: 0,
@@ -583,7 +738,7 @@ class FeedController extends Notifier<FeedViewState> {
         final t = reduceFeed(state.lifecycle, e);
         if (t.state != state.lifecycle) {
           _log.debug('${e.runtimeType}: ${state.lifecycle} -> ${t.state}');
-          state = state.copyWith(lifecycle: t.state);
+          state = state.copyWith(lifecycle: t.state, currentIndex: e is SwipeSettled ? t.state.index : null);
         }
         for (final effect in t.effects) {
           _run(effect);
@@ -594,6 +749,29 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  void _hydrateCard(FeedItem? item) {
+    if (item == null || _disposed || !_workspaceConfirmed()) return;
+    final cardId = item.card.id;
+    final library = ref.read(libraryCoordinatorProvider);
+    if (library == null) return;
+    final generation = _generation;
+    final previous = ref.read(favoriteStatesProvider)[cardId];
+    unawaited(
+      library
+          .hydrate(cardId)
+          .then((value) {
+            if (value != null &&
+                !_disposed &&
+                generation == _generation &&
+                _workspaceConfirmed() &&
+                identical(ref.read(favoriteStatesProvider)[cardId], previous)) {
+              ref.read(favoriteStatesProvider.notifier).put(value);
+            }
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
   // ───────────── 副作用执行 ─────────────
 
   void _run(FeedEffect effect) {
@@ -601,10 +779,21 @@ class FeedController extends Notifier<FeedViewState> {
       case FetchFirstPage():
         unawaited(_fetchFirstPage());
       case EndExposure(:final direction, :final velocity):
+        _pendingFeedbackIndex = null;
         _emitFeedback(_tracker.end(direction: direction, velocity: velocity));
+        _exposureSessionId = null;
         _favoritesProjection.endExposure();
         _exposureId = null;
       case BeginExposure(:final index):
+        final entry = state.entries[index - state.baseOffset];
+        if (entry is MixedCommunityPreview) {
+          _exposureId = null;
+          _tokenToIndex.clear();
+          _audio.setIntent(false);
+          _runAudio(_mixer.leaveCard());
+          break;
+        }
+        _pendingFeedbackIndex = index;
         final exposureId = _exposureId = ++_nextExposureId;
         ref.read(audioTimingObserverProvider)?.call(exposureId, 'settled', ref.read(clockProvider).monotonicMs());
         _tokenToIndex.clear();
@@ -614,30 +803,14 @@ class FeedController extends Notifier<FeedViewState> {
         _audio.beginCard(exposureId);
         _favoritesProjection.beginExposure();
         final item = _itemAt(index);
-        if (item != null) {
-          final library = ref.read(libraryCoordinatorProvider);
-          if (library != null) {
-            final currentGeneration = _generation;
-            unawaited(
-              library
-                  .hydrate(item.card.id)
-                  .then((value) {
-                    if (value != null && !_disposed && currentGeneration == _generation) {
-                      ref.read(favoriteStatesProvider.notifier).put(value);
-                    }
-                  })
-                  .catchError((Object _) {}),
-            );
-          }
-          _emitFeedback(_tracker.begin(cardId: item.card.id, slot: item.slot, deliveryId: item.deliveryId));
-          if (_audio.blockers.isNotEmpty) _tracker.pause();
-        }
+        if (item != null && isStartupItem(item) && index > _lastSeenStartupIndex) _lastSeenStartupIndex = index;
+        _hydrateCard(item);
       case MoveWindow(:final index):
         _ring.setCurrentIndex(index);
         _ring.compactForNextPage();
-        final slots = _ring.items.map((item) => item.slot).toSet();
+        final slots = _ring.items.map(favoriteSlot).toSet();
         state = state.copyWith(
-          items: _ring.items,
+          entries: _ring.entries,
           baseOffset: _ring.baseOffset,
           favorites: state.favorites.intersection(slots),
         );
@@ -659,6 +832,7 @@ class FeedController extends Notifier<FeedViewState> {
           }),
         );
       case StartPlayback(:final index):
+        if (!_workspaceConfirmed()) break;
         final item = _itemAt(index);
         final exposureId = _exposureId;
         if (item != null && exposureId != null) {
@@ -693,7 +867,9 @@ class FeedController extends Notifier<FeedViewState> {
       case ResumeAll():
         _tracker.resume();
         final exposureId = _exposureId;
-        if (exposureId != null && _audio.canResume(exposureId)) _runAudio(_mixer.resume());
+        if (exposureId != null && _workspaceConfirmed() && _audio.canResume(exposureId)) {
+          _runAudio(_mixer.resume());
+        }
       case StopAudio():
         _audio.setIntent(false);
         _tokenToIndex.clear();
@@ -734,7 +910,7 @@ class FeedController extends Notifier<FeedViewState> {
   }
 
   void _emitFeedback(ImplicitFeedback? fb) {
-    final sessionId = _sessionId;
+    final sessionId = _exposureSessionId;
     if (fb == null || sessionId == null) {
       return;
     }
@@ -761,6 +937,8 @@ class FeedController extends Notifier<FeedViewState> {
       projection.snapshot(uploader.pending);
     }
   }
+
+  bool _hasEntry(int index) => index >= state.baseOffset && index < state.baseOffset + state.entries.length;
 
   FeedItem? _itemAt(int index) => _ring.itemAt(index);
 
@@ -800,6 +978,7 @@ class FeedController extends Notifier<FeedViewState> {
       if (_disposed || generation != _generation) {
         return;
       }
+      if (_awaitingStartupPage && ref.read(studyAccessProvider) != StudyAccess.confirmed) return;
       if (result case Live<FeedPage>(persistenceFailure: final failure?)) {
         _log.warning('Failed to save feed snapshot', failure.error, failure.stackTrace);
       }
@@ -807,11 +986,21 @@ class FeedController extends Notifier<FeedViewState> {
         await _refreshHiddenCards(page, generation: generation);
         if (_disposed || generation != _generation) return;
       }
+      if (_awaitingStartupPage && _startupSnapshot != null) {
+        if (result is Live<FeedPage>) {
+          _settledStartupRefresh = result;
+          _commitStartupRefresh();
+        } else if (result is Cached<FeedPage>) {
+          state = state.copyWith(provenance: result, clearError: true);
+        }
+        return;
+      }
       _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
+      _awaitingStartupPage = false;
       _sessionId = page.sessionId;
       _nextCursor = page.nextCursor;
       state = state.copyWith(
-        items: _ring.items,
+        entries: _ring.entries,
         currentIndex: 0,
         baseOffset: 0,
         provenance: result as RepositoryData<FeedPage>,
@@ -824,6 +1013,7 @@ class FeedController extends Notifier<FeedViewState> {
       if (_disposed || generation != _generation) {
         return;
       }
+      if (_awaitingStartupPage && ref.read(studyAccessProvider) != StudyAccess.confirmed) return;
       if (e is ApiException && e.code == 'session_expired') {
         _firstRequestId = ref.read(feedRequestIdGeneratorProvider)();
       }
@@ -836,6 +1026,35 @@ class FeedController extends Notifier<FeedViewState> {
         }
       }
     }
+  }
+
+  void _commitStartupRefresh() {
+    final result = _settledStartupRefresh;
+    if (result == null || state.lifecycle is FeedSettling) return;
+    _settledStartupRefresh = null;
+    if (ref.read(studyAccessProvider) != StudyAccess.confirmed) return;
+    final page = result.value;
+    final visible = _itemAt(state.currentIndex);
+    try {
+      _ring.appendStartupRefresh(page, lastSeen: _lastSeenStartupIndex, excludedCardIds: _hiddenCards.keys.toSet());
+    } on FormatException catch (error, stack) {
+      _log.warning('Failed to append live feed to startup snapshot', error, stack);
+      state = state.copyWith(error: error);
+      return;
+    }
+    _awaitingStartupPage = false;
+    _sessionId = page.sessionId;
+    _nextCursor = page.nextCursor;
+    _ring.setCurrentIndex(state.currentIndex);
+    state = state.copyWith(
+      entries: _ring.entries,
+      provenance: result,
+      prefetchHasMore: _ring.hasMore,
+      clearError: true,
+    );
+    final current = _itemAt(state.currentIndex);
+    if (!identical(visible, current)) _hydrateCard(current);
+    unawaited(_loadMore());
   }
 
   Future<void> loadDecks() async {
@@ -887,9 +1106,15 @@ class FeedController extends Notifier<FeedViewState> {
       }
       _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
       _nextCursor = page.nextCursor;
-      // 新卡进入窗口后重新排队下载
-      _ring.setCurrentIndex(state.currentIndex);
-      state = state.copyWith(items: _ring.items, loadingMore: false, prefetchHasMore: _ring.hasMore, clearError: true);
+      final wasAtEnd = state.lifecycle is FeedEnd;
+      final arrived = wasAtEnd && state.currentIndex < _ring.baseOffset + _ring.length;
+      if (!arrived) _ring.setCurrentIndex(state.currentIndex);
+      state = state.copyWith(
+        entries: _ring.entries,
+        loadingMore: false,
+        prefetchHasMore: _ring.hasMore,
+        clearError: true,
+      );
     } catch (e, st) {
       _log.warning('Failed to load next feed page', e, st);
       if (_disposed || generation != _generation) return;

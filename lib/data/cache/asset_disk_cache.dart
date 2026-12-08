@@ -7,10 +7,13 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart' as crypto;
 
+import '../../core/errors.dart';
+import '../../core/json.dart';
 import '../../core/logging.dart';
 import '../../domain/domain.dart';
 import '../api/memoswish_api.dart';
@@ -54,6 +57,11 @@ class AssetDiskCache implements AssetRepository, AssetReadinessSource {
   Future<void>? _init;
   bool _erased = false;
   final Set<String> _downloaded = {};
+  final _speechAliases = <String, AssetRef>{};
+  String? _speechConfiguration;
+  Future<({String? identity, bool online})>? _speechDiscovery;
+  Future<void> _speechWrites = Future.value();
+  File get _speechIndex => File('${_dir.path}/pronunciation.json');
   final _invalidations = StreamController<String>.broadcast(sync: true);
   @override
   Stream<String> get invalidatedAssets => _invalidations.stream;
@@ -84,6 +92,7 @@ class AssetDiskCache implements AssetRepository, AssetReadinessSource {
       }),
     );
     if (_init != null) await _init;
+    await _speechWrites;
   }
 
   /// 所有世代排空后删除共享目录。
@@ -154,6 +163,7 @@ class AssetDiskCache implements AssetRepository, AssetReadinessSource {
       _putEntry(f.sha, _CacheEntry(path: f.path, bytes: f.bytes));
     }
     _evictIfNeeded();
+    await _loadSpeechAliases();
     _log.info('Asset cache ready with ${_entries.length} files ($_totalBytes bytes) at ${_dir.path}');
   }
 
@@ -264,6 +274,100 @@ class AssetDiskCache implements AssetRepository, AssetReadinessSource {
       _downloaded.remove(asset.sha256);
       if (await part.exists()) await part.delete();
     }
+  }
+
+  Future<void> _loadSpeechAliases() async {
+    final index = _speechIndex;
+    try {
+      if (await FileSystemEntity.type(index.path, followLinks: false) != FileSystemEntityType.file ||
+          await index.length() > 256 * 1024) {
+        return;
+      }
+      final saved = asJsonMap(jsonDecode(await index.readAsString()));
+      final aliases = asJsonMap(saved['aliases']);
+      _speechConfiguration = saved['configuration'] as String?;
+      for (final entry in aliases.entries.take(256)) {
+        final asset = AssetRef.fromJson(asJsonMap(entry.value));
+        if (_entries.containsKey(asset.sha256)) _speechAliases[entry.key] = asset;
+      }
+    } catch (_) {
+      _speechConfiguration = null;
+      _speechAliases.clear();
+    }
+  }
+
+  Future<({String? identity, bool online})> serverPronunciationConfiguration() =>
+      _speechDiscovery ??= _discoverSpeechConfiguration().whenComplete(() => _speechDiscovery = null);
+
+  Future<({String? identity, bool online})> _discoverSpeechConfiguration() async {
+    await init();
+    try {
+      final identity = await _api.serverPronunciationConfiguration();
+      if (identity != _speechConfiguration && !_erased) {
+        _speechConfiguration = identity;
+        await _saveSpeechAliases();
+      }
+      return (identity: identity, online: true);
+    } on NetworkException {
+      return (identity: _speechConfiguration, online: false);
+    } on ApiException catch (error) {
+      if (!error.isRetryable && error.statusCode != 408) rethrow;
+      return (identity: _speechConfiguration, online: false);
+    }
+  }
+
+  String _speechAliasKey(String path, String configuration) =>
+      crypto.sha256.convert(utf8.encode(jsonEncode([configuration, path]))).toString();
+
+  Future<AssetRef?> cachedServerPronunciation(String path, {required String configuration}) async {
+    await init();
+    final key = _speechAliasKey(path, configuration);
+    final cached = _speechAliases.remove(key);
+    if (cached == null || cachedPath(cached.sha256) == null) return null;
+    return _speechAliases[key] = cached;
+  }
+
+  Future<AssetRef?> fetchServerPronunciation(
+    String path, {
+    required String configuration,
+    required bool generate,
+    required bool Function() cancelled,
+  }) async {
+    await init();
+    if (_erased) throw StateError('Account cache retired');
+    if (cancelled()) return null;
+    final asset = await _api.serverPronunciation(path, configuration: configuration, generate: generate);
+    await fetch(asset);
+    if (_erased) throw StateError('Account cache retired');
+    final key = _speechAliasKey(path, configuration);
+    _speechAliases.remove(key);
+    _speechAliases[key] = asset;
+    _speechAliases.removeWhere((_, asset) => !_entries.containsKey(asset.sha256));
+    while (_speechAliases.length > 256) {
+      _speechAliases.remove(_speechAliases.keys.first);
+    }
+    await _saveSpeechAliases();
+    return asset;
+  }
+
+  Future<void> _saveSpeechAliases() {
+    final body = jsonEncode({
+      'configuration': _speechConfiguration,
+      'aliases': _speechAliases.map((key, asset) => MapEntry(key, asset.toJson())),
+    });
+    return _speechWrites = _speechWrites.then((_) async {
+      if (_erased) return;
+      try {
+        final temp = File('${_speechIndex.path}.part');
+        if (await FileSystemEntity.type(temp.path, followLinks: false) == FileSystemEntityType.link) {
+          await Link(temp.path).delete();
+        }
+        await temp.writeAsString(body, flush: true);
+        await temp.rename(_speechIndex.path);
+      } on FileSystemException {
+        // 缓存索引写入失败时仍可播放已校验的音频。
+      }
+    });
   }
 
   _CacheEntry? _touch(String sha256) {

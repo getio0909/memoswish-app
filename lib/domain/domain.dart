@@ -6,6 +6,8 @@ export 'entities/access.dart';
 export 'entities/account_lifecycle.dart';
 export 'entities/account_scope.dart';
 export 'entities/card.dart';
+export 'entities/community.dart';
+export 'entities/community_feed_page.dart';
 export 'entities/content_lifecycle.dart';
 export 'entities/feed.dart';
 export 'entities/feed_snapshot.dart';

@@ -1,0 +1,124 @@
+part of 'memoswish_api.dart';
+
+/// 与同一实例和凭据世代绑定，访客使用独立的无凭据客户端。
+class CommunityRepository {
+  CommunityRepository(this._api);
+  final MemoswishApi _api;
+
+  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor}) async {
+    if (_api.authHeaders.isNotEmpty) throw StateError('Anonymous feed requires an anonymous client');
+    return AnonymousCommunityFeed.fromJson(
+      asJsonMap(await _api._get('v1/community/feed', query: {'cursor': ?cursor, 'limit': AppConfig.feedPageLimit})),
+    );
+  }
+
+  Future<FeedPage> mixedFeed(FeedQuery query) async => CommunityFeedPage(
+    MixedFeedPage.fromJson(
+      asJsonMap(await _api._get('v1/feed', query: {...query.toJson(), 'include_community': true})),
+    ),
+  );
+
+  Future<AccountFeedPreferences> preferences() async =>
+      AccountFeedPreferences.fromJson(asJsonMap(await _api._get('v1/me/feed-preferences')));
+
+  Future<AccountFeedPreferences> setPreferences(bool onlyOwn) async => AccountFeedPreferences.fromJson(
+    asJsonMap(
+      await _api._write(
+        'PATCH',
+        'v1/me/feed-preferences',
+        AccountFeedPreferenceUpdate(onlyOwnKnowledge: onlyOwn).toJson(),
+      ),
+    ),
+  );
+
+  Future<PublicCatalogPage> catalog(PublicCatalogQuery query, {CancelToken? cancelToken}) async =>
+      PublicCatalogPage.fromJson(
+        asJsonMap(await _api._get('v1/community/decks', query: query.toJson(), cancelToken: cancelToken)),
+      );
+  Future<PublicCatalogPage> search(
+    String q, {
+    String? language,
+    String? tag,
+    String? difficulty,
+    String? cursor,
+    int? limit,
+    CancelToken? cancelToken,
+  }) => catalog(
+    PublicCatalogQuery(q: q, language: language, tag: tag, difficulty: difficulty, cursor: cursor, limit: limit),
+    cancelToken: cancelToken,
+  );
+
+  Future<PublicDeckDetail> detail(String id) async =>
+      PublicDeckDetail.fromJson(asJsonMap(await _api._get('v1/community/decks/${Uri.encodeComponent(id)}')));
+  Uri shareLink(String id) => _api.resolve('c/${Uri.encodeComponent(id)}');
+
+  Future<CommunityForkReceipt> fork(CommunityFork command) async =>
+      CommunityForkReceipt.fromJson(asJsonMap(await _api._post('v1/community/forks', command.toJson())));
+  Future<CommunityForkReceipt?> currentFork(String id, {String? deckId}) async {
+    final raw = await _api._get('v1/community/forks/${Uri.encodeComponent(id)}', query: {'deck_id': ?deckId});
+    return raw == null ? null : CommunityForkReceipt.fromJson(asJsonMap(raw));
+  }
+
+  Future<CommunityForkDiff> forkDiff(CommunityForkUpdate command, {String? cursor}) async => CommunityForkDiff.fromJson(
+    asJsonMap(
+      await _api._get(
+        'v1/community/fork-diff',
+        query: CommunityForkDiffQuery(
+          command.deckId,
+          command.publicDeckId,
+          command.publicVersion,
+          cursor: cursor,
+        ).toJson()..removeWhere((_, value) => value == null),
+      ),
+    ),
+  );
+
+  Future<CommunityForkOverlap> forkOverlap(CommunityFork command) async =>
+      CommunityForkOverlap.fromJson(asJsonMap(await _api._get('v1/community/fork-overlap', query: command.toJson())));
+
+  Future<CommunityForkUpdateReceipt> updateFork(CommunityForkUpdate command) async =>
+      CommunityForkUpdateReceipt.fromJson(asJsonMap(await _api._post('v1/community/fork-updates', command.toJson())));
+
+  Future<CommunitySubscriptionsPage> subscriptions({String? cursor}) async => CommunitySubscriptionsPage.fromJson(
+    asJsonMap(await _api._get('v1/community/subscriptions', query: {'cursor': ?cursor})),
+  );
+  Future<void> subscribe(CommunitySubscription command) async {
+    await _api._write('PUT', 'v1/community/subscription', command.toJson());
+  }
+
+  Future<void> hide(CommunityHide command) async {
+    await _api._write('PUT', 'v1/community/hidden-deck', command.toJson());
+  }
+
+  Future<void> block(CommunityBlock command) async {
+    await _api._write('PUT', 'v1/community/blocked-author', command.toJson());
+  }
+
+  Future<void> report(CommunityReport command) async {
+    await _api._post('v1/community/reports', command.toJson());
+  }
+
+  Future<CommunityCardReportsPage> ownerCardReports({String? cursor, int? limit}) async =>
+      CommunityCardReportsPage.fromJson(
+        asJsonMap(await _api._get('v1/community/owner/card-reports', query: {'cursor': ?cursor, 'limit': ?limit})),
+      );
+
+  Future<CommunityAuthorProfile> profile() async =>
+      CommunityAuthorProfile.fromJson(asJsonMap(await _api._get('v1/community/author-profile')));
+  Future<void> rememberAuthor(String pseudonym) async {
+    await _api._write(
+      'PATCH',
+      'v1/community/author-profile',
+      CommunityAuthorProfileUpdate(pseudonym: pseudonym).toJson(),
+    );
+  }
+
+  Future<List<CommunityProposalPreview>> pending() async =>
+      asJsonList(await _api._get('v1/community/proposals'))
+          .map((v) => CommunityProposalPreview.fromJson(asJsonMap(v)))
+          .toList();
+  Future<CommunityProposalPreview> propose(CommunityProposalRequest request) async =>
+      CommunityProposalPreview.fromJson(asJsonMap(await _api._post('v1/community/proposals', request.toJson())));
+  Future<PublicDeckDetail> approve(CommunityApproval approval) async =>
+      PublicDeckDetail.fromJson(asJsonMap(await _api._post('v1/community/approvals', approval.toJson())));
+}

@@ -103,6 +103,13 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           BUILD_NUMBER: ${{ needs.build.outputs.build }}
         run: .github/scripts/android-release recover "$VERSION" "$(git rev-parse HEAD)" "$BUILD_NUMBER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.lookup.outputs.new == 'false'
+        with:
+          name: android-release-snapshot
+          path: ${{ runner.temp }}/android-release.json
+          if-no-files-found: error
+          overwrite: true
 
   provenance:
     needs: [build, recover]
@@ -162,3 +169,9 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           BUILD_NUMBER: ${{ needs.build.outputs.build }}
         run: .github/scripts/android-release stage "$VERSION" "$(git rev-parse HEAD)" "$BUILD_NUMBER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-snapshot
+          path: ${{ runner.temp }}/android-release.json
+          if-no-files-found: error
+          overwrite: true
