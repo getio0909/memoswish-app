@@ -63,4 +63,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.tag.outputs.version }}
           BUILD_NUMBER: ${{ steps.tag.outputs.build }}
-        run: .github/scripts/android-release promote "$VERSION" "$(git -C candidate rev-parse HEAD)" "$BUILD_NUMBER"
+        run: ANDROID_RELEASE_SOURCE="$PWD/candidate" .github/scripts/android-release promote "$VERSION" "$(git -C candidate rev-parse HEAD)" "$BUILD_NUMBER"

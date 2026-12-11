@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/`. For the full public source, see [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Use the Issues and Discussions links below for feedback and [SECURITY.md](SECURITY.md) for private vulnerability reports. Until the single public-upstream cutover, code changes land through the single writable upstream rather than direct pull requests on the public repositories. There are no public releases in this repository yet; the final `1.0.0` signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion.
+> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/`. For the full public source, see [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Use the Issues and Discussions links below for feedback and [SECURITY.md](SECURITY.md) for private vulnerability reports. Until the single public-upstream cutover, code changes land through the single writable upstream rather than direct pull requests on the public repositories. There are no public releases in this repository yet; the final `1.0.1` signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion.
 
 Website and docs: <https://getio0909.github.io/memoswish-website/>
 
@@ -12,7 +12,7 @@ The Flutter client for Memoswish (忆刷), a single Apache-2.0 open-source swipe
 
 ## Downloads
 
-No public Android release is available yet. The final `1.0.0` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion. Official packages will be distributed only through GitHub Releases (no Google Play, F-Droid, App Store, or other app-store distribution). Until then, build from source—see the [website download guide](https://getio0909.github.io/memoswish-website/download/) and [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for current availability and build instructions.
+No public Android release is available yet. The final `1.0.1` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending) will be published under [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) after qualification and promotion. Official packages will be distributed only through GitHub Releases (no Google Play, F-Droid, App Store, or other app-store distribution). Until then, build from source—see the [website download guide](https://getio0909.github.io/memoswish-website/download/) and [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for current availability and build instructions.
 
 ## Requirements
 

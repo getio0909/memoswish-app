@@ -74,5 +74,23 @@ package=$(sed -n '/^package: /p' <<< "$badging")
 if grep -Eq '^application-debuggable([:[:space:]]|$)' <<< "$badging"; then fail "APK is debuggable."; fi
 abis=$(sed -n 's/^native-code: //p' <<< "$badging")
 [[ -n $abis ]] || fail "APK has no native ABIs."
+# 逐字核对签名 APK 的许可和声明，并确认 Flutter 自带声明存在。
+source=${4:-$(dirname -- "$0")/../..}
+members=$(unzip -Z1 "$apk") || fail "Could not list APK contents."
+expected=$(printf '%s\n' assets/memoswish-release/{LICENSE,THIRD_PARTY_NOTICES.txt})
+actual=$(sed -n '/^assets\/memoswish-release\// { /\/$/!p; }' <<< "$members" | sort)
+[[ $actual == "$expected" ]] || fail "APK release materials inventory mismatch."
+for name in LICENSE THIRD_PARTY_NOTICES.txt; do
+  if [[ ! -s $source/$name ]] || ! unzip -p "$apk" "assets/memoswish-release/$name" | cmp -s - "$source/$name"; then
+    fail "APK release material differs from source: $name."
+  fi
+done
+[[ $(grep -Fxc 'assets/flutter_assets/NOTICES.Z' <<< "$members") == 1 ]] ||
+  fail "APK is missing its Flutter notices."
+notice_size=$(unzip -p "$apk" assets/flutter_assets/NOTICES.Z | wc -c)
+(( notice_size > 0 )) || fail "APK Flutter notices are empty."
+for library in libapp libflutter; do
+  if ! grep -Eq "^lib/[^/]+/$library\\.so$" <<< "$members"; then fail "APK is missing $library."; fi
+done
 printf 'Verified %s, version %s (%s), native ABIs: %s\n' "${apk##*/}" "$version" "$build" "$abis" |
   tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
