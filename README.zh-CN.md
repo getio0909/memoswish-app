@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **只读镜像仓库：** 本仓库是 Android 客户端的只读镜像。完整公开源码见 [**getio0909/memoswish**](https://github.com/getio0909/memoswish)。请通过下方的 Issues 和 Discussions 链接提交反馈，漏洞请按 [SECURITY.md](SECURITY.md) 私下报告。在完成单一公开上游切换前，代码变更经由唯一可写上游合入，公开仓库暂不接收直接的 Pull Request。本仓库尚无公开版本；最终 `1.0.0` 签名 Android APK（`com.memoswish.app`，Tier 1，资格待验）将在资格验证并推广后发布于本仓库的 [GitHub Releases](https://github.com/getio0909/memoswish-app/releases)。
+> **只读镜像仓库：** 本仓库是 Android 客户端的只读镜像。完整公开源码见 [**getio0909/memoswish**](https://github.com/getio0909/memoswish)。请通过下方的 Issues 和 Discussions 链接提交反馈，漏洞请按 [SECURITY.md](SECURITY.md) 私下报告。在完成单一公开上游切换前，代码变更经由唯一可写上游合入，公开仓库暂不接收直接的 Pull Request。本仓库尚无公开版本；最终 `1.0.1` 签名 Android APK（`com.memoswish.app`，Tier 1，资格待验）将在资格验证并推广后发布于本仓库的 [GitHub Releases](https://github.com/getio0909/memoswish-app/releases)。
 
 官网与文档：<https://getio0909.github.io/memoswish-website/zh-cn/>
 
@@ -12,7 +12,7 @@
 
 ## 下载发行版
 
-目前尚无公开的 Android 发行版。最终 `1.0.0` 单一签名 Android APK（`com.memoswish.app`，Tier 1，资格待验）将在资格验证并推广后发布于本仓库的 [GitHub Releases](https://github.com/getio0909/memoswish-app/releases)。官方安装包仅通过 GitHub Releases 分发，不上架 Google Play、F-Droid、App Store 或其他应用商店。在此之前请从源码构建，当前发布状态与构建步骤见[官网下载页](https://getio0909.github.io/memoswish-website/zh-cn/download/)和 [Android 指南](https://getio0909.github.io/memoswish-website/zh-cn/docs/android/)。
+目前尚无公开的 Android 发行版。最终 `1.0.1` 单一签名 Android APK（`com.memoswish.app`，Tier 1，资格待验）将在资格验证并推广后发布于本仓库的 [GitHub Releases](https://github.com/getio0909/memoswish-app/releases)。官方安装包仅通过 GitHub Releases 分发，不上架 Google Play、F-Droid、App Store 或其他应用商店。在此之前请从源码构建，当前发布状态与构建步骤见[官网下载页](https://getio0909.github.io/memoswish-website/zh-cn/download/)和 [Android 指南](https://getio0909.github.io/memoswish-website/zh-cn/docs/android/)。
 
 ## 环境要求
 

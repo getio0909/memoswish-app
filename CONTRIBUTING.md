@@ -33,14 +33,14 @@ tool/live-e2e ../memoswish-server/server/target/debug/memoswishd
 
 ## Android releases and verification (maintainer reference)
 
-There is no public release on `getio0909/memoswish-app` yet. After qualification and promotion, the final `1.0.0` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending; no Google Play, F-Droid, or App Store distribution) will be published under GitHub Releases here.
+There is no public release on `getio0909/memoswish-app` yet. After qualification and promotion, the final `1.0.1` single signed Android APK (`com.memoswish.app`, Tier 1, qualification pending; no Google Play, F-Droid, or App Store distribution) will be published under GitHub Releases here.
 
 ### Verifying a downloaded release
 
-Download the community APK, `SHA256SUMS` and `memoswish-<version>.sigstore.json` from the release into one directory. For version 1.0.0, run the following commands.
+Download exactly the community APK, `SHA256SUMS` and `memoswish-<version>.sigstore.json` into one directory. The APK includes `assets/memoswish-release/LICENSE`, `assets/memoswish-release/THIRD_PARTY_NOTICES.txt` and the Flutter notices. For version 1.0.1, run the following commands.
 
 ```sh
-gh attestation verify SHA256SUMS --bundle memoswish-1.0.0.sigstore.json --repo getio0909/memoswish-app
+gh attestation verify SHA256SUMS --bundle memoswish-1.0.1.sigstore.json --repo getio0909/memoswish-app
 sha256sum -c SHA256SUMS
 ```
 
@@ -50,4 +50,4 @@ Configure four repository Actions secrets. `ANDROID_KEYSTORE_BASE64` holds the b
 
 Dispatch **Android release** with `dry_run` enabled to build and verify the workflow artifacts. Download `android-release` for the release candidate and `android-profile` for device measurements.
 
-Create 1.0 tags from the protected `release/1.0` branch. Use the version before the `+` in `pubspec.yaml` for the tag and increment the build number for a new Android upload. An RC tag such as `v1.0.0-rc.2` stages a verified draft. The final tag stages its own draft. To publish it, dispatch **Promote Android release** from the default branch with the final tag, approved release ID and SHA-256 of the original **android-release-snapshot** artifact's JSON file. Promotion verifies the approved snapshot, downloaded bytes and exact APK signer. A retry checks the original approval for drift.
+Create 1.0 tags from the protected `release/1.0` branch. Use the version before the `+` in `pubspec.yaml` for the tag and increment the build number for a new Android upload. An RC tag such as `v1.0.1-rc.1` stages a verified draft. The final tag stages its own draft. To publish it, dispatch **Promote Android release** from the default branch with the final tag, approved release ID and SHA-256 of the original **android-release-snapshot** artifact's JSON file. Promotion verifies the approved snapshot, downloaded bytes and exact APK signer. A retry checks the original approval for drift.

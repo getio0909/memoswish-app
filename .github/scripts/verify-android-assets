@@ -14,4 +14,4 @@ if ! sha256sum -- "$apk" | cmp -s - SHA256SUMS; then
 fi
 gh attestation verify SHA256SUMS --bundle "memoswish-$version.sigstore.json" --repo "$GITHUB_REPOSITORY" \
   --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "$ref" --source-digest "$commit"
-"$scripts/verify-community-apk" "$apk" "$version" "$build"
+"$scripts/verify-community-apk" "$apk" "$version" "$build" "${ANDROID_RELEASE_SOURCE:-$scripts/../..}"

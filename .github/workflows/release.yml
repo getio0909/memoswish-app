@@ -84,6 +84,16 @@ jobs:
           name: android-packages
           path: dist/*
           if-no-files-found: error
+      - name: Record native payloads from the signed release APK
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          BUILD_NUMBER: ${{ steps.tag.outputs.build }}
+        run: node tool/android-release-native.mjs "dist/memoswish-$VERSION-community.apk" android-native-materials.json "$(git rev-parse HEAD)" "$VERSION+$BUILD_NUMBER" "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-native-materials
+          path: android-native-materials.json
+          if-no-files-found: error
 
   recover:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -130,6 +140,10 @@ jobs:
         with:
           name: android-packages
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-native-materials
+          path: dist
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: provenance
         with:
@@ -141,6 +155,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           BUILD_NUMBER: ${{ needs.build.outputs.build }}
         run: |
+          rm -- dist/android-native-materials.json
           cp -- "$BUNDLE" "dist/memoswish-$VERSION.sigstore.json"
           .github/scripts/verify-android-assets "$VERSION" "$BUILD_NUMBER" "$(git rev-parse HEAD)" "$GITHUB_REF" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
