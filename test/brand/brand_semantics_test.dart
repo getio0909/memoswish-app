@@ -85,7 +85,11 @@ void main() {
             );
             expect(find.text(appName), findsOneWidget);
             if (surface != 'feed header') {
-              expect(find.text('${strings.brand} · ${strings.slogan}'), findsOneWidget);
+              // 登录页品牌名只出现在主标题，副标题只显示标语；设置页保留“品牌 · 标语”。
+              expect(
+                find.text(surface == 'sign-in' ? strings.slogan : '${strings.brand} · ${strings.slogan}'),
+                findsOneWidget,
+              );
               expect(labels.fold<int>(0, (count, label) => count + strings.slogan.allMatches(label).length), 1);
             }
             // 空信息流避免内容图片干扰；三个真实页面均不应为装饰标记暴露图片语义。

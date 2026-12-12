@@ -156,7 +156,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayName => '昵称 / 显示名';
 
   @override
-  String get tenantName => '工作区 / 租户名称（可选）';
+  String get tenantName => '工作区名称（可选）';
 
   @override
   String get loginRequired => '该服务器为多租户模式，请登录';
@@ -1988,4 +1988,90 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get byoAiServerSource => '学习服务器 · AI 生成，可能有误';
+
+  @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
+  String get registrationConsentTitle => '注册前请确认';
+
+  @override
+  String get registrationConsentPending => '勾选以上三项并选择所在地区后即可注册。';
+
+  @override
+  String get registrationAgeHint => '这些信息仅用于确认你能否使用此服务器。未成年人及不支持地区的用户无法在此注册。';
+
+  @override
+  String policyVersions(String notice, String terms) {
+    return '版本：$notice · $terms';
+  }
+
+  @override
+  String get regionLabel => '地区';
+
+  @override
+  String get showPassword => '显示密码';
+
+  @override
+  String get hidePassword => '隐藏密码';
+
+  @override
+  String get workspaceIntro => '选择要进入学习的工作区。';
+
+  @override
+  String get workspaceAccountSection => '账户';
+
+  @override
+  String get appVersionTitle => '应用版本';
+
+  @override
+  String get guestStudyTitle => '你的学习流';
+
+  @override
+  String get guestStudyBody => '登录后会保存学习进度。从社区加入的卡组会出现在这里，到了该复习的时候卡片会再次出现。';
+
+  @override
+  String get guestBrowseCommunity => '浏览社区卡组';
+
+  @override
+  String get guestProfileTitle => '尚未登录';
+
+  @override
+  String get guestProfileBody => '浏览社区无需登录。登录后可以学习、保存进度并发布自己的卡组。';
+
+  @override
+  String get connectIntentAdd => '登录或免费注册后即可把这个卡组加入你的学习流，完成后会回到这里继续。';
+
+  @override
+  String get connectIntentFollow => '登录或免费注册后即可关注这个卡组并收到更新。';
+
+  @override
+  String get connectIntentPublish => '登录或免费注册后即可发布自己的卡组。';
+
+  @override
+  String get connectIntentGeneric => '登录或免费注册后即可继续。';
+
+  @override
+  String get emailInvalid => '请输入有效的邮箱地址。';
+
+  @override
+  String get passwordRequired => '请输入密码。';
+
+  @override
+  String get passwordTooShort => '密码至少需要 8 个字符。';
+
+  @override
+  String get passwordRule => '至少 8 个字符';
+
+  @override
+  String get displayNameRequired => '请输入其他学习者看到的名称。';
+
+  @override
+  String get loginWrongCredentials => '邮箱或密码不正确。请检查后重试，或注册新账号。';
+
+  @override
+  String get registerEmailTaken => '该邮箱已注册，请直接登录。';
+
+  @override
+  String get registerCheckFields => '服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。';
 }

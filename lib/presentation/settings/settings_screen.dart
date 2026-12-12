@@ -21,6 +21,7 @@ import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../privacy/privacy_screen.dart';
 import '../providers.dart';
+import 'app_version.dart';
 import 'card_text_size_tile.dart';
 import 'learning_controls_screen.dart';
 import 'server_info_provider.dart';
@@ -93,32 +94,10 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () =>
                 Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const PrivacyScreen())),
           ),
-          if (isMultiTenant)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: OutlinedButton.icon(
-                key: const ValueKey('refresh-token-button'),
-                icon: const Icon(Icons.refresh),
-                label: Text(strings.refreshToken),
-                onPressed: () async {
-                  try {
-                    await ref.read(sessionProvider.notifier).refreshSession();
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
-                    }
-                  }
-                },
-              ),
-            ),
           if (session.isOpaque) ...[
             ListTile(
               key: const ValueKey('choose-workspace'),
+              leading: const Icon(Icons.workspaces_outline),
               title: Text(strings.workspaceTitle),
               onTap: () async {
                 final sessions = ref.read(sessionProvider.notifier);
@@ -130,6 +109,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               key: const ValueKey('logout-everywhere'),
+              leading: const Icon(Icons.devices_other_outlined),
               title: Text(strings.logoutEverywhere),
               subtitle: Text(strings.logoutScope),
               onTap: () async {
@@ -236,6 +216,7 @@ class SettingsScreen extends ConsumerWidget {
               semanticsLabel: strings.slogan,
             ),
           ),
+          const AppVersionTile(),
           ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: Text(isPublic ? strings.publicServer(strings.appName) : strings.server),
@@ -260,6 +241,27 @@ class SettingsScreen extends ConsumerWidget {
                   title: Text(strings.debugHud),
                   value: settings.showDebugHud,
                   onChanged: (v) => ref.read(settingsProvider.notifier).setShowDebugHud(v),
+                ),
+              // 访问令牌会自动续期；手动刷新只用于排查，放在“高级”中。
+              if (isMultiTenant)
+                ListTile(
+                  key: const ValueKey('refresh-token-button'),
+                  leading: const Icon(Icons.refresh),
+                  title: Text(strings.refreshToken),
+                  onTap: () async {
+                    try {
+                      await ref.read(sessionProvider.notifier).refreshSession();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.tokenRefreshed)));
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showMotionSnackBar(SnackBar(content: LocalizedText((s) => localizedError(s, e))));
+                      }
+                    }
+                  },
                 ),
               ListTile(
                 leading: const Icon(Icons.apartment_outlined),

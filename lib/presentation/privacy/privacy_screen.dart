@@ -14,8 +14,12 @@ import '../settings/server_info_provider.dart';
 import 'privacy_controller.dart';
 
 class PolicyLinks extends ConsumerStatefulWidget {
-  const PolicyLinks({super.key, required this.policy});
+  const PolicyLinks({super.key, required this.policy, this.style, this.alignment = WrapAlignment.start});
   final PrivacyPolicy policy;
+
+  /// 表单中可传入无内边距样式，让链接文字与输入框左缘对齐。
+  final ButtonStyle? style;
+  final WrapAlignment alignment;
   @override
   ConsumerState<PolicyLinks> createState() => _PolicyLinksState();
 }
@@ -33,18 +37,21 @@ class _PolicyLinksState extends ConsumerState<PolicyLinks> {
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: widget.alignment == WrapAlignment.center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
     children: [
       Wrap(
-        spacing: 12,
+        spacing: 24,
+        alignment: widget.alignment,
         children: [
           TextButton(
             key: const ValueKey('privacy-policy-link'),
+            style: widget.style,
             onPressed: () => open(widget.policy.privacyUrl),
             child: Text(stringsOf(context).privacyPolicy),
           ),
           TextButton(
             key: const ValueKey('privacy-terms-link'),
+            style: widget.style,
             onPressed: () => open(widget.policy.termsUrl),
             child: Text(stringsOf(context).privacyTerms),
           ),

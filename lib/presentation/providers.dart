@@ -361,16 +361,17 @@ final feedSnapshotStoreProvider = Provider<ScopedFeedStore>((ref) {
   return snapshots;
 });
 
+/// 与 MaterialApp 相同的规则解析当前界面语言代码，不依赖 BuildContext。
+String interfaceLanguageCode(String setting) =>
+    resolveAppLocale(setting == 'system' ? WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag() : setting)
+        .languageCode;
+
 /// 信息流仓储。
 final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
     community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
-    communityLanguage: () {
-      final setting = ref.read(settingsProvider).locale;
-      final platformLocale = WidgetsBinding.instance.platformDispatcher.locale;
-      return resolveAppLocale(setting == 'system' ? platformLocale.toLanguageTag() : setting).languageCode;
-    },
+    communityLanguage: () => interfaceLanguageCode(ref.read(settingsProvider).locale),
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
   ),

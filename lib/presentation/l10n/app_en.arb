@@ -2745,5 +2745,125 @@
   "byoAiServerSource": "Study server · AI-generated and may contain errors",
   "@byoAiServerSource": {
     "description": "AI 结果来源和准确性说明"
+  },
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": {
+    "description": "登录表单中进入找回密码与邮箱验证页的链接"
+  },
+  "registrationConsentTitle": "Before you sign up",
+  "@registrationConsentTitle": {
+    "description": "注册表单中告知、条款与资格确认区的标题"
+  },
+  "registrationConsentPending": "Tick the three boxes and choose your region to continue.",
+  "@registrationConsentPending": {
+    "description": "确认未完成时注册按钮下方的提示"
+  },
+  "registrationAgeHint": "We use these answers only to check that you can use this server. People under the age of majority and people in unsupported regions can’t sign up here.",
+  "@registrationAgeHint": {
+    "description": "注册表单中年龄与地区自述的用途说明"
+  },
+  "policyVersions": "Versions: {notice} · {terms}",
+  "@policyVersions": {
+    "description": "注册时所确认的告知与条款版本",
+    "placeholders": {
+      "notice": {
+        "type": "String"
+      },
+      "terms": {
+        "type": "String"
+      }
+    }
+  },
+  "regionLabel": "Region",
+  "@regionLabel": {
+    "description": "注册表单地区选择框的标签"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "密码输入框的显示按钮"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "密码输入框的隐藏按钮"
+  },
+  "workspaceIntro": "Pick the workspace you want to study in.",
+  "@workspaceIntro": {
+    "description": "选择工作区页顶部的说明"
+  },
+  "workspaceAccountSection": "Account",
+  "@workspaceAccountSection": {
+    "description": "选择工作区页下方账户操作区的标题"
+  },
+  "appVersionTitle": "App version",
+  "@appVersionTitle": {
+    "description": "设置页显示安装包版本的行标题"
+  },
+  "guestStudyTitle": "Your own study feed",
+  "@guestStudyTitle": {
+    "description": "未登录时学习页的标题"
+  },
+  "guestStudyBody": "Sign in to save your progress. Decks you add from Community show up here, and cards come back when it’s time to review.",
+  "@guestStudyBody": {
+    "description": "未登录时学习页的说明"
+  },
+  "guestBrowseCommunity": "Browse Community decks",
+  "@guestBrowseCommunity": {
+    "description": "未登录时学习页前往社区的按钮"
+  },
+  "guestProfileTitle": "You’re not signed in",
+  "@guestProfileTitle": {
+    "description": "未登录时“我的”页顶部标题"
+  },
+  "guestProfileBody": "Browsing Community is free. Sign in to study, save progress and publish your own decks.",
+  "@guestProfileBody": {
+    "description": "未登录时“我的”页顶部说明"
+  },
+  "connectIntentAdd": "Sign in or create a free account to add this deck to your study feed. You’ll come back to it right after.",
+  "@connectIntentAdd": {
+    "description": "未登录点“加入”后登录页顶部的说明"
+  },
+  "connectIntentFollow": "Sign in or create a free account to follow this deck and get its updates.",
+  "@connectIntentFollow": {
+    "description": "未登录点“关注”后登录页顶部的说明"
+  },
+  "connectIntentPublish": "Sign in or create a free account to publish your own decks.",
+  "@connectIntentPublish": {
+    "description": "未登录点“发布卡组”后登录页顶部的说明"
+  },
+  "connectIntentGeneric": "Sign in or create a free account to continue.",
+  "@connectIntentGeneric": {
+    "description": "未登录触发其他需要账户的操作后登录页顶部的说明"
+  },
+  "emailInvalid": "Enter a valid email address.",
+  "@emailInvalid": {
+    "description": "登录与注册表单的邮箱校验提示"
+  },
+  "passwordRequired": "Enter your password.",
+  "@passwordRequired": {
+    "description": "登录表单密码为空时的提示"
+  },
+  "passwordTooShort": "Use at least 8 characters.",
+  "@passwordTooShort": {
+    "description": "注册表单密码少于 8 个字符时的提示"
+  },
+  "passwordRule": "At least 8 characters",
+  "@passwordRule": {
+    "description": "注册表单密码输入框下方的规则说明"
+  },
+  "displayNameRequired": "Enter the name other learners will see.",
+  "@displayNameRequired": {
+    "description": "注册表单显示名称为空时的提示"
+  },
+  "loginWrongCredentials": "The email or password is incorrect. Check them and try again, or create an account.",
+  "@loginWrongCredentials": {
+    "description": "登录返回 401 时的提示"
+  },
+  "registerEmailTaken": "An account with this email already exists. Sign in instead.",
+  "@registerEmailTaken": {
+    "description": "注册时邮箱已被使用"
+  },
+  "registerCheckFields": "The server didn’t accept these details. Check your email, password and display name, then try again.",
+  "@registerCheckFields": {
+    "description": "注册返回 400 时的提示"
   }
 }

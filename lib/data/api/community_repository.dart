@@ -5,10 +5,20 @@ class CommunityRepository {
   CommunityRepository(this._api);
   final MemoswishApi _api;
 
-  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor}) async {
+  /// `preferredLanguage` 自协议 2.36 起可用；旧服务端以 400 拒绝。
+  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor, String? preferredLanguage}) async {
     if (_api.authHeaders.isNotEmpty) throw StateError('Anonymous feed requires an anonymous client');
     return AnonymousCommunityFeed.fromJson(
-      asJsonMap(await _api._get('v1/community/feed', query: {'cursor': ?cursor, 'limit': AppConfig.feedPageLimit})),
+      asJsonMap(
+        await _api._get(
+          'v1/community/feed',
+          query: AnonymousCommunityFeedQuery(
+            cursor: cursor,
+            limit: AppConfig.feedPageLimit,
+            preferredCommunityLanguage: preferredLanguage,
+          ).toJson(),
+        ),
+      ),
     );
   }
 

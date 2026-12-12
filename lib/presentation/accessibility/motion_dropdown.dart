@@ -49,7 +49,11 @@ class MotionDropdown<T> extends StatelessWidget {
     final anchor = Row(
       mainAxisSize: isExpanded || decoration != null ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        Flexible(child: selected ?? hint ?? const SizedBox.shrink()),
+        // 展开模式下占满宽度，箭头固定在右侧，不会压到左侧的标签或提示上。
+        if (isExpanded || decoration != null)
+          Expanded(child: selected ?? hint ?? const SizedBox.shrink())
+        else
+          Flexible(child: selected ?? hint ?? const SizedBox.shrink()),
         const Icon(Icons.arrow_drop_down),
       ],
     );

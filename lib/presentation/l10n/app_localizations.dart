@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// 界面文案 tenantName
   ///
   /// In zh, this message translates to:
-  /// **'工作区 / 租户名称（可选）'**
+  /// **'工作区名称（可选）'**
   String get tenantName;
 
   /// 界面文案 loginRequired
@@ -3709,6 +3709,174 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'学习服务器 · AI 生成，可能有误'**
   String get byoAiServerSource;
+
+  /// 登录表单中进入找回密码与邮箱验证页的链接
+  ///
+  /// In zh, this message translates to:
+  /// **'忘记密码？'**
+  String get forgotPassword;
+
+  /// 注册表单中告知、条款与资格确认区的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'注册前请确认'**
+  String get registrationConsentTitle;
+
+  /// 确认未完成时注册按钮下方的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'勾选以上三项并选择所在地区后即可注册。'**
+  String get registrationConsentPending;
+
+  /// 注册表单中年龄与地区自述的用途说明
+  ///
+  /// In zh, this message translates to:
+  /// **'这些信息仅用于确认你能否使用此服务器。未成年人及不支持地区的用户无法在此注册。'**
+  String get registrationAgeHint;
+
+  /// 注册时所确认的告知与条款版本
+  ///
+  /// In zh, this message translates to:
+  /// **'版本：{notice} · {terms}'**
+  String policyVersions(String notice, String terms);
+
+  /// 注册表单地区选择框的标签
+  ///
+  /// In zh, this message translates to:
+  /// **'地区'**
+  String get regionLabel;
+
+  /// 密码输入框的显示按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'显示密码'**
+  String get showPassword;
+
+  /// 密码输入框的隐藏按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏密码'**
+  String get hidePassword;
+
+  /// 选择工作区页顶部的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要进入学习的工作区。'**
+  String get workspaceIntro;
+
+  /// 选择工作区页下方账户操作区的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get workspaceAccountSection;
+
+  /// 设置页显示安装包版本的行标题
+  ///
+  /// In zh, this message translates to:
+  /// **'应用版本'**
+  String get appVersionTitle;
+
+  /// 未登录时学习页的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'你的学习流'**
+  String get guestStudyTitle;
+
+  /// 未登录时学习页的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后会保存学习进度。从社区加入的卡组会出现在这里，到了该复习的时候卡片会再次出现。'**
+  String get guestStudyBody;
+
+  /// 未登录时学习页前往社区的按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览社区卡组'**
+  String get guestBrowseCommunity;
+
+  /// 未登录时“我的”页顶部标题
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未登录'**
+  String get guestProfileTitle;
+
+  /// 未登录时“我的”页顶部说明
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览社区无需登录。登录后可以学习、保存进度并发布自己的卡组。'**
+  String get guestProfileBody;
+
+  /// 未登录点“加入”后登录页顶部的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或免费注册后即可把这个卡组加入你的学习流，完成后会回到这里继续。'**
+  String get connectIntentAdd;
+
+  /// 未登录点“关注”后登录页顶部的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或免费注册后即可关注这个卡组并收到更新。'**
+  String get connectIntentFollow;
+
+  /// 未登录点“发布卡组”后登录页顶部的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或免费注册后即可发布自己的卡组。'**
+  String get connectIntentPublish;
+
+  /// 未登录触发其他需要账户的操作后登录页顶部的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或免费注册后即可继续。'**
+  String get connectIntentGeneric;
+
+  /// 登录与注册表单的邮箱校验提示
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的邮箱地址。'**
+  String get emailInvalid;
+
+  /// 登录表单密码为空时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入密码。'**
+  String get passwordRequired;
+
+  /// 注册表单密码少于 8 个字符时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'密码至少需要 8 个字符。'**
+  String get passwordTooShort;
+
+  /// 注册表单密码输入框下方的规则说明
+  ///
+  /// In zh, this message translates to:
+  /// **'至少 8 个字符'**
+  String get passwordRule;
+
+  /// 注册表单显示名称为空时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入其他学习者看到的名称。'**
+  String get displayNameRequired;
+
+  /// 登录返回 401 时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱或密码不正确。请检查后重试，或注册新账号。'**
+  String get loginWrongCredentials;
+
+  /// 注册时邮箱已被使用
+  ///
+  /// In zh, this message translates to:
+  /// **'该邮箱已注册，请直接登录。'**
+  String get registerEmailTaken;
+
+  /// 注册返回 400 时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。'**
+  String get registerCheckFields;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -501,8 +501,12 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
     expect(store.settings.locale, 'en');
 
-    // 点击刷新访问令牌按钮，验证会话令牌更新
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('refresh-token-button')), -200);
+    // 手动刷新访问令牌位于折叠的“高级”中：展开后点击，验证会话令牌更新
+    final advanced = find.text(lookupAppLocalizations(const Locale('en')).settingsAdvanced);
+    await tester.scrollUntilVisible(advanced, 200);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('refresh-token-button')), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('refresh-token-button')));
     await tester.pumpAndSettle();

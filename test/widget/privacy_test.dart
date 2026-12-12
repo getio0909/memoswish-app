@@ -58,6 +58,7 @@ class PrivacyNetwork {
   final updates = <(String, PrivacyUpdate)>[];
   final policyTokens = <String?>[];
   final registrations = <RegisterRequest>[];
+  final logins = <String>[];
   Object? registrationError;
   int stateReads = 0;
 }
@@ -109,6 +110,13 @@ class PrivacyApi extends MemoswishApi {
   Future<SessionResponse> registerSession(RegisterRequest request) async {
     network.registrations.add(request);
     throw network.registrationError ?? const NetworkException('Synthetic registration failure');
+  }
+
+  @override
+  Future<SessionResponse> loginSession(LoginRequest request) async {
+    network.logins.add(request.email);
+    // 与公共实例一致：账号或密码错误时返回 401 与固定公共消息。
+    throw const ApiException(statusCode: 401, code: 'unauthorized', message: 'authentication required');
   }
 }
 
@@ -572,6 +580,72 @@ void main() {
       }
     });
   }
+
+  testWidgets('registration explains each invalid field and sends nothing until they are fixed', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final network = PrivacyNetwork();
+    final c = containerFor(network, connected: false);
+    addTearDown(c.dispose);
+    final en = lookupAppLocalizations(const Locale('en'));
+    await show(tester, c, const ConnectScreen(), language: 'en');
+    await c.read(connectControllerProvider.notifier).probe('https://example.com');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
+    await tester.pumpAndSettle();
+    for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+      await tester.ensureVisible(find.byKey(ValueKey(name)));
+      await tester.tap(find.byKey(ValueKey(name)));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('registration-region')));
+    await tester.tap(find.byKey(const ValueKey('registration-region')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('region-a').last);
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('auth-submit-button'));
+    await tester.enterText(find.byKey(const ValueKey('password-field')), 'short');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(network.registrations, isEmpty);
+    expect(find.text(en.emailInvalid), findsOneWidget);
+    expect(find.text(en.passwordTooShort), findsOneWidget);
+    expect(find.text(en.displayNameRequired), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('email-field')), '  learner@example.com ');
+    await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
+    await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
+    await tester.pumpAndSettle();
+    expect(find.text(en.emailInvalid), findsNothing);
+    expect(find.text(en.passwordTooShort), findsNothing);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(network.registrations.single.email, 'learner@example.com');
+  });
+
+  testWidgets('a rejected sign-in says the email or password is wrong, not that a session expired', (tester) async {
+    final network = PrivacyNetwork();
+    final c = containerFor(network, connected: false);
+    addTearDown(c.dispose);
+    final en = lookupAppLocalizations(const Locale('en'));
+    await show(tester, c, const ConnectScreen(), language: 'en');
+    await c.read(connectControllerProvider.notifier).probe('https://example.com');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
+    await tester.enterText(find.byKey(const ValueKey('password-field')), 'wrong-password');
+    final submit = find.byKey(const ValueKey('auth-submit-button'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(network.logins, ['learner@example.com']);
+    expect(find.text(en.loginWrongCredentials), findsOneWidget);
+    expect(find.text(en.sessionExpired), findsNothing);
+  });
 
   test('legacy signup encoding omits consent when it is absent', () {
     const request = RegisterRequest(
