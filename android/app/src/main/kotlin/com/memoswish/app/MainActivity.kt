@@ -90,6 +90,16 @@ class MainActivity : FlutterActivity() {
                         "callbackScheme" to getString(R.string.memoswish_callback_scheme),
                         "namespace" to getString(R.string.memoswish_namespace)
                     ))
+                } else if (call.method == "appVersion") {
+                    // 设置页与未登录页展示的安装包版本，便于用户和维护者确认装的是哪一版。
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        info.longVersionCode
+                    } else {
+                        @Suppress("DEPRECATION")
+                        info.versionCode.toLong()
+                    }
+                    result.success(mapOf("versionName" to (info.versionName ?: ""), "versionCode" to code.toString()))
                 } else {
                     result.notImplemented()
                 }

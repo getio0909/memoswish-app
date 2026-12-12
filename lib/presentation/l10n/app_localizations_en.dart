@@ -2058,4 +2058,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get byoAiServerSource => 'Study server · AI-generated and may contain errors';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get registrationConsentTitle => 'Before you sign up';
+
+  @override
+  String get registrationConsentPending => 'Tick the three boxes and choose your region to continue.';
+
+  @override
+  String get registrationAgeHint =>
+      'We use these answers only to check that you can use this server. People under the age of majority and people in unsupported regions can’t sign up here.';
+
+  @override
+  String policyVersions(String notice, String terms) {
+    return 'Versions: $notice · $terms';
+  }
+
+  @override
+  String get regionLabel => 'Region';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get workspaceIntro => 'Pick the workspace you want to study in.';
+
+  @override
+  String get workspaceAccountSection => 'Account';
+
+  @override
+  String get appVersionTitle => 'App version';
+
+  @override
+  String get guestStudyTitle => 'Your own study feed';
+
+  @override
+  String get guestStudyBody =>
+      'Sign in to save your progress. Decks you add from Community show up here, and cards come back when it’s time to review.';
+
+  @override
+  String get guestBrowseCommunity => 'Browse Community decks';
+
+  @override
+  String get guestProfileTitle => 'You’re not signed in';
+
+  @override
+  String get guestProfileBody =>
+      'Browsing Community is free. Sign in to study, save progress and publish your own decks.';
+
+  @override
+  String get connectIntentAdd =>
+      'Sign in or create a free account to add this deck to your study feed. You’ll come back to it right after.';
+
+  @override
+  String get connectIntentFollow => 'Sign in or create a free account to follow this deck and get its updates.';
+
+  @override
+  String get connectIntentPublish => 'Sign in or create a free account to publish your own decks.';
+
+  @override
+  String get connectIntentGeneric => 'Sign in or create a free account to continue.';
+
+  @override
+  String get emailInvalid => 'Enter a valid email address.';
+
+  @override
+  String get passwordRequired => 'Enter your password.';
+
+  @override
+  String get passwordTooShort => 'Use at least 8 characters.';
+
+  @override
+  String get passwordRule => 'At least 8 characters';
+
+  @override
+  String get displayNameRequired => 'Enter the name other learners will see.';
+
+  @override
+  String get loginWrongCredentials =>
+      'The email or password is incorrect. Check them and try again, or create an account.';
+
+  @override
+  String get registerEmailTaken => 'An account with this email already exists. Sign in instead.';
+
+  @override
+  String get registerCheckFields =>
+      'The server didn’t accept these details. Check your email, password and display name, then try again.';
 }

@@ -145,6 +145,9 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
       await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
       final submit = find.byKey(const ValueKey('auth-submit-button'));
+      // 输入后光标保持可见的滚动会与 ensureVisible 冲突；先结束编辑，等同用户点空白处收起键盘。
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();

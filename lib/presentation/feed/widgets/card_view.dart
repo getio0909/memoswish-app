@@ -493,11 +493,13 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                               front: docked
                                   ? Column(
                                       children: [
-                                        SizedBox(
-                                          key: const ValueKey('study-front-header'),
-                                          height: headerHeight,
-                                          child: Center(child: widget.studyHeader),
-                                        ),
+                                        // 没有学习页眉（例如未登录预览）时不预留空白。
+                                        if (widget.studyHeader != null)
+                                          SizedBox(
+                                            key: const ValueKey('study-front-header'),
+                                            height: headerHeight,
+                                            child: Center(child: widget.studyHeader),
+                                          ),
                                         Expanded(child: frontContent),
                                       ],
                                     )

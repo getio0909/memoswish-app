@@ -72,6 +72,7 @@ Future<void> _checkLogin(
   http.body = loadFixture('session-response.json')..remove('workspace');
   final submit = find.byKey(const ValueKey('auth-submit-button'));
   await tester.ensureVisible(submit);
+  await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
   await tester.enterText(find.byKey(const ValueKey('password-field')), 'sentinel');
   await tester.ensureVisible(submit);
   await tester.tap(submit);

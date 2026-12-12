@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -140,9 +141,17 @@ class _Community extends Fake implements CommunityRepository {
   Future<PublicDeckDetail>? pendingDetail;
   Object? detailError;
   Future<void>? pendingModeration;
+  final guestLanguages = <String?>[];
+  final guestCursors = <String?>[];
+  bool rejectGuestLanguage = false;
   @override
-  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor}) async {
+  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor, String? preferredLanguage}) async {
     calls.add('guest');
+    guestLanguages.add(preferredLanguage);
+    guestCursors.add(cursor);
+    if (rejectGuestLanguage && preferredLanguage != null) {
+      throw const ApiException(statusCode: 400, code: 'invalid', message: 'unknown field');
+    }
     final p = guestPreview ?? AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json')).items.first;
     return AnonymousCommunityFeed(items: [p, p], nextCursor: guestHasNext && cursor == null ? 'next-page' : null);
   }
@@ -477,7 +486,12 @@ void main() {
           openedLinks.add(uri);
           return true;
         }),
-        sessionStoreProvider.overrideWithValue(MemorySessionStore(session: guest ? null : session)),
+        sessionStoreProvider.overrideWithValue(
+          MemorySessionStore(
+            session: guest ? null : session,
+            settings: AppSettings(locale: locale),
+          ),
+        ),
         sharedPreferencesProvider.overrideWithValue(prefs),
         apiFactoryProvider.overrideWithValue(
           (url, {accessToken, mode = ConnectionMode.selfHosted}) => _ReportDiscoveryApi(
@@ -1175,6 +1189,82 @@ void main() {
     expect(pages.page, 0);
   });
 
+  for (final locale in ['en', 'zh']) {
+    testWidgets('guest feed sends the $locale interface language without waiting for server-info', (tester) async {
+      // 新用户首屏应先看到界面语言的卡组，且首个请求不因探测协议而延后。
+      await show(tester, const RootGate(), guest: true, locale: locale);
+      expect(repo.guestLanguages, isNotEmpty);
+      expect(repo.guestLanguages.toSet(), {locale});
+      expect(find.byType(CommunityPreviewCard), findsWidgets);
+    });
+  }
+
+  for (final (saved, resumes) in [
+    ({'cursor': 'saved', 'index': 1, 'language': 'en'}, true),
+    ({'cursor': 'saved', 'index': 1, 'language': 'zh'}, false),
+    ({'cursor': 'saved', 'index': 1}, false),
+  ]) {
+    testWidgets('guest feed resumes a saved position only in the same language: $saved', (tester) async {
+      // 游标绑定加载时的语言；旧版本保存的位置或换了语言都从头加载。
+      await prefs.setString('.community.position.https://example.com/instance', jsonEncode(saved));
+      await show(tester, const RootGate(), guest: true);
+      expect(repo.guestCursors.first, resumes ? 'saved' : isNull);
+      expect(repo.guestLanguages.first, 'en');
+    });
+  }
+
+  testWidgets('switching the interface language reloads the guest feed from the start', (tester) async {
+    final c = await show(tester, const RootGate(), guest: true);
+    final before = repo.guestLanguages.length;
+    await c.read(settingsProvider.notifier).setLocale('zh');
+    await tester.pumpAndSettle();
+    expect(repo.guestLanguages.skip(before), contains('zh'));
+    final index = repo.guestLanguages.indexOf('zh', before);
+    expect(repo.guestCursors[index], isNull);
+    final saved = jsonDecode(prefs.getString('.community.position.https://example.com/instance')!) as Map;
+    expect(saved['language'], 'zh');
+  });
+
+  testWidgets('guest feed falls back once when an older server rejects the language', (tester) async {
+    // 2.35 服务端拒绝未知参数：本次会话改为不带语言重试，卡片照常显示。
+    repo.rejectGuestLanguage = true;
+    repo.guestHasNext = true;
+    await show(tester, const RootGate(), guest: true);
+    expect(repo.guestLanguages.take(2), ['en', null]);
+    expect(find.byType(CommunityPreviewCard), findsWidgets);
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    pages.jumpToPage(1);
+    await tester.pumpAndSettle();
+    expect(repo.guestLanguages.skip(2), everyElement(isNull));
+  });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('guest preview uses the study dock with equal buttons on a phone at ${scale}x text', (tester) async {
+      // 新用户未登录首屏：加入 / 翻面 / 更多三键等宽，关注不再是右侧单独的宽按钮。
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await show(tester, const RootGate(), guest: true, textScale: scale);
+      final dock = find.byKey(const ValueKey('study-action-dock'));
+      expect(dock, findsOneWidget);
+      expect(find.byTooltip('Follow deck'), findsNothing);
+      final join = find.descendant(of: dock, matching: find.byKey(const ValueKey('join-preview-deck')));
+      final flip = find.descendant(of: dock, matching: find.byTooltip('Flip'));
+      final more = find.descendant(of: dock, matching: find.byTooltip('More actions'));
+      final widths = [
+        for (final f in [join, flip, more]) tester.getSize(f.hitTestable()).width,
+      ];
+      expect(widths.toSet(), hasLength(1), reason: '$widths');
+      final tops = [
+        for (final f in [join, flip, more]) tester.getTopLeft(f).dy,
+      ];
+      expect(tops.toSet(), hasLength(1), reason: '$tops');
+      expect(tester.takeException(), isNull);
+      await tester.tap(more.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Follow deck').hitTestable(), findsOneWidget);
+    });
+  }
+
   testWidgets('guest preview pages at 800 × 360 and 200% and its deck details scroll', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 360));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1203,12 +1293,16 @@ void main() {
     try {
       final viewport = find.byType(PageView);
       final pages = tester.widget<PageView>(viewport).controller!;
-      await tester.drag(viewport, const Offset(0, -180));
-      await tester.pumpAndSettle();
+      // 长卡先在卡内滚到末尾再翻页，与学习页一致。
+      for (var i = 0; i < 20 && pages.page != 1; i++) {
+        await tester.drag(viewport, const Offset(0, -180));
+        await tester.pumpAndSettle();
+      }
       expect(pages.page, 1);
+      // 横屏紧凑布局保留侧栏，但与学习页一样只放加入 / 翻面 / 更多；关注位于“更多”中。
+      expect(find.byTooltip('Follow deck'), findsNothing);
       for (final finder in [
         find.byTooltip('Flip'),
-        find.byTooltip('Follow deck'),
         find.byTooltip('More actions'),
         find.byKey(const ValueKey('join-preview-deck')),
       ]) {
@@ -1221,6 +1315,7 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await tester.tap(find.byTooltip('More actions').hitTestable());
       await tester.pumpAndSettle();
+      expect(find.text('Follow deck').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Preview deck').hitTestable());
       await tester.pumpAndSettle();
       final detail = find.byType(CommunityDeckScreen);

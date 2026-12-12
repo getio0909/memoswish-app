@@ -1143,6 +1143,28 @@ final class CommunityListQuery {
   JsonMap toJson() => {if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': limit};
 }
 
+/// 访客刷流查询；2.36 起可带界面语言，让同语言卡组排在前面。
+final class AnonymousCommunityFeedQuery {
+  const AnonymousCommunityFeedQuery({this.cursor, this.limit, this.preferredCommunityLanguage});
+  final String? cursor;
+  final int? limit;
+  final String? preferredCommunityLanguage;
+
+  factory AnonymousCommunityFeedQuery.fromJson(JsonMap json) {
+    _checkKeys(json, {'cursor', 'limit', 'preferred_community_language'});
+    return AnonymousCommunityFeedQuery(
+      cursor: json.optString('cursor'),
+      limit: json['limit'] == null ? null : _unsigned(json, 'limit', max: 0xffffffff),
+      preferredCommunityLanguage: json.optString('preferred_community_language'),
+    );
+  }
+  JsonMap toJson() => {
+    if (cursor != null) 'cursor': cursor,
+    if (limit != null) 'limit': limit,
+    if (preferredCommunityLanguage != null) 'preferred_community_language': preferredCommunityLanguage,
+  };
+}
+
 final class CommunitySubscriptionEntry {
   const CommunitySubscriptionEntry({required this.deck, required this.hasNewVersion});
   final PublicDeckSummary deck;

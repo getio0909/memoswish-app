@@ -127,6 +127,11 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as CommunityForkUpdateReceipt).toJson(),
     schema: 'community-fork-update-receipt',
   ),
+  'anonymous-community-feed-query.json': (
+    parse: AnonymousCommunityFeedQuery.fromJson,
+    encode: (o) => (o as AnonymousCommunityFeedQuery).toJson(),
+    schema: 'anonymous-community-feed-query',
+  ),
   'community-list-query.json': (
     parse: CommunityListQuery.fromJson,
     encode: (o) => (o as CommunityListQuery).toJson(),
@@ -1067,9 +1072,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.35.0 single-user', () {
+    test('server-info.json is protocol 2.36.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.35.0');
+      expect(info.protocolVersion, '2.36.0');
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

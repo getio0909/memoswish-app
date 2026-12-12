@@ -52,7 +52,7 @@ class _Catalog extends Fake implements CommunityRepository {
   Future<AccountFeedPreferences> preferences() async => const AccountFeedPreferences(onlyOwnKnowledge: false);
 
   @override
-  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor}) async =>
+  Future<AnonymousCommunityFeed> anonymousFeed({String? cursor, String? preferredLanguage}) async =>
       AnonymousCommunityFeed.fromJson(loadFixture('anonymous-community-feed.json'));
 
   @override

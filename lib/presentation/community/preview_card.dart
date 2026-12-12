@@ -9,7 +9,6 @@ import '../feed/widgets/card_view.dart';
 import '../l10n/localization.dart';
 import '../layout/deck_labels.dart';
 import '../layout/reading_layout.dart';
-import 'community_common.dart';
 import 'community_providers.dart';
 
 String publicFaceText(List<PublicBlock> blocks) => blocks
@@ -39,7 +38,6 @@ class CommunityPreviewCard extends StatefulWidget {
     required this.onAction,
     this.tabSelected = true,
     this.followed = false,
-    this.newVersion = false,
     this.compact = false,
     this.onPrevious,
     this.onNext,
@@ -60,7 +58,6 @@ class CommunityPreviewCard extends StatefulWidget {
   final bool active;
   final bool tabSelected;
   final bool followed;
-  final bool newVersion;
   final bool compact;
   final PreviewPrimaryAction? studyPrimary;
   final Widget? studyHeader;
@@ -90,15 +87,13 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
   @override
   void initState() {
     super.initState();
-    _item = _displayItem(widget.preview, study: widget.studyPrimary != null);
+    _item = _displayItem(widget.preview);
   }
 
   @override
   void didUpdateWidget(CommunityPreviewCard old) {
     super.didUpdateWidget(old);
-    if (old.preview != widget.preview || (old.studyPrimary == null) != (widget.studyPrimary == null)) {
-      _item = _displayItem(widget.preview, study: widget.studyPrimary != null);
-    }
+    if (old.preview != widget.preview) _item = _displayItem(widget.preview);
   }
 
   void _act(CommunityAction action) {
@@ -116,68 +111,25 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
     }
   }
 
-  String _byline(BuildContext context) {
-    final p = widget.preview;
-    return '${p.snapshot.attribution.author.pseudonym} · ${stringsOf(context).communityVersion(p.publicVersion)}'
-        ' · ${communityLicenseLabel(p.snapshot.attribution.license)}';
-  }
-
-  Widget _guestProvenance(BuildContext context) {
-    final p = widget.preview;
-    final s = stringsOf(context);
-    final scheme = Theme.of(context).colorScheme;
-    final communityLabel = DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Text(
-          s.communityTitle,
-          style: ReadingLayout.metadata.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-    final deckTitle = Text(
-      p.snapshot.title,
-      style: ReadingLayout.metadata,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-    // 大字号下共用一行标题，为卡面留出更多高度。
-    final largeText = MediaQuery.textScalerOf(context).scale(12) >= 24;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (largeText)
-          Row(
-            spacing: ReadingLayout.gap,
-            children: [
-              communityLabel,
-              Flexible(child: deckTitle),
-            ],
-          )
-        else ...[
-          communityLabel,
-          deckTitle,
-        ],
-        Text(_byline(context), style: ReadingLayout.metadata, maxLines: 1, overflow: TextOverflow.ellipsis),
-        if (widget.newVersion) Text(s.communityNew, style: ReadingLayout.metadata),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final item = _item;
     final p = widget.preview;
     final s = stringsOf(context);
     if (item == null) return Center(child: Text(s.communityUnavailable));
-    final primary = widget.studyPrimary;
+    final studyPrimary = widget.studyPrimary;
     final follow = widget.followed ? s.communityUnfollow : s.communityFollow;
     void toggleFollow() => _act(widget.followed ? CommunityAction.unfollow : CommunityAction.follow);
+    // 未登录的预览与学习页共用底部操作栏：加入学习 / 翻面 / 更多；关注收进“更多”，
+    // 不再使用宽窄不一的右侧竖排按钮。
+    final PreviewPrimaryAction primary =
+        studyPrimary ??
+        (
+          label: s.communityJoin,
+          dockLabel: s.studyPreviewJoinShort,
+          icon: Icons.add,
+          onPressed: () => _act(CommunityAction.add),
+        );
     return LearnCardView(
       key: ValueKey(item.card.id),
       item: item,
@@ -213,50 +165,34 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
       favoriteLabel: follow,
       previewActions: [
         (s.communityPreview, Icons.menu_book_outlined, _openDeck),
-        if (primary != null) (follow, widget.followed ? Icons.favorite : Icons.favorite_border, toggleFollow),
+        (follow, widget.followed ? Icons.favorite : Icons.favorite_border, toggleFollow),
         if (widget.onPrevious != null) (s.previousCard, Icons.arrow_upward, widget.onPrevious),
         if (widget.onNext != null) (s.nextCard, Icons.arrow_downward, widget.onNext),
       ],
-      previewHeader: primary == null
-          ? _guestProvenance(context)
-          : Text(
-              [s.communityTitle, shortDeckTitle(context, p.snapshot.title)].join(' · '),
-              semanticsLabel: [s.communityTitle, p.snapshot.title].join(' · '),
-              style: ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-      previewPrimary: primary == null
-          ? null
-          : (
-              label: primary.label,
-              dockLabel: primary.dockLabel,
-              icon: primary.icon,
-              onPressed: primary.onPressed == null
-                  ? null
-                  : () {
-                      if (_available) primary.onPressed!();
-                    },
-            ),
-      previewFooter: primary != null
-          ? null
-          : Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.tonal(
-                key: const ValueKey('join-preview-deck'),
-                style: ReadingLayout.buttonStyle.copyWith(
-                  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
-                ),
-                onPressed: () => _act(CommunityAction.add),
-                child: Text(s.communityJoin, textAlign: TextAlign.center),
-              ),
-            ),
+      // 作者、版本与许可由底部“来源”展示，页眉只标明社区与卡组，避免重复。
+      previewHeader: Text(
+        [s.communityTitle, shortDeckTitle(context, p.snapshot.title)].join(' · '),
+        semanticsLabel: [s.communityTitle, p.snapshot.title].join(' · '),
+        style: ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      previewPrimary: (
+        label: primary.label,
+        dockLabel: primary.dockLabel,
+        icon: primary.icon,
+        onPressed: primary.onPressed == null
+            ? null
+            : () {
+                if (_available) primary.onPressed!();
+              },
+      ),
     );
   }
 }
 
 // 只为共享卡面构造展示数据，不进入学习记录或预加载池。
-FeedItem? _displayItem(CommunityPreview preview, {required bool study}) {
+FeedItem? _displayItem(CommunityPreview preview) {
   final snapshot = preview.snapshot;
   final card = snapshot.cards.elementAtOrNull(preview.cardIndex);
   if (card == null) return null;
@@ -271,15 +207,14 @@ FeedItem? _displayItem(CommunityPreview preview, {required bool study}) {
       front: _face(card.front),
       back: _face(card.back),
       tags: snapshot.tags,
-      attributes: study
-          ? {
-              'community_origin': CommunityFork(
-                publicDeckId: preview.publicDeckId,
-                publicVersion: preview.publicVersion,
-              ).toJson(),
-              'community_attribution': snapshot.attribution.toJson(),
-            }
-          : const {},
+      // 访客卡也带来源与署名，正反面的“来源”与登录后一致；访客预览不进入学习流，来源只用于展示。
+      attributes: {
+        'community_origin': CommunityFork(
+          publicDeckId: preview.publicDeckId,
+          publicVersion: preview.publicVersion,
+        ).toJson(),
+        'community_attribution': snapshot.attribution.toJson(),
+      },
       createdAt: epoch,
       updatedAt: epoch,
     ),

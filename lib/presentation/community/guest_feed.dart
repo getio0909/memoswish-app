@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../brand_mark.dart';
@@ -11,11 +12,13 @@ import '../connect/connect_controller.dart';
 import '../feed/widgets/feed_end_card.dart';
 import '../feed/widgets/study_loading_card.dart';
 import '../feed/widgets/tiktok_viewport.dart';
+import '../l10n/interface_language_tile.dart';
 import '../l10n/localization.dart';
 import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
+import '../settings/app_version.dart';
 import 'card_report_sheet.dart';
 import 'catalog_screen.dart';
 import 'community_common.dart';
@@ -23,7 +26,7 @@ import 'community_providers.dart';
 import 'deck_preview_screen.dart';
 import 'preview_card.dart';
 
-typedef _Position = ({CommunityPreview preview, String? cursor, int index});
+typedef _Position = ({CommunityPreview preview, String? cursor, int index, String? language});
 
 class GuestFeed extends ConsumerStatefulWidget {
   const GuestFeed({super.key, required this.onConnect});
@@ -58,20 +61,59 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         final value = jsonDecode(raw) as Map<String, Object?>;
         cursor = value['cursor'] as String?;
         index = value['index'] as int;
+        // 游标绑定加载时的语言。旧版本保存的位置没有语言，或语言已变，都从头按当前语言加载。
+        final language = interfaceLanguageCode(ref.read(settingsProvider).locale);
+        if (!value.containsKey('language') || value['language'] != language) {
+          cursor = null;
+          index = 0;
+        } else {
+          _feedLanguage = language;
+        }
       }
     } catch (_) {}
     await _load(cursor, index: index);
     if (mounted && cursor != null && _items.isEmpty && _error != null) await _load(null);
   }
 
+  /// 服务端是否接受访客刷流的语言参数；null 表示尚未确认。
+  bool? _sendLanguage;
+
+  /// 当前列表及其游标所属的语言；null 表示不带语言加载。后续分页必须沿用它。
+  String? _feedLanguage;
+
+  /// 加载进行中又要求从头刷新（例如切换了界面语言）时，结束后补做一次。
+  bool _refreshPending = false;
+
   Future<void> _load(String? cursor, {int index = 0, bool refresh = false}) async {
-    if (_busy) return;
+    if (_busy) {
+      if (refresh) _refreshPending = true;
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await ref.read(guestRepositoryProvider).anonymousFeed(cursor: cursor);
+      final fresh = cursor == null;
+      // 首页按当前界面语言请求（首次加载由 initState 触发，不读取 context，按与 MaterialApp 相同的规则解析）；
+      // 后续分页沿用列表的语言，游标才有效。
+      final wanted = fresh
+          ? (_sendLanguage == false ? null : interfaceLanguageCode(ref.read(settingsProvider).locale))
+          : _feedLanguage;
+      final repository = ref.read(guestRepositoryProvider);
+      AnonymousCommunityFeed result;
+      var sent = wanted;
+      try {
+        result = await repository.anonymousFeed(cursor: cursor, preferredLanguage: wanted);
+        if (wanted != null) _sendLanguage = true;
+      } on ApiException catch (e) {
+        // 2.36 起服务端接受语言参数。只有带语言的首页请求被 400 拒绝，才能确定是旧服务端；
+        // 带游标的 400 多半是游标失效，交给调用方从头加载。
+        if (!fresh || wanted == null || e.statusCode != 400 || _sendLanguage == true) rethrow;
+        _sendLanguage = false;
+        sent = null;
+        result = await repository.anonymousFeed();
+      }
       if (!mounted) return;
       if (cursor != null && cursor == result.nextCursor) throw const FormatException('Repeated anonymous cursor');
       final initial = _items.isEmpty;
@@ -82,7 +124,10 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
           _base = _current = 0;
           _generation++;
         }
-        _items.addAll([for (final (i, p) in result.items.indexed) (preview: p, cursor: cursor, index: i)]);
+        if (fresh) _feedLanguage = sent;
+        _items.addAll([
+          for (final (i, p) in result.items.indexed) (preview: p, cursor: cursor, index: i, language: sent),
+        ]);
         _next = result.nextCursor;
         if (initial && _items.isNotEmpty) _current = index.clamp(0, _items.length - 1);
         final remove = (_current - _base - 12).clamp(0, _items.length);
@@ -92,6 +137,8 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         }
       });
       if (!refresh && _current == end && _current < _end) _savePosition(_items[_current - _base]);
+      // 刷新后旧位置属于另一份列表，改存新列表的当前位置。
+      if (refresh && _items.isNotEmpty) _savePosition(_items[_current - _base]);
       if (initial && _items.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _current > 0 && _pages.hasClients) _pages.jumpToPage(_current - _base);
@@ -101,7 +148,13 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        if (_refreshPending) {
+          _refreshPending = false;
+          unawaited(_load(null, refresh: true));
+        }
+      }
     }
   }
 
@@ -114,7 +167,11 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
   }
 
   void _savePosition(_Position p) {
-    unawaited(ref.read(sharedPreferencesProvider).setString(_key, jsonEncode({'cursor': p.cursor, 'index': p.index})));
+    unawaited(
+      ref
+          .read(sharedPreferencesProvider)
+          .setString(_key, jsonEncode({'cursor': p.cursor, 'index': p.index, 'language': p.language})),
+    );
   }
 
   void _connect([CommunityAction? action, CommunityPreview? p]) =>
@@ -155,6 +212,13 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
   @override
   Widget build(BuildContext context) {
     ref.watch(guestRepositoryProvider);
+    // 切换界面语言后从头加载，让新语言的卡组排到前面；等新语言生效后的下一帧再请求。
+    ref.listen(settingsProvider.select((v) => v.locale), (previous, next) {
+      if (previous == next) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_load(null, refresh: true));
+      });
+    });
     final canReportCards = ref.watch(guestCardReportsProvider).asData?.value == true;
     final s = stringsOf(context);
     final preview = Scaffold(
@@ -237,6 +301,8 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
               currentIndex: _current,
               onSwipeStarted: () {},
               onSettled: _settle,
+              // 与学习页一致：长卡在卡内滚到底后，继续上滑进入下一张。
+              chainInnerScrolls: _destination == MainDestination.community,
               findChildIndexCallback: (key) {
                 if (key == const ValueKey('guest-end')) return _items.length;
                 if (key case ValueKey<(int, int)>(value: (final generation, final logical))) {
@@ -306,10 +372,16 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
           children: [
             Scaffold(
               appBar: AppBar(title: Text(s.navStudy)),
-              body: ScreenList(
-                children: [
-                  Text(s.navSignInStudy),
+              body: _GuestEmptyState(
+                icon: Icons.style_outlined,
+                title: s.guestStudyTitle,
+                body: s.guestStudyBody,
+                actions: [
                   FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
+                  OutlinedButton(
+                    onPressed: () => setState(() => _destination = MainDestination.community),
+                    child: Text(s.guestBrowseCommunity),
+                  ),
                   TextButton(
                     onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
                     child: Text(s.selectDemo),
@@ -321,8 +393,26 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
             Scaffold(
               appBar: AppBar(title: Text(s.navProfile)),
               body: ScreenList(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
-                  ListTile(leading: const Icon(Icons.login), title: Text(s.communitySignIn), onTap: _connect),
+                  // 顶部说明未登录能做什么，并给出唯一主要操作。
+                  Card.filled(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(s.guestProfileTitle, style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(s.guestProfileBody),
+                          const SizedBox(height: 12),
+                          FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   ListTile(
                     leading: const Icon(Icons.publish),
                     title: Text(s.communityPublish),
@@ -333,6 +423,12 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                     title: Text(s.communityAgent),
                     onTap: () => _connect(CommunityAction.agent),
                   ),
+                  InterfaceLanguageTile(
+                    key: const ValueKey('guest-interface-language'),
+                    value: ref.watch(settingsProvider).locale,
+                    onChanged: ref.read(settingsProvider.notifier).setLocale,
+                  ),
+                  const AppVersionTile(),
                 ],
               ),
             ),
@@ -341,6 +437,61 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         bottomNavigationBar: MainNavigation(
           selected: _destination,
           onSelected: (value) => setState(() => _destination = value),
+        ),
+      ),
+    );
+  }
+}
+
+/// 未登录页面的空状态：图标、标题、说明和一组纵向按钮，垂直居中且大字号时可滚动。
+class _GuestEmptyState extends StatelessWidget {
+  const _GuestEmptyState({required this.icon, required this.title, required this.body, required this.actions});
+  final IconData icon;
+  final String title;
+  final String body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: (constraints.maxHeight - 32).clamp(0, double.infinity)),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: colors.primaryContainer, shape: BoxShape.circle),
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Icon(icon, size: 36, color: colors.onPrimaryContainer),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+                    const SizedBox(height: 8),
+                    Text(
+                      body,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 28),
+                    for (final (i, action) in actions.indexed) ...[if (i > 0) const SizedBox(height: 12), action],
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

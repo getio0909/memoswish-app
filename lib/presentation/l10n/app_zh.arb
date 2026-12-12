@@ -192,7 +192,7 @@
   "@displayName": {
     "description": "界面文案 displayName"
   },
-  "tenantName": "工作区 / 租户名称（可选）",
+  "tenantName": "工作区名称（可选）",
   "@tenantName": {
     "description": "界面文案 tenantName"
   },
@@ -2745,5 +2745,125 @@
   "byoAiServerSource": "学习服务器 · AI 生成，可能有误",
   "@byoAiServerSource": {
     "description": "AI 结果来源和准确性说明"
+  },
+  "forgotPassword": "忘记密码？",
+  "@forgotPassword": {
+    "description": "登录表单中进入找回密码与邮箱验证页的链接"
+  },
+  "registrationConsentTitle": "注册前请确认",
+  "@registrationConsentTitle": {
+    "description": "注册表单中告知、条款与资格确认区的标题"
+  },
+  "registrationConsentPending": "勾选以上三项并选择所在地区后即可注册。",
+  "@registrationConsentPending": {
+    "description": "确认未完成时注册按钮下方的提示"
+  },
+  "registrationAgeHint": "这些信息仅用于确认你能否使用此服务器。未成年人及不支持地区的用户无法在此注册。",
+  "@registrationAgeHint": {
+    "description": "注册表单中年龄与地区自述的用途说明"
+  },
+  "policyVersions": "版本：{notice} · {terms}",
+  "@policyVersions": {
+    "description": "注册时所确认的告知与条款版本",
+    "placeholders": {
+      "notice": {
+        "type": "String"
+      },
+      "terms": {
+        "type": "String"
+      }
+    }
+  },
+  "regionLabel": "地区",
+  "@regionLabel": {
+    "description": "注册表单地区选择框的标签"
+  },
+  "showPassword": "显示密码",
+  "@showPassword": {
+    "description": "密码输入框的显示按钮"
+  },
+  "hidePassword": "隐藏密码",
+  "@hidePassword": {
+    "description": "密码输入框的隐藏按钮"
+  },
+  "workspaceIntro": "选择要进入学习的工作区。",
+  "@workspaceIntro": {
+    "description": "选择工作区页顶部的说明"
+  },
+  "workspaceAccountSection": "账户",
+  "@workspaceAccountSection": {
+    "description": "选择工作区页下方账户操作区的标题"
+  },
+  "appVersionTitle": "应用版本",
+  "@appVersionTitle": {
+    "description": "设置页显示安装包版本的行标题"
+  },
+  "guestStudyTitle": "你的学习流",
+  "@guestStudyTitle": {
+    "description": "未登录时学习页的标题"
+  },
+  "guestStudyBody": "登录后会保存学习进度。从社区加入的卡组会出现在这里，到了该复习的时候卡片会再次出现。",
+  "@guestStudyBody": {
+    "description": "未登录时学习页的说明"
+  },
+  "guestBrowseCommunity": "浏览社区卡组",
+  "@guestBrowseCommunity": {
+    "description": "未登录时学习页前往社区的按钮"
+  },
+  "guestProfileTitle": "尚未登录",
+  "@guestProfileTitle": {
+    "description": "未登录时“我的”页顶部标题"
+  },
+  "guestProfileBody": "浏览社区无需登录。登录后可以学习、保存进度并发布自己的卡组。",
+  "@guestProfileBody": {
+    "description": "未登录时“我的”页顶部说明"
+  },
+  "connectIntentAdd": "登录或免费注册后即可把这个卡组加入你的学习流，完成后会回到这里继续。",
+  "@connectIntentAdd": {
+    "description": "未登录点“加入”后登录页顶部的说明"
+  },
+  "connectIntentFollow": "登录或免费注册后即可关注这个卡组并收到更新。",
+  "@connectIntentFollow": {
+    "description": "未登录点“关注”后登录页顶部的说明"
+  },
+  "connectIntentPublish": "登录或免费注册后即可发布自己的卡组。",
+  "@connectIntentPublish": {
+    "description": "未登录点“发布卡组”后登录页顶部的说明"
+  },
+  "connectIntentGeneric": "登录或免费注册后即可继续。",
+  "@connectIntentGeneric": {
+    "description": "未登录触发其他需要账户的操作后登录页顶部的说明"
+  },
+  "emailInvalid": "请输入有效的邮箱地址。",
+  "@emailInvalid": {
+    "description": "登录与注册表单的邮箱校验提示"
+  },
+  "passwordRequired": "请输入密码。",
+  "@passwordRequired": {
+    "description": "登录表单密码为空时的提示"
+  },
+  "passwordTooShort": "密码至少需要 8 个字符。",
+  "@passwordTooShort": {
+    "description": "注册表单密码少于 8 个字符时的提示"
+  },
+  "passwordRule": "至少 8 个字符",
+  "@passwordRule": {
+    "description": "注册表单密码输入框下方的规则说明"
+  },
+  "displayNameRequired": "请输入其他学习者看到的名称。",
+  "@displayNameRequired": {
+    "description": "注册表单显示名称为空时的提示"
+  },
+  "loginWrongCredentials": "邮箱或密码不正确。请检查后重试，或注册新账号。",
+  "@loginWrongCredentials": {
+    "description": "登录返回 401 时的提示"
+  },
+  "registerEmailTaken": "该邮箱已注册，请直接登录。",
+  "@registerEmailTaken": {
+    "description": "注册时邮箱已被使用"
+  },
+  "registerCheckFields": "服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。",
+  "@registerCheckFields": {
+    "description": "注册返回 400 时的提示"
   }
 }
