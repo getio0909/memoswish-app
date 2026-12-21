@@ -628,6 +628,58 @@ void main() {
     expect(network.registrations.single.email, 'learner@example.com');
   });
 
+  testWidgets('registration failures name the cause instead of a generic server error', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final network = PrivacyNetwork();
+    final c = containerFor(network, connected: false);
+    addTearDown(c.dispose);
+    final en = lookupAppLocalizations(const Locale('en'));
+    await show(tester, c, const ConnectScreen(), language: 'en');
+    await c.read(connectControllerProvider.notifier).probe('https://example.com');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
+    await tester.pumpAndSettle();
+    for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+      await tester.ensureVisible(find.byKey(ValueKey(name)));
+      await tester.tap(find.byKey(ValueKey(name)));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('registration-region')));
+    await tester.tap(find.byKey(const ValueKey('registration-region')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('region-a').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
+    await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
+    await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('auth-submit-button'));
+    final cases = <ApiException, String>{
+      const ApiException(statusCode: 409, code: 'conflict', message: 'Sign-in ID already in use'):
+          en.registerEmailTaken,
+      const ApiException(statusCode: 403, code: 'http_403', message: 'Authentication request failed'):
+          en.registerClosed,
+      const ApiException(statusCode: 429, code: 'http_429', message: 'Authentication request failed'):
+          en.authTooManyAttempts,
+      const ApiException(statusCode: 503, code: 'http_503', message: 'Authentication request failed'):
+          en.authServiceUnavailable,
+    };
+    for (final MapEntry(key: error, value: text) in cases.entries) {
+      network.registrationError = error;
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget, reason: '${error.statusCode}');
+      expect(find.text(en.quotaExceededNotice), findsNothing);
+      expect(find.textContaining('Authentication request failed'), findsNothing);
+    }
+    expect(network.registrations, hasLength(cases.length));
+  });
+
   testWidgets('a rejected sign-in says the email or password is wrong, not that a session expired', (tester) async {
     final network = PrivacyNetwork();
     final c = containerFor(network, connected: false);

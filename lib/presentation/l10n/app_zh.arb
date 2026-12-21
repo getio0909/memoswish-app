@@ -2865,5 +2865,17 @@
   "registerCheckFields": "服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。",
   "@registerCheckFields": {
     "description": "注册返回 400 时的提示"
+  },
+  "authTooManyAttempts": "尝试过于频繁，请稍后重试。",
+  "@authTooManyAttempts": {
+    "description": "登录或注册请求过于频繁时的提示"
+  },
+  "registerClosed": "此服务器当前不接受新账户注册。已有账户仍可登录。",
+  "@registerClosed": {
+    "description": "服务器拒绝新注册（403）时的提示"
+  },
+  "authServiceUnavailable": "服务器繁忙或暂时不可用，请稍后重试。",
+  "@authServiceUnavailable": {
+    "description": "登录或注册时服务器繁忙或暂时不可用的提示"
   }
 }

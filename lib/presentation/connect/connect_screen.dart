@@ -137,6 +137,12 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         strings.registerEmailTaken,
       ApiException(statusCode: 400) when _submitted && identical(error, state.error) && state.isRegister =>
         strings.registerCheckFields,
+      ApiException(statusCode: 403) when _submitted && identical(error, state.error) && state.isRegister =>
+        strings.registerClosed,
+      // 认证接口隐藏服务端原文；限流和暂不可用按状态码说明，避免误报为配额或笼统的服务器错误。
+      ApiException(statusCode: 429) when _submitted && identical(error, state.error) => strings.authTooManyAttempts,
+      ApiException(statusCode: >= 500) when _submitted && identical(error, state.error) =>
+        strings.authServiceUnavailable,
       ConnectIssue.privacyUnavailable => strings.privacyUnavailable,
       ConnectIssue.registrationPolicyChanged => strings.registrationPolicyChanged,
       ConnectIssue.socialError => strings.socialError,

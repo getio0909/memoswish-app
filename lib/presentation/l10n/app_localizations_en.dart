@@ -2150,4 +2150,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get registerCheckFields =>
       'The server didn’t accept these details. Check your email, password and display name, then try again.';
+
+  @override
+  String get authTooManyAttempts => 'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get registerClosed => 'This server isn’t accepting new accounts right now. Existing users can still sign in.';
+
+  @override
+  String get authServiceUnavailable => 'The server is busy or temporarily unavailable. Try again in a moment.';
 }
