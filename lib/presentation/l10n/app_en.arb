@@ -2865,5 +2865,17 @@
   "registerCheckFields": "The server didn’t accept these details. Check your email, password and display name, then try again.",
   "@registerCheckFields": {
     "description": "注册返回 400 时的提示"
+  },
+  "authTooManyAttempts": "Too many attempts. Wait a moment and try again.",
+  "@authTooManyAttempts": {
+    "description": "登录或注册请求过于频繁时的提示"
+  },
+  "registerClosed": "This server isn’t accepting new accounts right now. Existing users can still sign in.",
+  "@registerClosed": {
+    "description": "服务器拒绝新注册（403）时的提示"
+  },
+  "authServiceUnavailable": "The server is busy or temporarily unavailable. Try again in a moment.",
+  "@authServiceUnavailable": {
+    "description": "登录或注册时服务器繁忙或暂时不可用的提示"
   }
 }

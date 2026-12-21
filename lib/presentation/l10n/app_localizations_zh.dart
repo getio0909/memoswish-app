@@ -2074,4 +2074,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get registerCheckFields => '服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。';
+
+  @override
+  String get authTooManyAttempts => '尝试过于频繁，请稍后重试。';
+
+  @override
+  String get registerClosed => '此服务器当前不接受新账户注册。已有账户仍可登录。';
+
+  @override
+  String get authServiceUnavailable => '服务器繁忙或暂时不可用，请稍后重试。';
 }
