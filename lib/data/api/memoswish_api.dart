@@ -774,6 +774,10 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
           message: 'Current registration policy required',
         );
       }
+      // 注册冲突只说明登录 ID 已被占用，不含服务端原文；保留机器码以便表单提示改为登录。
+      if (registration && status == 409 && err.code == 'conflict') {
+        return const ApiException(statusCode: 409, code: 'conflict', message: 'Sign-in ID already in use');
+      }
       final sensitive = path.contains('/auth/') || path.endsWith('/account/password');
       return ApiException(
         statusCode: status,

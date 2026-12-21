@@ -3877,6 +3877,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'服务器未接受这些信息。请检查邮箱、密码和显示名称后重试。'**
   String get registerCheckFields;
+
+  /// 登录或注册请求过于频繁时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试过于频繁，请稍后重试。'**
+  String get authTooManyAttempts;
+
+  /// 服务器拒绝新注册（403）时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器当前不接受新账户注册。已有账户仍可登录。'**
+  String get registerClosed;
+
+  /// 登录或注册时服务器繁忙或暂时不可用的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器繁忙或暂时不可用，请稍后重试。'**
+  String get authServiceUnavailable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
