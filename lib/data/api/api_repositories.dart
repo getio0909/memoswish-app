@@ -26,7 +26,7 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<ServerInfo> fetchServerInfo(String baseUrl) async {
-    final info = await _factory(baseUrl).serverInfo();
+    final info = await _oneShot(baseUrl, (api) => api.serverInfo());
     if (info.protocolMajor != AppConfig.supportedProtocolMajor) {
       throw IncompatibleServerException(
         'server protocol ${info.protocolVersion} is not compatible with client major '
@@ -37,10 +37,21 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthResponse> login(String baseUrl, LoginRequest request) => _factory(baseUrl).login(request);
+  Future<AuthResponse> login(String baseUrl, LoginRequest request) => _oneShot(baseUrl, (api) => api.login(request));
 
   @override
-  Future<AuthResponse> register(String baseUrl, RegisterRequest request) => _factory(baseUrl).register(request);
+  Future<AuthResponse> register(String baseUrl, RegisterRequest request) =>
+      _oneShot(baseUrl, (api) => api.register(request));
+
+  /// 发现与登录使用一次性客户端；请求结束即关闭，不遗留连接或未取消的传输。
+  Future<T> _oneShot<T>(String baseUrl, Future<T> Function(MemoswishApi api) call) async {
+    final api = _factory(baseUrl);
+    try {
+      return await call(api);
+    } finally {
+      api.close();
+    }
+  }
 
   @override
   Future<AuthResponse> refreshToken() {
