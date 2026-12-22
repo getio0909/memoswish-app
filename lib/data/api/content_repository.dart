@@ -64,6 +64,10 @@ class ApiContentRepository implements ContentRepository {
     mutation: true,
   );
   @override
+  Future<void> delete(LearnCard card) => _run(() async {
+    await api.deleteCard(card);
+  }, mutation: true);
+  @override
   Future<List<StarterDeck>> starters() => _run(api.contentStarters);
   @override
   Future<Deck> install(String id, String key) => _run(() => api.installContentStarter(id, key), mutation: true);
@@ -71,6 +75,8 @@ class ApiContentRepository implements ContentRepository {
   Future<Deck> importPack(ContentImport input) => _run(() => api.importContent(input), mutation: true);
   @override
   Future<Deck> importApkg(ContentApkgImport input) => _run(() => api.importContentApkg(input), mutation: true);
+  @override
+  Future<PortableDeckPack> exportPortable(String deckId) => _run(() => api.exportPortableDeck(deckId));
   @override
   Future<List<ContentReport>> reports(String id, {int offset = 0}) =>
       _run(() => api.contentReports(id, offset: offset));

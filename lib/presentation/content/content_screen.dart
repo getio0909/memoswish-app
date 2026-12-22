@@ -3,13 +3,16 @@ library;
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/json.dart';
+import '../../data/storage/deck_files.dart';
 import '../../domain/domain.dart';
 import '../../domain/repositories/content_repository.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -49,6 +52,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
     return _Workspace(
       key: ObjectKey(session),
       repository: ref.watch(contentRepositoryProvider),
+      files: ref.watch(deckFileTransferProvider),
       canEdit: session.user?.role != 'learner',
       initialCard: widget.initialCard,
       initialDeckId: widget.initialDeckId,
@@ -61,12 +65,14 @@ class _Workspace extends StatefulWidget {
   const _Workspace({
     super.key,
     required this.repository,
+    required this.files,
     required this.canEdit,
     required this.scopeIdentity,
     this.initialCard,
     this.initialDeckId,
   });
   final ContentRepository repository;
+  final DeckFileTransfer files;
   final bool canEdit;
   final Object scopeIdentity;
   final LearnCard? initialCard;
@@ -83,7 +89,7 @@ class _WorkspaceState extends State<_Workspace> {
   Deck? deckConflict;
   LearnCard? selected;
   String mode = 'home';
-  bool busy = false, failed = false;
+  bool busy = false, failed = false, cardsHaveMore = false;
   int offset = 0, _generation = 0;
   final title = TextEditingController(),
       description = TextEditingController(),
@@ -91,6 +97,8 @@ class _WorkspaceState extends State<_Workspace> {
       packText = TextEditingController();
   final Map<String, String> installKeys = {};
   String? importKey, importIdentity;
+  DeckFile? importFile;
+  String? fileNotice;
   @override
   void initState() {
     super.initState();
@@ -137,16 +145,110 @@ class _WorkspaceState extends State<_Workspace> {
 
   Future<void> _openDeck(Deck value, {int start = 0}) => _run(() => _readDeckCards(value, start));
 
+  /// 首页替换清单；后续页追加到已读卡片之后，与报告和历史清单的分页一致。
   Future<void> _readDeckCards(Deck value, int start) async {
     final result = await widget.repository.cards(value.id, offset: start);
     if (mounted) {
       setState(() {
         deck = value;
-        cards = result;
+        cards = start == 0 ? result : [...cards, ...result.where((card) => !cards.any((seen) => seen.id == card.id))];
         offset = start;
+        cardsHaveMore = result.length == 50;
         mode = 'deck';
       });
     }
+  }
+
+  void _deleted(LearnCard card) {
+    final loaded = cards.any((item) => item.id == card.id);
+    setState(() {
+      cards = cards.where((item) => item.id != card.id).toList();
+      // 服务端之后的卡片前移一位，下一页的起点随之后退，不跳过首张未读卡片。
+      if (loaded) offset -= 1;
+      selected = null;
+      // 从学习流直接打开的编辑器没有已读卡组，删除后回到卡组列表。
+      mode = deck == null ? 'home' : 'deck';
+    });
+    if (deck == null) _load();
+    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)));
+  }
+
+  /// 选中文件取代粘贴文本；本机拒绝的文件只显示原因，不发起请求。
+  Future<void> _pickFile() async {
+    final s = stringsOf(context);
+    try {
+      final file = await widget.files.pick();
+      if (!mounted || file == null) return;
+      setState(() {
+        importFile = file;
+        fileNotice = null;
+      });
+    } on DeckFileTooLarge catch (error) {
+      if (mounted) setState(() => fileNotice = s.contentFileTooLarge(error.limit ~/ (1024 * 1024)));
+    } on DeckFileUnsupported {
+      if (mounted) setState(() => fileNotice = s.contentFileUnsupported);
+    } catch (_) {
+      if (mounted) setState(() => fileNotice = s.contentFileUnreadable);
+    }
+  }
+
+  /// 导出服务端可移植包并交给系统分享；同一份 JSON 可在任何工作区重新导入。
+  Future<void> _exportFile() => _run(() async {
+    final current = deck!;
+    final pack = await widget.repository.exportPortable(current.id);
+    final delivered = await widget.files.share(deckExportFileName(current.title), encodeDeckExport(pack.toJson()));
+    if (delivered && mounted) {
+      ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentExported)));
+    }
+  });
+
+  /// 文件导入的重试身份绑定文件内容与发布选择；粘贴导入沿用原文本身份。
+  Future<Deck> _importSource(bool publish) async {
+    final file = importFile;
+    final String identity;
+    if (file != null) {
+      identity = '$publish:file:${file.name}:${sha256.convert(file.bytes)}';
+    } else {
+      if (utf8.encode(packText.text).length > 15 * 1024 * 1024) {
+        throw const FormatException('Import exceeds 15 MiB');
+      }
+      identity = '$publish:${packText.text}';
+    }
+    if (importIdentity != identity) {
+      importIdentity = identity;
+      importKey = const Uuid().v4();
+    }
+    if (file != null && file.isApkg) {
+      return widget.repository.importApkg(
+        ContentApkgImport(
+          apkg: ApkgImportRequest(apkgBase64: base64Encode(file.bytes), title: file.stem, requestId: importKey),
+          publish: publish,
+        ),
+      );
+    }
+    final json = asJsonMap(jsonDecode(file != null ? utf8.decode(file.bytes) : packText.text));
+    if (json.containsKey('apkg_base64')) {
+      final source = ApkgImportRequest.fromJson(json);
+      return widget.repository.importApkg(
+        ContentApkgImport(
+          apkg: ApkgImportRequest(
+            apkgBase64: source.apkgBase64,
+            title: source.title,
+            language: source.language,
+            requestId: importKey,
+          ),
+          publish: publish,
+        ),
+      );
+    }
+    final pack = json.containsKey('content')
+        ? PortableDeckPack.fromJson(json)
+        : PortableDeckPack(
+            version: json['version'] == '1.1' ? '2.1' : '2.0',
+            content: DeckPack.fromJson(json),
+            media: const [],
+          );
+    return widget.repository.importPack(ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish));
   }
 
   void _back() {
@@ -180,6 +282,7 @@ class _WorkspaceState extends State<_Workspace> {
           deckId: selected?.deckId ?? deck!.id,
           initial: selected,
           canEdit: widget.canEdit,
+          onDeleted: _deleted,
         ),
       );
     }
@@ -215,7 +318,13 @@ class _WorkspaceState extends State<_Workspace> {
                     }
                   }),
                 ),
-                _button(s.contentImport, () => setState(() => mode = 'import')),
+                _button(
+                  s.contentImport,
+                  () => setState(() {
+                    mode = 'import';
+                    fileNotice = null;
+                  }),
+                ),
                 _button(s.contentAgent, () => setState(() => mode = 'agent')),
               ],
             ),
@@ -259,6 +368,7 @@ class _WorkspaceState extends State<_Workspace> {
                 }),
               ],
             ),
+          _button(s.contentExportFile, _exportFile),
           for (final item in cards)
             ListTile(
               title: Text(item.front.title),
@@ -274,7 +384,7 @@ class _WorkspaceState extends State<_Workspace> {
             spacing: 8,
             children: [
               _button(s.contentFirst, () => _openDeck(deck!)),
-              if (cards.length == 50) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
+              if (cardsHaveMore) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
             ],
           ),
         ]);
@@ -395,13 +505,29 @@ class _WorkspaceState extends State<_Workspace> {
             ),
         ]);
       case 'import':
+        final file = importFile;
         children.addAll([
           Text(s.contentImportHint),
-          TextField(
-            controller: packText,
-            maxLines: 12,
-            decoration: InputDecoration(labelText: s.contentImport),
-          ),
+          Wrap(spacing: 8, runSpacing: 8, children: [_button(s.contentChooseFile, _pickFile)]),
+          if (fileNotice != null) Semantics(liveRegion: true, child: Text(fileNotice!)),
+          if (file != null)
+            ListTile(
+              key: const ValueKey('import-file'),
+              leading: const Icon(Icons.description_outlined),
+              title: Text(file.name),
+              subtitle: Text(s.contentFileChosen),
+              trailing: IconButton(
+                tooltip: s.contentClearFile,
+                icon: const Icon(Icons.close),
+                onPressed: busy ? null : () => setState(() => importFile = null),
+              ),
+            )
+          else
+            TextField(
+              controller: packText,
+              maxLines: 12,
+              decoration: InputDecoration(labelText: s.contentImport),
+            ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -410,45 +536,12 @@ class _WorkspaceState extends State<_Workspace> {
                 _button(
                   publish ? s.contentImportPublish : s.contentImportDraft,
                   () => _run(() async {
-                    if (utf8.encode(packText.text).length > 15 * 1024 * 1024) {
-                      throw const FormatException('Import exceeds 15 MiB');
-                    }
-                    final json = asJsonMap(jsonDecode(packText.text));
-                    final identity = '${publish.toString()}:${packText.text}';
-                    if (importIdentity != identity) {
-                      importIdentity = identity;
-                      importKey = const Uuid().v4();
-                    }
-                    final Deck result;
-                    if (json.containsKey('apkg_base64')) {
-                      final source = ApkgImportRequest.fromJson(json);
-                      result = await widget.repository.importApkg(
-                        ContentApkgImport(
-                          apkg: ApkgImportRequest(
-                            apkgBase64: source.apkgBase64,
-                            title: source.title,
-                            language: source.language,
-                            requestId: importKey,
-                          ),
-                          publish: publish,
-                        ),
-                      );
-                    } else {
-                      final pack = json.containsKey('content')
-                          ? PortableDeckPack.fromJson(json)
-                          : PortableDeckPack(
-                              version: json['version'] == '1.1' ? '2.1' : '2.0',
-                              content: DeckPack.fromJson(json),
-                              media: const [],
-                            );
-                      result = await widget.repository.importPack(
-                        ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish),
-                      );
-                    }
+                    final result = await _importSource(publish);
                     if (!mounted) return;
                     // 导入已成功，接下来的读取失败只允许重试卡片请求。
                     setState(() {
                       deck = result;
+                      importFile = null;
                       mode = 'import-result';
                     });
                     await _readDeckCards(result, 0);
@@ -502,11 +595,15 @@ class CardEditorPanel extends StatefulWidget {
     required this.deckId,
     required this.canEdit,
     this.initial,
+    this.onDeleted,
   });
   final ContentRepository repository;
   final String deckId;
   final bool canEdit;
   final LearnCard? initial;
+
+  /// 删除成功后由所在工作区移除卡片并返回卡组清单。
+  final ValueChanged<LearnCard>? onDeleted;
   @override
   State<CardEditorPanel> createState() => _CardEditorPanelState();
 }
@@ -599,6 +696,30 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
         _sync();
       }
     });
+  }
+
+  /// 删除前确认；冲突时沿用保存冲突的最新版本对照，不自动重试删除。
+  Future<void> _delete(LearnCard card) async {
+    final s = stringsOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      animationStyle: motionStyleOf(context),
+      builder: (dialog) => AlertDialog(
+        title: Text(s.contentDeleteCard),
+        content: Text(s.contentDeleteCardConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.contentDeleteCard)),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    var deleted = false;
+    await _run(() async {
+      final ok = await editor.delete(card);
+      if (mounted) deleted = ok;
+    });
+    if (deleted && mounted) widget.onDeleted?.call(card);
   }
 
   @override
@@ -729,6 +850,15 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
                   }
                 }),
           child: Text(s.contentWithdraw),
+        ),
+      if (widget.canEdit && c != null && widget.onDeleted != null)
+        OutlinedButton(
+          key: const ValueKey('delete-card'),
+          style: const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
+          ),
+          onPressed: busy ? null : () => _delete(c),
+          child: Text(s.contentDeleteCard),
         ),
       if (c != null) ...[
         TextField(

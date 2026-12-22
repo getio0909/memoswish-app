@@ -37,6 +37,13 @@ class EditorRepository implements ContentRepository {
     return latest;
   }
 
+  final List<LearnCard> deletes = [];
+  @override
+  Future<void> delete(LearnCard card) async {
+    deletes.add(card);
+    if (conflict) throw const ApiException(statusCode: 409, code: 'conflict', message: 'Revision mismatch');
+  }
+
   @override
   Future<LearnCard> card(String id) async => latest;
   @override
@@ -48,6 +55,47 @@ class EditorRepository implements ContentRepository {
 }
 
 void main() {
+  for (final conflict in [false, true]) {
+    testWidgets('deleting a card confirms first and keeps the editor open on conflict=$conflict', (tester) async {
+      final repo = EditorRepository()..conflict = conflict;
+      final card = repo.latest;
+      final deleted = <LearnCard>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CardEditorPanel(
+              repository: repo,
+              deckId: card.deckId,
+              initial: card,
+              canEdit: true,
+              onDeleted: deleted.add,
+            ),
+          ),
+        ),
+      );
+      final s = lookupAppLocalizations(const Locale('en'));
+      final delete = find.byKey(const ValueKey('delete-card'));
+      await tester.scrollUntilVisible(delete, 400, scrollable: find.byType(Scrollable).first);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(find.text(s.contentDeleteCardConfirm), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, s.cancelAction));
+      await tester.pumpAndSettle();
+      expect(repo.deletes, isEmpty);
+
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, s.contentDeleteCard));
+      await tester.pumpAndSettle();
+      expect(repo.deletes.single.revision, card.revision);
+      expect(deleted, conflict ? isEmpty : [card]);
+      if (conflict) expect(find.text(s.contentConflict), findsOneWidget);
+    });
+  }
+
   test('Agent recipes preserve valid JSON for every command in both ARB locales', () {
     for (final locale in [const Locale('zh'), const Locale('en')]) {
       final recipe = lookupAppLocalizations(locale).contentAgentRecipe;

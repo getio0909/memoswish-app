@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
+import 'package:memoswish/core/json.dart';
 import 'package:memoswish/data/api/content_repository.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
+import 'package:memoswish/data/storage/deck_files.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
@@ -24,6 +27,10 @@ class _ImportRepository implements ContentRepository {
   final packRequests = <ContentImport>[];
   final apkgRequests = <ContentApkgImport>[];
   final cardReads = <(String, int)>[];
+  final exports = <String>[];
+  List<Deck> listed = [];
+  List<LearnCard> deckCards = [];
+  final deletes = <String>[];
   int deckReads = 0;
   bool importFails = false;
   bool cardsFail = false;
@@ -31,7 +38,7 @@ class _ImportRepository implements ContentRepository {
   @override
   Future<List<Deck>> decks() async {
     deckReads++;
-    return [];
+    return listed;
   }
 
   @override
@@ -44,13 +51,33 @@ class _ImportRepository implements ContentRepository {
   @override
   Future<Deck> importApkg(ContentApkgImport input) async {
     apkgRequests.add(input);
+    if (importFails) throw const NetworkException('Import request failed');
     return imported;
+  }
+
+  @override
+  Future<void> delete(LearnCard card) async => deletes.add(card.id);
+
+  @override
+  Future<LearnCard> card(String id) async => importedCard;
+
+  @override
+  Future<List<ContentReport>> reports(String id, {int offset = 0}) async => [];
+
+  @override
+  Future<List<CardRevision>> revisions(String id, {int before = 4294967296}) async => [];
+
+  @override
+  Future<PortableDeckPack> exportPortable(String deckId) async {
+    exports.add(deckId);
+    return PortableDeckPack.fromJson(loadFixture('portable-deck-pack.json'));
   }
 
   @override
   Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async {
     cardReads.add((deckId, offset));
     if (cardsFail) throw const NetworkException('Card read failed');
+    if (deckCards.isNotEmpty) return deckCards.skip(offset).take(50).toList();
     return [importedCard];
   }
 
@@ -58,11 +85,30 @@ class _ImportRepository implements ContentRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<AppLocalizations> _openImport(
+class _Files implements DeckFileTransfer {
+  final picks = <Object?>[];
+  final shared = <(String, List<int>)>[];
+  bool delivers = true;
+  @override
+  Future<DeckFile?> pick() async {
+    final next = picks.removeAt(0);
+    if (next is Exception) throw next;
+    return next as DeckFile?;
+  }
+
+  @override
+  Future<bool> share(String fileName, List<int> bytes) async {
+    shared.add((fileName, bytes));
+    return delivers;
+  }
+}
+
+Future<AppLocalizations> _openContent(
   WidgetTester tester,
-  ContentRepository repository, {
-  required String fixture,
+  ContentRepository repository,
+  DeckFileTransfer files, {
   Locale locale = const Locale('en'),
+  LearnCard? initialCard,
 }) async {
   final session = Session(
     mode: ConnectionMode.selfHosted,
@@ -74,6 +120,43 @@ Future<AppLocalizations> _openImport(
       overrides: [
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
         contentRepositoryProvider.overrideWithValue(repository),
+        deckFileTransferProvider.overrideWithValue(files),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(),
+      ),
+    ),
+  );
+  unawaited(
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push<void>(MaterialPageRoute<void>(builder: (_) => ContentScreen(initialCard: initialCard))),
+  );
+  await tester.pumpAndSettle();
+  return lookupAppLocalizations(locale);
+}
+
+Future<AppLocalizations> _openImport(
+  WidgetTester tester,
+  ContentRepository repository, {
+  required String fixture,
+  Locale locale = const Locale('en'),
+  DeckFileTransfer? files,
+}) async {
+  final session = Session(
+    mode: ConnectionMode.selfHosted,
+    baseUrl: 'https://learn.example',
+    serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
+        contentRepositoryProvider.overrideWithValue(repository),
+        if (files != null) deckFileTransferProvider.overrideWithValue(files),
       ],
       child: MaterialApp(
         locale: locale,
@@ -224,5 +307,143 @@ void main() {
     expect(find.text(strings.contentError), findsOneWidget);
     expect(repository.packRequests.map((request) => request.idempotencyKey), [key, key]);
     expect(repository.cardReads, isEmpty);
+  });
+
+  testWidgets('a chosen APKG file imports with its name as title and a stable request identity', (tester) async {
+    final repository = _ImportRepository();
+    final files = _Files()..picks.add(DeckFile('Spanish verbs.apkg', Uint8List.fromList([1, 2, 3])));
+    final strings = await _openContent(tester, repository, files);
+    await _tap(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+
+    expect(find.text('Spanish verbs.apkg'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    repository.importFails = true;
+    await _tap(tester, strings.contentImportDraft);
+    await _tap(tester, strings.contentImportDraft);
+
+    final requests = repository.apkgRequests;
+    expect(requests, hasLength(2));
+    expect(requests.first.apkg.apkgBase64, base64Encode([1, 2, 3]));
+    expect(requests.first.apkg.title, 'Spanish verbs');
+    expect(requests.first.publish, isFalse);
+    expect(requests.map((request) => request.apkg.requestId).toSet(), hasLength(1));
+    expect(repository.packRequests, isEmpty);
+  });
+
+  testWidgets('a chosen JSON pack imports the file contents instead of the text field', (tester) async {
+    final repository = _ImportRepository();
+    final pack = utf8.encode(jsonEncode(loadFixture('portable-deck-pack.json')));
+    final files = _Files()..picks.add(DeckFile('pack.memoswish.json', Uint8List.fromList(pack)));
+    final strings = await _openContent(tester, repository, files);
+    await _tap(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    await _tap(tester, strings.contentImportPublish);
+
+    expect(repository.packRequests.single.publish, isTrue);
+    expect(
+      repository.packRequests.single.pack.toJson(),
+      PortableDeckPack.fromJson(asJsonMap(jsonDecode(utf8.decode(pack)))).toJson(),
+    );
+    expect(find.text(repository.imported.title), findsOneWidget);
+  });
+
+  testWidgets('rejected files explain why and can be removed to paste instead', (tester) async {
+    final repository = _ImportRepository();
+    final files = _Files()
+      ..picks.addAll([
+        const DeckFileTooLarge(apkgFileLimit),
+        const DeckFileUnsupported(),
+        DeckFile('deck.apkg', Uint8List(1)),
+      ]);
+    final strings = await _openContent(tester, repository, files);
+    await _tap(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text(strings.contentFileTooLarge(10)), findsOneWidget);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text(strings.contentFileUnsupported), findsOneWidget);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text(strings.contentFileUnsupported), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.byTooltip(strings.contentClearFile));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(repository.apkgRequests, isEmpty);
+  });
+
+  testWidgets('export shares the portable pack as a JSON file named after the deck', (tester) async {
+    final repository = _ImportRepository();
+    repository.listed = [repository.imported];
+    final files = _Files();
+    final strings = await _openContent(tester, repository, files);
+    await tester.tap(find.widgetWithText(ListTile, repository.imported.title));
+    await tester.pumpAndSettle();
+    await _tap(tester, strings.contentExportFile);
+
+    expect(repository.exports, [repository.imported.id]);
+    final (name, bytes) = files.shared.single;
+    expect(name, deckExportFileName(repository.imported.title));
+    expect(jsonDecode(utf8.decode(bytes)), PortableDeckPack.fromJson(loadFixture('portable-deck-pack.json')).toJson());
+    expect(find.text(strings.contentExported), findsOneWidget);
+  });
+
+  testWidgets('a cancelled save shows no export confirmation', (tester) async {
+    final repository = _ImportRepository();
+    repository.listed = [repository.imported];
+    final files = _Files()..delivers = false;
+    final strings = await _openContent(tester, repository, files);
+    await tester.tap(find.widgetWithText(ListTile, repository.imported.title));
+    await tester.pumpAndSettle();
+    await _tap(tester, strings.contentExportFile);
+    expect(files.shared, hasLength(1));
+    expect(find.text(strings.contentExported), findsNothing);
+  });
+
+  testWidgets('deleting a loaded card moves the next page back so no card is skipped', (tester) async {
+    final repository = _ImportRepository();
+    repository.listed = [repository.imported];
+    repository.deckCards = [
+      for (var i = 0; i < 51; i++)
+        LearnCard.fromJson({
+          ...loadFixture('card.json'),
+          'id': 'card-$i',
+          'deck_id': repository.imported.id,
+          'front': {...asJsonMap(loadFixture('card.json')['front']), 'title': 'Card $i'},
+        }),
+    ];
+    final strings = await _openContent(tester, repository, _Files());
+    await tester.tap(find.widgetWithText(ListTile, repository.imported.title));
+    await tester.pumpAndSettle();
+    final first = find.widgetWithText(ListTile, 'Card 0');
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    final delete = find.byKey(const ValueKey('delete-card'));
+    await tester.scrollUntilVisible(delete, 400, scrollable: find.byType(Scrollable).first);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, strings.contentDeleteCard));
+    await tester.pumpAndSettle();
+    expect(repository.deletes, ['card-0']);
+    repository.deckCards.removeAt(0);
+    await _tap(tester, strings.contentMore);
+    expect(repository.cardReads.last, (repository.imported.id, 49));
+    expect(find.widgetWithText(ListTile, 'Card 50'), findsOneWidget);
+  });
+
+  testWidgets('deleting a card opened from the feed returns to the deck list', (tester) async {
+    final repository = _ImportRepository();
+    final strings = await _openContent(tester, repository, _Files(), initialCard: repository.importedCard);
+    final delete = find.byKey(const ValueKey('delete-card'));
+    await tester.scrollUntilVisible(delete, 400, scrollable: find.byType(Scrollable).first);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, strings.contentDeleteCard));
+    await tester.pumpAndSettle();
+    expect(repository.deletes, [repository.importedCard.id]);
+    expect(tester.takeException(), isNull);
+    expect(find.text(strings.contentImport), findsOneWidget);
   });
 }

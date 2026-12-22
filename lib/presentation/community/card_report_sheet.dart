@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../privacy/privacy_controller.dart';
@@ -11,6 +12,19 @@ import 'community_common.dart';
 import 'community_providers.dart';
 
 const _noteLimit = 500;
+
+/// 报告原因的线上取值与界面文案；作者报告清单复用同一映射。
+Map<String, String> cardReportReasonLabels(AppLocalizations s) => {
+  'incorrect_content': s.cardReportIncorrect,
+  'unclear': s.cardReportUnclear,
+  'licence_attribution': s.cardReportLicence,
+  'copyright': s.cardReportCopyright,
+  'privacy': s.cardReportPrivacy,
+  'abuse': s.cardReportAbuse,
+  'spam': s.cardReportSpam,
+  'unsafe': s.cardReportUnsafe,
+  'other': s.cardReportOther,
+};
 final _control = RegExp(r'[\x00-\x1f\x7f-\x9f]');
 
 Future<bool> confirmGuestCardReport(BuildContext context) async {
@@ -116,17 +130,7 @@ class _CardReportFormState extends ConsumerState<_CardReportForm> {
     final s = stringsOf(context);
     final allowed =
         ref.watch(accountScopeProvider) == widget.scope && ref.watch(studyAccessProvider) == StudyAccess.confirmed;
-    final reasons = {
-      'incorrect_content': s.cardReportIncorrect,
-      'unclear': s.cardReportUnclear,
-      'licence_attribution': s.cardReportLicence,
-      'copyright': s.cardReportCopyright,
-      'privacy': s.cardReportPrivacy,
-      'abuse': s.cardReportAbuse,
-      'spam': s.cardReportSpam,
-      'unsafe': s.cardReportUnsafe,
-      'other': s.cardReportOther,
-    };
+    final reasons = cardReportReasonLabels(s);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(

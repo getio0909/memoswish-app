@@ -7,10 +7,13 @@ import '../../domain/entities/server.dart';
 import '../../domain/entities/session.dart';
 import '../../engine/auth/social_login.dart';
 import '../accessibility/motion.dart';
+import '../community/community_controls_screen.dart';
+import '../community/community_providers.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../providers.dart';
+import '../settings/usage_screen.dart';
 import 'access_screen.dart';
 import 'mcp_help_screen.dart';
 import 'password_screen.dart';
@@ -224,6 +227,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   Navigator.of(context)
                       .push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session))),
               child: Text(stringsOf(context).mcpHelpTitle),
+            ),
+          if (session.mode != ConnectionMode.demo)
+            OutlinedButton(
+              key: const ValueKey('plan-usage'),
+              onPressed: () =>
+                  Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const UsageScreen())),
+              child: Text(stringsOf(context).usageTitle),
+            ),
+          if (ref.watch(communityAccountProvider))
+            OutlinedButton(
+              key: const ValueKey('community-controls'),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(motionPageRoute<void>(context, builder: (_) => const CommunityControlsScreen())),
+              child: Text(stringsOf(context).communityHiddenBlocked),
             ),
           if (ref.watch(sessionProvider) case final session?
               when session.isOpaque && session.serverInfo.supportsAccessInventory)

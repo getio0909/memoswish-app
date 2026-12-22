@@ -334,7 +334,15 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/usage`（获取当前租户套餐配额与用量摘要）。
   Future<Map<String, Object?>> fetchUsage() async {
     if (isOfflineDemo) {
-      return const {'plan': 'self-hosted', 'cards_used': 5, 'cards_limit': 10000, 'tts_chars_used': 320};
+      return const {
+        'tenant_id': 'demo_tenant',
+        'plan': 'self-hosted',
+        'metrics': [
+          {'metric': 'tts_chars', 'used': 320, 'held': 0, 'uncertain': 0, 'limit': null},
+          {'metric': 'mcp_calls', 'used': 0, 'held': 0, 'uncertain': 0, 'limit': null},
+          {'metric': 'card_writes', 'used': 5, 'held': 0, 'uncertain': 0, 'limit': 10000},
+        ],
+      };
     }
     return Map<String, Object?>.from(asJsonMap(await _get('/v1/usage')));
   }
@@ -773,6 +781,10 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
           code: 'registration_policy_required',
           message: 'Current registration policy required',
         );
+      }
+      // 注册冲突只说明登录 ID 已被占用，不含服务端原文；保留机器码以便表单提示改为登录。
+      if (registration && status == 409 && err.code == 'conflict') {
+        return const ApiException(statusCode: 409, code: 'conflict', message: 'Sign-in ID already in use');
       }
       final sensitive = path.contains('/auth/') || path.endsWith('/account/password');
       return ApiException(

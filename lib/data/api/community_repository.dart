@@ -104,6 +104,16 @@ class CommunityRepository {
     await _api._write('PUT', 'v1/community/blocked-author', command.toJson());
   }
 
+  /// 只返回本人保存的不透明 ID；撤展或下架后仍可用 `hidden: false` 取消隐藏。
+  Future<CommunityHiddenDecksPage> hiddenDecks({String? cursor}) async => CommunityHiddenDecksPage.fromJson(
+    asJsonMap(await _api._get('v1/community/hidden-decks', query: CommunityListQuery(cursor: cursor).toJson())),
+  );
+
+  /// 只返回本人保存的不透明作者 ID；用 `blocked: false` 解除屏蔽。
+  Future<CommunityBlockedAuthorsPage> blockedAuthors({String? cursor}) async => CommunityBlockedAuthorsPage.fromJson(
+    asJsonMap(await _api._get('v1/community/blocked-authors', query: CommunityListQuery(cursor: cursor).toJson())),
+  );
+
   Future<void> report(CommunityReport command) async {
     await _api._post('v1/community/reports', command.toJson());
   }
@@ -131,4 +141,14 @@ class CommunityRepository {
       CommunityProposalPreview.fromJson(asJsonMap(await _api._post('v1/community/proposals', request.toJson())));
   Future<PublicDeckDetail> approve(CommunityApproval approval) async =>
       PublicDeckDetail.fromJson(asJsonMap(await _api._post('v1/community/approvals', approval.toJson())));
+
+  /// 本人拒绝暂存提案，服务端删除预览；已批准的提案不受影响。
+  Future<void> discardProposal(String proposalId) async {
+    await _api._delete('v1/community/proposals/${Uri.encodeComponent(proposalId)}');
+  }
+
+  /// 以期望版本撤展，版本已变化时服务端返回冲突且不改变目录。
+  Future<void> unpublish(CommunityUnpublish command) async {
+    await _api._post('v1/community/unpublish', command.toJson());
+  }
 }

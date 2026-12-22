@@ -97,4 +97,40 @@ void main() {
     await expectLater(api.rotateSession('refresh-sentinel'), throwsA(isA<ApiException>()));
     expect(leaked, false);
   });
+  test('registration conflicts keep a machine code while other auth errors stay redacted', () async {
+    final http = FakeHttp()
+      ..status = 409
+      ..body = {'code': 'conflict', 'message': 'email user@example.invalid already registered'};
+    final api = MemoswishApi(baseUrl: 'https://learn.example', dio: Dio()..httpClientAdapter = http);
+    addTearDown(api.close);
+    const request = RegisterRequest(email: 'user@example.invalid', password: 'password-sentinel', displayName: 'Test');
+    for (final register in [() => api.registerSession(request), () => api.register(request)]) {
+      await expectLater(
+        register(),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'status', 409)
+              .having((e) => e.code, 'code', 'conflict')
+              .having((e) => e.message, 'message', isNot(contains('example.invalid'))),
+        ),
+      );
+    }
+    http.status = 429;
+    http.body = {'code': 'quota_exceeded', 'message': 'source authentication work busy'};
+    await expectLater(
+      api.registerSession(request),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'status', 429)
+            .having((e) => e.code, 'code', 'http_429')
+            .having((e) => e.message, 'message', isNot(contains('busy'))),
+      ),
+    );
+    http.status = 409;
+    http.body = {'code': 'conflict', 'message': 'session conflict'};
+    await expectLater(
+      api.loginSession(const LoginRequest(email: 'user@example.invalid', password: 'password-sentinel')),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'http_409')),
+    );
+  });
 }

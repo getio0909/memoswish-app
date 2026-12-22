@@ -11,10 +11,16 @@ abstract interface class ContentRepository {
   Future<LearnCard> card(String id);
   Future<LearnCard> save(CardSave command);
   Future<LearnCard> publish(LearnCard card, bool publish);
+
+  /// 携带调用方看到的版本删除；版本已变化时返回冲突且不删除。
+  Future<void> delete(LearnCard card);
   Future<List<StarterDeck>> starters();
   Future<Deck> install(String id, String key);
   Future<Deck> importPack(ContentImport input);
   Future<Deck> importApkg(ContentApkgImport input);
+
+  /// 自包含媒体的可移植卡组包，可写成文件再导入。
+  Future<PortableDeckPack> exportPortable(String deckId);
   Future<List<ContentReport>> reports(String id, {int offset = 0});
   Future<ContentReport> report(LearnCard card, String text, List<String> sources);
   Future<List<CardRevision>> revisions(String id, {int before = 4294967296});
