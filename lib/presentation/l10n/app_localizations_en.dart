@@ -735,7 +735,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      'Paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.';
+      'Choose an .apkg file or a .json deck pack, or paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.';
 
   @override
   String get contentImportDraft => 'Import as drafts';
@@ -2159,4 +2159,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authServiceUnavailable => 'The server is busy or temporarily unavailable. Try again in a moment.';
+
+  @override
+  String get communityHiddenBlocked => 'Hidden decks and blocked authors';
+
+  @override
+  String get communityHiddenBlockedHint => 'Show hidden community decks again or unblock authors.';
+
+  @override
+  String get communityHiddenDecks => 'Hidden decks';
+
+  @override
+  String get communityHiddenDecksEmpty => 'You haven’t hidden any community decks.';
+
+  @override
+  String get communityUnhide => 'Show again';
+
+  @override
+  String get communityBlockedAuthors => 'Blocked authors';
+
+  @override
+  String get communityBlockedAuthorsEmpty => 'You haven’t blocked any authors.';
+
+  @override
+  String get communityUnblock => 'Unblock';
+
+  @override
+  String get communityLoadMore => 'Load more';
+
+  @override
+  String get communityUnavailableDeck => 'No longer available in the catalog';
+
+  @override
+  String get communityDiscardProposal => 'Discard';
+
+  @override
+  String get communityProposalDiscarded => 'Proposal discarded.';
+
+  @override
+  String get communityUnpublish => 'Unpublish';
+
+  @override
+  String get communityUnpublishConfirm =>
+      'Remove this deck from the community catalog? New learners won’t be able to find or add it.';
+
+  @override
+  String get communityUnpublished => 'Deck unpublished.';
+
+  @override
+  String get communityOwnerReports => 'Reports on my published cards';
+
+  @override
+  String get communityOwnerReportsEmpty => 'No open reports on your published cards.';
+
+  @override
+  String communityReportedCard(int position, int version) {
+    return 'Card $position · version $version';
+  }
+
+  @override
+  String get contentDeleteCard => 'Delete card';
+
+  @override
+  String get contentDeleteCardConfirm => 'Delete this card permanently? This can’t be undone.';
+
+  @override
+  String get contentCardDeleted => 'Card deleted.';
+
+  @override
+  String get usageTitle => 'Usage this month';
+
+  @override
+  String get usageHint => 'See how much of this workspace’s monthly limits you’ve used.';
+
+  @override
+  String usagePeriod(String period) {
+    return 'Period: $period';
+  }
+
+  @override
+  String get usageTtsChars => 'Speech characters';
+
+  @override
+  String get usageMcpCalls => 'Agent (MCP) calls';
+
+  @override
+  String get usageCardWrites => 'Card writes';
+
+  @override
+  String usageOf(String used, String limit) {
+    return '$used of $limit used';
+  }
+
+  @override
+  String usageNoLimit(String used) {
+    return '$used used · no limit';
+  }
+
+  @override
+  String usageHeld(String held) {
+    return '$held reserved for work in progress';
+  }
+
+  @override
+  String get usageUnavailable => 'Usage isn’t available right now.';
+
+  @override
+  String get contentChooseFile => 'Choose file';
+
+  @override
+  String get contentFileChosen => 'Ready to import. Choose drafts or publish below.';
+
+  @override
+  String get contentClearFile => 'Remove file and paste instead';
+
+  @override
+  String contentFileTooLarge(int megabytes) {
+    return 'This file is larger than $megabytes MiB, so it can’t be imported.';
+  }
+
+  @override
+  String get contentFileUnsupported => 'Choose an .apkg file or a .json deck pack.';
+
+  @override
+  String get contentFileUnreadable => 'The file couldn’t be read. Try choosing it again.';
+
+  @override
+  String get contentExportFile => 'Export as file';
+
+  @override
+  String get contentExported => 'Deck file ready to share';
+
+  @override
+  String get explainStillPreparing => 'The full explanation is still being prepared. This is a quick summary for now.';
+
+  @override
+  String get explainCheckAgain => 'Check again';
 }

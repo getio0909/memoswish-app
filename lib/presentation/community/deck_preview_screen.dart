@@ -80,7 +80,7 @@ class CommunityDeckScreen extends ConsumerStatefulWidget {
   ConsumerState<CommunityDeckScreen> createState() => _CommunityDeckState();
 }
 
-enum _DeckAction { follow, copy, hide, block, report }
+enum _DeckAction { follow, copy, hide, block, report, unpublish }
 
 class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
   bool _busy = false;
@@ -150,6 +150,9 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
   Future<void> _more(PublicDeckDetail deck, bool? followed) async {
     final s = stringsOf(context);
     final guest = widget.onGuestAction != null;
+    // 作者看到自己的作品时额外提供撤展。
+    final own =
+        !guest && ref.read(ownCommunityAuthorProvider).asData?.value == deck.snapshot.attribution.author.publicAuthorId;
     final options = [
       if (guest || followed != null)
         (_DeckAction.follow, followed == true ? s.communityUnfollow : s.communityFollow, Icons.bookmark_outline),
@@ -159,6 +162,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
         (_DeckAction.block, s.communityBlock, Icons.block),
         (_DeckAction.report, s.communityReport, Icons.flag_outlined),
       ],
+      if (own) (_DeckAction.unpublish, s.communityUnpublish, Icons.public_off),
     ];
     final action = await showModalBottomSheet<_DeckAction>(
       context: context,
@@ -228,13 +232,23 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
           if (previewRoute != null && previewRoute.isActive) {
             previewRoute.navigator!.removeRoute(previewRoute);
           }
+        case _DeckAction.unpublish:
+          if (!await confirmCommunityUnpublish(context) || !mounted) return;
+          await repo.unpublish(CommunityUnpublish(publicDeckId: id, expectedVersion: deck.publicVersion));
+          if (!mounted) return;
+          ref.invalidate(subscriptionsProvider);
+          ref.read(communityRevisionProvider.notifier).changed();
+          communityToast(context, s.communityUnpublished);
+          if (previewRoute != null && previewRoute.isActive) {
+            previewRoute.navigator!.removeRoute(previewRoute);
+          }
         case _DeckAction.report:
           final reason = await _reason();
           if (reason == null || !mounted) return;
           await repo.report(CommunityReport(publicDeckId: id, publicVersion: deck.publicVersion, reason: reason));
           if (mounted) communityToast(context, s.communityDone);
       }
-    }, moderating: action == _DeckAction.hide || action == _DeckAction.block);
+    }, moderating: {_DeckAction.hide, _DeckAction.block, _DeckAction.unpublish}.contains(action));
   }
 
   @override
@@ -264,6 +278,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     };
     final deck = result.value;
     final subscriptions = guest ? null : ref.watch(subscriptionsProvider);
+    if (!guest) ref.watch(ownCommunityAuthorProvider);
     final followed = subscriptions?.asData?.value[widget.id];
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,

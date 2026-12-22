@@ -79,6 +79,30 @@ class CardEditorController {
     }
   }
 
+  /// 只删除编辑器当前基线；冲突时读取最新版本供对照，不覆盖也不重试。
+  Future<bool> delete(LearnCard card) async {
+    if (busy || retired) return false;
+    busy = true;
+    error = null;
+    try {
+      await repository.delete(card);
+      return !retired;
+    } catch (e) {
+      if (!retired) {
+        error = e;
+        if (e is ApiException && e.statusCode == 409) {
+          try {
+            final latest = await repository.card(card.id);
+            if (!retired) current = latest;
+          } catch (_) {}
+        }
+      }
+      return false;
+    } finally {
+      busy = false;
+    }
+  }
+
   void reload() {
     if (current == null || retired) return;
     source = current;

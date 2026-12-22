@@ -923,7 +923,7 @@
   "@contentInstall": {
     "description": "私有内容管理：install"
   },
-  "contentImportHint": "粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。",
+  "contentImportHint": "选择 .apkg 文件或 .json 卡组包，也可粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。",
   "@contentImportHint": {
     "description": "私有内容管理：importHint"
   },
@@ -2877,5 +2877,205 @@
   "authServiceUnavailable": "服务器繁忙或暂时不可用，请稍后重试。",
   "@authServiceUnavailable": {
     "description": "登录或注册时服务器繁忙或暂时不可用的提示"
+  },
+  "communityHiddenBlocked": "已隐藏的卡组和已屏蔽的作者",
+  "@communityHiddenBlocked": {
+    "description": "Community controls: settings entry for hidden decks and blocked authors"
+  },
+  "communityHiddenBlockedHint": "重新显示隐藏的社区卡组，或取消屏蔽作者。",
+  "@communityHiddenBlockedHint": {
+    "description": "Community controls: settings entry subtitle"
+  },
+  "communityHiddenDecks": "已隐藏的卡组",
+  "@communityHiddenDecks": {
+    "description": "Community controls: hidden decks heading"
+  },
+  "communityHiddenDecksEmpty": "你还没有隐藏社区卡组。",
+  "@communityHiddenDecksEmpty": {
+    "description": "Community controls: no hidden decks"
+  },
+  "communityUnhide": "重新显示",
+  "@communityUnhide": {
+    "description": "Community controls: unhide a deck"
+  },
+  "communityBlockedAuthors": "已屏蔽的作者",
+  "@communityBlockedAuthors": {
+    "description": "Community controls: blocked authors heading"
+  },
+  "communityBlockedAuthorsEmpty": "你还没有屏蔽作者。",
+  "@communityBlockedAuthorsEmpty": {
+    "description": "Community controls: no blocked authors"
+  },
+  "communityUnblock": "取消屏蔽",
+  "@communityUnblock": {
+    "description": "Community controls: unblock an author"
+  },
+  "communityLoadMore": "加载更多",
+  "@communityLoadMore": {
+    "description": "Community lists: load the next page"
+  },
+  "communityUnavailableDeck": "已不在社区目录中",
+  "@communityUnavailableDeck": {
+    "description": "Community controls: hidden deck whose details can no longer be read"
+  },
+  "communityDiscardProposal": "放弃",
+  "@communityDiscardProposal": {
+    "description": "Publish sheet: discard a pending proposal"
+  },
+  "communityProposalDiscarded": "已放弃此提案。",
+  "@communityProposalDiscarded": {
+    "description": "Publish sheet: proposal discarded notice"
+  },
+  "communityUnpublish": "撤回发布",
+  "@communityUnpublish": {
+    "description": "Community: author removes a published deck"
+  },
+  "communityUnpublishConfirm": "要从社区目录撤下此卡组吗？新的学习者将无法找到或加入它。",
+  "@communityUnpublishConfirm": {
+    "description": "Community: unpublish confirmation"
+  },
+  "communityUnpublished": "卡组已撤回发布。",
+  "@communityUnpublished": {
+    "description": "Community: unpublish done"
+  },
+  "communityOwnerReports": "我发布的卡片收到的报告",
+  "@communityOwnerReports": {
+    "description": "Community: open card reports on the author’s published decks"
+  },
+  "communityOwnerReportsEmpty": "你发布的卡片暂无待处理报告。",
+  "@communityOwnerReportsEmpty": {
+    "description": "Community: no open card reports"
+  },
+  "communityReportedCard": "第 {position} 张卡 · 版本 {version}",
+  "@communityReportedCard": {
+    "description": "Community: reported card position and version",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "contentDeleteCard": "删除卡片",
+  "@contentDeleteCard": {
+    "description": "Content editor: delete card action"
+  },
+  "contentDeleteCardConfirm": "要永久删除这张卡片吗？此操作无法撤销。",
+  "@contentDeleteCardConfirm": {
+    "description": "Content editor: delete card confirmation"
+  },
+  "contentCardDeleted": "卡片已删除。",
+  "@contentCardDeleted": {
+    "description": "Content editor: card deleted notice"
+  },
+  "usageTitle": "本月用量",
+  "@usageTitle": {
+    "description": "Settings: plan usage screen title"
+  },
+  "usageHint": "查看此工作区本月额度的使用情况。",
+  "@usageHint": {
+    "description": "Settings: plan usage entry subtitle"
+  },
+  "usagePeriod": "统计周期：{period}",
+  "@usagePeriod": {
+    "description": "Usage: billing period label",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "usageTtsChars": "语音合成字符",
+  "@usageTtsChars": {
+    "description": "Usage: TTS characters metric"
+  },
+  "usageMcpCalls": "智能体（MCP）调用",
+  "@usageMcpCalls": {
+    "description": "Usage: MCP calls metric"
+  },
+  "usageCardWrites": "卡片写入",
+  "@usageCardWrites": {
+    "description": "Usage: card writes metric"
+  },
+  "usageOf": "已用 {used} / {limit}",
+  "@usageOf": {
+    "description": "Usage: used of a monthly limit",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "usageNoLimit": "已用 {used} · 不限额",
+  "@usageNoLimit": {
+    "description": "Usage: used without a limit",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "usageHeld": "{held} 为进行中的任务预留",
+  "@usageHeld": {
+    "description": "Usage: reserved but not yet settled amount",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "usageUnavailable": "暂时无法读取用量。",
+  "@usageUnavailable": {
+    "description": "Usage: load failed"
+  },
+  "contentChooseFile": "选择文件",
+  "@contentChooseFile": {
+    "description": "Button that opens the system file picker for a deck file to import."
+  },
+  "contentFileChosen": "可以导入，请在下方选择导入为草稿或直接发布。",
+  "@contentFileChosen": {
+    "description": "Subtitle under the chosen deck file name."
+  },
+  "contentClearFile": "移除文件，改为粘贴",
+  "@contentClearFile": {
+    "description": "Tooltip of the button that removes the chosen import file."
+  },
+  "contentFileTooLarge": "文件超过 {megabytes} MiB，无法导入。",
+  "@contentFileTooLarge": {
+    "description": "Shown when the chosen import file exceeds the size limit.",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "contentFileUnsupported": "请选择 .apkg 文件或 .json 卡组包。",
+  "@contentFileUnsupported": {
+    "description": "Shown when the chosen import file has an unsupported extension."
+  },
+  "contentFileUnreadable": "无法读取该文件，请重新选择。",
+  "@contentFileUnreadable": {
+    "description": "Shown when the chosen import file could not be read."
+  },
+  "contentExportFile": "导出为文件",
+  "@contentExportFile": {
+    "description": "Button that exports the open deck as a portable JSON file and opens the share sheet."
+  },
+  "contentExported": "卡组文件已准备好分享",
+  "@contentExported": {
+    "description": "Confirmation after the deck export file was handed to the share sheet."
+  },
+  "explainStillPreparing": "完整解释仍在生成，先显示要点整理。",
+  "@explainStillPreparing": {
+    "description": "Shown when the server accepted a paid explanation that is still running."
+  },
+  "explainCheckAgain": "再次查看",
+  "@explainCheckAgain": {
+    "description": "Button that fetches a still-running server explanation with the same request ID, without a new charge."
   }
 }

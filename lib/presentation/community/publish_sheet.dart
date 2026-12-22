@@ -8,6 +8,7 @@ import '../l10n/localization.dart';
 import '../providers.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
+import 'owner_reports_screen.dart';
 import 'preview_card.dart';
 
 Future<void> openPublishSheet(BuildContext context) => showModalBottomSheet<void>(
@@ -121,6 +122,31 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
     }
   }
 
+  /// 拒绝暂存提案后从待审清单移除；已批准的公开版本不受影响。
+  Future<void> _discard(CommunityProposalPreview proposal) async {
+    final id = proposal.receipt.proposalId;
+    await ref.read(communityRepositoryProvider).discardProposal(id);
+    if (!mounted) return;
+    _pending = _pending.where((pending) => pending.receipt.proposalId != id).toList();
+    if (_preview?.receipt.proposalId == id) {
+      _preview = null;
+      _rights = false;
+    }
+    communityToast(context, stringsOf(context).communityProposalDiscarded);
+  }
+
+  Future<void> _unpublish(PublicDeckDetail published) async {
+    if (!await confirmCommunityUnpublish(context) || !mounted) return;
+    await ref
+        .read(communityRepositoryProvider)
+        .unpublish(CommunityUnpublish(publicDeckId: published.publicDeckId, expectedVersion: published.publicVersion));
+    if (!mounted) return;
+    _published = null;
+    _preview = null;
+    ref.read(communityRevisionProvider.notifier).changed();
+    communityToast(context, stringsOf(context).communityUnpublished);
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _credits, _sources, _changes]) {
@@ -153,6 +179,11 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
                   copyCommunityLink(context, ref.read(communityRepositoryProvider).shareLink(pub.publicDeckId)),
               child: Text(s.communityCopy),
             ),
+            TextButton(
+              key: const ValueKey('publish-unpublish'),
+              onPressed: _busy ? null : () => _run(() => _unpublish(pub)),
+              child: Text(s.communityUnpublish),
+            ),
           ] else if (p != null) ...[
             Text(s.communityAudience),
             if (p.clientLabel != null) Text(p.clientLabel!),
@@ -173,7 +204,19 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
                     }),
               child: Text(s.cancelAction),
             ),
+            TextButton(
+              key: const ValueKey('publish-discard'),
+              onPressed: _busy ? null : () => _run(() => _discard(p)),
+              child: Text(s.communityDiscardProposal),
+            ),
           ] else if (_ready) ...[
+            if (ref.watch(communityCardReportsProvider).asData?.value == true)
+              ListTile(
+                key: const ValueKey('owner-card-reports'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(s.communityOwnerReports),
+                onTap: _busy ? null : () => openOwnerCardReports(context),
+              ),
             if (_pending.isNotEmpty) Text(s.communityPending),
             for (final proposal in _pending)
               ListTile(
@@ -184,6 +227,10 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
                         _preview = proposal;
                         _rights = false;
                       }),
+                trailing: TextButton(
+                  onPressed: _busy ? null : () => _run(() => _discard(proposal)),
+                  child: Text(s.communityDiscardProposal),
+                ),
               ),
             if (_decks.isEmpty)
               Text(s.communityNoSource)

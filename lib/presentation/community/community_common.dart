@@ -219,3 +219,22 @@ Future<void> offerCommunityVersion(
     }
   }
 }
+
+/// 作者撤展前确认；只有明确确认才发送带期望版本的撤展命令。
+Future<bool> confirmCommunityUnpublish(BuildContext context) async {
+  final s = stringsOf(context);
+  return await showDialog<bool>(
+        context: context,
+        animationStyle: motionStyleOf(context),
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(s.communityUnpublish),
+          content: Text(s.communityUnpublishConfirm),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
+            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.communityUnpublish)),
+          ],
+        ),
+      ) ??
+      false;
+}

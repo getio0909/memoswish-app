@@ -229,6 +229,15 @@ class CommunityVersionNotices extends Notifier<int> {
   }
 }
 
+/// 本人在当前源工作区的公开作者 ID，用于在预览中识别自己的作品；只有可发布的角色读取。
+final ownCommunityAuthorProvider = FutureProvider.autoDispose<String?>((ref) async {
+  if (!ref.watch(communityAccountProvider) || !{'owner', 'admin'}.contains(ref.watch(sessionProvider)?.user?.role)) {
+    return null;
+  }
+  ref.watch(communityRevisionProvider);
+  return (await ref.watch(communityRepositoryProvider).profile()).author?.publicAuthorId;
+}, retry: (_, _) => null);
+
 final publicSourceProvider = FutureProvider.autoDispose.family<PublicDeckDetail, String>((ref, id) {
   ref.watch(communityRevisionProvider);
   return ref.watch(communityRepositoryProvider).detail(id);

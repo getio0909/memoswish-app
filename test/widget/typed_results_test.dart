@@ -598,6 +598,32 @@ void main() {
     expect(repository.explainRequests.last.question, 'Attempted question');
   });
 
+  testWidgets('a pending paid explanation offers check again with the same request ID', (tester) async {
+    final pending = {
+      ...loadFixture('card-explanation.json'),
+      'provider': 'builtin-heuristic',
+      'operation': {'request_id': 'pending-request', 'disposition': 'pending'},
+    };
+    repository.explanation = liveResult(CardExplanation.fromJson(pending));
+    createContainer();
+    await pumpFeed(tester);
+    unawaited(showDeepExplainDrawer(tester.element(find.byType(FeedScreen)), card));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('explanation-pending')), findsOneWidget);
+    final firstId = repository.lastExplainRequestId;
+    expect(firstId, isNotEmpty);
+
+    repository.explanation = liveResult(
+      CardExplanation.fromJson({...loadFixture('card-explanation.json'), 'provider': 'openai:example-model'}),
+    );
+    await tester.ensureVisible(find.text(testZh.explainCheckAgain));
+    await tester.tap(find.text(testZh.explainCheckAgain));
+    await tester.pumpAndSettle();
+    expect(repository.lastExplainRequestId, firstId);
+    expect(repository.explainRequests, hasLength(2));
+    expect(find.byKey(const ValueKey('explanation-pending')), findsNothing);
+  });
+
   for (final locale in [const Locale('zh'), const Locale('en')]) {
     testWidgets('confirmed AI keeps follow-ups and fallback discloses its source in $locale', (tester) async {
       final s = lookupAppLocalizations(locale);

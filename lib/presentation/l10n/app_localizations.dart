@@ -1415,7 +1415,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：importHint
   ///
   /// In zh, this message translates to:
-  /// **'粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。'**
+  /// **'选择 .apkg 文件或 .json 卡组包，也可粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。'**
   String get contentImportHint;
 
   /// 私有内容管理：importDraft
@@ -3895,6 +3895,252 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'服务器繁忙或暂时不可用，请稍后重试。'**
   String get authServiceUnavailable;
+
+  /// Community controls: settings entry for hidden decks and blocked authors
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏的卡组和已屏蔽的作者'**
+  String get communityHiddenBlocked;
+
+  /// Community controls: settings entry subtitle
+  ///
+  /// In zh, this message translates to:
+  /// **'重新显示隐藏的社区卡组，或取消屏蔽作者。'**
+  String get communityHiddenBlockedHint;
+
+  /// Community controls: hidden decks heading
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏的卡组'**
+  String get communityHiddenDecks;
+
+  /// Community controls: no hidden decks
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有隐藏社区卡组。'**
+  String get communityHiddenDecksEmpty;
+
+  /// Community controls: unhide a deck
+  ///
+  /// In zh, this message translates to:
+  /// **'重新显示'**
+  String get communityUnhide;
+
+  /// Community controls: blocked authors heading
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽的作者'**
+  String get communityBlockedAuthors;
+
+  /// Community controls: no blocked authors
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有屏蔽作者。'**
+  String get communityBlockedAuthorsEmpty;
+
+  /// Community controls: unblock an author
+  ///
+  /// In zh, this message translates to:
+  /// **'取消屏蔽'**
+  String get communityUnblock;
+
+  /// Community lists: load the next page
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get communityLoadMore;
+
+  /// Community controls: hidden deck whose details can no longer be read
+  ///
+  /// In zh, this message translates to:
+  /// **'已不在社区目录中'**
+  String get communityUnavailableDeck;
+
+  /// Publish sheet: discard a pending proposal
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get communityDiscardProposal;
+
+  /// Publish sheet: proposal discarded notice
+  ///
+  /// In zh, this message translates to:
+  /// **'已放弃此提案。'**
+  String get communityProposalDiscarded;
+
+  /// Community: author removes a published deck
+  ///
+  /// In zh, this message translates to:
+  /// **'撤回发布'**
+  String get communityUnpublish;
+
+  /// Community: unpublish confirmation
+  ///
+  /// In zh, this message translates to:
+  /// **'要从社区目录撤下此卡组吗？新的学习者将无法找到或加入它。'**
+  String get communityUnpublishConfirm;
+
+  /// Community: unpublish done
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组已撤回发布。'**
+  String get communityUnpublished;
+
+  /// Community: open card reports on the author’s published decks
+  ///
+  /// In zh, this message translates to:
+  /// **'我发布的卡片收到的报告'**
+  String get communityOwnerReports;
+
+  /// Community: no open card reports
+  ///
+  /// In zh, this message translates to:
+  /// **'你发布的卡片暂无待处理报告。'**
+  String get communityOwnerReportsEmpty;
+
+  /// Community: reported card position and version
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {position} 张卡 · 版本 {version}'**
+  String communityReportedCard(int position, int version);
+
+  /// Content editor: delete card action
+  ///
+  /// In zh, this message translates to:
+  /// **'删除卡片'**
+  String get contentDeleteCard;
+
+  /// Content editor: delete card confirmation
+  ///
+  /// In zh, this message translates to:
+  /// **'要永久删除这张卡片吗？此操作无法撤销。'**
+  String get contentDeleteCardConfirm;
+
+  /// Content editor: card deleted notice
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片已删除。'**
+  String get contentCardDeleted;
+
+  /// Settings: plan usage screen title
+  ///
+  /// In zh, this message translates to:
+  /// **'本月用量'**
+  String get usageTitle;
+
+  /// Settings: plan usage entry subtitle
+  ///
+  /// In zh, this message translates to:
+  /// **'查看此工作区本月额度的使用情况。'**
+  String get usageHint;
+
+  /// Usage: billing period label
+  ///
+  /// In zh, this message translates to:
+  /// **'统计周期：{period}'**
+  String usagePeriod(String period);
+
+  /// Usage: TTS characters metric
+  ///
+  /// In zh, this message translates to:
+  /// **'语音合成字符'**
+  String get usageTtsChars;
+
+  /// Usage: MCP calls metric
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体（MCP）调用'**
+  String get usageMcpCalls;
+
+  /// Usage: card writes metric
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片写入'**
+  String get usageCardWrites;
+
+  /// Usage: used of a monthly limit
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {used} / {limit}'**
+  String usageOf(String used, String limit);
+
+  /// Usage: used without a limit
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {used} · 不限额'**
+  String usageNoLimit(String used);
+
+  /// Usage: reserved but not yet settled amount
+  ///
+  /// In zh, this message translates to:
+  /// **'{held} 为进行中的任务预留'**
+  String usageHeld(String held);
+
+  /// Usage: load failed
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取用量。'**
+  String get usageUnavailable;
+
+  /// Button that opens the system file picker for a deck file to import.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择文件'**
+  String get contentChooseFile;
+
+  /// Subtitle under the chosen deck file name.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以导入，请在下方选择导入为草稿或直接发布。'**
+  String get contentFileChosen;
+
+  /// Tooltip of the button that removes the chosen import file.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除文件，改为粘贴'**
+  String get contentClearFile;
+
+  /// Shown when the chosen import file exceeds the size limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件超过 {megabytes} MiB，无法导入。'**
+  String contentFileTooLarge(int megabytes);
+
+  /// Shown when the chosen import file has an unsupported extension.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择 .apkg 文件或 .json 卡组包。'**
+  String get contentFileUnsupported;
+
+  /// Shown when the chosen import file could not be read.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取该文件，请重新选择。'**
+  String get contentFileUnreadable;
+
+  /// Button that exports the open deck as a portable JSON file and opens the share sheet.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出为文件'**
+  String get contentExportFile;
+
+  /// Confirmation after the deck export file was handed to the share sheet.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组文件已准备好分享'**
+  String get contentExported;
+
+  /// Shown when the server accepted a paid explanation that is still running.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整解释仍在生成，先显示要点整理。'**
+  String get explainStillPreparing;
+
+  /// Button that fetches a still-running server explanation with the same request ID, without a new charge.
+  ///
+  /// In zh, this message translates to:
+  /// **'再次查看'**
+  String get explainCheckAgain;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

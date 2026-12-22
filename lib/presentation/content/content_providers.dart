@@ -2,10 +2,14 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../data/api/content_repository.dart';
+import '../../data/storage/deck_files.dart';
 import '../../data/storage/prefs_stores.dart';
 import '../../domain/repositories/content_repository.dart';
 import '../providers.dart';
@@ -33,4 +37,25 @@ final contentRepositoryProvider = Provider<ContentRepository>((ref) {
     unawaited(repository.retire());
   });
   return repository;
+});
+
+/// 卡组文件的系统选择与分享；会话结束时删除留在分享目录中的导出副本。
+final deckFileTransferProvider = Provider<DeckFileTransfer>((ref) {
+  ref.watch(accountScopeProvider);
+  final transfer = SystemDeckFileTransfer(
+    shareFile: (path) async {
+      if (Platform.isLinux) return saveDeckExportCopy(path);
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(path)], sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1)),
+      );
+      return true;
+    },
+  );
+  final resources = ref.read(sessionResourcesProvider);
+  resources.register(transfer.erase);
+  ref.onDispose(() {
+    resources.unregister(transfer.erase);
+    unawaited(transfer.erase().catchError((Object _) {}));
+  });
+  return transfer;
 });

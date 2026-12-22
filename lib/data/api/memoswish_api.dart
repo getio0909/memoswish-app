@@ -334,7 +334,15 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/usage`（获取当前租户套餐配额与用量摘要）。
   Future<Map<String, Object?>> fetchUsage() async {
     if (isOfflineDemo) {
-      return const {'plan': 'self-hosted', 'cards_used': 5, 'cards_limit': 10000, 'tts_chars_used': 320};
+      return const {
+        'tenant_id': 'demo_tenant',
+        'plan': 'self-hosted',
+        'metrics': [
+          {'metric': 'tts_chars', 'used': 320, 'held': 0, 'uncertain': 0, 'limit': null},
+          {'metric': 'mcp_calls', 'used': 0, 'held': 0, 'uncertain': 0, 'limit': null},
+          {'metric': 'card_writes', 'used': 5, 'held': 0, 'uncertain': 0, 'limit': 10000},
+        ],
+      };
     }
     return Map<String, Object?>.from(asJsonMap(await _get('/v1/usage')));
   }

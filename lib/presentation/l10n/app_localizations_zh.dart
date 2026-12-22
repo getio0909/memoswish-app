@@ -708,7 +708,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      '粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。';
+      '选择 .apkg 文件或 .json 卡组包，也可粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。';
 
   @override
   String get contentImportDraft => '导入为草稿';
@@ -2083,4 +2083,139 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authServiceUnavailable => '服务器繁忙或暂时不可用，请稍后重试。';
+
+  @override
+  String get communityHiddenBlocked => '已隐藏的卡组和已屏蔽的作者';
+
+  @override
+  String get communityHiddenBlockedHint => '重新显示隐藏的社区卡组，或取消屏蔽作者。';
+
+  @override
+  String get communityHiddenDecks => '已隐藏的卡组';
+
+  @override
+  String get communityHiddenDecksEmpty => '你还没有隐藏社区卡组。';
+
+  @override
+  String get communityUnhide => '重新显示';
+
+  @override
+  String get communityBlockedAuthors => '已屏蔽的作者';
+
+  @override
+  String get communityBlockedAuthorsEmpty => '你还没有屏蔽作者。';
+
+  @override
+  String get communityUnblock => '取消屏蔽';
+
+  @override
+  String get communityLoadMore => '加载更多';
+
+  @override
+  String get communityUnavailableDeck => '已不在社区目录中';
+
+  @override
+  String get communityDiscardProposal => '放弃';
+
+  @override
+  String get communityProposalDiscarded => '已放弃此提案。';
+
+  @override
+  String get communityUnpublish => '撤回发布';
+
+  @override
+  String get communityUnpublishConfirm => '要从社区目录撤下此卡组吗？新的学习者将无法找到或加入它。';
+
+  @override
+  String get communityUnpublished => '卡组已撤回发布。';
+
+  @override
+  String get communityOwnerReports => '我发布的卡片收到的报告';
+
+  @override
+  String get communityOwnerReportsEmpty => '你发布的卡片暂无待处理报告。';
+
+  @override
+  String communityReportedCard(int position, int version) {
+    return '第 $position 张卡 · 版本 $version';
+  }
+
+  @override
+  String get contentDeleteCard => '删除卡片';
+
+  @override
+  String get contentDeleteCardConfirm => '要永久删除这张卡片吗？此操作无法撤销。';
+
+  @override
+  String get contentCardDeleted => '卡片已删除。';
+
+  @override
+  String get usageTitle => '本月用量';
+
+  @override
+  String get usageHint => '查看此工作区本月额度的使用情况。';
+
+  @override
+  String usagePeriod(String period) {
+    return '统计周期：$period';
+  }
+
+  @override
+  String get usageTtsChars => '语音合成字符';
+
+  @override
+  String get usageMcpCalls => '智能体（MCP）调用';
+
+  @override
+  String get usageCardWrites => '卡片写入';
+
+  @override
+  String usageOf(String used, String limit) {
+    return '已用 $used / $limit';
+  }
+
+  @override
+  String usageNoLimit(String used) {
+    return '已用 $used · 不限额';
+  }
+
+  @override
+  String usageHeld(String held) {
+    return '$held 为进行中的任务预留';
+  }
+
+  @override
+  String get usageUnavailable => '暂时无法读取用量。';
+
+  @override
+  String get contentChooseFile => '选择文件';
+
+  @override
+  String get contentFileChosen => '可以导入，请在下方选择导入为草稿或直接发布。';
+
+  @override
+  String get contentClearFile => '移除文件，改为粘贴';
+
+  @override
+  String contentFileTooLarge(int megabytes) {
+    return '文件超过 $megabytes MiB，无法导入。';
+  }
+
+  @override
+  String get contentFileUnsupported => '请选择 .apkg 文件或 .json 卡组包。';
+
+  @override
+  String get contentFileUnreadable => '无法读取该文件，请重新选择。';
+
+  @override
+  String get contentExportFile => '导出为文件';
+
+  @override
+  String get contentExported => '卡组文件已准备好分享';
+
+  @override
+  String get explainStillPreparing => '完整解释仍在生成，先显示要点整理。';
+
+  @override
+  String get explainCheckAgain => '再次查看';
 }

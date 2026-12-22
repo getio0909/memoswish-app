@@ -923,7 +923,7 @@
   "@contentInstall": {
     "description": "私有内容管理：install"
   },
-  "contentImportHint": "Paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.",
+  "contentImportHint": "Choose an .apkg file or a .json deck pack, or paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.",
   "@contentImportHint": {
     "description": "私有内容管理：importHint"
   },
@@ -2877,5 +2877,205 @@
   "authServiceUnavailable": "The server is busy or temporarily unavailable. Try again in a moment.",
   "@authServiceUnavailable": {
     "description": "登录或注册时服务器繁忙或暂时不可用的提示"
+  },
+  "communityHiddenBlocked": "Hidden decks and blocked authors",
+  "@communityHiddenBlocked": {
+    "description": "Community controls: settings entry for hidden decks and blocked authors"
+  },
+  "communityHiddenBlockedHint": "Show hidden community decks again or unblock authors.",
+  "@communityHiddenBlockedHint": {
+    "description": "Community controls: settings entry subtitle"
+  },
+  "communityHiddenDecks": "Hidden decks",
+  "@communityHiddenDecks": {
+    "description": "Community controls: hidden decks heading"
+  },
+  "communityHiddenDecksEmpty": "You haven’t hidden any community decks.",
+  "@communityHiddenDecksEmpty": {
+    "description": "Community controls: no hidden decks"
+  },
+  "communityUnhide": "Show again",
+  "@communityUnhide": {
+    "description": "Community controls: unhide a deck"
+  },
+  "communityBlockedAuthors": "Blocked authors",
+  "@communityBlockedAuthors": {
+    "description": "Community controls: blocked authors heading"
+  },
+  "communityBlockedAuthorsEmpty": "You haven’t blocked any authors.",
+  "@communityBlockedAuthorsEmpty": {
+    "description": "Community controls: no blocked authors"
+  },
+  "communityUnblock": "Unblock",
+  "@communityUnblock": {
+    "description": "Community controls: unblock an author"
+  },
+  "communityLoadMore": "Load more",
+  "@communityLoadMore": {
+    "description": "Community lists: load the next page"
+  },
+  "communityUnavailableDeck": "No longer available in the catalog",
+  "@communityUnavailableDeck": {
+    "description": "Community controls: hidden deck whose details can no longer be read"
+  },
+  "communityDiscardProposal": "Discard",
+  "@communityDiscardProposal": {
+    "description": "Publish sheet: discard a pending proposal"
+  },
+  "communityProposalDiscarded": "Proposal discarded.",
+  "@communityProposalDiscarded": {
+    "description": "Publish sheet: proposal discarded notice"
+  },
+  "communityUnpublish": "Unpublish",
+  "@communityUnpublish": {
+    "description": "Community: author removes a published deck"
+  },
+  "communityUnpublishConfirm": "Remove this deck from the community catalog? New learners won’t be able to find or add it.",
+  "@communityUnpublishConfirm": {
+    "description": "Community: unpublish confirmation"
+  },
+  "communityUnpublished": "Deck unpublished.",
+  "@communityUnpublished": {
+    "description": "Community: unpublish done"
+  },
+  "communityOwnerReports": "Reports on my published cards",
+  "@communityOwnerReports": {
+    "description": "Community: open card reports on the author’s published decks"
+  },
+  "communityOwnerReportsEmpty": "No open reports on your published cards.",
+  "@communityOwnerReportsEmpty": {
+    "description": "Community: no open card reports"
+  },
+  "communityReportedCard": "Card {position} · version {version}",
+  "@communityReportedCard": {
+    "description": "Community: reported card position and version",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "contentDeleteCard": "Delete card",
+  "@contentDeleteCard": {
+    "description": "Content editor: delete card action"
+  },
+  "contentDeleteCardConfirm": "Delete this card permanently? This can’t be undone.",
+  "@contentDeleteCardConfirm": {
+    "description": "Content editor: delete card confirmation"
+  },
+  "contentCardDeleted": "Card deleted.",
+  "@contentCardDeleted": {
+    "description": "Content editor: card deleted notice"
+  },
+  "usageTitle": "Usage this month",
+  "@usageTitle": {
+    "description": "Settings: plan usage screen title"
+  },
+  "usageHint": "See how much of this workspace’s monthly limits you’ve used.",
+  "@usageHint": {
+    "description": "Settings: plan usage entry subtitle"
+  },
+  "usagePeriod": "Period: {period}",
+  "@usagePeriod": {
+    "description": "Usage: billing period label",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "usageTtsChars": "Speech characters",
+  "@usageTtsChars": {
+    "description": "Usage: TTS characters metric"
+  },
+  "usageMcpCalls": "Agent (MCP) calls",
+  "@usageMcpCalls": {
+    "description": "Usage: MCP calls metric"
+  },
+  "usageCardWrites": "Card writes",
+  "@usageCardWrites": {
+    "description": "Usage: card writes metric"
+  },
+  "usageOf": "{used} of {limit} used",
+  "@usageOf": {
+    "description": "Usage: used of a monthly limit",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "usageNoLimit": "{used} used · no limit",
+  "@usageNoLimit": {
+    "description": "Usage: used without a limit",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "usageHeld": "{held} reserved for work in progress",
+  "@usageHeld": {
+    "description": "Usage: reserved but not yet settled amount",
+    "placeholders": {
+      "held": {
+        "type": "String"
+      }
+    }
+  },
+  "usageUnavailable": "Usage isn’t available right now.",
+  "@usageUnavailable": {
+    "description": "Usage: load failed"
+  },
+  "contentChooseFile": "Choose file",
+  "@contentChooseFile": {
+    "description": "Button that opens the system file picker for a deck file to import."
+  },
+  "contentFileChosen": "Ready to import. Choose drafts or publish below.",
+  "@contentFileChosen": {
+    "description": "Subtitle under the chosen deck file name."
+  },
+  "contentClearFile": "Remove file and paste instead",
+  "@contentClearFile": {
+    "description": "Tooltip of the button that removes the chosen import file."
+  },
+  "contentFileTooLarge": "This file is larger than {megabytes} MiB, so it can’t be imported.",
+  "@contentFileTooLarge": {
+    "description": "Shown when the chosen import file exceeds the size limit.",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "contentFileUnsupported": "Choose an .apkg file or a .json deck pack.",
+  "@contentFileUnsupported": {
+    "description": "Shown when the chosen import file has an unsupported extension."
+  },
+  "contentFileUnreadable": "The file couldn’t be read. Try choosing it again.",
+  "@contentFileUnreadable": {
+    "description": "Shown when the chosen import file could not be read."
+  },
+  "contentExportFile": "Export as file",
+  "@contentExportFile": {
+    "description": "Button that exports the open deck as a portable JSON file and opens the share sheet."
+  },
+  "contentExported": "Deck file ready to share",
+  "@contentExported": {
+    "description": "Confirmation after the deck export file was handed to the share sheet."
+  },
+  "explainStillPreparing": "The full explanation is still being prepared. This is a quick summary for now.",
+  "@explainStillPreparing": {
+    "description": "Shown when the server accepted a paid explanation that is still running."
+  },
+  "explainCheckAgain": "Check again",
+  "@explainCheckAgain": {
+    "description": "Button that fetches a still-running server explanation with the same request ID, without a new charge."
   }
 }
