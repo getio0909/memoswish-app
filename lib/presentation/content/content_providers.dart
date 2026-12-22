@@ -41,7 +41,8 @@ final contentRepositoryProvider = Provider<ContentRepository>((ref) {
 
 /// 卡组文件的系统选择与分享；会话结束时删除留在分享目录中的导出副本。
 final deckFileTransferProvider = Provider<DeckFileTransfer>((ref) {
-  ref.watch(accountScopeProvider);
+  // 续期会退役旧实例但账户范围不变，因此按会话重建。
+  ref.watch(sessionProvider);
   final transfer = SystemDeckFileTransfer(
     shareFile: (path) async {
       if (Platform.isLinux) return saveDeckExportCopy(path);

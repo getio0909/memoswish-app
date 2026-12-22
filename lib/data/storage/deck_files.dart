@@ -119,19 +119,35 @@ class SystemDeckFileTransfer implements DeckFileTransfer {
     }
   }
 
+  Future<void> _writing = Future.value();
+  bool _erased = false;
+
   @override
   Future<bool> share(String fileName, List<int> bytes) async {
+    if (_erased) throw StateError('Deck export erased');
+    final writing = _writing.then((_) => _write(fileName, bytes));
+    _writing = writing.then<void>((_) {}, onError: (Object _) {});
+    final path = await writing;
+    // 写入期间会话已结束时，副本由 erase 删除，不再交给系统分享。
+    if (_erased) throw StateError('Deck export erased');
+    return shareFile(path);
+  }
+
+  Future<String> _write(String fileName, List<int> bytes) async {
+    if (_erased) throw StateError('Deck export erased');
     final root = await temporaryDirectory();
     final directory = Directory('${root.path}/$exportFolder');
     if (await directory.exists()) await directory.delete(recursive: true);
     await directory.create(recursive: true);
     final file = File('${directory.path}/$fileName');
     await file.writeAsBytes(bytes, flush: true);
-    return shareFile(file.path);
+    return file.path;
   }
 
-  /// 会话结束时删除留在分享目录中的导出副本。
+  /// 会话结束时关闭新导出，等待进行中的写入，再删除留在分享目录中的导出副本。
   Future<void> erase() async {
+    _erased = true;
+    await _writing;
     final root = await temporaryDirectory();
     final directory = Directory('${root.path}/$exportFolder');
     if (await directory.exists()) await directory.delete(recursive: true);

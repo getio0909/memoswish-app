@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -77,6 +78,28 @@ void main() {
     expect(await File(shared.last).readAsBytes(), [2]);
     await files.erase();
     expect(await Directory('${temporary.path}/${SystemDeckFileTransfer.exportFolder}').exists(), isFalse);
+  });
+
+  test('erase waits for a running export, removes its file and never shares it', () async {
+    final shared = <String>[];
+    final directory = Completer<Directory>();
+    final files = SystemDeckFileTransfer(
+      shareFile: (path) async {
+        shared.add(path);
+        return true;
+      },
+      cacheDirectory: () async => cache,
+      temporaryDirectory: () => directory.future,
+    );
+    final sharing = expectLater(files.share('late.memoswish.json', [1]), throwsStateError);
+    await pumpEventQueue();
+    final erasing = files.erase();
+    directory.complete(temporary);
+    await sharing;
+    await erasing;
+    expect(shared, isEmpty);
+    expect(await Directory('${temporary.path}/${SystemDeckFileTransfer.exportFolder}').exists(), isFalse);
+    await expectLater(files.share('after.memoswish.json', [2]), throwsStateError);
   });
 
   test('the Linux save copy goes where the user chose and a cancel reports nothing saved', () async {
