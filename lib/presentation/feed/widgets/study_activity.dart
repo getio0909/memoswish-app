@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../../../domain/domain.dart';
 import '../../l10n/localization.dart';
+import '../../layout/section_card.dart';
 import '../../providers.dart';
 
 /// 旧服务端没有该接口，调用方先检查 [ServerInfo.supportsStudyInsights]。
@@ -80,16 +81,30 @@ class _StudyActivitySectionState extends ConsumerState<StudyActivitySection> {
         ] else if (activity == null)
           const Center(child: CircularProgressIndicator())
         else ...[
-          Text(
-            s.activityStreak(activity.streakDays),
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.primary),
+          SectionCard(
+            padding: const EdgeInsets.all(16),
+            spacing: 4,
+            children: [
+              Row(
+                spacing: 6,
+                children: [
+                  Icon(Icons.local_fire_department, size: 22, color: colors.secondary),
+                  Expanded(
+                    child: Text(
+                      s.activityStreak(activity.streakDays),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: colors.secondary),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(s.activityReviews, style: caption),
+              _DayBars(days: activity.reviews, color: colors.tertiary),
+              const SizedBox(height: 8),
+              Text(s.activityUpcoming, style: caption),
+              _DayBars(days: activity.upcoming, color: colors.secondary),
+            ],
           ),
-          const SizedBox(height: 12),
-          Text(s.activityReviews, style: caption),
-          _DayBars(days: activity.reviews, color: colors.primary),
-          const SizedBox(height: 12),
-          Text(s.activityUpcoming, style: caption),
-          _DayBars(days: activity.upcoming, color: colors.tertiary),
         ],
       ],
     );

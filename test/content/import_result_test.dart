@@ -15,6 +15,7 @@ import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/file_target.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/fakes.dart';
@@ -190,7 +191,10 @@ Future<AppLocalizations> _openImport(
 }
 
 Future<void> _tap(WidgetTester tester, String label) async {
-  final action = find.widgetWithText(FilledButton, label);
+  final action = find.ancestor(
+    of: find.text(label),
+    matching: find.byWidgetPredicate((widget) => widget is FilledButton || widget is ListTile || widget is FileTarget),
+  );
   await tester.ensureVisible(action);
   await tester.pumpAndSettle();
   await tester.tap(action);

@@ -69,6 +69,14 @@ Widget app(ControlsApi api, {Locale locale = const Locale('en'), double scale = 
         body: LearningControlsPanel(api: api, onSaved: onSaved),
       ),
     );
+
+/// 重新加载在页面末尾，先滚动到可见。
+Future<void> tapReload(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Reload'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Reload'));
+}
+
 void main() {
   test('learning controls require the integrated 2.22 protocol minor', () {
     for (final version in ['2.18.0', '2.21.0', '2.22.0', '2.23.0', '3.0.0']) {
@@ -162,7 +170,7 @@ void main() {
 
     // 从未设置过上限时也要能开启。
     api.newCardsToday = 0;
-    await tester.tap(find.text('Reload'));
+    await tapReload(tester);
     await tester.pumpAndSettle();
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-none'))).selected, isTrue);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-10'))).onSelected, isNotNull);
@@ -171,11 +179,13 @@ void main() {
       ..newCardsPerDay = 12
       ..newCardsToday = 3
       ..recommendedRetention = 0.86;
-    await tester.tap(find.text('Reload'));
+    await tapReload(tester);
     await tester.pumpAndSettle();
     expect(find.text('3 new cards today'), findsOneWidget);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-12'))).selected, isTrue);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('daily-new-20')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('daily-new-20')));
     await tester.pumpAndSettle();
     expect(api.mutations.single.toJson(), {
@@ -214,7 +224,7 @@ void main() {
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNull);
     expect(api.mutations.length, 1);
     await tester.ensureVisible(find.text('Reload'));
-    await tester.tap(find.text('Reload'));
+    await tapReload(tester);
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNotNull);
   });

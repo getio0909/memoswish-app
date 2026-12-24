@@ -802,6 +802,8 @@ void main() {
       Future<void> choose(String label) async {
         await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(s.settings));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(s.settings).hitTestable());
         await tester.pumpAndSettle();
         final tile = find.byKey(const ValueKey('card-text-size'));
@@ -1135,6 +1137,9 @@ void main() {
               await capture('interface-language', golden: false);
               await tester.binding.handlePopRoute();
               await tester.pumpAndSettle();
+              // 回到开头再截图，避免对比度采样落在屏幕边缘的半行文字上。
+              await tester.ensureVisible(find.byKey(const ValueKey('manage-account')));
+              await tester.pumpAndSettle();
             }
             await capture('settings');
             final manageAccount = tester.getRect(find.byKey(const ValueKey('manage-account')));
@@ -1408,7 +1413,10 @@ void main() {
                 expect(_expectDock(tester, s, primary: s.communityJoin), ownDock);
                 final zone = tester.getRect(find.byKey(const ValueKey('study-content-zone')).hitTestable());
                 expect((promptRect.center.dy - zone.top) / zone.height, closeTo(.4, .08));
-                expect(zone.bottom - tester.getRect(byline).bottom, closeTo(12, .01));
+                // 署名到卡片内缘 12 dp；测得的范围另含 4 dp 外边距和 1 dp 边框。
+                final face = tester.getRect(find.byKey(const ValueKey('study-front-card')).hitTestable());
+                expect(face.bottom, lessThanOrEqualTo(zone.bottom));
+                expect(face.bottom - 5 - tester.getRect(byline).bottom, closeTo(12, .01));
               }
 
               Future<void> capture(String face) async {

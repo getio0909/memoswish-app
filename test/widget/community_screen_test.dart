@@ -1733,8 +1733,8 @@ void main() {
     expect(find.text(session.user!.displayName), findsOneWidget);
     expect(find.textContaining('public server'), findsOneWidget);
     expect(find.text(session.baseUrl), findsNothing);
-    expect(find.textContaining(RegExp(r'^Due [0-9]+$')), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^Studied [0-9]+$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Due [0-9]+$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Studied [0-9]+$')), findsOneWidget);
     expect(find.text('Review history and favorites'), findsOneWidget);
     expect(find.text('Create and edit decks'), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Manage access'), findsOneWidget);

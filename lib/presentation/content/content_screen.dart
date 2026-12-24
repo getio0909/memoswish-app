@@ -14,8 +14,10 @@ import '../../domain/domain.dart';
 import '../../domain/repositories/content_repository.dart';
 import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
+import '../layout/file_target.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
 import '../providers.dart';
 import 'card_editor_controller.dart';
 import 'content_providers.dart';
@@ -180,7 +182,8 @@ class _WorkspaceState extends State<_Workspace> {
       mode = deck == null ? 'home' : 'deck';
     });
     if (deck == null) _load();
-    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)));
+    ScaffoldMessenger.of(context)
+        .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)), tone: MessageTone.success);
   }
 
   /// 删除前确认；卡片与复习进度随卡组一起移除。
@@ -209,7 +212,8 @@ class _WorkspaceState extends State<_Workspace> {
         cards = [];
         mode = 'home';
       });
-      ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.contentDeckDeleted)));
+      ScaffoldMessenger.of(context)
+          .showMotionSnackBar(SnackBar(content: Text(s.contentDeckDeleted)), tone: MessageTone.success);
     });
   }
 
@@ -273,7 +277,8 @@ class _WorkspaceState extends State<_Workspace> {
     final pack = await widget.repository.exportPortable(current.id);
     final delivered = await widget.files.share(deckExportFileName(current.title), encodeDeckExport(pack.toJson()));
     if (delivered && mounted) {
-      ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentExported)));
+      ScaffoldMessenger.of(context)
+          .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentExported)), tone: MessageTone.success);
     }
   });
 
@@ -334,6 +339,10 @@ class _WorkspaceState extends State<_Workspace> {
     });
   }
 
+  /// 一类操作一行，图标帮助扫读。
+  Widget _row(IconData icon, String label, VoidCallback action) =>
+      ListTile(leading: Icon(icon), title: Text(label), enabled: !busy, onTap: busy ? null : action);
+
   Widget _button(String label, VoidCallback? action) => FilledButton.tonal(
     style: const ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
@@ -369,17 +378,30 @@ class _WorkspaceState extends State<_Workspace> {
     switch (mode) {
       case 'home':
         children.addAll([
-          if (decks.isEmpty) Text(s.contentEmpty),
-          if (widget.canEdit)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          if (decks.isEmpty)
+            Text(s.contentEmpty)
+          else
+            SectionCard(
               children: [
-                _button(s.contentCreate, () {
+                for (final item in decks)
+                  ListTile(
+                    leading: const Icon(Icons.style_outlined),
+                    title: Text(item.title),
+                    subtitle: item.description.isEmpty ? null : Text(item.description),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: busy ? null : () => _openDeck(item),
+                  ),
+              ],
+            ),
+          if (widget.canEdit)
+            SectionCard(
+              children: [
+                _row(Icons.add, s.contentCreate, () {
                   _newDeckFields();
                   setState(() => mode = 'create');
                 }),
-                _button(
+                _row(
+                  Icons.auto_stories_outlined,
                   s.contentStarter,
                   () => _run(() async {
                     final result = await widget.repository.starters();
@@ -391,27 +413,23 @@ class _WorkspaceState extends State<_Workspace> {
                     }
                   }),
                 ),
-                _button(
+                _row(
+                  Icons.upload_file,
                   s.contentImport,
                   () => setState(() {
                     mode = 'import';
                     fileNotice = null;
                   }),
                 ),
-                _button(s.contentPaste, () {
+                _row(Icons.content_paste, s.contentPaste, () {
                   _newDeckFields();
                   setState(() => mode = 'paste');
                 }),
-                _button(s.contentAgent, () => setState(() => mode = 'agent')),
+                _row(Icons.hub_outlined, s.contentAgent, () => setState(() => mode = 'agent')),
               ],
             ),
-          for (final item in decks)
-            ListTile(
-              title: Text(item.title),
-              subtitle: Text(item.description),
-              onTap: busy ? null : () => _openDeck(item),
-            ),
-          _button(s.contentRetry, _load),
+          // 加载失败时上方已有重试按钮。
+          if (!failed) _button(s.contentRetry, _load),
         ]);
       case 'import-result':
         children.addAll([
@@ -423,8 +441,14 @@ class _WorkspaceState extends State<_Workspace> {
         ]);
       case 'deck':
         children.addAll([
-          _button(s.contentStudy, () => Navigator.of(context).pop(deck!.id)),
           Text(deck!.title, style: Theme.of(context).textTheme.headlineSmall),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: busy ? null : () => Navigator.of(context).pop(deck!.id),
+              child: Text(s.contentStudy),
+            ),
+          ),
           if (widget.canEdit)
             Wrap(
               spacing: 8,
@@ -446,18 +470,24 @@ class _WorkspaceState extends State<_Workspace> {
               ],
             ),
           _button(s.contentExportFile, _exportFile),
-          for (final item in cards)
-            ListTile(
-              title: Text(item.front.title),
-              subtitle: Text(
-                '${item.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(item.revision)}',
-              ),
-              onTap: busy
-                  ? null
-                  : () => setState(() {
-                      selected = item;
-                      mode = 'card';
-                    }),
+          if (cards.isNotEmpty)
+            SectionCard(
+              children: [
+                for (final item in cards)
+                  ListTile(
+                    title: Text(item.front.title),
+                    subtitle: Text(
+                      '${item.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(item.revision)}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: busy
+                        ? null
+                        : () => setState(() {
+                            selected = item;
+                            mode = 'card';
+                          }),
+                  ),
+              ],
             ),
           Wrap(
             spacing: 8,
@@ -601,12 +631,16 @@ class _WorkspaceState extends State<_Workspace> {
       case 'import':
         final file = importFile;
         children.addAll([
-          Text(s.contentImportHint),
-          Wrap(spacing: 8, runSpacing: 8, children: [_button(s.contentChooseFile, _pickFile)]),
+          FileTarget(label: s.contentChooseFile, hint: s.contentImportHint, onTap: busy ? null : _pickFile),
           if (fileNotice != null) Semantics(liveRegion: true, child: Text(fileNotice!)),
           if (file != null)
             ListTile(
               key: const ValueKey('import-file'),
+              tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
               leading: const Icon(Icons.description_outlined),
               title: Text(file.name),
               subtitle: Text(s.contentFileChosen),

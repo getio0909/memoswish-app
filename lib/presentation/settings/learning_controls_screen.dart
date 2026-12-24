@@ -11,6 +11,7 @@ import '../feed/feed_controller.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
 import '../providers.dart';
 
 bool supportsLearningControls(Session? session) {
@@ -176,9 +177,9 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
       _resumed.add(control.cardId);
       setState(() => hidden = hidden.where((item) => item.cardId != control.cardId).toList());
       widget.onSaved?.call();
-      messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsSaved)));
+      messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsSaved)), tone: MessageTone.success);
     } catch (_) {
-      if (mounted) messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsUnsaved)));
+      if (mounted) messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsUnsaved)), tone: MessageTone.error);
     } finally {
       if (mounted) setState(() => resuming.remove(control.cardId));
     }
@@ -202,87 +203,122 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final p = preferences;
+    final theme = Theme.of(context);
+    final help = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    const inset = EdgeInsets.all(16);
     return ScreenList(
       padding: const EdgeInsets.all(16),
+      spacing: ReadingLayout.gap,
       children: [
         if (busy) ...[const LinearProgressIndicator(), Text(s.controlsSaving)],
         if (failed) Semantics(liveRegion: true, child: Text(s.controlsUnsaved)),
         if (saved) Semantics(liveRegion: true, child: Text(s.controlsSaved)),
-        OutlinedButton(onPressed: busy ? null : _load, child: Text(s.controlsReload)),
         // 旧服务端不返回今日新卡数，也就不支持每日上限。
-        if (p case LearnerPreferences(:final newCardsToday?, :final newCardsPerDay)) ...[
-          Text(s.dailyNewTitle, style: Theme.of(context).textTheme.titleLarge),
-          Text(s.dailyNewHelp),
-          Text(s.dailyNewToday(newCardsToday)),
-          Wrap(
-            spacing: 8,
+        if (p case LearnerPreferences(:final newCardsToday?, :final newCardsPerDay))
+          SectionCard(
+            title: s.dailyNewTitle,
+            padding: inset,
+            spacing: 12,
             children: [
-              for (final limit in <int?>{null, 5, 10, 20, 50, newCardsPerDay})
-                ChoiceChip(
-                  key: ValueKey('daily-new-${limit ?? 'none'}'),
-                  label: Text(limit == null ? s.dailyNewNoLimit : localizedNumber(context, limit)),
-                  selected: limit == newCardsPerDay,
-                  onSelected: busy || failed || limit == newCardsPerDay ? null : (_) => _setDailyLimit(p, limit),
-                ),
+              Text(s.dailyNewHelp, style: help),
+              Wrap(
+                spacing: ReadingLayout.gap,
+                children: [
+                  for (final limit in <int?>{null, 5, 10, 20, 50, newCardsPerDay})
+                    ChoiceChip(
+                      key: ValueKey('daily-new-${limit ?? 'none'}'),
+                      label: Text(limit == null ? s.dailyNewNoLimit : localizedNumber(context, limit)),
+                      selected: limit == newCardsPerDay,
+                      // 当前选项保持可用外观，再次点按不会重复提交。
+                      onSelected: busy || failed
+                          ? null
+                          : (_) {
+                              if (limit != newCardsPerDay) _setDailyLimit(p, limit);
+                            },
+                    ),
+                ],
+              ),
+              Text(s.dailyNewToday(newCardsToday)),
             ],
           ),
-          const Divider(),
-        ],
-        Text(s.retentionLabel, style: Theme.of(context).textTheme.titleLarge),
-        Text(s.retentionHelp),
-        if (p != null) ...[
-          Semantics(
-            label: s.retentionLabel,
-            child: Slider(
-              value: value.clamp(0.5, 0.99),
-              min: 0.5,
-              max: 0.99,
-              divisions: 49,
-              label: s.hitRate(value),
-              semanticFormatterCallback: s.hitRate,
-              onChanged: busy || failed
-                  ? null
-                  : (v) => setState(() {
-                      value = v;
-                      saved = false;
-                    }),
-            ),
-          ),
-          Text(s.hitRate(value)),
-          if (p.recommendedRetention case final recommended? when recommended != p.effectiveRetention) ...[
-            Text(s.retentionSuggested(s.hitRate(recommended))),
-            OutlinedButton(
-              key: const ValueKey('use-suggested-retention'),
-              onPressed: busy || failed ? null : () => _setRetention(p, recommended),
-              child: Text(s.retentionUseSuggested),
-            ),
-          ],
-          FilledButton(onPressed: busy || failed ? null : () => _setRetention(p, value), child: Text(s.controlsSave)),
-          TextButton(onPressed: busy || failed ? null : () => _setRetention(p, null), child: Text(s.controlsDefault)),
-        ],
-        const Divider(),
-        Text(s.hiddenCards, style: Theme.of(context).textTheme.titleLarge),
-        if (hidden.isEmpty && !busy) Text(s.hiddenEmpty),
-        for (final control in hidden)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SelectableText(control.cardTitle ?? control.cardId),
-                Text(control.suspended ? s.hiddenSuspended : s.hiddenBuried),
-                Tooltip(
-                  message: control.cardTitle ?? control.cardId,
-                  child: OutlinedButton(
-                    onPressed: busy || failed || resuming.contains(control.cardId) ? null : () => _resume(control),
-                    child: Text(s.resumeCard),
+        SectionCard(
+          title: s.retentionLabel,
+          padding: inset,
+          spacing: 12,
+          children: [
+            Text(s.retentionHelp, style: help),
+            if (p != null) ...[
+              Row(
+                spacing: ReadingLayout.gap,
+                children: [
+                  Text(s.hitRate(value), style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.primary)),
+                  Expanded(
+                    child: Semantics(
+                      label: s.retentionLabel,
+                      child: Slider(
+                        value: value.clamp(0.5, 0.99),
+                        min: 0.5,
+                        max: 0.99,
+                        divisions: 49,
+                        label: s.hitRate(value),
+                        semanticFormatterCallback: s.hitRate,
+                        onChanged: busy || failed
+                            ? null
+                            : (v) => setState(() {
+                                value = v;
+                                saved = false;
+                              }),
+                      ),
+                    ),
                   ),
+                ],
+              ),
+              FilledButton(
+                onPressed: busy || failed ? null : () => _setRetention(p, value),
+                child: Text(s.controlsSave),
+              ),
+              if (p.recommendedRetention case final recommended? when recommended != p.effectiveRetention) ...[
+                Text(s.retentionSuggested(s.hitRate(recommended)), style: help),
+                OutlinedButton(
+                  key: const ValueKey('use-suggested-retention'),
+                  onPressed: busy || failed ? null : () => _setRetention(p, recommended),
+                  child: Text(s.retentionUseSuggested),
                 ),
               ],
-            ),
-          ),
-        if (after != null)
-          OutlinedButton(onPressed: busy || failed ? null : () => _load(more: true), child: Text(s.hiddenMore)),
+              TextButton(
+                onPressed: busy || failed ? null : () => _setRetention(p, null),
+                child: Text(s.controlsDefault),
+              ),
+            ],
+          ],
+        ),
+        SectionCard(
+          title: s.hiddenCards,
+          padding: inset,
+          spacing: 12,
+          children: [
+            if (hidden.isEmpty && !busy) Text(s.hiddenEmpty, style: help),
+            for (final control in hidden)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(control.cardTitle ?? control.cardId, style: theme.textTheme.titleMedium),
+                  Text(control.suspended ? s.hiddenSuspended : s.hiddenBuried, style: help),
+                  const SizedBox(height: ReadingLayout.gap),
+                  Tooltip(
+                    message: control.cardTitle ?? control.cardId,
+                    child: OutlinedButton(
+                      onPressed: busy || failed || resuming.contains(control.cardId) ? null : () => _resume(control),
+                      child: Text(s.resumeCard),
+                    ),
+                  ),
+                ],
+              ),
+            if (after != null)
+              OutlinedButton(onPressed: busy || failed ? null : () => _load(more: true), child: Text(s.hiddenMore)),
+          ],
+        ),
+        TextButton.icon(onPressed: busy ? null : _load, icon: const Icon(Icons.refresh), label: Text(s.controlsReload)),
       ],
     );
   }

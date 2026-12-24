@@ -45,18 +45,20 @@ class FeedHeader extends StatelessWidget {
               ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton(
+              child: TextButton(
                 key: const ValueKey('deck-filter-button'),
                 focusNode: deckFocusNode,
                 onPressed: selectDeck,
-                style: OutlinedButton.styleFrom(
+                style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                 ),
                 child: Row(
                   children: [
                     Expanded(child: Text(deck, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    const Icon(Icons.arrow_drop_down),
+                    const Icon(Icons.expand_more),
                   ],
                 ),
               ),

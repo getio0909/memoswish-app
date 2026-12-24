@@ -56,13 +56,13 @@ class CommunityUpdateBanner extends StatelessWidget {
     return Semantics(
       container: true,
       child: Material(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 4, 4),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
           child: Row(
             children: [
-              Icon(Icons.system_update_alt, size: 20, color: theme.colorScheme.primary),
+              Icon(Icons.system_update_alt, size: 20, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
@@ -77,10 +77,13 @@ class CommunityUpdateBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
+              OutlinedButton(
                 key: const ValueKey('community-source-update'),
                 onPressed: onUpdate,
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.surfaceContainerLowest,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
                 child: Text(
                   s.communityUpdateAction,
                   semanticsLabel: s.catalogDeckAction(s.communityUpdateAction, title),

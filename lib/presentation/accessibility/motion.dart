@@ -22,12 +22,56 @@ class _MotionPageRoute<T> extends MaterialPageRoute<T> {
   Duration get reverseTransitionDuration => reduceMotion ? Duration.zero : super.reverseTransitionDuration;
 }
 
+/// 通知的性质，决定左侧图标；读屏只播报文字。
+enum MessageTone { info, success, error }
+
 extension MotionSnackBar on ScaffoldMessengerState {
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showMotionSnackBar(SnackBar snackBar) => showSnackBar(
-    snackBar,
+  /// 所有短通知都从这里显示，外观由主题统一，可用手势划走。
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showMotionSnackBar(
+    SnackBar snackBar, {
+    MessageTone tone = MessageTone.info,
+  }) => showSnackBar(
+    SnackBar(
+      key: snackBar.key,
+      content: _MessageContent(tone: tone, child: snackBar.content),
+      behavior: snackBar.behavior,
+      action: snackBar.action,
+      duration: snackBar.duration,
+      persist: snackBar.persist,
+      onVisible: snackBar.onVisible,
+    ),
     // 通知控制器会复用；显式恢复默认时长，避免设置切换后沿用零时长。
     snackBarAnimationStyle:
         motionStyleOf(context) ??
         const AnimationStyle(duration: Duration(milliseconds: 250), reverseDuration: Duration(milliseconds: 250)),
   );
+}
+
+class _MessageContent extends StatelessWidget {
+  const _MessageContent({required this.tone, required this.child});
+
+  final MessageTone tone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final icon = switch (tone) {
+      MessageTone.info => null,
+      MessageTone.success => Icon(Icons.check_circle, size: 20, color: scheme.tertiary),
+      MessageTone.error => Icon(Icons.error, size: 20, color: scheme.error),
+    };
+    return DefaultTextStyle.merge(
+      style: TextStyle(color: scheme.onSurface),
+      child: icon == null
+          ? child
+          : Row(
+              spacing: 10,
+              children: [
+                ExcludeSemantics(child: icon),
+                Expanded(child: child),
+              ],
+            ),
+    );
+  }
 }

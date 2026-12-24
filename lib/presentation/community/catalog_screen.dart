@@ -362,7 +362,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
             setState(() => _pickNote = note);
           } else {
             selection.clear();
-            communityToast(context, note);
+            ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(note)), tone: MessageTone.success);
           }
         }
       }
@@ -527,11 +527,15 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                           animationDuration: reduceMotionOf(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 100),
-                          shape: WidgetStatePropertyAll(
-                            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: const WidgetStatePropertyAll(StadiumBorder()),
+                          side: WidgetStatePropertyAll(
+                            BorderSide(
+                              color: _following == following ? colors.onSurface : colors.outlineVariant,
+                              width: _following == following ? 1.5 : 1,
+                            ),
                           ),
                           backgroundColor: WidgetStatePropertyAll(
-                            _following == following ? colors.secondaryContainer : colors.surfaceContainerLow,
+                            _following == following ? colors.secondaryContainer : colors.surfaceContainerLowest,
                           ),
                           foregroundColor: WidgetStatePropertyAll(
                             _following == following ? colors.onSecondaryContainer : colors.onSurface,
@@ -931,8 +935,8 @@ class _CatalogDeckCard extends StatelessWidget {
     return Card(
       key: ValueKey('catalog-deck-${deck.publicDeckId}'),
       margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0,
-      color: picked ? theme.colorScheme.secondaryContainer : theme.colorScheme.surfaceContainer,
+      // 没选中的卡组沿用主题的卡片颜色。
+      color: picked ? theme.colorScheme.secondaryContainer : null,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -951,13 +955,19 @@ class _CatalogDeckCard extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
                 child: Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(12, 4, 12, primaryLabel == null ? 8 : 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(16, 6, 16, primaryLabel == null ? 8 : 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      Text(title, style: theme.textTheme.titleSmall),
-                      if (summary != null) Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(title, style: theme.textTheme.titleMedium?.copyWith(height: 1.3)),
+                      if (summary != null)
+                        Text(
+                          summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
                       if (primaryLabel == null) metadata,
                       if (evidence != null) CatalogEvidence(search: search!, evidence: evidence),
                     ],
@@ -969,7 +979,7 @@ class _CatalogDeckCard extends StatelessWidget {
           if (primaryLabel case final label?) ...[
             const SizedBox(height: ReadingLayout.gap),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 8, 2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final details = ExcludeSemantics(child: metadata);

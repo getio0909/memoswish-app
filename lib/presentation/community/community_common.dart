@@ -202,14 +202,17 @@ Future<void> addCommunityDeck(
       _addedNotice[messenger] = true;
       unawaited(
         messenger
-            .showMotionSnackBar(SnackBar(content: Text(s.communityAdded)))
+            .showMotionSnackBar(SnackBar(content: Text(s.communityAdded)), tone: MessageTone.success)
             .closed
             .whenComplete(() => _addedNotice[messenger] = null),
       );
     }
   } catch (error) {
     if (messenger.mounted && identical(current, container.read(sessionProvider))) {
-      messenger.showMotionSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
+      messenger.showMotionSnackBar(
+        SnackBar(content: Text(communityError(messenger.context, error))),
+        tone: MessageTone.error,
+      );
     }
   }
 }
@@ -298,10 +301,14 @@ Future<void> offerCommunityVersion(
     _copiesChanged(container);
     messenger.showMotionSnackBar(
       SnackBar(content: Text(s.catalogUpdateSummary(result.updated, result.added, result.archived, result.keptLocal))),
+      tone: MessageTone.success,
     );
   } catch (error) {
     if (messenger.mounted && identical(session, container.read(sessionProvider))) {
-      messenger.showMotionSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
+      messenger.showMotionSnackBar(
+        SnackBar(content: Text(communityError(messenger.context, error))),
+        tone: MessageTone.error,
+      );
     }
   }
 }

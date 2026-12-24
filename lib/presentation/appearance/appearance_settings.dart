@@ -20,7 +20,8 @@ class AppearanceSettings extends ConsumerWidget {
         await action();
       } catch (_) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.appearanceError)));
+          ScaffoldMessenger.of(context)
+              .showMotionSnackBar(SnackBar(content: Text(s.appearanceError)), tone: MessageTone.error);
         }
       }
     }
@@ -30,6 +31,7 @@ class AppearanceSettings extends ConsumerWidget {
       spacing: ReadingLayout.gap,
       children: [
         ListTile(
+          leading: const Icon(Icons.contrast),
           title: Text(s.themeMode),
           subtitle: Semantics(
             label: s.themeMode,
@@ -49,6 +51,7 @@ class AppearanceSettings extends ConsumerWidget {
           ),
         ),
         ListTile(
+          leading: const Icon(Icons.wallpaper),
           title: Text(s.customBackground),
           subtitle: Semantics(
             label: s.customBackground,
@@ -70,6 +73,7 @@ class AppearanceSettings extends ConsumerWidget {
           ),
         ),
         ListTile(
+          leading: const Icon(Icons.image_outlined),
           title: Text(s.backgroundImage),
           subtitle: Text(s.backgroundLocalOnly),
           trailing: IconButton(
@@ -81,6 +85,7 @@ class AppearanceSettings extends ConsumerWidget {
         ),
         if (state.background == 'image') ...[
           ListTile(
+            leading: const Icon(Icons.brightness_low),
             title: Text(s.backgroundDim),
             subtitle: Semantics(
               label: s.backgroundDim,
@@ -94,6 +99,7 @@ class AppearanceSettings extends ConsumerWidget {
             ),
           ),
           ListTile(
+            leading: const Icon(Icons.blur_on),
             title: Text(s.backgroundBlur),
             subtitle: Semantics(
               label: s.backgroundBlur,
