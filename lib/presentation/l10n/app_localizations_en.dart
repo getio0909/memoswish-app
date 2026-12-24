@@ -2401,4 +2401,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get practiceBack => 'Back to study';
+
+  @override
+  String get catalogAdded => 'Added';
+
+  @override
+  String get catalogSelect => 'Select several decks';
+
+  @override
+  String get catalogPick => 'Select';
+
+  @override
+  String catalogSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String catalogAddSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count decks',
+      one: 'Add 1 deck',
+      zero: 'Add decks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogAdding => 'Adding…';
+
+  @override
+  String catalogSelectLimit(int count) {
+    return 'You can add up to $count decks at a time.';
+  }
+
+  @override
+  String catalogBatchAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count decks to your learning',
+      one: 'Added 1 deck to your learning',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogBatchPartial(int added, int total) {
+    return 'Added $added of $total. The others are still selected.';
+  }
+
+  @override
+  String get catalogBatchNone => 'No decks were added. They’re still selected.';
+
+  @override
+  String get catalogBatchOverlap => 'Has cards you already have. Add it on its own to decide.';
 }

@@ -3209,5 +3209,77 @@
   "practiceBack": "Back to study",
   "@practiceBack": {
     "description": "Leaves practice for the normal study queue."
+  },
+  "catalogAdded": "Added",
+  "@catalogAdded": {
+    "description": "Shown on the community button right after adding a deck, while it is being saved."
+  },
+  "catalogSelect": "Select several decks",
+  "@catalogSelect": {
+    "description": "Button that starts selecting decks to add together."
+  },
+  "catalogPick": "Select",
+  "@catalogPick": {
+    "description": "Screen reader action that ticks one deck while selecting."
+  },
+  "catalogSelected": "{count} selected",
+  "@catalogSelected": {
+    "description": "Title while selecting decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddSelected": "{count, plural, =0{Add decks} =1{Add 1 deck} other{Add {count} decks}}",
+  "@catalogAddSelected": {
+    "description": "Button that adds every selected deck.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAdding": "Adding…",
+  "@catalogAdding": {
+    "description": "Shown while the selected decks are being added."
+  },
+  "catalogSelectLimit": "You can add up to {count} decks at a time.",
+  "@catalogSelectLimit": {
+    "description": "Shown when selecting more decks than can be added together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchAdded": "{count, plural, =1{Added 1 deck to your learning} other{Added {count} decks to your learning}}",
+  "@catalogBatchAdded": {
+    "description": "All selected decks were added.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchPartial": "Added {added} of {total}. The others are still selected.",
+  "@catalogBatchPartial": {
+    "description": "Some selected decks could not be added.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchNone": "No decks were added. They’re still selected.",
+  "@catalogBatchNone": {
+    "description": "None of the selected decks could be added."
+  },
+  "catalogBatchOverlap": "Has cards you already have. Add it on its own to decide.",
+  "@catalogBatchOverlap": {
+    "description": "Reason a deck was left out when adding several."
   }
 }

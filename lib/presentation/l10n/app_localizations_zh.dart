@@ -2297,4 +2297,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get practiceBack => '回到学习';
+
+  @override
+  String get catalogAdded => '已加入';
+
+  @override
+  String get catalogSelect => '选择多个卡组';
+
+  @override
+  String get catalogPick => '选择';
+
+  @override
+  String catalogSelected(int count) {
+    return '已选 $count 个';
+  }
+
+  @override
+  String catalogAddSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '加入 $count 个卡组', zero: '加入卡组');
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogAdding => '正在加入…';
+
+  @override
+  String catalogSelectLimit(int count) {
+    return '一次最多加入 $count 个卡组。';
+  }
+
+  @override
+  String catalogBatchAdded(int count) {
+    return '已加入 $count 个卡组';
+  }
+
+  @override
+  String catalogBatchPartial(int added, int total) {
+    return '已加入 $added 个，共选 $total 个。其余的仍在选择中。';
+  }
+
+  @override
+  String get catalogBatchNone => '没有加入任何卡组，仍保留选择。';
+
+  @override
+  String get catalogBatchOverlap => '和你已有的卡片重复，请单独加入再决定。';
 }

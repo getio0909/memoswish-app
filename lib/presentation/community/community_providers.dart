@@ -169,6 +169,62 @@ class CommunityRevision extends Notifier<int> {
   void changed() => state++;
 }
 
+/// 本人加入或更新的副本变化时递增；公开目录没有变化，列表不必重新加载。
+final communityCopyRevisionProvider = NotifierProvider<CommunityRevision, int>(CommunityRevision.new);
+
+/// 目录的多选状态；null 表示不在选择。换搜索或筛选时保留已选的卡组。
+class CatalogSelection extends Notifier<Map<String, PublicDeckSummary>?> {
+  @override
+  Map<String, PublicDeckSummary>? build() {
+    ref.watch(accountScopeProvider);
+    return null;
+  }
+
+  void start([PublicDeckSummary? first]) => state = first == null ? {} : {first.publicDeckId: first};
+  void clear() => state = null;
+
+  /// 没能加入的卡组保持选中，加入期间退出过选择也一样，方便直接再试。
+  void keep(Iterable<PublicDeckSummary> decks) =>
+      state = {...?state, for (final deck in decks) deck.publicDeckId: deck};
+
+  void toggle(PublicDeckSummary deck) {
+    final id = deck.publicDeckId;
+    final current = state ?? const {};
+    state = current.containsKey(id) ? {...current}.withoutKey(id) : {...current, id: deck};
+  }
+
+  void remove(String id) {
+    final current = state;
+    if (current != null) state = {...current}.withoutKey(id);
+  }
+}
+
+extension on Map<String, PublicDeckSummary> {
+  Map<String, PublicDeckSummary> withoutKey(String id) => this..remove(id);
+}
+
+final catalogSelectionProvider = NotifierProvider<CatalogSelection, Map<String, PublicDeckSummary>?>(
+  CatalogSelection.new,
+);
+
+typedef CommunityRemoval = ({String? publicDeckId, String? publicAuthorId});
+
+/// 刚隐藏、屏蔽或撤展的内容；已打开的列表原地移除，不等待重新读取。
+class CommunityRemovals extends Notifier<CommunityRemoval?> {
+  @override
+  CommunityRemoval? build() => null;
+
+  void deck(String publicDeckId) => _notify((publicDeckId: publicDeckId, publicAuthorId: null));
+  void author(String publicAuthorId) => _notify((publicDeckId: null, publicAuthorId: publicAuthorId));
+
+  void _notify(CommunityRemoval removal) {
+    state = removal;
+    state = null;
+  }
+}
+
+final communityRemovalsProvider = NotifierProvider<CommunityRemovals, CommunityRemoval?>(CommunityRemovals.new);
+
 final communityRevisionProvider = NotifierProvider<CommunityRevision, int>(CommunityRevision.new);
 
 final subscriptionsProvider = FutureProvider.autoDispose<Map<String, CommunitySubscriptionEntry>>((ref) async {

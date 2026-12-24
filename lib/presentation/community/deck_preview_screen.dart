@@ -225,6 +225,10 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
             );
           }
           if (!mounted) return;
+          final removals = ref.read(communityRemovalsProvider.notifier);
+          action == _DeckAction.hide
+              ? removals.deck(id)
+              : removals.author(deck.snapshot.attribution.author.publicAuthorId);
           ref.invalidate(subscriptionsProvider);
           ref.read(communityRevisionProvider.notifier).changed();
           communityToast(context, s.communityDone);
@@ -236,6 +240,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
           if (!await confirmCommunityUnpublish(context) || !mounted) return;
           await repo.unpublish(CommunityUnpublish(publicDeckId: id, expectedVersion: deck.publicVersion));
           if (!mounted) return;
+          ref.read(communityRemovalsProvider.notifier).deck(id);
           ref.invalidate(subscriptionsProvider);
           ref.read(communityRevisionProvider.notifier).changed();
           communityToast(context, s.communityUnpublished);

@@ -93,7 +93,7 @@ class _WorkspaceState extends State<_Workspace> {
   LearnCard? selected;
   String mode = 'home';
   bool busy = false, failed = false, cardsHaveMore = false;
-  int offset = 0, _generation = 0;
+  int offset = 0, _generation = 0, _deckVisit = 0;
   final title = TextEditingController(),
       description = TextEditingController(),
       language = TextEditingController(),
@@ -150,7 +150,10 @@ class _WorkspaceState extends State<_Workspace> {
     });
   }
 
-  Future<void> _openDeck(Deck value, {int start = 0}) => _run(() => _readDeckCards(value, start));
+  Future<void> _openDeck(Deck value, {int start = 0}) {
+    if (start == 0) _deckVisit++;
+    return _run(() => _readDeckCards(value, start));
+  }
 
   /// 首页替换清单；后续页追加到已读卡片之后，与报告和历史清单的分页一致。
   Future<void> _readDeckCards(Deck value, int start) async {
@@ -719,7 +722,8 @@ class _WorkspaceState extends State<_Workspace> {
       ),
       body: SafeArea(
         child: ScreenList(
-          key: ValueKey(mode == 'import' ? 'import' : 'workspace'),
+          // 每个页面各记滚动位置：看完或改完一张卡片后回到清单原处，重新打开卡组则从头开始。
+          key: PageStorageKey(('content', mode, deck?.id, selected?.id, mode == 'deck' ? _deckVisit : 0)),
           padding: const EdgeInsets.all(20),
           children: [for (final child in children) Padding(padding: const EdgeInsets.only(bottom: 16), child: child)],
         ),

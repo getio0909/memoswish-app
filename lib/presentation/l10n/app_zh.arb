@@ -3209,5 +3209,77 @@
   "practiceBack": "回到学习",
   "@practiceBack": {
     "description": "Leaves practice for the normal study queue."
+  },
+  "catalogAdded": "已加入",
+  "@catalogAdded": {
+    "description": "Shown on the community button right after adding a deck, while it is being saved."
+  },
+  "catalogSelect": "选择多个卡组",
+  "@catalogSelect": {
+    "description": "Button that starts selecting decks to add together."
+  },
+  "catalogPick": "选择",
+  "@catalogPick": {
+    "description": "Screen reader action that ticks one deck while selecting."
+  },
+  "catalogSelected": "已选 {count} 个",
+  "@catalogSelected": {
+    "description": "Title while selecting decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddSelected": "{count, plural, =0{加入卡组} other{加入 {count} 个卡组}}",
+  "@catalogAddSelected": {
+    "description": "Button that adds every selected deck.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAdding": "正在加入…",
+  "@catalogAdding": {
+    "description": "Shown while the selected decks are being added."
+  },
+  "catalogSelectLimit": "一次最多加入 {count} 个卡组。",
+  "@catalogSelectLimit": {
+    "description": "Shown when selecting more decks than can be added together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchAdded": "已加入 {count} 个卡组",
+  "@catalogBatchAdded": {
+    "description": "All selected decks were added.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchPartial": "已加入 {added} 个，共选 {total} 个。其余的仍在选择中。",
+  "@catalogBatchPartial": {
+    "description": "Some selected decks could not be added.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchNone": "没有加入任何卡组，仍保留选择。",
+  "@catalogBatchNone": {
+    "description": "None of the selected decks could be added."
+  },
+  "catalogBatchOverlap": "和你已有的卡片重复，请单独加入再决定。",
+  "@catalogBatchOverlap": {
+    "description": "Reason a deck was left out when adding several."
   }
 }

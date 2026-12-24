@@ -17,7 +17,7 @@ class ControlsApi extends MemoswishApi {
   final cursors = <String?>[];
   int? newCardsPerDay, newCardsToday;
   double? recommendedRetention;
-  Completer<void>? gate;
+  Completer<void>? gate, pageGate;
   @override
   Future<LearnerPreferences> learnerPreferences() async => LearnerPreferences(
     revision: revision,
@@ -29,6 +29,7 @@ class ControlsApi extends MemoswishApi {
   @override
   Future<HiddenCardsPage> hiddenCards({String? after}) async {
     cursors.add(after);
+    await pageGate?.future;
     return HiddenCardsPage(
       items: [LearnerCardControl(cardId: after == null ? 'hidden-first' : 'hidden-last', revision: 3, suspended: true)],
       nextAfter: after == null ? 'hidden-first' : null,
@@ -50,6 +51,7 @@ class ControlsApi extends MemoswishApi {
   @override
   Future<LearnerCardControl> setCardControl(String id, CardControlCommand command) async {
     actions.add(command);
+    await gate?.future;
     return LearnerCardControl(cardId: id, revision: 4, suspended: false);
   }
 }
@@ -89,6 +91,30 @@ void main() {
     expect(supportsLearningControls(null), false);
   });
 
+  testWidgets('a reload that started before a resume finished does not bring the card back', (tester) async {
+    final api = ControlsApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(app(api));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Resume learning'));
+    await tester.pumpAndSettle();
+    final saving = api.gate = Completer();
+    await tester.tap(find.text('Resume learning'));
+    await tester.pump();
+    final loading = api.pageGate = Completer();
+    await tester.ensureVisible(find.text('Reload'));
+    await tester.pump();
+    await tester.tap(find.text('Reload'));
+    await tester.pump();
+    expect(api.cursors, hasLength(2));
+    saving.complete();
+    await tester.pump();
+    loading.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('hidden-first'), findsNothing);
+    expect(find.text('Resume learning'), findsNothing);
+  });
+
   testWidgets('labelled controls, paging and resume remain accessible at 200 percent in narrow view', (tester) async {
     tester.view.physicalSize = const Size(320, 600);
     tester.view.devicePixelRatio = 1;
@@ -119,6 +145,10 @@ void main() {
     expect(api.actions.single.action, 'resume');
     expect(api.actions.single.expectedRevision, 3);
     expect(confirmed, 1);
+    // 只移除恢复的这一张，不从第一页重新读取。
+    expect(api.cursors, [null, 'hidden-first']);
+    expect(find.text('hidden-first'), findsOneWidget);
+    expect(find.text('hidden-last'), findsNothing);
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });

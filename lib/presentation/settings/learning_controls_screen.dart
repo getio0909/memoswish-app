@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/api/memoswish_api.dart';
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../feed/feed_controller.dart';
 import '../l10n/localization.dart';
 import '../layout/reading_layout.dart';
@@ -82,6 +83,10 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
   String? after;
   double value = 0.9;
   bool busy = false, failed = false, saved = false;
+  final resuming = <String>{};
+
+  /// 读取期间恢复的卡片；较早的响应里可能还有它们。
+  final _resumed = <String>{};
   int generation = 0;
   @override
   void initState() {
@@ -97,6 +102,7 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
 
   Future<void> _load({bool more = false}) async {
     final own = ++generation;
+    _resumed.clear();
     setState(() {
       busy = true;
       failed = false;
@@ -109,7 +115,8 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
       setState(() {
         preferences = p;
         value = p.effectiveRetention;
-        hidden = more ? [...hidden, ...page.items] : page.items;
+        final items = page.items.where((item) => !_resumed.contains(item.cardId));
+        hidden = [if (more) ...hidden, ...items];
         after = page.nextAfter;
       });
     } catch (_) {
@@ -151,6 +158,29 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
           busy = false;
         });
       }
+    }
+  }
+
+  /// 恢复后只移除这一张，保留已读的页和滚动位置；失败时说明原因并留在原处。
+  Future<void> _resume(LearnerCardControl control) async {
+    if (!resuming.add(control.cardId)) return;
+    setState(() {});
+    final s = stringsOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.api.setCardControl(
+        control.cardId,
+        CardControlCommand(expectedRevision: control.revision, action: 'resume'),
+      );
+      if (!mounted) return;
+      _resumed.add(control.cardId);
+      setState(() => hidden = hidden.where((item) => item.cardId != control.cardId).toList());
+      widget.onSaved?.call();
+      messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsSaved)));
+    } catch (_) {
+      if (mounted) messenger.showMotionSnackBar(SnackBar(content: Text(s.controlsUnsaved)));
+    } finally {
+      if (mounted) setState(() => resuming.remove(control.cardId));
     }
   }
 
@@ -244,14 +274,7 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
                 Tooltip(
                   message: control.cardTitle ?? control.cardId,
                   child: OutlinedButton(
-                    onPressed: busy || failed
-                        ? null
-                        : () => _mutate(() async {
-                            await widget.api.setCardControl(
-                              control.cardId,
-                              CardControlCommand(expectedRevision: control.revision, action: 'resume'),
-                            );
-                          }),
+                    onPressed: busy || failed || resuming.contains(control.cardId) ? null : () => _resume(control),
                     child: Text(s.resumeCard),
                   ),
                 ),

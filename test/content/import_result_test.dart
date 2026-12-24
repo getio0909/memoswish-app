@@ -503,6 +503,51 @@ void main() {
     expect(find.widgetWithText(ListTile, 'Card 50'), findsOneWidget);
   });
 
+  testWidgets('leaving a card returns to the same place in a long deck', (tester) async {
+    final repository = _ImportRepository();
+    final deck = repository.imported;
+    final template = loadFixture('card.json');
+    repository
+      ..listed = [deck]
+      ..deckCards = [
+        for (var i = 0; i < 80; i++)
+          LearnCard.fromJson({
+            ...template,
+            'id': 'card-$i',
+            'deck_id': deck.id,
+            'front': {...asJsonMap(template['front']), 'title': 'Card number $i'},
+          }),
+      ];
+    final s = await _openContent(tester, repository, _Files());
+    final list = find.byType(Scrollable).first;
+    double offset() => tester.state<ScrollableState>(list).position.pixels;
+    Future<void> open(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await open(deck.title);
+    await open(s.contentMore);
+    await tester.ensureVisible(find.text('Card number 70'));
+    await tester.pumpAndSettle();
+    final before = offset();
+    expect(before, greaterThan(3000));
+    await tester.tap(find.text('Card number 70'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardEditorPanel), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(offset(), before);
+    expect(find.text('Card number 70').hitTestable(), findsOneWidget);
+    // 重新打开卡组从头开始。
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await open(deck.title);
+    expect(offset(), 0);
+  });
+
   testWidgets('deleting a card opened from the feed returns to the deck list', (tester) async {
     final repository = _ImportRepository();
     final strings = await _openContent(tester, repository, _Files(), initialCard: repository.importedCard);

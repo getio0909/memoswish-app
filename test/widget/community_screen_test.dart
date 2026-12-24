@@ -129,12 +129,20 @@ class _Community extends Fake implements CommunityRepository {
   CommunityReport? reportCommand;
   bool guestHasNext = false;
   CommunityForkReceipt? copy, alternateCopy;
+  final copies = <String, CommunityForkReceipt>{};
+  Object? forkError;
+  final forkErrors = <String, Object>{};
+  final overlapping = <String>{};
+  Completer<void>? forkGate;
   ApiException? updateError;
   CommunityForkOverlap? overlap;
   CommunityForkUpdate? updateCommand;
   @override
   Future<CommunityForkOverlap> forkOverlap(CommunityFork command) async {
     calls.add(['overlap', command.publicDeckId, command.publicVersion].join(':'));
+    if (overlapping.contains(command.publicDeckId)) {
+      return const CommunityForkOverlap(2, [CommunityOverlapDeck('mine', 'My deck', 1, false)], false, false);
+    }
     return overlap ?? const CommunityForkOverlap(2, [], false, false);
   }
 
@@ -290,7 +298,9 @@ class _Community extends Fake implements CommunityRepository {
   @override
   Future<CommunityForkReceipt> fork(CommunityFork command) async {
     calls.add('fork:${command.publicDeckId}:${command.publicVersion}');
-    return copy = CommunityForkReceipt(
+    await forkGate?.future;
+    if (forkErrors[command.publicDeckId] ?? forkError case final error?) throw error;
+    return copies[command.publicDeckId] = copy = CommunityForkReceipt(
       publicDeckId: command.publicDeckId,
       publicVersion: command.publicVersion,
       deckId: 'copy',
@@ -301,7 +311,7 @@ class _Community extends Fake implements CommunityRepository {
   Future<CommunityForkReceipt?> currentFork(String id, {String? deckId}) async {
     calls.add('lookup:$id:$deckId');
     final selected = deckId == null ? alternateCopy ?? copy : (copy?.deckId == deckId ? copy : null);
-    return selected?.publicDeckId == id ? selected : null;
+    return selected?.publicDeckId == id ? selected : (deckId == null ? copies[id] : null);
   }
 
   @override
@@ -2322,6 +2332,407 @@ void main() {
     expect(repo.own, isFalse);
     expect(repo.calls, ['get', 'patch']);
   });
+  group('community list keeps its place', () {
+    final scrollable = find.descendant(
+      of: find.byKey(const PageStorageKey('community-catalog-list')),
+      matching: find.byType(Scrollable),
+    );
+    List<PublicDeckSummary> summaries(int from, int count, {bool searched = false}) {
+      final deck = PublicCatalogPage.fromJson(loadFixture('public-catalog-page.json')).items.first;
+      return [
+        for (var i = from; i < from + count; i++)
+          PublicDeckSummary.fromJson({
+            ...deck.toJson(),
+            'public_deck_id': 'deck-$i',
+            'title': 'Deck number $i',
+            if (searched)
+              'search_match': {
+                'matching_card_count': 1,
+                'snippets': ['Practise squares.'],
+              },
+          }),
+      ];
+    }
+
+    double offset(WidgetTester tester) => tester.state<ScrollableState>(scrollable).position.pixels;
+
+    Finder button(int i, String label) => find.descendant(
+      of: find.byKey(ValueKey('catalog-deck-deck-$i')),
+      matching: find.widgetWithText(FilledButton, label),
+    );
+
+    /// 读完两页共 60 个卡组，停在接近末尾的位置。
+    Future<ProviderContainer> openDeep(
+      WidgetTester tester, {
+      Widget home = const CommunityCatalogScreen(),
+      double textScale = 1,
+      String locale = 'en',
+    }) async {
+      useWorkspace('2.29.0', 'owner');
+      repo
+        ..followed = false
+        ..catalogPage = PublicCatalogPage(items: summaries(0, 30), nextCursor: 'two')
+        ..nextCatalogPage = PublicCatalogPage(items: summaries(30, 30));
+      final c = await show(tester, home, textScale: textScale, locale: locale);
+      if (home is FeedScreen) {
+        await tester.tap(tab('Community'));
+        await tester.pumpAndSettle();
+      }
+      await tester.scrollUntilVisible(find.text('Load more'), 600, scrollable: scrollable);
+      await tester.ensureVisible(find.text('Load more'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(button(55, 'Add to study'), 400, scrollable: scrollable);
+      await tester.ensureVisible(find.byKey(const ValueKey('catalog-deck-deck-55')));
+      await tester.pumpAndSettle();
+      repo
+        ..calls.clear()
+        ..catalogCursors.clear();
+      return c;
+    }
+
+    testWidgets('adding a deck deep in a paged list changes only that deck', (tester) async {
+      await openDeep(tester);
+      final before = offset(tester);
+      expect(before, greaterThan(2000));
+      final top = tester.getTopLeft(find.byKey(const ValueKey('catalog-deck-deck-55')));
+      repo.forkGate = Completer();
+      await tester.tap(button(55, 'Add to study'));
+      await tester.pump();
+      // 保存还没完成，按钮已经显示结果，其他卡组仍可加入。
+      expect(button(55, 'Added'), findsOneWidget);
+      expect(tester.widget<FilledButton>(button(55, 'Added')).onPressed, isNull);
+      expect(tester.widget<FilledButton>(button(56, 'Add to study')).onPressed, isNotNull);
+      await tester.tap(button(56, 'Add to study'));
+      await tester.pump();
+      expect(button(56, 'Added'), findsOneWidget);
+      expect(repo.calls.where((call) => call.startsWith('fork:')), hasLength(1));
+
+      repo.forkGate!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-55:2', 'fork:deck-56:2']);
+      expect(button(55, 'Added'), findsOneWidget);
+      expect(button(56, 'Added'), findsOneWidget);
+      expect(offset(tester), before);
+      expect(tester.getTopLeft(find.byKey(const ValueKey('catalog-deck-deck-55'))), top);
+      expect(repo.catalogCursors, isEmpty);
+      // 只重新读取加入的两个卡组的状态。
+      expect(repo.calls.where((call) => call.startsWith('lookup:')).toSet(), {
+        'lookup:deck-55:null',
+        'lookup:deck-56:null',
+      });
+    });
+
+    testWidgets('a failed add puts the button back and says why, without moving the list', (tester) async {
+      await openDeep(tester);
+      final before = offset(tester);
+      repo.forkError = const NetworkException('offline');
+      await tester.tap(button(55, 'Add to study'));
+      await tester.pumpAndSettle();
+      expect(button(55, 'Add to study'), findsOneWidget);
+      expect(tester.widget<FilledButton>(button(55, 'Add to study')).onPressed, isNotNull);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(offset(tester), before);
+      expect(repo.catalogCursors, isEmpty);
+    });
+
+    testWidgets('adding from search results keeps the search and the position', (tester) async {
+      useWorkspace('2.32.0', 'owner');
+      repo
+        ..followed = false
+        ..searchResponse = (_) async => PublicCatalogPage(items: summaries(0, 40, searched: true));
+      final c = await show(tester, const CommunityCatalogScreen());
+      await tester.enterText(find.byType(TextField), 'squares');
+      (c.read(schedulerProvider) as ManualScheduler).advance(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(button(35, 'Add to study'), 400, scrollable: scrollable);
+      await tester.ensureVisible(button(35, 'Add to study'));
+      await tester.pumpAndSettle();
+      final before = offset(tester);
+      final searches = repo.searches.length;
+      await tester.tap(button(35, 'Add to study'));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('fork:deck-35:2'));
+      expect(offset(tester), before);
+      expect(repo.searches, hasLength(searches));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'squares');
+    });
+
+    testWidgets('opening a deck and coming back keeps the pages and the position', (tester) async {
+      await openDeep(tester);
+      final before = offset(tester);
+      await tester.tap(find.text('Deck number 55').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.byType(CommunityDeckScreen), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(offset(tester), before);
+      expect(button(55, 'Add to study'), findsOneWidget);
+      expect(repo.catalogCursors, isEmpty);
+    });
+
+    testWidgets('hiding a deck removes it in place and refreshes both pages behind it', (tester) async {
+      final c = await openDeep(tester);
+      final before = offset(tester);
+      c.read(communityRemovalsProvider.notifier).deck('deck-3');
+      c.read(communityRevisionProvider.notifier).changed();
+      repo
+        ..catalogPage = PublicCatalogPage(items: [...summaries(0, 3), ...summaries(4, 26)], nextCursor: 'two')
+        ..nextCatalogPage = PublicCatalogPage(items: summaries(30, 30));
+      await tester.pumpAndSettle();
+      expect(repo.catalogCursors, [null, 'two']);
+      expect(offset(tester), closeTo(before, 1));
+      expect(find.byKey(const ValueKey('catalog-deck-deck-55'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const ValueKey('catalog-deck-deck-3'), skipOffstage: false), findsNothing);
+      // 刷新失败时保留已显示的内容。
+      repo.catalogError = const NetworkException('offline');
+      c.read(communityRevisionProvider.notifier).changed();
+      await tester.pumpAndSettle();
+      expect(offset(tester), closeTo(before, 1));
+      expect(find.byKey(const ValueKey('catalog-error')), findsNothing);
+    });
+
+    Finder card(int i) => find.byKey(ValueKey('catalog-deck-deck-$i'));
+    bool? ticked(WidgetTester tester, int i) =>
+        tester.widget<Checkbox>(find.descendant(of: card(i), matching: find.byType(Checkbox))).value;
+
+    testWidgets('several decks are added in one go and failures stay selected with a reason', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 1000);
+      addTearDown(tester.view.reset);
+      await openDeep(tester, home: const FeedScreen());
+      final before = offset(tester);
+      final requests = feed.requests.length;
+      await tester.longPress(find.text('Deck number 55').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(offset(tester), before);
+      for (final i in [56, 57, 58]) {
+        await tester.tap(find.text('Deck number $i').hitTestable());
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(CommunityDeckScreen), findsNothing);
+      await tester.tap(find.text('Deck number 58').hitTestable());
+      await tester.pumpAndSettle();
+      expect(ticked(tester, 58), isFalse);
+      expect(find.text('3 selected'), findsOneWidget);
+
+      repo
+        ..overlapping.add('deck-56')
+        ..forkErrors['deck-57'] = const ApiException(statusCode: 409, code: 'conflict', message: 'busy');
+      await tester.tap(find.text('Add 3 decks'));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-55:2', 'fork:deck-57:2']);
+      expect(find.text('Added 1 of 3. The others are still selected.'), findsOneWidget);
+      expect(find.text('2 selected'), findsOneWidget);
+      expect(find.descendant(of: card(56), matching: find.textContaining('cards you already have')), findsOneWidget);
+      expect(ticked(tester, 56), isTrue);
+      expect(ticked(tester, 57), isTrue);
+      expect(find.descendant(of: card(55), matching: find.byType(Checkbox)), findsNothing);
+      expect(offset(tester), before);
+      expect(repo.catalogCursors, isEmpty);
+
+      // 重试只提交剩下的，全部成功后退出选择。
+      repo
+        ..calls.clear()
+        ..overlapping.clear()
+        ..forkErrors.clear();
+      await tester.tap(find.text('Add 2 decks'));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-56:2', 'fork:deck-57:2']);
+      expect(find.byKey(const ValueKey('catalog-add-selected')), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(offset(tester), before);
+      expect(feed.requests, hasLength(requests));
+      await tester.tap(tab('Study'));
+      await tester.pumpAndSettle();
+      expect(feed.requests, hasLength(requests + 1));
+    });
+
+    testWidgets('a lost connection stops the batch and back leaves selection before the page', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 1000);
+      addTearDown(tester.view.reset);
+      await openDeep(tester, home: const FeedScreen());
+      await tester.tap(find.byTooltip('Select several decks'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('catalog-add-selected'))).onPressed, isNull);
+      for (final i in [55, 56, 57]) {
+        await tester.tap(find.text('Deck number $i').hitTestable());
+        await tester.pumpAndSettle();
+      }
+      repo.forkErrors['deck-55'] = const NetworkException('offline');
+      await tester.tap(find.text('Add 3 decks'));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-55:2']);
+      expect(find.text('No decks were added. They’re still selected.'), findsOneWidget);
+      expect(find.text('3 selected'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNothing);
+      expect(destination(tester), MainDestination.community);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(destination(tester), MainDestination.study);
+    });
+
+    testWidgets('a deck selected while others are being added stays selected', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 1000);
+      addTearDown(tester.view.reset);
+      final c = await openDeep(tester);
+      c.read(catalogSelectionProvider.notifier).start(summaries(55, 1).single);
+      await tester.pumpAndSettle();
+      final gate = repo.forkGate = Completer();
+      await tester.tap(find.text('Add 1 deck'));
+      await tester.pump();
+      await tester.tap(find.text('Deck number 56').hitTestable());
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Added 1 deck to your learning'), findsOneWidget);
+      expect(c.read(catalogSelectionProvider)!.keys, ['deck-56']);
+      await tester.tap(find.text('Add 1 deck'));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-55:2', 'fork:deck-56:2']);
+      expect(c.read(catalogSelectionProvider), isNull);
+    });
+
+    testWidgets('leaving the catalog still saves every deck already shown as added', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 1200);
+      addTearDown(tester.view.reset);
+      useWorkspace('2.29.0', 'owner');
+      repo.catalogPage = PublicCatalogPage(items: summaries(0, 4));
+      await show(tester, const Scaffold(body: Text('home')));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      Future<void> openCatalog() async {
+        unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const CommunityCatalogScreen())));
+        await tester.pumpAndSettle();
+      }
+
+      await openCatalog();
+      final gate = repo.forkGate = Completer();
+      await tester.tap(button(0, 'Add to study'));
+      await tester.pump();
+      await tester.tap(button(1, 'Add to study'));
+      await tester.pump();
+      expect(button(1, 'Added'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-0:2', 'fork:deck-1:2']);
+
+      // 连续加入只提示一次，不会排队。
+      expect(find.text('Added to your learning'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      // 多选也一样，没能加入的回来后仍在选择中。
+      await openCatalog();
+      repo
+        ..calls.clear()
+        ..forkGate = Completer()
+        ..forkErrors['deck-3'] = const ApiException(statusCode: 409, code: 'conflict', message: 'busy');
+      await tester.longPress(find.text('Deck number 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Deck number 3'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 2 decks'));
+      await tester.pump();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      repo.forkGate!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), ['fork:deck-2:2', 'fork:deck-3:2']);
+      expect(find.text('Added 1 of 2. The others are still selected.'), findsOneWidget);
+      await openCatalog();
+      expect(find.text('1 selected'), findsOneWidget);
+    });
+
+    testWidgets('selecting several decks fits 320 dp at 200%', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.reset);
+      useWorkspace('2.29.0', 'owner');
+      repo.catalogPage = PublicCatalogPage(items: summaries(0, 3));
+      final c = await show(tester, const CommunityCatalogScreen(), textScale: 2);
+      await tester.tap(find.byTooltip('Select several decks'));
+      await tester.pumpAndSettle();
+      for (final deck in summaries(0, 2)) {
+        c.read(catalogSelectionProvider.notifier).toggle(deck);
+      }
+      repo.overlapping.add('deck-1');
+      await tester.pumpAndSettle();
+      final add = find.byKey(const ValueKey('catalog-add-selected'));
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Added 1 of 2. The others are still selected.').hitTestable(), findsOneWidget);
+      expect(add.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('selection stops at the limit and reads as checkboxes', (tester) async {
+      final c = await openDeep(tester);
+      final selection = c.read(catalogSelectionProvider.notifier)..start();
+      for (final deck in summaries(0, 20)) {
+        selection.toggle(deck);
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Deck number 55').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('You can add up to 20 decks at a time.'), findsOneWidget);
+      expect(c.read(catalogSelectionProvider), hasLength(20));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp('Select.*Deck number 55'))),
+        isSemantics(hasCheckedState: true, isChecked: false, hasTapAction: true),
+      );
+    });
+
+    testWidgets('decks added one after another reach study in a single refresh on return', (tester) async {
+      await openDeep(tester, home: const FeedScreen());
+      final requests = feed.requests.length;
+      for (final i in [55, 56]) {
+        await tester.tap(button(i, 'Add to study'));
+        await tester.pumpAndSettle();
+      }
+      expect(feed.requests, hasLength(requests));
+      final before = offset(tester);
+      await tester.tap(tab('Study'));
+      await tester.pumpAndSettle();
+      expect(feed.requests, hasLength(requests + 1));
+      await tester.tap(tab('Community'));
+      await tester.pumpAndSettle();
+      expect(offset(tester), before);
+      await tester.tap(tab('Study'));
+      await tester.pumpAndSettle();
+      expect(feed.requests, hasLength(requests + 1));
+    });
+
+    testWidgets('adding while swiping community cards stays on the same card', (tester) async {
+      useWorkspace('2.39.0', 'owner');
+      feed = _Feed([emptyPage()])..discoverPages = [previewPage()];
+      final c = await show(tester, const FeedScreen());
+      await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+      await tester.pumpAndSettle();
+      final requests = feed.discoverRequests.length;
+      final index = c.read(feedControllerProvider).currentIndex;
+      await tester.tap(find.text('Join').hitTestable());
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((call) => call.startsWith('fork:')), hasLength(1));
+      expect(feed.discoverRequests, hasLength(requests));
+      expect(c.read(feedControllerProvider).discovering, isTrue);
+      expect(c.read(feedControllerProvider).currentIndex, index);
+      expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
+    });
+  });
+
   testWidgets('catalog applies filters, opens the version, follows, forks, and tolerates missing moderation', (
     tester,
   ) async {

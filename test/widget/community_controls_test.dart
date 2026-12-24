@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/core/json.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
@@ -14,6 +15,7 @@ class _Repository extends Fake implements CommunityRepository {
   final blocked = <String>{'author-x'};
   final calls = <String>[];
   final reportCursors = <String?>[];
+  Object? failure;
 
   @override
   Future<CommunityHiddenDecksPage> hiddenDecks({String? cursor}) async {
@@ -33,6 +35,7 @@ class _Repository extends Fake implements CommunityRepository {
   @override
   Future<void> hide(CommunityHide command) async {
     calls.add('hide:${command.publicDeckId}:${command.hidden}');
+    if (failure case final error?) throw error;
     if (!command.hidden) hidden.remove(command.publicDeckId);
   }
 
@@ -98,6 +101,42 @@ void main() {
     expect(repository.calls, contains('block:author-x:false'));
     expect(changes, 2);
     expect(find.text(s.communityBlockedAuthorsEmpty), findsOneWidget);
+  });
+
+  testWidgets('showing a deck again keeps the loaded pages and the position', (tester) async {
+    final repository = _Repository()
+      ..hidden.clear()
+      ..hidden.addAll([for (var i = 10; i < 50; i++) 'deck-$i']);
+    await tester.pumpWidget(_app(CommunityControlsPanel(repository: repository)));
+    await tester.pumpAndSettle();
+    final s = await AppLocalizations.delegate.load(const Locale('en'));
+    await tester.tap(find.byKey(const ValueKey('hidden-decks-more')));
+    await tester.pumpAndSettle();
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final unhide = find.descendant(
+      of: find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'deck-40'),
+      matching: find.text(s.communityUnhide),
+    );
+    await tester.ensureVisible(unhide);
+    await tester.pumpAndSettle();
+    final before = position.pixels;
+    expect(before, greaterThan(1000));
+    repository.calls.clear();
+
+    repository.failure = const NetworkException('offline');
+    await tester.tap(unhide);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(unhide, findsOneWidget);
+    expect(position.pixels, before);
+
+    repository.failure = null;
+    await tester.tap(unhide);
+    await tester.pumpAndSettle();
+    expect(find.text('deck-40'), findsNothing);
+    expect(find.text('deck-41'), findsOneWidget);
+    expect(position.pixels, before);
+    expect(repository.calls, ['hide:deck-40:false', 'hide:deck-40:false']);
   });
 
   testWidgets('owner card reports show grouped reasons and load the next page', (tester) async {

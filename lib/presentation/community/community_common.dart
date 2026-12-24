@@ -41,21 +41,35 @@ Future<void> showAgentEndpoint(BuildContext context, Session session) async {
   await Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session)));
 }
 
-Future<void> addCommunityDeck(
-  BuildContext context,
-  WidgetRef ref,
-  CommunityFork command, {
-  bool acknowledgeVersion = false,
-}) async {
-  final container = ProviderScope.containerOf(context, listen: false);
+/// 加入或更新只影响这一个卡组：只重新确认它的状态，不动目录的其余部分。
+void _copySaved(ProviderContainer container, CommunityForkReceipt receipt) {
+  container.read(communityCopiesProvider.notifier).remember(receipt);
+  for (final deckId in [null, receipt.deckId]) {
+    container.invalidate(currentCommunityForkProvider((publicDeckId: receipt.publicDeckId, deckId: deckId)));
+  }
+}
+
+/// 一次加入多个卡组时，关注状态和学习内容只在最后刷新一次。
+void _copiesChanged(ProviderContainer container) {
+  container.invalidate(subscriptionsProvider);
+  container.read(communityCopyRevisionProvider.notifier).changed();
+}
+
+/// 一次最多加入的卡组数；逐个调用现有接口，不会触发服务端限流。
+const communityBatchLimit = 20;
+
+typedef _AddTarget = ({Session session, bool switched});
+
+/// 选择加入到哪个工作区并在需要时切换；取消或会话变化时返回 null。
+Future<_AddTarget?> _chooseAddTarget(BuildContext context, ProviderContainer container) async {
   final session = container.read(sessionProvider)!;
   final sessions = container.read(sessionProvider.notifier);
   final members = (await sessions.memberships()).where((m) => {'owner', 'admin', 'editor'}.contains(m.role)).toList();
-  if (!context.mounted || !identical(session, container.read(sessionProvider))) return;
+  if (!context.mounted || !identical(session, container.read(sessionProvider))) return null;
   final s = stringsOf(context);
   if (members.isEmpty) {
     communityToast(context, s.communityNoWorkspace);
-    return;
+    return null;
   }
   final target = members.length == 1
       ? members.single
@@ -70,26 +84,91 @@ Future<void> addCommunityDeck(
             ],
           ),
         );
-  if (target == null || !context.mounted || !identical(session, container.read(sessionProvider))) return;
-  final messenger = ScaffoldMessenger.of(context);
-  final switchedWorkspace = target.tenantId != session.user?.tenantId;
-  final navigator = Navigator.of(context, rootNavigator: true);
-  if (switchedWorkspace) await sessions.selectWorkspace(target.tenantId);
+  if (target == null || !context.mounted || !identical(session, container.read(sessionProvider))) return null;
+  final switched = target.tenantId != session.user?.tenantId;
+  if (switched) await sessions.selectWorkspace(target.tenantId);
   final current = container.read(sessionProvider);
   if (current == null ||
       current.baseUrl != session.baseUrl ||
       current.user?.userId != session.user?.userId ||
       current.user?.tenantId != target.tenantId ||
       current.accountCredentials?.response.sessionId != session.accountCredentials?.response.sessionId) {
-    return;
+    return null;
   }
+  return (session: current, switched: switched);
+}
+
+/// 依次加入多个卡组，返回没有加入的卡组和原因；取消选择工作区时返回 null。
+///
+/// 与已有卡组重复的不自动加入，留给学习者单独决定。连接中断或服务端繁忙时停止，
+/// 其余的不再逐个等待超时。重复提交同一版本由服务端返回原有副本，可以安全重试。
+Future<Map<String, String>?> addCommunityDecks(
+  BuildContext context,
+  WidgetRef ref,
+  List<CommunityFork> commands, {
+  required ValueChanged<String> onAdded,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final s = stringsOf(context);
+  final target = await _chooseAddTarget(context, container);
+  if (target == null) return null;
+  final current = target.session;
+  final repository = container.read(communityRepositoryProvider);
+  final problems = <String, String>{};
+  var added = false;
+  Object? stopped;
+  for (final command in commands) {
+    final id = command.publicDeckId;
+    if (stopped != null) {
+      problems[id] = localizedError(s, stopped);
+      continue;
+    }
+    try {
+      if (current.serverInfo.supportsCommunityForkPreviews &&
+          (await repository.forkOverlap(command)).decks.isNotEmpty) {
+        problems[id] = s.catalogBatchOverlap;
+        continue;
+      }
+      if (!identical(current, container.read(sessionProvider))) return null;
+      final receipt = await repository.fork(command);
+      if (!identical(current, container.read(sessionProvider))) return null;
+      added = true;
+      _copySaved(container, receipt);
+      onAdded(id);
+    } catch (error) {
+      if (!identical(current, container.read(sessionProvider))) return null;
+      problems[id] = localizedError(s, error);
+      final status = error is ApiException ? error.statusCode : null;
+      if (status == null || status == 401 || status == 429 || status >= 500) stopped = error;
+    }
+  }
+  if (added) _copiesChanged(container);
+  return problems;
+}
+
+final _addedNotice = Expando<bool>();
+
+Future<void> addCommunityDeck(
+  BuildContext context,
+  WidgetRef ref,
+  CommunityFork command, {
+  bool acknowledgeVersion = false,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final s = stringsOf(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final target = await _chooseAddTarget(context, container);
+  if (target == null) return;
+  final current = target.session;
   try {
     final repository = container.read(communityRepositoryProvider);
     if (current.serverInfo.supportsCommunityForkPreviews) {
       final overlap = await repository.forkOverlap(command);
       if (!navigator.mounted) return;
       // 切换工作区会关闭原私有路由，提示随已校验的新工作区显示。
-      final presentation = switchedWorkspace ? navigator.context : context;
+      if (!target.switched && !context.mounted) return;
+      final presentation = target.switched ? navigator.context : context;
       if (!presentation.mounted || !identical(current, container.read(sessionProvider))) return;
       if (overlap.decks.isNotEmpty) {
         final choice = await showCommunityOverlap(presentation, current, overlap);
@@ -109,7 +188,8 @@ Future<void> addCommunityDeck(
     }
     final receipt = await repository.fork(command);
     if (!identical(current, container.read(sessionProvider))) return;
-    container.read(communityCopiesProvider.notifier).remember(receipt);
+    _copySaved(container, receipt);
+    _copiesChanged(container);
     if (acknowledgeVersion) {
       unawaited(
         container
@@ -117,9 +197,16 @@ Future<void> addCommunityDeck(
             .acknowledge(container.read(accountScopeProvider), receipt.publicDeckId, receipt.publicVersion),
       );
     }
-    container.invalidate(subscriptionsProvider);
-    container.read(communityRevisionProvider.notifier).changed();
-    if (messenger.mounted) messenger.showMotionSnackBar(SnackBar(content: Text(s.communityAdded)));
+    // 连续加入时只显示一条，不让相同的提示排队；每个按钮已各自显示结果。
+    if (messenger.mounted && _addedNotice[messenger] == null) {
+      _addedNotice[messenger] = true;
+      unawaited(
+        messenger
+            .showMotionSnackBar(SnackBar(content: Text(s.communityAdded)))
+            .closed
+            .whenComplete(() => _addedNotice[messenger] = null),
+      );
+    }
   } catch (error) {
     if (messenger.mounted && identical(current, container.read(sessionProvider))) {
       messenger.showMotionSnackBar(SnackBar(content: Text(communityError(messenger.context, error))));
@@ -207,9 +294,8 @@ Future<void> offerCommunityVersion(
           ),
         );
     if (!messenger.mounted || !identical(session, container.read(sessionProvider))) return;
-    container.read(communityCopiesProvider.notifier).remember(result.copy);
-    container.invalidate(subscriptionsProvider);
-    container.read(communityRevisionProvider.notifier).changed();
+    _copySaved(container, result.copy);
+    _copiesChanged(container);
     messenger.showMotionSnackBar(
       SnackBar(content: Text(s.catalogUpdateSummary(result.updated, result.added, result.archived, result.keptLocal))),
     );

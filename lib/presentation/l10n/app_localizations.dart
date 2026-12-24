@@ -4255,6 +4255,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'回到学习'**
   String get practiceBack;
+
+  /// Shown on the community button right after adding a deck, while it is being saved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入'**
+  String get catalogAdded;
+
+  /// Button that starts selecting decks to add together.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择多个卡组'**
+  String get catalogSelect;
+
+  /// Screen reader action that ticks one deck while selecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get catalogPick;
+
+  /// Title while selecting decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个'**
+  String catalogSelected(int count);
+
+  /// Button that adds every selected deck.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =0{加入卡组} other{加入 {count} 个卡组}}'**
+  String catalogAddSelected(int count);
+
+  /// Shown while the selected decks are being added.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加入…'**
+  String get catalogAdding;
+
+  /// Shown when selecting more decks than can be added together.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次最多加入 {count} 个卡组。'**
+  String catalogSelectLimit(int count);
+
+  /// All selected decks were added.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 {count} 个卡组'**
+  String catalogBatchAdded(int count);
+
+  /// Some selected decks could not be added.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 {added} 个，共选 {total} 个。其余的仍在选择中。'**
+  String catalogBatchPartial(int added, int total);
+
+  /// None of the selected decks could be added.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有加入任何卡组，仍保留选择。'**
+  String get catalogBatchNone;
+
+  /// Reason a deck was left out when adding several.
+  ///
+  /// In zh, this message translates to:
+  /// **'和你已有的卡片重复，请单独加入再决定。'**
+  String get catalogBatchOverlap;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
