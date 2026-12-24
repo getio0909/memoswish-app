@@ -19,10 +19,10 @@ class BrandGenerationTest(unittest.TestCase):
 
     def test_reject_unhandled_transform_instead_of_silently_drifting(self):
         with self.assertRaisesRegex(ValueError, 'Unsupported master transform'):
-            load_master(self.source.replace(b'scale(0.86)', b'rotate(90)'))
+            load_master(self.source.replace(b'scale(0.709)', b'rotate(90)'))
 
     def test_reject_unhandled_path_attribute(self):
-        source = self.source.replace(b'stroke-width="8"', b'stroke-width="8" opacity="0.5"')
+        source = self.source.replace(b'stroke-width="9.4"', b'stroke-width="9.4" opacity="0.5"')
         with self.assertRaisesRegex(ValueError, 'Unsupported SVG attribute: opacity'):
             generate(source, lambda svg, size: b'fake PNG')
 
@@ -32,12 +32,13 @@ class BrandGenerationTest(unittest.TestCase):
             generate(source, lambda svg, size: b'fake PNG')
 
     def test_reject_object_bounding_box_gradient(self):
-        source = self.source.replace(b'gradientUnits="userSpaceOnUse"', b'gradientUnits="objectBoundingBox"')
+        gradient = b'<defs><linearGradient id="g" gradientUnits="objectBoundingBox"/></defs></svg>'
+        source = self.source.replace(b'</svg>', gradient)
         with self.assertRaisesRegex(ValueError, 'user-space linear gradients'):
             generate(source, lambda svg, size: b'fake PNG')
 
     def test_reject_transparent_background(self):
-        source = self.source.replace(b'fill="#0B0A0E"', b'fill="#0B0A0E00"')
+        source = self.source.replace(b'fill="#FFDCDD"', b'fill="#FFDCDD00"')
         with self.assertRaisesRegex(ValueError, 'opaque RGB'):
             generate(source, lambda svg, size: b'fake PNG')
 
@@ -50,6 +51,19 @@ class BrandGenerationTest(unittest.TestCase):
         source = self.source.replace(b'</svg>', b'<g id="extra"/></svg>')
         with self.assertRaisesRegex(ValueError, 'Unsupported or duplicate master layer'):
             generate(source, lambda svg, size: b'fake PNG')
+
+    def test_small_bitmaps_use_the_simplified_mark(self):
+        used = {}
+        generate(self.source, lambda svg, size: used.setdefault((size, 'id="small"' in svg), b'fake PNG'))
+        self.assertTrue(all(small == (size <= 32) for size, small in used))
+        self.assertIn((16, True), used)
+        self.assertIn((48, False), used)
+
+    def test_legacy_launch_window_stays_dark(self):
+        outputs = generate(self.source, lambda svg, size: b'fake PNG')
+        res = 'android/app/src/main/res'
+        self.assertIn(b'"brand_launch">#0B0A0E<', outputs[f'{res}/values/brand_colors.xml'])
+        self.assertIn(b'@color/brand_launch', outputs[f'{res}/drawable/launch_background.xml'])
 
     def test_manifest_binds_source_and_platform_outputs(self):
         calls = []

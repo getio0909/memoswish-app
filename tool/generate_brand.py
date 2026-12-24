@@ -16,6 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SVG = 'http://www.w3.org/2000/svg'
 ANDROID = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('', SVG)
+MARKS = ('foreground', 'small', 'monochrome')
+# 自适应图标由系统裁到中央 72 单位；其余平台的位图直接按同一范围导出，小图再略微收紧。
+VIEWS = {'icon': '18 18 72 72', 'small': '20 20 68 68'}
+SMALL_MAX = 32
+# Android 11 及更早版本的启动窗口保持深色，与图标底色无关。
+LEGACY_LAUNCH = '#0B0A0E'
 
 
 def digest(data):
@@ -28,19 +34,18 @@ def load_master(source):
         raise ValueError('Master must use the 108 dp canvas')
     if set(root.attrib) - {'viewBox', 'width', 'height'}:
         raise ValueError('Unsupported master attribute')
-    layers = {node.attrib.get('id'): node for node in root}
-    for key in ('foreground', 'monochrome', 'background'):
+    defs = root.findall(f'{{{SVG}}}defs')
+    layers = {node.attrib.get('id'): node for node in root if node not in defs}
+    for key in (*MARKS, 'background'):
         if key not in layers:
             raise ValueError(f'Missing master layer: {key}')
-    if len(root) != 4 or set(layers) != {None, 'background', 'foreground', 'monochrome'}:
+    if len(defs) > 1 or len(root) != 4 + len(defs) or set(layers) != {'background', *MARKS}:
         raise ValueError('Unsupported or duplicate master layer')
-    if layers[None].tag != f'{{{SVG}}}defs':
-        raise ValueError('Master must contain gradient definitions')
-    for key in ('foreground', 'monochrome'):
+    for key in MARKS:
         layer = layers[key]
         if layer.tag != f'{{{SVG}}}g' or set(layer.attrib) - {'id', 'transform', 'display'}:
             raise ValueError('Unsupported mark layer attribute or element')
-        expected_display = 'none' if key == 'monochrome' else None
+        expected_display = None if key == 'foreground' else 'none'
         if layer.attrib.get('display') != expected_display:
             raise ValueError('Unsupported layer display')
         if not re.fullmatch(
@@ -62,14 +67,16 @@ def load_master(source):
 
 def variant(root, kind):
     result = copy.deepcopy(root)
+    if kind in VIEWS:
+        result.set('viewBox', VIEWS[kind])
+    mark = 'foreground' if kind == 'icon' else kind
     for node in list(result):
         key = node.attrib.get('id')
-        mark = 'monochrome' if kind == 'monochrome' else 'foreground'
-        if key in ('foreground', 'monochrome') and key != mark:
+        if key in MARKS and key != mark:
             result.remove(node)
-        elif key == 'background' and kind != 'icon':
+        elif key == 'background' and kind not in VIEWS:
             result.remove(node)
-        elif key == 'monochrome':
+        elif key == mark:
             node.attrib.pop('display', None)
     return ET.tostring(result, encoding='unicode')
 
@@ -90,7 +97,7 @@ def vector(root, layers, kind, size=108):
         attr('translateX'): tx, attr('translateY'): ty,
         attr('scaleX'): scale, attr('scaleY'): scale,
     })
-    gradients = {item.attrib['id']: item for item in root.find(f'{{{SVG}}}defs')}
+    gradients = {item.attrib['id']: item for item in root.iterfind(f'{{{SVG}}}defs/*')}
     for gradient in gradients.values():
         if (
             gradient.tag != f'{{{SVG}}}linearGradient'
@@ -143,7 +150,8 @@ def generate(source, render):
     bg = layers['background'].attrib['fill']
     res = 'android/app/src/main/res'
     put(f'{res}/values/brand_colors.xml',
-        f'<resources><color name="brand_background">{bg}</color></resources>\n')
+        f'<resources><color name="brand_background">{bg}</color>'
+        f'<color name="brand_launch">{LEGACY_LAUNCH}</color></resources>\n')
     for night, surface in [('', '#FFF8FA'), ('-night', '#101018')]:
         put(f'{res}/values{night}/launch_colors.xml',
             f'<resources><color name="launch_surface">{surface}</color></resources>\n')
@@ -164,21 +172,21 @@ def generate(source, render):
         'android:drawable="@drawable/brand_splash"/></layer-list>\n'
     )
     for directory in ('drawable', 'drawable-v21'):
-        put(f'{res}/{directory}/launch_background.xml', launch.replace('{surface}', 'brand_background'))
+        put(f'{res}/{directory}/launch_background.xml', launch.replace('{surface}', 'brand_launch'))
     put(f'{res}/drawable-v31/launch_background.xml', launch.replace('{surface}', 'launch_surface'))
-    # Android 11 及更早版本由系统在应用读取主题前绘制启动窗口，沿用深色品牌底色。
+    # Android 11 及更早版本由系统在应用读取主题前绘制启动窗口，固定使用深色底色。
     legacy = (
         '<item name="android:windowLightStatusBar">false</item>'
         '<item name="android:windowLightNavigationBar">false</item>'
-        '<item name="android:statusBarColor">@color/brand_background</item>'
-        '<item name="android:navigationBarColor">@color/brand_background</item>'
+        '<item name="android:statusBarColor">@color/brand_launch</item>'
+        '<item name="android:navigationBarColor">@color/brand_launch</item>'
     )
     for night in ('', '-night'):
         put(f'{res}/values{night}/styles.xml',
             '<resources><style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">'
             '<item name="android:windowBackground">@drawable/launch_background</item>'
             f'{legacy}</style><style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">'
-            f'<item name="android:windowBackground">@color/brand_background</item>{legacy}'
+            f'<item name="android:windowBackground">@color/brand_launch</item>{legacy}'
             '</style></resources>\n')
         parent = 'Theme.Black.NoTitleBar' if night else 'Theme.Light.NoTitleBar'
         light = 'false' if night else 'true'
@@ -202,6 +210,8 @@ def generate(source, render):
     cache = {}
 
     def png(kind, size):
+        if kind == 'icon' and size <= SMALL_MAX:
+            kind = 'small'
         key = kind, size
         if key not in cache:
             cache[key] = render(variant(root, kind), size)
