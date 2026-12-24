@@ -117,7 +117,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioInterrupted => '音频已暂停，请点击继续播放';
 
   @override
-  String get appName => '忆刷';
+  String get appName => 'Memoswish';
 
   @override
   String get brand => 'Memoswish';
@@ -1117,7 +1117,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String publicServer(String name) {
-    return '$name公共服务器';
+    return '$name 公共服务器';
   }
 
   @override

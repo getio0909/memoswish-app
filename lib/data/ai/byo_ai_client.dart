@@ -78,7 +78,7 @@ Future<HttpClientRequest> _openWithoutProfiling(HttpClient client, String method
   }
 }
 
-/// 独立的一次性连接。请求与响应不经过忆刷 API、日志拦截器、代理或重试器。
+/// 独立的一次性连接。请求与响应不经过 Memoswish API、日志拦截器、代理或重试器。
 Future<Object?> sendByoAiRequest(Uri uri, String key, Map<String, Object?>? payload) async {
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 8)

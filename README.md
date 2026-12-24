@@ -8,7 +8,7 @@
 
 Website and docs: <https://getio0909.github.io/memoswish-website/>
 
-The Flutter client for Memoswish (忆刷), a single Apache-2.0 open-source swipe-based microlearning app under continuous public development. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
+The Flutter client for Memoswish, a single Apache-2.0 open-source swipe-based microlearning app under continuous public development. You swipe through a full-screen review feed, flip cards, and save material for later. Cards can show rich content and, when the server supplies timings, highlight words in sync with speech. The app supports background audio ducking and prefetches assets for upcoming cards.
 
 ## Downloads
 

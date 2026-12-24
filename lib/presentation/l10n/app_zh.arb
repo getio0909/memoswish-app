@@ -140,7 +140,7 @@
   "@audioInterrupted": {
     "description": "界面文案 audioInterrupted"
   },
-  "appName": "忆刷",
+  "appName": "Memoswish",
   "@appName": {
     "description": "界面文案 appName"
   },
@@ -1481,7 +1481,7 @@
   "@useOwnServer": {
     "description": "打开自托管服务器地址输入框"
   },
-  "publicServer": "{name}公共服务器",
+  "publicServer": "{name} 公共服务器",
   "@publicServer": {
     "description": "设置页的公共服务器名称",
     "placeholders": {
