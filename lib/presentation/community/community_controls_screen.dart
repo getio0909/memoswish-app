@@ -63,6 +63,9 @@ class CommunityControlsPanel extends StatefulWidget {
 
 class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
   List<String> decks = [], authors = [];
+
+  // 旧服务端只返回标识；有名称时优先显示名称。
+  Map<String, String> names = {};
   String? deckCursor, authorCursor;
   bool busy = false, loaded = false;
   Object? error;
@@ -106,6 +109,7 @@ class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
       deckCursor = hidden.nextCursor;
       authors = blocked.publicAuthorIds;
       authorCursor = blocked.nextCursor;
+      names = {...hidden.titles, ...blocked.pseudonyms};
       loaded = true;
     });
   });
@@ -116,6 +120,7 @@ class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
     setState(() {
       decks = [...decks, ...page.publicDeckIds.where((id) => !decks.contains(id))];
       deckCursor = page.nextCursor;
+      names = {...names, ...page.titles};
     });
   });
 
@@ -125,6 +130,7 @@ class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
     setState(() {
       authors = [...authors, ...page.publicAuthorIds.where((id) => !authors.contains(id))];
       authorCursor = page.nextCursor;
+      names = {...names, ...page.pseudonyms};
     });
   });
 
@@ -145,9 +151,9 @@ class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SelectableText(id),
+        SelectableText(names[id] ?? id),
         Tooltip(
-          message: id,
+          message: names[id] ?? id,
           child: OutlinedButton(
             style: ReadingLayout.buttonStyle,
             onPressed: busy ? null : onPressed,

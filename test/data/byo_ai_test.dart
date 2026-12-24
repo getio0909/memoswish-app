@@ -311,6 +311,7 @@ void main() {
       required bool byo,
       required bool consent,
       StudyAiAction action = StudyAiAction.explain,
+      bool serverTasks = false,
     }) => runStudyAi(
       StudyAiRequest(demoCards.first, 'zh', action: action),
       byoReady: () async => byo,
@@ -328,6 +329,7 @@ void main() {
         return liveResult(buildDemoCardExplanation(request.card));
       },
       current: () => true,
+      serverTasks: serverTasks,
     );
 
     final byo = await use(byo: true, consent: true);
@@ -346,6 +348,12 @@ void main() {
       StudyAiProvider.keyPoints,
     );
     expect(calls, isEmpty);
+    for (final action in [StudyAiAction.checkSentence, StudyAiAction.moreExamples]) {
+      calls.clear();
+      final result = await use(byo: false, consent: true, action: action, serverTasks: true);
+      expect(result?.source, StudyAiProvider.server);
+      expect(calls, ['consent', 'server']);
+    }
   });
 
   test('credential references stay outside logs, exports, diagnostics and session transport', () {

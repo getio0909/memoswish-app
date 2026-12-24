@@ -194,7 +194,7 @@ void main() {
       expect(repo.offsets, [0, 50, 100]);
       expect(more, findsNothing);
       if (count == 101) {
-        expect(find.text('r1: Issue 101'), findsOneWidget);
+        expect(find.text('Version 1: Issue 101'), findsOneWidget);
         await tapVisible(find.text('Edit to correct this report'));
         await tapVisible(find.byKey(const ValueKey('save-publish')), delta: -500);
         expect(repo.calls.single.reportId, 'report-101');
@@ -225,14 +225,14 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tapVisible(find.text('View revision history'));
+      await tapVisible(find.text('View change history'));
       final more = find.byKey(const ValueKey('history-more'));
       await tapVisible(more);
       await tapVisible(more);
       expect(repo.cursors, [4294967296, count + 51, count + 1]);
       expect(more, findsNothing);
       if (count == 101) expect(find.textContaining('Historical 101'), findsOneWidget);
-      await tapVisible(find.text('View revision history'), delta: -500);
+      await tapVisible(find.text('View change history'), delta: -500);
       expect(repo.cursors.last, 4294967296);
       await tester.scrollUntilVisible(more, 500, scrollable: find.byType(Scrollable).first, maxScrolls: 150);
       expect(more, findsOneWidget);
@@ -278,7 +278,7 @@ void main() {
       expect(
         tester.getSemantics(save),
         matchesSemantics(
-          label: 'Save and publish',
+          label: 'Save and add to study',
           isButton: true,
           hasEnabledState: true,
           isEnabled: true,
@@ -381,12 +381,12 @@ void main() {
     expect(repo.calls.single.card.front.title, 'My retained question');
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
-      find.textContaining('Revision conflict.'),
+      find.textContaining('This was changed somewhere else'),
       -400,
       scrollable: find.byType(Scrollable).first,
       maxScrolls: 30,
     );
-    expect(find.textContaining('Revision conflict.'), findsOneWidget);
+    expect(find.textContaining('This was changed somewhere else'), findsOneWidget);
   });
   testWidgets('read-only learners have report access without authoring actions', (tester) async {
     final repo = EditorRepository();

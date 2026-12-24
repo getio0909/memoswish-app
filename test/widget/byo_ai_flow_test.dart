@@ -47,6 +47,35 @@ class _Content implements ContentRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _TaskRepository extends FakeFeedRepository {
+  _TaskRepository() : super([]);
+
+  final tasks = <ExplainTask?>[];
+  String provider = 'openai:example';
+
+  @override
+  Future<RepositoryResult<CardExplanation>> explainCard(
+    LearnCard card, {
+    String? question,
+    String? locale,
+    String? requestId,
+    ExplainTask? task,
+  }) async {
+    tasks.add(task);
+    return liveResult(
+      CardExplanation(
+        cardId: card.id,
+        summary: 'server examples',
+        keyPoints: const [],
+        analogy: '',
+        followUpQuestions: const [],
+        provider: provider,
+        generatedAt: DateTime.utc(2026, 12, 24),
+      ),
+    );
+  }
+}
+
 void main() {
   late SharedPreferences prefs;
   late FakeClock clock;
@@ -72,6 +101,7 @@ void main() {
     _Content? content,
     FeedPage? studyPage,
     Future<bool> Function()? serverAllowed,
+    FeedRepository? feed,
   }) async {
     await tester.binding.setSurfaceSize(const Size(360, 920));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -93,6 +123,7 @@ void main() {
             studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           ],
           if (content != null) contentRepositoryProvider.overrideWithValue(content),
+          if (feed != null) feedRepositoryProvider.overrideWithValue(feed),
           if (serverAllowed != null) serverAiConsentProvider.overrideWith((_) => serverAllowed()),
         ],
         child: MaterialApp(
@@ -120,6 +151,42 @@ void main() {
 
   const key = 'widget-credential-sentinel';
   const rendered = '![remote](https://images.example.com/pixel) [link](https://links.example.com)';
+
+  testWidgets('the study server writes examples only after consent, and never passes rules off as AI', (tester) async {
+    const locale = Locale('en');
+    final s = lookupAppLocalizations(locale);
+    final feed = _TaskRepository();
+    final service = ByoAiService(_Vault(), prefs, clock, ByoAiClient((_, _, _) => throw StateError('No provider')));
+    var consent = false;
+    Future<void> show() => open(
+      tester,
+      locale,
+      service,
+      Scaffold(
+        body: DeepExplainDrawer(key: UniqueKey(), card: demoCards.first),
+      ),
+      feed: feed,
+      serverAllowed: () async => consent,
+    );
+
+    await show();
+    expect(find.widgetWithText(OutlinedButton, s.byoAiExamples), findsNothing);
+    expect(feed.tasks, isEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    consent = true;
+    await show();
+    await tap(tester, find.widgetWithText(OutlinedButton, s.byoAiExamples));
+    expect(feed.tasks, [null, ExplainTask.moreExamples]);
+    expect(find.text('server examples'), findsOneWidget);
+    expect(find.text(s.byoAiServerSource), findsOneWidget);
+    expect(find.text(s.explainAnalogy), findsNothing);
+
+    feed.provider = 'builtin-heuristic';
+    await tap(tester, find.widgetWithText(OutlinedButton, s.byoAiExamples));
+    expect(find.text(s.aiTaskUnavailable), findsOneWidget);
+    expect(find.text('server examples'), findsNothing);
+  });
 
   testWidgets('Study More opens AI explain and sentence check for the visible back', (tester) async {
     const locale = Locale('en');

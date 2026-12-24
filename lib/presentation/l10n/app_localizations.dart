@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// 界面文案 privacyRegistrationClosed
   ///
   /// In zh, this message translates to:
-  /// **'此托管服务尚未开放资格先行的自助开户，请联系运营方。'**
+  /// **'此服务器尚未开放自助注册，请联系运营方。'**
   String get privacyRegistrationClosed;
 
   /// 界面文案 privacyTransfer
@@ -386,12 +386,6 @@ abstract class AppLocalizations {
   /// **'工作区名称（可选）'**
   String get tenantName;
 
-  /// 界面文案 loginRequired
-  ///
-  /// In zh, this message translates to:
-  /// **'该服务器为多租户模式，请登录'**
-  String get loginRequired;
-
   /// 界面文案 connecting
   ///
   /// In zh, this message translates to:
@@ -410,12 +404,6 @@ abstract class AppLocalizations {
   /// **'正在为你准备卡片…'**
   String get loading;
 
-  /// 界面文案 emptyFeed
-  ///
-  /// In zh, this message translates to:
-  /// **'暂时没有可刷的卡片\n让 AI Agent 通过 MCP 添加一些学习资料吧'**
-  String get emptyFeed;
-
   /// 界面文案 retry
   ///
   /// In zh, this message translates to:
@@ -431,7 +419,7 @@ abstract class AppLocalizations {
   /// 界面文案 favorite
   ///
   /// In zh, this message translates to:
-  /// **'重点'**
+  /// **'收藏'**
   String get favorite;
 
   /// 界面文案 mute
@@ -482,12 +470,6 @@ abstract class AppLocalizations {
   /// **'加载发音中…'**
   String get buffering;
 
-  /// 界面文案 tapToFlip
-  ///
-  /// In zh, this message translates to:
-  /// **'轻点翻转 · 双击收藏 · 长按查看要点'**
-  String get tapToFlip;
-
   /// 界面文案 allDecks
   ///
   /// In zh, this message translates to:
@@ -503,7 +485,7 @@ abstract class AppLocalizations {
   /// 界面文案 surpriseBanner
   ///
   /// In zh, this message translates to:
-  /// **'惊喜闪回 · 可变奖赏加成'**
+  /// **'惊喜回顾'**
   String get surpriseBanner;
 
   /// 界面文案 offlineModeBadge
@@ -551,19 +533,13 @@ abstract class AppLocalizations {
   /// 界面文案 starredLoadFailed
   ///
   /// In zh, this message translates to:
-  /// **'重点库加载失败'**
+  /// **'收藏加载失败'**
   String get starredLoadFailed;
-
-  /// 界面文案 reshuffleFeed
-  ///
-  /// In zh, this message translates to:
-  /// **'已刷完当前卡片 · 点击重新洗牌'**
-  String get reshuffleFeed;
 
   /// 界面文案 learningStatsTitle
   ///
   /// In zh, this message translates to:
-  /// **'学习统计与重点记忆库'**
+  /// **'学习统计与收藏'**
   String get learningStatsTitle;
 
   /// 界面文案 statsTotalCards
@@ -587,31 +563,31 @@ abstract class AppLocalizations {
   /// 界面文案 statsStarredCards
   ///
   /// In zh, this message translates to:
-  /// **'重点收藏'**
+  /// **'收藏'**
   String get statsStarredCards;
 
   /// 界面文案 statsRetrievability
   ///
   /// In zh, this message translates to:
-  /// **'平均可提取率'**
+  /// **'平均记忆率'**
   String get statsRetrievability;
 
   /// 界面文案 statsExposures
   ///
   /// In zh, this message translates to:
-  /// **'累计曝光'**
+  /// **'累计浏览次数'**
   String get statsExposures;
 
   /// 界面文案 starredLibraryTitle
   ///
   /// In zh, this message translates to:
-  /// **'重点记忆库'**
+  /// **'收藏'**
   String get starredLibraryTitle;
 
   /// 界面文案 emptyStarredCards
   ///
   /// In zh, this message translates to:
-  /// **'双击卡片即可加入重点记忆库'**
+  /// **'双击卡片即可收藏'**
   String get emptyStarredCards;
 
   /// 界面文案 deepExplainTitle
@@ -620,22 +596,16 @@ abstract class AppLocalizations {
   /// **'AI 深度解析'**
   String get deepExplainTitle;
 
-  /// 界面文案 deepExplainPlaceholder
-  ///
-  /// In zh, this message translates to:
-  /// **'AI 深度解析将在 v0.5 上线，届时可在这里追问例句、词源与易错点。'**
-  String get deepExplainPlaceholder;
-
   /// 界面文案 explainSummary
   ///
   /// In zh, this message translates to:
-  /// **'核心直觉'**
+  /// **'一句话理解'**
   String get explainSummary;
 
   /// 界面文案 explainKeyPoints
   ///
   /// In zh, this message translates to:
-  /// **'结构化拆解'**
+  /// **'逐点讲解'**
   String get explainKeyPoints;
 
   /// 界面文案 explainAnalogy
@@ -683,19 +653,19 @@ abstract class AppLocalizations {
   /// 界面文案 deploymentMode
   ///
   /// In zh, this message translates to:
-  /// **'部署模式'**
+  /// **'服务器类型'**
   String get deploymentMode;
 
   /// 界面文案 singleUser
   ///
   /// In zh, this message translates to:
-  /// **'单用户（免登录）'**
+  /// **'个人服务器（免登录）'**
   String get singleUser;
 
   /// 界面文案 multiTenant
   ///
   /// In zh, this message translates to:
-  /// **'多租户'**
+  /// **'多用户服务器'**
   String get multiTenant;
 
   /// 界面文案 account
@@ -749,13 +719,13 @@ abstract class AppLocalizations {
   /// 界面文案 refreshToken
   ///
   /// In zh, this message translates to:
-  /// **'刷新访问令牌'**
+  /// **'续期登录'**
   String get refreshToken;
 
   /// 界面文案 tokenRefreshed
   ///
   /// In zh, this message translates to:
-  /// **'访问令牌已刷新'**
+  /// **'登录已续期'**
   String get tokenRefreshed;
 
   /// 界面文案 quotaExceededNotice
@@ -767,13 +737,13 @@ abstract class AppLocalizations {
   /// 界面文案 lifecycleDone
   ///
   /// In zh, this message translates to:
-  /// **'操作已提交'**
+  /// **'已完成'**
   String get lifecycleDone;
 
   /// 界面文案 lifecyclePending
   ///
   /// In zh, this message translates to:
-  /// **'操作已提交，外部数据清理仍在进行'**
+  /// **'已完成，服务器仍在清理文件'**
   String get lifecyclePending;
 
   /// 界面文案 leaveWorkspace
@@ -791,7 +761,7 @@ abstract class AppLocalizations {
   /// 界面文案 closeAccount
   ///
   /// In zh, this message translates to:
-  /// **'关闭全局账户'**
+  /// **'关闭账户'**
   String get closeAccount;
 
   /// 界面文案 workspaceExport
@@ -1001,7 +971,7 @@ abstract class AppLocalizations {
   /// 界面文案 unfavorite
   ///
   /// In zh, this message translates to:
-  /// **'取消重点'**
+  /// **'取消收藏'**
   String get unfavorite;
 
   /// 界面文案 unmute
@@ -1037,7 +1007,7 @@ abstract class AppLocalizations {
   /// 界面文案 renderFallback
   ///
   /// In zh, this message translates to:
-  /// **'内容超出富文本预算，显示完整原文'**
+  /// **'内容较长，已按原文显示'**
   String get renderFallback;
 
   /// 界面文案 privacyPurpose
@@ -1295,31 +1265,31 @@ abstract class AppLocalizations {
   /// 私有内容管理：unavailable
   ///
   /// In zh, this message translates to:
-  /// **'当前连接不支持内容管理，请升级服务端。演示内容不能保存到工作区。'**
+  /// **'当前连接不支持编辑内容，请升级服务器。演示内容不能保存到工作区。'**
   String get contentUnavailable;
 
   /// 私有内容管理：create
   ///
   /// In zh, this message translates to:
-  /// **'创建牌组'**
+  /// **'创建卡组'**
   String get contentCreate;
 
   /// 私有内容管理：starter
   ///
   /// In zh, this message translates to:
-  /// **'选择入门牌组'**
+  /// **'选择入门卡组'**
   String get contentStarter;
 
   /// 私有内容管理：import
   ///
   /// In zh, this message translates to:
-  /// **'导入内容包'**
+  /// **'导入卡组'**
   String get contentImport;
 
   /// 私有内容管理：agent
   ///
   /// In zh, this message translates to:
-  /// **'通过 Agent 创建'**
+  /// **'通过 AI 助手创建'**
   String get contentAgent;
 
   /// 私有内容管理：addCard
@@ -1331,7 +1301,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：deckTitle
   ///
   /// In zh, this message translates to:
-  /// **'牌组标题'**
+  /// **'卡组名称'**
   String get contentDeckTitle;
 
   /// 私有内容管理：description
@@ -1352,12 +1322,6 @@ abstract class AppLocalizations {
   /// **'创建'**
   String get contentCreateAction;
 
-  /// 私有内容管理：cancel
-  ///
-  /// In zh, this message translates to:
-  /// **'返回'**
-  String get contentCancel;
-
   /// 私有内容管理：retry
   ///
   /// In zh, this message translates to:
@@ -1367,7 +1331,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：more
   ///
   /// In zh, this message translates to:
-  /// **'下一页'**
+  /// **'加载更多'**
   String get contentMore;
 
   /// 私有内容管理：first
@@ -1379,25 +1343,25 @@ abstract class AppLocalizations {
   /// 私有内容管理：checkCurrentDeck
   ///
   /// In zh, this message translates to:
-  /// **'查看当前服务端牌组'**
+  /// **'查看服务器上的卡组'**
   String get contentCheckCurrentDeck;
 
   /// 私有内容管理：editDeck
   ///
   /// In zh, this message translates to:
-  /// **'编辑牌组信息'**
+  /// **'编辑卡组信息'**
   String get contentEditDeck;
 
   /// 私有内容管理：empty
   ///
   /// In zh, this message translates to:
-  /// **'还没有可学的卡片。选择入门牌组、导入内容，或创建第一张卡。'**
+  /// **'还没有可学的卡片。选择入门卡组、导入内容，或创建第一张卡。'**
   String get contentEmpty;
 
   /// 私有内容管理：private
   ///
   /// In zh, this message translates to:
-  /// **'内容仅在当前工作区内使用。发布后才能进入学习。'**
+  /// **'内容只在当前工作区内使用。把卡片加入学习后，它才会出现在学习流里。'**
   String get contentPrivate;
 
   /// 私有内容管理：study
@@ -1415,7 +1379,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：importHint
   ///
   /// In zh, this message translates to:
-  /// **'选择 .apkg 文件或 .json 卡组包，也可粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。'**
+  /// **'选择 .apkg 文件或 .json 卡组文件，也可以粘贴卡组 JSON。卡组文件最大 12 MiB，.apkg 文件最大 10 MiB。默认导入为草稿，重试不会重复导入。'**
   String get contentImportHint;
 
   /// 私有内容管理：importDraft
@@ -1427,7 +1391,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：importPublish
   ///
   /// In zh, this message translates to:
-  /// **'导入并发布'**
+  /// **'导入并加入学习'**
   String get contentImportPublish;
 
   /// 私有内容管理：卡组已导入，首次读取导入卡片失败
@@ -1439,7 +1403,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：agentHint
   ///
   /// In zh, this message translates to:
-  /// **'在已配置 {brand} MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。'**
+  /// **'在已连接 {brand} 的 AI 助手（MCP）中按以下步骤操作。这里不会替你连接助手，步骤中也没有任何密码或密钥。'**
   String contentAgentHint(String brand);
 
   /// 私有内容管理：front
@@ -1475,7 +1439,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：published
   ///
   /// In zh, this message translates to:
-  /// **'已发布'**
+  /// **'学习中'**
   String get contentPublished;
 
   /// 私有内容管理：unknown
@@ -1493,13 +1457,13 @@ abstract class AppLocalizations {
   /// 私有内容管理：savePublish
   ///
   /// In zh, this message translates to:
-  /// **'保存并发布'**
+  /// **'保存并加入学习'**
   String get contentSavePublish;
 
   /// 私有内容管理：withdraw
   ///
   /// In zh, this message translates to:
-  /// **'撤回发布'**
+  /// **'移出学习'**
   String get contentWithdraw;
 
   /// 私有内容管理：saved
@@ -1508,28 +1472,22 @@ abstract class AppLocalizations {
   /// **'已保存'**
   String get contentSaved;
 
-  /// 私有内容管理：saving
-  ///
-  /// In zh, this message translates to:
-  /// **'正在保存…'**
-  String get contentSaving;
-
   /// 私有内容管理：conflict
   ///
   /// In zh, this message translates to:
-  /// **'版本冲突，本地输入已保留。请比较当前服务端版本，再选择重新载入或把输入重新应用到该版本。'**
+  /// **'这张卡片在别处被改过，你的输入仍然保留。请比较服务器上的版本，然后重新载入，或把你的修改用到新版本上。'**
   String get contentConflict;
 
   /// 私有内容管理：reload
   ///
   /// In zh, this message translates to:
-  /// **'载入服务端版本'**
+  /// **'载入服务器版本'**
   String get contentReload;
 
   /// 私有内容管理：reapply
   ///
   /// In zh, this message translates to:
-  /// **'将我的输入应用到此版本'**
+  /// **'把我的修改用到此版本'**
   String get contentReapply;
 
   /// 私有内容管理：rich
@@ -1547,7 +1505,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：claims
   ///
   /// In zh, this message translates to:
-  /// **'来源、权利及引用为记录或声明，不表示已完成事实核验。生成内容不自动获得使用许可。'**
+  /// **'来源、权利和引用由作者填写，未经核实。AI 生成的内容不代表已获得使用许可。'**
   String get contentClaims;
 
   /// 私有内容管理：provenance
@@ -1583,7 +1541,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：reportSent
   ///
   /// In zh, this message translates to:
-  /// **'报告已保存，绑定所观察的版本。'**
+  /// **'问题报告已保存，对应你看到的版本。'**
   String get contentReportSent;
 
   /// 私有内容管理：reports
@@ -1595,19 +1553,19 @@ abstract class AppLocalizations {
   /// 私有内容管理：history
   ///
   /// In zh, this message translates to:
-  /// **'查看修订记录'**
+  /// **'查看修改记录'**
   String get contentHistory;
 
   /// 私有内容管理：evidenceMissing
   ///
   /// In zh, this message translates to:
-  /// **'该历史版本未留存证据'**
+  /// **'没有保存这个历史版本的来源信息'**
   String get contentEvidenceMissing;
 
   /// 私有内容管理：corrected
   ///
   /// In zh, this message translates to:
-  /// **'已纠正至版本'**
+  /// **'已在此版本修正'**
   String get contentCorrected;
 
   /// 私有内容管理：correct
@@ -1619,13 +1577,13 @@ abstract class AppLocalizations {
   /// 私有内容管理：correcting
   ///
   /// In zh, this message translates to:
-  /// **'本次保存将同时纠正报告'**
+  /// **'保存后会同时解决此报告'**
   String get contentCorrecting;
 
   /// 私有内容管理：error
   ///
   /// In zh, this message translates to:
-  /// **'操作未完成。请检查连接、权限或输入后重试；不会自动覆盖服务端内容。'**
+  /// **'操作没有完成。请检查网络、权限或输入后重试，服务器上的内容不会被自动覆盖。'**
   String get contentError;
 
   /// 私有内容管理：agentRecipe
@@ -1805,7 +1763,7 @@ abstract class AppLocalizations {
   /// 资料库与耐久待办界面
   ///
   /// In zh, this message translates to:
-  /// **'本机投递'**
+  /// **'同步记录'**
   String get deliveryHistory;
 
   /// 资料库与耐久待办界面
@@ -1835,7 +1793,7 @@ abstract class AppLocalizations {
   /// 资料库与耐久待办界面
   ///
   /// In zh, this message translates to:
-  /// **'下一页'**
+  /// **'加载更多'**
   String get libraryNext;
 
   /// 资料库与耐久待办界面
@@ -1847,49 +1805,49 @@ abstract class AppLocalizations {
   /// 资料库与耐久待办界面
   ///
   /// In zh, this message translates to:
-  /// **'{kind, select, scheduled{已应用复习} late_not_scheduled{迟到，未调度} future_not_scheduled{未来时间，未调度} not_rated{未评分} legacy_unknown{旧记录，应用状态未知} other{应用状态未知}}'**
+  /// **'{kind, select, scheduled{已计入复习} late_not_scheduled{送达太晚，未计入} future_not_scheduled{设备时间超前，未计入} not_rated{只浏览，未计入} legacy_unknown{旧记录} other{结果未知}}'**
   String reviewDisposition(String kind);
 
   /// 资料库与耐久待办界面
   ///
   /// In zh, this message translates to:
-  /// **'{kind, select, pending{待同步} delivered{已送达} rejected{已拒绝} failed{保存的失败记录} conflict{收藏版本冲突} other{未知投递状态}}'**
+  /// **'{kind, select, pending{等待同步} delivered{已同步} rejected{服务器未接受} failed{同步失败} conflict{收藏已在别处修改} other{状态未知}}'**
   String deliveryState(String kind);
 
   /// Learning scheduling control: learningControls
   ///
   /// In zh, this message translates to:
-  /// **'学习调度'**
+  /// **'学习安排'**
   String get learningControls;
 
   /// Learning scheduling control: retentionLabel
   ///
   /// In zh, this message translates to:
-  /// **'目标保持率'**
+  /// **'目标记忆率'**
   String get retentionLabel;
 
   /// Learning scheduling control: retentionHelp
   ///
   /// In zh, this message translates to:
-  /// **'仅影响后续发卡的调度；不改写历史。每天不限量，每页最多 4 张新卡且同一卡片只出现一次。'**
+  /// **'复习时希望还记得的卡片比例。调高会更常复习，调低则间隔更长；只影响之后的安排，不改动已有记录。'**
   String get retentionHelp;
 
   /// Learning scheduling control: controlsUnavailable
   ///
   /// In zh, this message translates to:
-  /// **'学习控制暂不可用。请联网后重试；修改尚未保存。'**
+  /// **'暂时无法调整学习安排，修改没有保存。请联网后重试。'**
   String get controlsUnavailable;
 
   /// Learning scheduling control: controlsUnsaved
   ///
   /// In zh, this message translates to:
-  /// **'修改未确认保存。请重新加载核对；不会自动重发。'**
+  /// **'没有收到保存结果。请重新加载，查看当前设置。'**
   String get controlsUnsaved;
 
   /// Learning scheduling control: controlsSaved
   ///
   /// In zh, this message translates to:
-  /// **'已保存，仅影响后续发卡'**
+  /// **'已保存，从接下来的卡片开始生效'**
   String get controlsSaved;
 
   /// Learning scheduling control: controlsSaving
@@ -1907,13 +1865,13 @@ abstract class AppLocalizations {
   /// Learning scheduling control: controlsSave
   ///
   /// In zh, this message translates to:
-  /// **'保存保持率'**
+  /// **'保存目标记忆率'**
   String get controlsSave;
 
   /// Learning scheduling control: controlsDefault
   ///
   /// In zh, this message translates to:
-  /// **'恢复服务器默认值'**
+  /// **'使用服务器默认值'**
   String get controlsDefault;
 
   /// Learning scheduling control: hiddenCards
@@ -1931,7 +1889,7 @@ abstract class AppLocalizations {
   /// Learning scheduling control: suspendCard
   ///
   /// In zh, this message translates to:
-  /// **'暂停这张卡片'**
+  /// **'一直隐藏，直到我恢复'**
   String get suspendCard;
 
   /// Learning scheduling control: buryCard
@@ -1949,13 +1907,13 @@ abstract class AppLocalizations {
   /// Learning scheduling control: hiddenSuspended
   ///
   /// In zh, this message translates to:
-  /// **'已暂停，需手动恢复'**
+  /// **'已隐藏，需手动恢复'**
   String get hiddenSuspended;
 
   /// Learning scheduling control: hiddenBuried
   ///
   /// In zh, this message translates to:
-  /// **'临时隐藏，满 24 小时自动恢复'**
+  /// **'24 小时后自动恢复'**
   String get hiddenBuried;
 
   /// Learning scheduling control: hiddenMore
@@ -2147,7 +2105,7 @@ abstract class AppLocalizations {
   /// AI 助手 / MCP
   ///
   /// In zh, this message translates to:
-  /// **'AI 助手 / MCP'**
+  /// **'AI 助手（MCP）'**
   String get mcpHelpTitle;
 
   /// MCP 服务地址
@@ -2245,18 +2203,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'只看自己的知识'**
   String get communityOwn;
-
-  /// 保存到我的学习
-  ///
-  /// In zh, this message translates to:
-  /// **'保存到我的学习'**
-  String get communitySave;
-
-  /// 加入我的学习
-  ///
-  /// In zh, this message translates to:
-  /// **'加入我的学习'**
-  String get communityAdd;
 
   /// 已加入我的学习
   ///
@@ -2426,18 +2372,6 @@ abstract class AppLocalizations {
   /// **'此服务器暂未提供该功能。'**
   String get communityUnavailable;
 
-  /// 查看背面
-  ///
-  /// In zh, this message translates to:
-  /// **'查看背面'**
-  String get communityBack;
-
-  /// 查看正面
-  ///
-  /// In zh, this message translates to:
-  /// **'查看正面'**
-  String get communityFront;
-
   /// 这里暂时没有公开卡片。
   ///
   /// In zh, this message translates to:
@@ -2449,12 +2383,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'连接 MCP Agent'**
   String get communityAgent;
-
-  /// 在 MCP 客户端中添加此地址，然后登录授权。
-  ///
-  /// In zh, this message translates to:
-  /// **'在 MCP 客户端中添加此地址，然后登录授权。'**
-  String get communityAgentHint;
 
   /// 复制链接
   ///
@@ -2507,7 +2435,7 @@ abstract class AppLocalizations {
   /// 预览待发布快照
   ///
   /// In zh, this message translates to:
-  /// **'预览待发布快照'**
+  /// **'预览将要发布的内容'**
   String get communityStage;
 
   /// 同意并发布此版本
@@ -2528,23 +2456,11 @@ abstract class AppLocalizations {
   /// **'已从公开版中省略'**
   String get communityOmitted;
 
-  /// 标签
-  ///
-  /// In zh, this message translates to:
-  /// **'标签'**
-  String get communityTag;
-
   /// 语言
   ///
   /// In zh, this message translates to:
   /// **'语言'**
   String get communityLanguage;
-
-  /// 应用筛选
-  ///
-  /// In zh, this message translates to:
-  /// **'应用筛选'**
-  String get communityFilter;
 
   /// 加载更多
   ///
@@ -2575,24 +2491,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有可写的工作区。'**
   String get communityNoWorkspace;
-
-  /// 在此设备朗读
-  ///
-  /// In zh, this message translates to:
-  /// **'在此设备朗读'**
-  String get communityRead;
-
-  /// 下一张
-  ///
-  /// In zh, this message translates to:
-  /// **'下一张'**
-  String get communityNext;
-
-  /// 上一张
-  ///
-  /// In zh, this message translates to:
-  /// **'上一张'**
-  String get communityPrevious;
 
   /// 已有 {count} 位学习者加入
   ///
@@ -2663,19 +2561,13 @@ abstract class AppLocalizations {
   /// Community feed, settings, and attribution
   ///
   /// In zh, this message translates to:
-  /// **'没有符合筛选条件的卡组。'**
-  String get communityNoMatches;
-
-  /// Community feed, settings, and attribution
-  ///
-  /// In zh, this message translates to:
   /// **'这个卡组已无法在社区查看。'**
   String get communityDeckUnavailable;
 
   /// 此卡组没有可公开的已发布卡片。
   ///
   /// In zh, this message translates to:
-  /// **'此卡组没有可公开的已发布卡片。'**
+  /// **'此卡组没有正在学习的卡片，暂时不能公开发布。'**
   String get communityNoSource;
 
   /// 学习卡片界面文案 cardMoreActions
@@ -2695,12 +2587,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'隐藏顶部栏'**
   String get hideStudyTopBar;
-
-  /// 学习卡片界面文案 cardCopyCommand
-  ///
-  /// In zh, this message translates to:
-  /// **'复制命令'**
-  String get cardCopyCommand;
 
   /// 学习卡片界面文案 cardCopied
   ///
@@ -2785,12 +2671,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前连接无法浏览社区。'**
   String get navUnavailable;
-
-  /// navSignInStudy
-  ///
-  /// In zh, this message translates to:
-  /// **'登录后开始自己的学习。'**
-  String get navSignInStudy;
 
   /// settingsAccount
   ///
@@ -3077,13 +2957,13 @@ abstract class AppLocalizations {
   /// 学习卡片停靠操作栏中的重点按钮
   ///
   /// In zh, this message translates to:
-  /// **'重点'**
+  /// **'收藏'**
   String get studyDockSave;
 
   /// 学习卡片停靠操作栏中已加入重点的按钮
   ///
   /// In zh, this message translates to:
-  /// **'重点'**
+  /// **'已收藏'**
   String get studyDockSaved;
 
   /// cardMore
@@ -3121,12 +3001,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加入学习'**
   String get communityJoin;
-
-  /// 界面文案 communityDeckDetails
-  ///
-  /// In zh, this message translates to:
-  /// **'社区卡组详情'**
-  String get communityDeckDetails;
 
   /// 社区目录及卡组预览 catalogDiscover
   ///
@@ -3683,13 +3557,13 @@ abstract class AppLocalizations {
   /// AI 助手界面文案 byoAiSaveNotice
   ///
   /// In zh, this message translates to:
-  /// **'选择卡组后，例句会发送到当前学习服务器，在该卡组中保存为一张未发布的卡片。'**
+  /// **'选择卡组后，例句会发送到当前学习服务器，并作为草稿卡片保存在该卡组中。'**
   String get byoAiSaveNotice;
 
   /// AI 助手界面文案 byoAiCopySaved
   ///
   /// In zh, this message translates to:
-  /// **'例句已保存为未发布的卡片。'**
+  /// **'例句已保存为草稿卡片。'**
   String get byoAiCopySaved;
 
   /// AI 助手界面文案 byoAiNoDeck
@@ -3902,12 +3776,6 @@ abstract class AppLocalizations {
   /// **'已隐藏的卡组和已屏蔽的作者'**
   String get communityHiddenBlocked;
 
-  /// Community controls: settings entry subtitle
-  ///
-  /// In zh, this message translates to:
-  /// **'重新显示隐藏的社区卡组，或取消屏蔽作者。'**
-  String get communityHiddenBlockedHint;
-
   /// Community controls: hidden decks heading
   ///
   /// In zh, this message translates to:
@@ -3949,12 +3817,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加载更多'**
   String get communityLoadMore;
-
-  /// Community controls: hidden deck whose details can no longer be read
-  ///
-  /// In zh, this message translates to:
-  /// **'已不在社区目录中'**
-  String get communityUnavailableDeck;
 
   /// Publish sheet: discard a pending proposal
   ///
@@ -4028,12 +3890,6 @@ abstract class AppLocalizations {
   /// **'本月用量'**
   String get usageTitle;
 
-  /// Settings: plan usage entry subtitle
-  ///
-  /// In zh, this message translates to:
-  /// **'查看此工作区本月额度的使用情况。'**
-  String get usageHint;
-
   /// Usage: billing period label
   ///
   /// In zh, this message translates to:
@@ -4091,7 +3947,7 @@ abstract class AppLocalizations {
   /// Subtitle under the chosen deck file name.
   ///
   /// In zh, this message translates to:
-  /// **'可以导入，请在下方选择导入为草稿或直接发布。'**
+  /// **'可以导入了，请在下方选择导入为草稿，或直接加入学习。'**
   String get contentFileChosen;
 
   /// Tooltip of the button that removes the chosen import file.
@@ -4141,6 +3997,180 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'再次查看'**
   String get explainCheckAgain;
+
+  /// Short study-dock label for telling the scheduler the answer was not recalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'没记住'**
+  String get recallFailedShort;
+
+  /// Full label and tooltip for the not-recalled action on the card back.
+  ///
+  /// In zh, this message translates to:
+  /// **'没记住，尽快再复习'**
+  String get recallFailedAction;
+
+  /// Full label for clearing the not-recalled mark before leaving the card.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销“没记住”'**
+  String get recallFailedUndo;
+
+  /// Heading of the review activity section in the statistics sheet.
+  ///
+  /// In zh, this message translates to:
+  /// **'学习节奏'**
+  String get activityTitle;
+
+  /// Current run of days with at least one review.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days, plural, =0{复习一张卡片，开始连续学习} other{连续学习 {days} 天}}'**
+  String activityStreak(int days);
+
+  /// Caption above the past review bars.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 14 天的复习'**
+  String get activityReviews;
+
+  /// Caption above the upcoming due bars.
+  ///
+  /// In zh, this message translates to:
+  /// **'未来 7 天要复习的卡片'**
+  String get activityUpcoming;
+
+  /// Accessible value of one activity bar.
+  ///
+  /// In zh, this message translates to:
+  /// **'{day}：{count}'**
+  String activityDay(String day, int count);
+
+  /// Shown when the activity request failed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法加载学习节奏'**
+  String get activityUnavailable;
+
+  /// Heading of the daily new-card limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天的新卡'**
+  String get dailyNewTitle;
+
+  /// Explains the daily new-card limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'只限制第一次出现的卡片。到期复习不受影响，每天零点按本机时区重新计数。'**
+  String get dailyNewHelp;
+
+  /// Choice that removes the daily new-card limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get dailyNewNoLimit;
+
+  /// New cards introduced so far today.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天已学 {count} 张新卡'**
+  String dailyNewToday(int count);
+
+  /// Suggested target recall computed from the learner’s own reviews.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据你的复习记录，建议设为 {rate}。'**
+  String retentionSuggested(String rate);
+
+  /// Button that applies the suggested target recall.
+  ///
+  /// In zh, this message translates to:
+  /// **'采用建议'**
+  String get retentionUseSuggested;
+
+  /// Empty feed text when a daily new-card limit has been reached.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的新卡已经学完，暂时没有到期的复习。'**
+  String get feedEmptyDailyLimit;
+
+  /// Button that opens the study schedule from an empty feed.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整每天的新卡'**
+  String get feedEmptyAdjustLimit;
+
+  /// Button that saves edited deck details.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get contentSaveDeck;
+
+  /// Button that permanently deletes the open deck.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除卡组'**
+  String get contentDeleteDeck;
+
+  /// Confirmation before deleting a deck.
+  ///
+  /// In zh, this message translates to:
+  /// **'要永久删除“{title}”和其中的全部卡片吗？这些卡片的复习进度也会删除，此操作无法撤销。'**
+  String contentDeleteDeckConfirm(String title);
+
+  /// Shown after a deck was deleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡组已删除。'**
+  String get contentDeckDeleted;
+
+  /// Button that opens the plain-text list importer.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴词表'**
+  String get contentPaste;
+
+  /// Explains the accepted plain-text list formats.
+  ///
+  /// In zh, this message translates to:
+  /// **'每行一张卡片：正面和背面之间用 Tab、“ :: ”、“ — ”或“ - ”隔开。也可以用“Q:”和“A:”分两行写。'**
+  String get contentPasteHint;
+
+  /// Label of the plain-text list field.
+  ///
+  /// In zh, this message translates to:
+  /// **'词表'**
+  String get contentPasteField;
+
+  /// Number of cards recognised in the pasted list.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =0{还没有识别到卡片} other{识别到 {count} 张卡片}}'**
+  String contentPasteFound(int count);
+
+  /// Lines without a recognisable back side.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 行没有背面，将被跳过。'**
+  String contentPasteSkipped(int count);
+
+  /// Shown when the pasted list is too long.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次最多导入 {count} 张卡片。'**
+  String contentPasteTooMany(int count);
+
+  /// Tooltip of the explanation button beside a favourite card.
+  ///
+  /// In zh, this message translates to:
+  /// **'解释这张卡片'**
+  String get explainCard;
+
+  /// Shown when the server has no AI result for examples or a sentence check.
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。'**
+  String get aiTaskUnavailable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

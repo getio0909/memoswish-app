@@ -68,6 +68,10 @@ class SwitchingApi extends MemoswishApi {
   }
 
   @override
+  Future<LearningActivity> learningActivity(LearningActivityQuery query) async =>
+      const LearningActivity(today: '2026-12-24', streakDays: 0, reviews: [], upcoming: []);
+
+  @override
   Future<FeedbackAck> submitFeedback(FeedbackBatch batch) async {
     batches.add(batch);
     if (!submitted.isCompleted) submitted.complete();
@@ -113,6 +117,7 @@ class DeferredFeedRepository extends FakeFeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   }) => explanation.future.then(liveResult);
 }
 

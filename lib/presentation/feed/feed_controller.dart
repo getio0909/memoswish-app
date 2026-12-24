@@ -625,6 +625,12 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  /// 学习者在背面标记或撤销「没记住」，随本次浏览的反馈一并上报。
+  bool onRecallFailed(int index, bool failed, {int? generation}) {
+    if (generation != null && generation != _generation) return false;
+    return index == state.currentIndex && _tracker.markRecallFailed(failed);
+  }
+
   int? get pronunciationVisit => _exposureId;
 
   Future<void> pronounce(int index, int generation, Future<void> Function() speak) async {

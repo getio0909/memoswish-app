@@ -52,6 +52,8 @@ class ApiContentRepository implements ContentRepository {
   @override
   Future<Deck> editDeck(Deck deck, DeckEdit edit) => _run(() => api.editContentDeck(deck.id, edit), mutation: true);
   @override
+  Future<void> deleteDeck(Deck deck) => _run(() => api.deleteDeck(deck.id), mutation: true);
+  @override
   Future<List<LearnCard>> cards(String deckId, {int offset = 0}) =>
       _run(() => api.contentCards(deckId, offset: offset));
   @override

@@ -21,13 +21,13 @@ class _Repository extends Fake implements CommunityRepository {
     final ids = hidden.toList()..sort();
     return cursor == null
         ? CommunityHiddenDecksPage(publicDeckIds: ids.take(1).toList(), nextCursor: ids.length > 1 ? 'next' : null)
-        : CommunityHiddenDecksPage(publicDeckIds: ids.skip(1).toList());
+        : CommunityHiddenDecksPage(publicDeckIds: ids.skip(1).toList(), titles: const {'deck-b': 'Kitchen Italian'});
   }
 
   @override
   Future<CommunityBlockedAuthorsPage> blockedAuthors({String? cursor}) async {
     calls.add('blocked:$cursor');
-    return CommunityBlockedAuthorsPage(publicAuthorIds: blocked.toList());
+    return CommunityBlockedAuthorsPage(publicAuthorIds: blocked.toList(), pseudonyms: const {'author-x': 'Nettle'});
   }
 
   @override
@@ -77,12 +77,12 @@ void main() {
 
     expect(find.text('deck-a'), findsOneWidget);
     expect(find.text('deck-b'), findsNothing);
-    expect(find.text('author-x'), findsOneWidget);
+    expect(find.text('Nettle'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('hidden-decks-more')));
     await tester.tap(find.byKey(const ValueKey('hidden-decks-more')));
     await tester.pumpAndSettle();
-    expect(find.text('deck-b'), findsOneWidget);
+    expect(find.text('Kitchen Italian'), findsOneWidget);
     expect(find.byKey(const ValueKey('hidden-decks-more')), findsNothing);
 
     await tester.tap(find.widgetWithText(OutlinedButton, s.communityUnhide).first);

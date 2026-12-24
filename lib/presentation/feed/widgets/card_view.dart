@@ -119,6 +119,7 @@ class LearnCardView extends ConsumerStatefulWidget {
     required this.onLongPress,
     this.explanationLabel,
     this.onCheckSentence,
+    this.onRecallFailed,
     required this.onToggleMute,
     required this.onReplay,
     this.onReaderOpened,
@@ -178,6 +179,9 @@ class LearnCardView extends ConsumerStatefulWidget {
   final VoidCallback? onLongPress;
   final String? explanationLabel;
   final VoidCallback? onCheckSentence;
+
+  /// 标记或撤销「没记住」；返回 false 表示这次浏览已经结束，未作记录。
+  final bool Function(bool failed)? onRecallFailed;
   final VoidCallback onToggleMute;
   final VoidCallback onReplay;
   final VoidCallback? onPrevious;
@@ -196,6 +200,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
   final _scrollControllers = <_CardScroll, ScrollController>{};
   final _backProgress = ValueNotifier<_BackProgress>((current: 0, total: 0, atEnd: false, scrolled: false));
   bool _showBack = false;
+  bool _recallFailed = false;
   Offset _lastDoubleTap = Offset.zero;
 
   bool get _isBack => widget.readingState?._showBack ?? _showBack;
@@ -209,7 +214,10 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
   @override
   void didUpdateWidget(covariant LearnCardView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isActive && !widget.isActive) _showBack = false;
+    if (oldWidget.isActive && !widget.isActive) {
+      _showBack = false;
+      _recallFailed = false;
+    }
   }
 
   @override
@@ -248,6 +256,12 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       _hearts.burst(position ?? box?.size.center(Offset.zero) ?? Offset.zero);
     }
     widget.onDoubleTap();
+  }
+
+  void _toggleRecallFailed() {
+    if (!_available) return;
+    final failed = !_recallFailed;
+    if (widget.onRecallFailed?.call(failed) ?? false) setState(() => _recallFailed = failed);
   }
 
   void _invoke(VoidCallback? callback) {
@@ -329,6 +343,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       secondaryActions: widget.previewActions,
       explanationLabel: widget.explanationLabel,
       onCheckSentence: widget.onCheckSentence == null ? null : () => _invoke(widget.onCheckSentence),
+      recall: _isBack && widget.onRecallFailed != null ? (failed: _recallFailed, onPressed: _toggleRecallFailed) : null,
       studyActions: [
         if (_isBack) ...widget.backActions,
         if (_isBack && widget.onToggleTopBar != null)

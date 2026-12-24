@@ -255,14 +255,14 @@ void main() {
                     s.diagnosticNotice,
                   ),
                   'controls' => (Scaffold(body: LearningControlsPanel(api: controls)), s.hiddenMore),
-                  'library' => (const LibraryScreen(), s.libraryNext),
+                  'library' => (const LibraryScreen(), s.retry),
                   'content' => (const ContentScreen(), s.contentRetry),
                   'content-create' => (const ContentScreen(), s.contentCreateAction),
                   'content-starter' => (const ContentScreen(), s.contentInstall),
                   'content-import' => (const ContentScreen(), s.contentImportPublish),
                   'content-agent' => (const ContentScreen(), s.contentAgentRecipe),
                   'content-deck' => (const ContentScreen(), s.contentStudy),
-                  'content-edit-deck' => (const ContentScreen(), s.contentCreateAction),
+                  'content-edit-deck' => (const ContentScreen(), s.contentSaveDeck),
                   'editor' || 'reports' || 'history' => (
                     Scaffold(
                       body: CardEditorPanel(repository: repo, deckId: 'deck', initial: repo.latest, canEdit: true),
@@ -317,7 +317,7 @@ void main() {
                   expect(find.text(s.contentEvidenceMissing), findsOneWidget);
                   expect(find.text(s.contentCorrect), findsOneWidget);
                 }
-                if (screen == 'history') expect(find.textContaining('r1\n'), findsOneWidget);
+                if (screen == 'history') expect(find.textContaining('${s.communityVersion(1)}\n'), findsOneWidget);
                 if (screen == 'feed') {
                   await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
                   await tester.pumpAndSettle();
@@ -594,7 +594,7 @@ void main() {
           await _tapVisible(tester, find.byKey(const ValueKey('stats-starred-button')));
           await _tapVisible(
             tester,
-            find.descendant(of: find.byType(StatsAndStarredSheet), matching: find.byType(ListTile)).first,
+            find.descendant(of: find.byType(StatsAndStarredSheet), matching: find.byTooltip(s.explainCard)).first,
           );
         } else {
           await _tapVisible(tester, find.byTooltip(s.cardMoreActions));

@@ -1,7 +1,7 @@
 /// 无感行为埋点采集器（Implicit Feedback Tracker）。
 ///
 /// 每张卡片的一次曝光是一个会话：`begin` → 若干微交互标记 → `end` 产出一条
-/// [ImplicitFeedback]。不打断心流，彻底取代“认识 / 不认识”按钮。
+/// [ImplicitFeedback]。学习者只在想说明没记住时才需要按按钮，其余信号由操作推断。
 ///
 /// 计时使用单调时钟，并扣除 App 处于后台的时间。
 library;
@@ -28,6 +28,7 @@ class _Exposure {
   bool doubleTapped = false;
   bool longPressed = false;
   bool muted = false;
+  bool recallFailed = false;
 }
 
 /// 曝光埋点采集器。
@@ -85,6 +86,14 @@ class ImplicitFeedbackTracker {
 
   /// 用户长按呼出 AI 解析。
   void markLongPressed() => _current?.longPressed = true;
+
+  /// 学习者标记或撤销「没记住」；没有进行中的曝光时返回 false。
+  bool markRecallFailed(bool failed) {
+    final current = _current;
+    if (current == null) return false;
+    current.recallFailed = failed;
+    return true;
+  }
 
   /// TTS 完整播完一遍。
   void markLoopCompleted() => _current?.loopCount++;
@@ -151,6 +160,7 @@ class ImplicitFeedbackTracker {
       doubleTapped: c.doubleTapped,
       longPressed: c.longPressed,
       muted: c.muted,
+      recallFailed: c.recallFailed,
     );
   }
 

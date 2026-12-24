@@ -307,3 +307,66 @@ class LearningStats {
     'total_exposures': totalExposures,
   };
 }
+
+/// 某个本地日期的数量。
+class DailyCount {
+  const DailyCount({required this.date, required this.count});
+
+  factory DailyCount.fromJson(JsonMap json) => DailyCount(date: json.reqString('date'), count: json.reqInt('count'));
+
+  /// 形如 `2026-12-24` 的本地日期。
+  final String date;
+  final int count;
+
+  JsonMap toJson() => {'count': count, 'date': date};
+}
+
+/// `GET /v1/stats/activity` 响应，协议 2.37 起提供。
+class LearningActivity {
+  const LearningActivity({
+    required this.today,
+    required this.streakDays,
+    required this.reviews,
+    required this.upcoming,
+  });
+
+  factory LearningActivity.fromJson(JsonMap json) => LearningActivity(
+    today: json.reqString('today'),
+    streakDays: json.reqInt('streak_days'),
+    reviews: json.objectList('reviews', DailyCount.fromJson),
+    upcoming: json.objectList('upcoming', DailyCount.fromJson),
+  );
+
+  final String today;
+  final int streakDays;
+
+  /// 截至今天的逐日复习次数，从早到晚。
+  final List<DailyCount> reviews;
+
+  /// 从今天起逐日到期的卡片数。
+  final List<DailyCount> upcoming;
+
+  JsonMap toJson() => {
+    'reviews': reviews.map((day) => day.toJson()).toList(),
+    'streak_days': streakDays,
+    'today': today,
+    'upcoming': upcoming.map((day) => day.toJson()).toList(),
+  };
+}
+
+/// `GET /v1/stats/activity` 查询参数。
+class LearningActivityQuery {
+  const LearningActivityQuery({this.days, this.utcOffsetMinutes, this.deckId});
+
+  factory LearningActivityQuery.fromJson(JsonMap json) => LearningActivityQuery(
+    days: json['days'] as int?,
+    utcOffsetMinutes: json['utc_offset_minutes'] as int?,
+    deckId: json.optString('deck_id'),
+  );
+
+  final int? days;
+  final int? utcOffsetMinutes;
+  final String? deckId;
+
+  JsonMap toJson() => {'days': ?days, 'deck_id': ?deckId, 'utc_offset_minutes': ?utcOffsetMinutes};
+}

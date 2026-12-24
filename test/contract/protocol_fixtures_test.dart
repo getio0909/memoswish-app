@@ -632,6 +632,16 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as LearningStats).toJson(),
     schema: 'learning-stats',
   ),
+  'learning-activity.json': (
+    parse: LearningActivity.fromJson,
+    encode: (o) => (o as LearningActivity).toJson(),
+    schema: 'learning-activity',
+  ),
+  'learning-activity-query.json': (
+    parse: LearningActivityQuery.fromJson,
+    encode: (o) => (o as LearningActivityQuery).toJson(),
+    schema: 'learning-activity-query',
+  ),
   'prefetch-manifest.json': (
     parse: PrefetchManifest.fromJson,
     encode: (o) => (o as PrefetchManifest).toJson(),
@@ -648,6 +658,8 @@ void main() {
       {'expected_revision': 3},
       {'expected_revision': 3, 'desired_retention': null},
       {'expected_revision': 3, 'desired_retention': 0.85},
+      {'expected_revision': 3, 'new_cards_per_day': null},
+      {'expected_revision': 3, 'new_cards_per_day': 20, 'utc_offset_minutes': -300},
     ]) {
       expect(RetentionCommand.fromJson(input).toJson(), input);
     }
@@ -1051,6 +1063,7 @@ void main() {
       expect(batch.events, hasLength(2));
       expect(batch.events.first.swipeDirection, SwipeDirection.next);
       expect(batch.events.first.loopCount, 2);
+      expect(batch.events.map((event) => event.recallFailed), [false, true]);
       expect(batch.events.first.shownAt, DateTime.utc(2026, 9, 21, 16, 13, 30));
     });
 
@@ -1072,9 +1085,10 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.36.0 single-user', () {
+    test('server-info.json is protocol 2.37.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.36.0');
+      expect(info.protocolVersion, '2.37.0');
+      expect(info.supportsStudyInsights, isTrue);
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

@@ -31,6 +31,7 @@ class _ImportRepository implements ContentRepository {
   List<Deck> listed = [];
   List<LearnCard> deckCards = [];
   final deletes = <String>[];
+  final deckDeletes = <String>[];
   int deckReads = 0;
   bool importFails = false;
   bool cardsFail = false;
@@ -53,6 +54,16 @@ class _ImportRepository implements ContentRepository {
     apkgRequests.add(input);
     if (importFails) throw const NetworkException('Import request failed');
     return imported;
+  }
+
+  @override
+  Future<Deck> editDeck(Deck deck, DeckEdit edit) async =>
+      Deck.fromJson({...deck.toJson(), 'title': edit.title, 'revision': edit.expectedRevision + 1});
+
+  @override
+  Future<void> deleteDeck(Deck deck) async {
+    deckDeletes.add(deck.id);
+    listed = [];
   }
 
   @override
@@ -386,6 +397,65 @@ void main() {
     expect(name, deckExportFileName(repository.imported.title));
     expect(jsonDecode(utf8.decode(bytes)), PortableDeckPack.fromJson(loadFixture('portable-deck-pack.json')).toJson());
     expect(find.text(strings.contentExported), findsOneWidget);
+  });
+
+  testWidgets('a pasted word list imports as a named deck and retries with the same identity', (tester) async {
+    final repository = _ImportRepository()..importFails = true;
+    final strings = await _openContent(tester, repository, _Files());
+    await _tap(tester, strings.contentPaste);
+    final submit = find.widgetWithText(FilledButton, strings.contentImportPublish);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+
+    await tester.enterText(find.widgetWithText(TextField, strings.contentDeckTitle), 'Kitchen words');
+    await tester.enterText(find.byKey(const ValueKey('word-list')), 'whisk :: 打蛋器\nladle - 汤勺\nno back here');
+    await tester.pumpAndSettle();
+    expect(find.text('2 cards found 1 line has no back and will be skipped.'), findsOneWidget);
+    await _tap(tester, strings.contentImportPublish);
+    expect(find.text(strings.contentError), findsOneWidget);
+
+    repository.importFails = false;
+    await _tap(tester, strings.contentImportPublish);
+    final requests = repository.packRequests;
+    expect(requests.map((request) => request.idempotencyKey).toSet(), hasLength(1));
+    expect(requests.last.toJson(), requests.first.toJson());
+    final content = requests.last.pack.content;
+    expect((content.deck.title, content.deck.language, requests.last.publish), ('Kitchen words', 'en-US', true));
+    expect(content.cards.map((card) => (card.front.title, card.back.title)), [('whisk', '打蛋器'), ('ladle', '汤勺')]);
+    expect(find.text(repository.imported.title), findsOneWidget);
+  });
+
+  testWidgets('saving deck details keeps its cards, and deleting a deck asks first', (tester) async {
+    final repository = _ImportRepository();
+    repository.listed = [
+      Deck.fromJson({...repository.imported.toJson(), 'revision': 1}),
+    ];
+    final strings = await _openContent(tester, repository, _Files());
+    await tester.tap(find.widgetWithText(ListTile, repository.imported.title));
+    await tester.pumpAndSettle();
+    await _tap(tester, strings.contentEditDeck);
+    await tester.enterText(find.widgetWithText(TextField, strings.contentDeckTitle), 'Renamed');
+    await _tap(tester, strings.contentSaveDeck);
+    expect(find.text('Renamed'), findsOneWidget);
+    expect(find.text(repository.importedCard.front.title), findsOneWidget);
+
+    Future<void> requestDelete() async {
+      final action = find.byKey(const ValueKey('delete-deck'));
+      await tester.scrollUntilVisible(action, 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+    }
+
+    await requestDelete();
+    expect(find.text(strings.contentDeleteDeckConfirm('Renamed')), findsOneWidget);
+    await tester.tap(find.text(strings.cancelAction));
+    await tester.pumpAndSettle();
+    expect(repository.deckDeletes, isEmpty);
+    await requestDelete();
+    await tester.tap(find.widgetWithText(FilledButton, strings.contentDeleteDeck));
+    await tester.pumpAndSettle();
+    expect(repository.deckDeletes, [repository.imported.id]);
+    expect(find.text(strings.contentDeckDeleted), findsOneWidget);
+    expect(find.text('Renamed'), findsNothing);
   });
 
   testWidgets('a cancelled save shows no export confirmation', (tester) async {

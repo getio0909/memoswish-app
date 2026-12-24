@@ -86,6 +86,10 @@ class ServerInfo {
   /// 已启用的第三方登录能力；旧服务端缺省为空。
   final List<OidcProviderInfo> oidcProviders;
 
+  /// 学习动态、每日新卡上限、「没记住」和服务器学习任务从协议 2.37 起提供。
+  bool get supportsStudyInsights =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 37;
+
   /// 社区更新差异与加入预检从协议 2.29 起提供。
   bool get supportsCommunityForkPreviews =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 29;

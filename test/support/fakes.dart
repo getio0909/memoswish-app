@@ -333,6 +333,7 @@ class FakeFeedRepository implements FeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   }) async {
     explainRequests.add((cardId: card.id, question: question));
     return liveResult(buildDemoCardExplanation(card, question: question, locale: locale));

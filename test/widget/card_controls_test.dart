@@ -85,6 +85,74 @@ void main() {
     });
   }
 
+  testWidgets('the back can mark a card as forgotten, undo it, and starts clean on the next visit', (tester) async {
+    final marks = <bool>[];
+    var accepted = true;
+    Widget view({required bool active, bool compact = false}) => ProviderScope(
+      child: MaterialApp(
+        home: Scaffold(
+          body: LearnCardView(
+            item: testPage(1).items.first,
+            isActive: active,
+            isFavorite: false,
+            muted: false,
+            buffering: false,
+            compact: compact,
+            onDoubleTap: () {},
+            onFlip: (_) {},
+            onLongPress: () {},
+            onRecallFailed: (failed) {
+              marks.add(failed);
+              return accepted;
+            },
+            onToggleMute: () {},
+            onReplay: () {},
+          ),
+        ),
+      ),
+    );
+    bool selected() => tester
+        .widgetList<Semantics>(
+          find.descendant(of: find.byKey(const ValueKey('recall-failed')), matching: find.byType(Semantics)),
+        )
+        .map((widget) => widget.properties.selected)
+        .nonNulls
+        .single;
+
+    await tester.pumpWidget(view(active: true));
+    expect(find.byKey(const ValueKey('recall-failed')), findsNothing);
+    await tester.tap(find.byTooltip('翻转'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('没记住'));
+    await tester.pumpAndSettle();
+    expect(marks, [true]);
+    expect(selected(), isTrue);
+    await tester.tap(find.byTooltip('撤销“没记住”'));
+    await tester.pumpAndSettle();
+    expect(selected(), isFalse);
+
+    // 浏览已经结束时宿主拒绝标记，按钮保持未选中。
+    accepted = false;
+    await tester.tap(find.text('没记住'));
+    await tester.pumpAndSettle();
+    expect(marks, [true, false, true]);
+    expect(selected(), isFalse);
+
+    accepted = true;
+    await tester.tap(find.text('没记住'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(view(active: false));
+    await tester.pumpWidget(view(active: true, compact: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('翻转'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '没记住，尽快再复习'));
+    await tester.pumpAndSettle();
+    expect(marks.last, isTrue);
+  });
+
   testWidgets('native Reduce Motion opens dropdowns and pages without transition frames', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -202,7 +270,7 @@ void main() {
       }
 
       await activate(find.byTooltip('翻转'));
-      await activate(find.byTooltip('重点'));
+      await activate(find.byTooltip('收藏'));
       for (final label in ['上一张', '下一张', '要点整理', '静音', '重播', '隐藏卡片']) {
         await activate(find.byTooltip('更多操作'));
         final row = find.widgetWithText(ListTile, label);

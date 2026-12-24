@@ -19,6 +19,8 @@ void main() {
     expect(http.requests.single.data, {'request_id': 'original', 'question': 'why', 'locale': 'en-US'});
     await api.explainCard('card');
     expect((http.requests.last.data as Map).containsKey('request_id'), isFalse);
+    await api.explainCard('card', question: 'I found it.', task: ExplainTask.checkSentence);
+    expect(http.requests.last.data, {'question': 'I found it.', 'task': 'check_sentence'});
     http.body = {'request_id': 'original', 'disposition': 'unresolved'};
     expect((await api.explanationOperation('original')).disposition, ExplainDisposition.unresolved);
     expect(http.requests.last.method, 'GET');
@@ -32,7 +34,7 @@ void main() {
       api.explainCard('card', requestId: 'original', question: 'changed'),
       throwsA(isA<ApiException>()),
     );
-    expect(http.requests.length, 5);
+    expect(http.requests.length, 6);
   });
   test('legacy defaults, future dispositions and optional accounting remain conservative', () {
     expect(ExplainRequest.fromJson({}).toJson(), isEmpty);

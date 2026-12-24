@@ -1043,17 +1043,32 @@ class DeckPack {
   };
 }
 
+/// 服务端可执行的学习任务，协议 2.37 起提供；省略表示解释卡片。
+enum ExplainTask {
+  moreExamples('more_examples'),
+  checkSentence('check_sentence');
+
+  const ExplainTask(this.wire);
+  final String wire;
+
+  static ExplainTask? fromWire(String? value) => values.where((task) => task.wire == value).firstOrNull;
+}
+
 /// `POST /v1/cards/{card_id}/explain` 请求参数。
 class ExplainRequest {
   /// 构造解析请求。
-  const ExplainRequest({this.question, this.locale, this.requestId});
+  const ExplainRequest({this.question, this.locale, this.requestId, this.task});
 
   /// 从 JSON 解析。
   factory ExplainRequest.fromJson(JsonMap json) => ExplainRequest(
     question: json.optString('question'),
     locale: json.optString('locale'),
     requestId: json.optString('request_id'),
+    task: ExplainTask.fromWire(json.optString('task')),
   );
+
+  /// 学习任务；检查句子时把句子放在 [question]。
+  final ExplainTask? task;
 
   /// 服务器持久调用身份。
   final String? requestId;
@@ -1070,6 +1085,7 @@ class ExplainRequest {
     putIfNotNull(map, 'locale', locale);
     putIfNotNull(map, 'question', question);
     putIfNotNull(map, 'request_id', requestId);
+    putIfNotNull(map, 'task', task?.wire);
     return map;
   }
 }

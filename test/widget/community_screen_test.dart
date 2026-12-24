@@ -369,6 +369,7 @@ class _Feed extends FakeFeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   }) async {
     final result = explanation;
     if (result == null) return super.explainCard(card, question: question, locale: locale);
@@ -1698,7 +1699,7 @@ void main() {
     expect(find.text('Review history and favorites'), findsOneWidget);
     expect(find.text('Create and edit decks'), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Manage access'), findsOneWidget);
-    final mcp = find.widgetWithText(ListTile, 'AI agents / MCP');
+    final mcp = find.widgetWithText(ListTile, 'AI agents (MCP)');
     final settings = find.widgetWithText(ListTile, 'Settings');
     expect(tester.getTopLeft(settings).dy, greaterThan(tester.getTopLeft(mcp).dy));
     await tester.ensureVisible(settings);
@@ -1759,7 +1760,7 @@ void main() {
       const FeedScreen(),
       intent: (server: session.baseUrl, action: CommunityAction.agent, deckId: null, version: null, cardId: null),
     );
-    expect(find.text('AI agents / MCP'), findsOneWidget);
+    expect(find.text('AI agents (MCP)'), findsOneWidget);
     expect(find.text('https://example.com/instance/mcp'), findsOneWidget);
   });
   for (final sameServer in [true, false]) {
@@ -3391,7 +3392,7 @@ void main() {
     await tester.tap(find.byTooltip('Save public pseudonym'));
     await tester.pumpAndSettle();
     expect(repo.calls, ['remember:Paper Kite']);
-    final stage = find.widgetWithText(FilledButton, 'Review public snapshot');
+    final stage = find.widgetWithText(FilledButton, 'Review what will be public');
     await tester.scrollUntilVisible(stage, 150, scrollable: find.byType(Scrollable).first);
     expect(tester.widget<FilledButton>(stage).onPressed, isNull);
     await tester.ensureVisible(find.byType(CheckboxListTile));
