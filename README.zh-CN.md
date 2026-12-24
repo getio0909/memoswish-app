@@ -1,6 +1,6 @@
 [English](README.md)
 
-# 忆刷客户端 Memoswish App
+# Memoswish 客户端
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -8,7 +8,7 @@
 
 官网与文档：<https://getio0909.github.io/memoswish-website/zh-cn/>
 
-忆刷（Memoswish）是一款单一的 Apache-2.0 开源滑动闪卡微学习应用，持续公开开发，本仓库是它的 Flutter 客户端镜像。你可以全屏滑动复习、翻看卡片背面，也可以先把卡片存下来，以后再看。卡片支持富文本内容；服务端提供逐词时间戳时，客户端会跟着语音高亮对应的文字。朗读时，应用会自动调低背景音量，并预取后续卡片的资源。
+Memoswish 是一款单一的 Apache-2.0 开源滑动闪卡微学习应用，持续公开开发，本仓库是它的 Flutter 客户端镜像。你可以全屏滑动复习、翻看卡片背面，也可以先把卡片存下来，以后再看。卡片支持富文本内容；服务端提供逐词时间戳时，客户端会跟着语音高亮对应的文字。朗读时，应用会自动调低背景音量，并预取后续卡片的资源。
 
 ## 下载发行版
 
@@ -20,7 +20,7 @@ Android 当前正式版本为 `1.2.0`，提供单一签名 APK `memoswish-1.2.0-
 
 ## 快速开始
 
-先按默认配置在本机启动[忆刷服务端](https://github.com/getio0909/memoswish-server)（或从[完整主仓库](https://github.com/getio0909/memoswish)构建），它使用 SQLite 和演示数据。然后在本仓库根目录获取依赖，并启动 Linux 桌面端。
+先按默认配置在本机启动 [Memoswish 服务端](https://github.com/getio0909/memoswish-server)（或从[完整主仓库](https://github.com/getio0909/memoswish)构建），它使用 SQLite 和演示数据。然后在本仓库根目录获取依赖，并启动 Linux 桌面端。
 
 ```sh
 flutter pub get
@@ -31,7 +31,7 @@ flutter run -d linux
 
 ## 配置
 
-连接页可输入自托管服务端地址，并沿用上次保存的地址。首次启动需要默认服务器时，可通过 Flutter 的 `--dart-define-from-file` 参数传入 [config.example.json](config.example.json)，将 `MEMOSWISH_DEFAULT_SERVER_URL` 设为公开的 HTTPS 基址，可带部署路径前缀。有效地址使新安装直接进入匿名社区信息流。未设置有效地址时，可输入地址或选择离线预览。构建参数中请勿包含凭据。忆刷作为单一开源应用（`com.memoswish.app`）发布。
+连接页可输入自托管服务端地址，并沿用上次保存的地址。首次启动需要默认服务器时，可通过 Flutter 的 `--dart-define-from-file` 参数传入 [config.example.json](config.example.json)，将 `MEMOSWISH_DEFAULT_SERVER_URL` 设为公开的 HTTPS 基址，可带部署路径前缀。有效地址使新安装直接进入匿名社区信息流。未设置有效地址时，可输入地址或选择离线预览。构建参数中请勿包含凭据。Memoswish 作为单一开源应用（`com.memoswish.app`）发布。
 
 ## 构建与测试
 

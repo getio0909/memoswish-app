@@ -305,7 +305,7 @@ abstract class AppLocalizations {
   /// 界面文案 appName
   ///
   /// In zh, this message translates to:
-  /// **'忆刷'**
+  /// **'Memoswish'**
   String get appName;
 
   /// 界面文案 brand
@@ -2093,7 +2093,7 @@ abstract class AppLocalizations {
   /// 设置页的公共服务器名称
   ///
   /// In zh, this message translates to:
-  /// **'{name}公共服务器'**
+  /// **'{name} 公共服务器'**
   String publicServer(String name);
 
   /// 退出当前会话并返回服务器选择页

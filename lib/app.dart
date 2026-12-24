@@ -25,7 +25,7 @@ import 'presentation/providers.dart';
 import 'presentation/settings/server_info_provider.dart';
 import 'presentation/theme.dart';
 
-/// 忆刷应用。
+/// Memoswish 应用。
 class MemoswishApp extends ConsumerStatefulWidget {
   /// 构造。
   const MemoswishApp({super.key, this.onFirstMeaningfulFrame});
