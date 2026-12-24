@@ -9,6 +9,7 @@ import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/card_view.dart';
+import 'package:memoswish/presentation/feed/widgets/feed_end_card.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
@@ -20,7 +21,7 @@ import '../support/fakes.dart';
 final _clock = FakeClock();
 
 /// 与服务端 2.39 相同：每页都带剩余数量，学完返回空页。
-FeedPage _page(int count, {int firstSlot = 0, int practice = 0, DateTime? nextDueAt}) {
+FeedPage _page(int count, {int firstSlot = 0, int due = 0, int fresh = 0, int practice = 0, DateTime? nextDueAt}) {
   final page = testPage(count, firstSlot: firstSlot);
   return FeedPage(
     sessionId: 'session',
@@ -28,7 +29,7 @@ FeedPage _page(int count, {int firstSlot = 0, int practice = 0, DateTime? nextDu
     nextCursor: 'next',
     prefetch: page.prefetch,
     generatedAt: page.generatedAt,
-    progress: StudyProgress(due: 0, fresh: 0, practice: practice, nextDueAt: nextDueAt),
+    progress: StudyProgress(due: due, fresh: fresh, practice: practice, nextDueAt: nextDueAt),
   );
 }
 
@@ -137,6 +138,45 @@ void main() {
     expect(find.textContaining('No cards to study yet'), findsNothing);
   });
 
+  testWidgets('the deck button counts what is left today', (tester) async {
+    final feed = FakeFeedRepository([_page(2, due: 5, fresh: 3), _page(0, due: 5, fresh: 3)]);
+    await _open(tester, feed);
+    expect(find.text('10 left').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('10 cards left to study')), findsOneWidget);
+    await _swipe(tester);
+    expect(find.text('9 left').hitTestable(), findsOneWidget);
+  });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('the finished message shows today’s real result in $locale at large text', (tester) async {
+      final s = lookupAppLocalizations(locale);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StudyFinished(
+                progress: const StudyProgress(due: 0, fresh: 0, practice: 4),
+                practised: false,
+                now: _clock.nowUtc(),
+                today: (reviews: 24, streakDays: 5),
+              ),
+            ),
+          ),
+        ),
+      );
+      final result = find.byKey(const ValueKey('study-today'));
+      expect(tester.widget<Text>(result).data, '${s.studyTodayReviews(24)} · ${s.activityStreak(5)}');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a list whose new cards all wait until tomorrow is not treated as empty', (tester) async {
     final due = _clock.nowUtc().add(const Duration(hours: 16));
     await _open(tester, FakeFeedRepository([_page(0, nextDueAt: due)]));
@@ -194,6 +234,7 @@ void main() {
     await _open(tester, feed);
     final requests = feed.requests.length;
     await _swipe(tester);
+    expect(find.byKey(const ValueKey('study-left')), findsNothing);
     expect(find.text('All done for now'), findsNothing);
     expect(feed.requests, hasLength(requests));
   });

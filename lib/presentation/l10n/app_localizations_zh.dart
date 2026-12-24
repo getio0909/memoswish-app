@@ -2299,6 +2299,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get practiceBack => '回到学习';
 
   @override
+  String studyTodayReviews(int count) {
+    return '今天复习了 $count 次';
+  }
+
+  @override
+  String studyLeft(int count) {
+    return '剩 $count 张';
+  }
+
+  @override
+  String studyLeftLabel(int count) {
+    return '还有 $count 张要学';
+  }
+
+  @override
+  String get swipeReleaseNext => '松手看下一张';
+
+  @override
+  String get swipeReleasePrevious => '松手回到上一张';
+
+  @override
+  String get undoAnswer => '撤销刚才的作答';
+
+  @override
+  String get studyCreateOrImport => '创建或导入卡片';
+
+  @override
   String get catalogAdded => '已加入';
 
   @override

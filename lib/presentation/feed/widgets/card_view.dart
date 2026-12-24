@@ -28,6 +28,7 @@ import 'command_examples.dart';
 import 'flip_card.dart';
 import 'heart_burst.dart';
 import 'karaoke_text.dart';
+import 'undo_answer_button.dart';
 
 enum _CardScroll { front, back, actions }
 
@@ -120,6 +121,7 @@ class LearnCardView extends ConsumerStatefulWidget {
     this.explanationLabel,
     this.onCheckSentence,
     this.onRecallFailed,
+    this.onUndoAnswer,
     required this.onToggleMute,
     required this.onReplay,
     this.onReaderOpened,
@@ -182,6 +184,9 @@ class LearnCardView extends ConsumerStatefulWidget {
 
   /// 标记或撤销「没记住」；返回 false 表示这次浏览已经结束，未作记录。
   final bool Function(bool failed)? onRecallFailed;
+
+  /// 撤回上一张的答案；答案已经上传或没有可撤回的内容时为空。
+  final VoidCallback? onUndoAnswer;
   final VoidCallback onToggleMute;
   final VoidCallback onReplay;
   final VoidCallback? onPrevious;
@@ -234,6 +239,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
 
   void _toggleFlip() {
     if (!_available) return;
+    HapticFeedback.selectionClick();
     final toBack = !_isBack;
     setState(() {
       final reading = widget.readingState;
@@ -483,6 +489,20 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                           child: Align(alignment: AlignmentDirectional.centerStart, child: credit),
                         );
+                        final undo = widget.isActive ? widget.onUndoAnswer : null;
+                        Widget withUndo(Widget child) => undo == null
+                            ? child
+                            : Stack(
+                                children: [
+                                  Positioned.fill(child: child),
+                                  Positioned(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 12,
+                                    child: Center(child: UndoAnswerButton(onPressed: () => _invoke(undo))),
+                                  ),
+                                ],
+                              );
                         final frontContent = docked
                             ? Column(
                                 key: const ValueKey('study-content-zone'),
@@ -539,7 +559,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                             height: headerHeight,
                                             child: Center(child: widget.studyHeader),
                                           ),
-                                        Expanded(child: frontContent),
+                                        Expanded(child: withUndo(frontContent)),
                                       ],
                                     )
                                   : studyPreview
@@ -549,7 +569,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                         if (!scrollCredit) frontCredit,
                                       ],
                                     )
-                                  : gesture(front),
+                                  : withUndo(gesture(front)),
                               back: docked ? back : gesture(back),
                             ),
                           ),

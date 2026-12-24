@@ -38,6 +38,14 @@ class MemoryLearningOutbox implements LearningOutbox {
   @override
   Future<void> block(List<QueuedFeedback> items) async {}
   @override
+  Future<bool> retract(QueuedFeedback item) async {
+    if (_closed) throw const LearningStoreException(LearningStoreFailure.retired);
+    final before = _items.length;
+    _items.removeWhere((e) => e.eventId == item.eventId);
+    return _items.length < before;
+  }
+
+  @override
   Future<List<DeliveryStatus>> deliveryStatus() async =>
       _items.map((e) => DeliveryStatus(e.eventId, 'pending', null)).toList();
   @override

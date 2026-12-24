@@ -184,6 +184,102 @@ void main() {
       expect(repo.batches, hasLength(1));
     });
 
+    group('last answer held for undo', () {
+      test('stays on the phone through timed and full-batch uploads until released', () async {
+        final released = <String>[];
+        uploader.releasedStream.listen(released.add);
+        for (var i = 0; i < 19; i++) {
+          await uploader.enqueue('s1', _event('e$i'));
+        }
+        await uploader.enqueue('s1', _event('last'), undoable: true);
+        expect(uploader.heldEventId, 'last');
+        expect(repo.batches.single.events, hasLength(19));
+        scheduler.advance(const Duration(seconds: 10));
+        await pumpEventQueue();
+        expect(repo.batches, hasLength(1));
+        expect(store.saved.map((q) => q.eventId), ['last']);
+
+        uploader.release();
+        scheduler.advance(const Duration(seconds: 10));
+        await pumpEventQueue();
+        expect(released, ['last']);
+        expect(repo.batches.last.events.single.eventId, 'last');
+        expect(store.saved, isEmpty);
+      });
+
+      test('retracting removes it from the queue and from storage', () async {
+        await uploader.enqueue('s1', _event('kept'));
+        await uploader.enqueue('s1', _event('wrong'), undoable: true);
+        expect(await uploader.retract('wrong'), isTrue);
+        expect(store.saved.map((q) => q.eventId), ['kept']);
+        await uploader.flush(force: true);
+        expect(repo.batches.single.events.map((e) => e.eventId), ['kept']);
+        expect(await uploader.retract('wrong'), isFalse);
+      });
+
+      test('a forced upload wins over undo, even while the answer is being stored', () async {
+        await uploader.enqueue('s1', _event('a'), undoable: true);
+        await uploader.onAppPaused();
+        expect(repo.batches.single.events.single.eventId, 'a');
+        expect(await uploader.retract('a'), isFalse);
+
+        final storing = uploader.enqueue('s1', _event('b'), undoable: true);
+        final paused = uploader.onAppPaused();
+        await storing;
+        await paused;
+        expect(uploader.heldEventId, isNull);
+        expect(repo.batches.last.events.single.eventId, 'b');
+      });
+
+      test('an upload that starts during a retraction leaves the answer out', () async {
+        await uploader.enqueue('s1', _event('kept'));
+        await uploader.enqueue('s1', _event('wrong'), undoable: true);
+        final retracted = uploader.retract('wrong');
+        final flushed = uploader.flush(force: true);
+        expect(await retracted, isTrue);
+        await flushed;
+        expect(repo.batches.single.events.map((e) => e.eventId), ['kept']);
+      });
+
+      test('an answer that may have reached the server cannot be retracted', () async {
+        repo.failuresRemaining = 1;
+        await uploader.enqueue('s1', _event('a'), undoable: true);
+        await uploader.flush(force: true);
+        expect(uploader.pendingCount, 1);
+        expect(await uploader.retract('a'), isFalse);
+        expect(store.saved, hasLength(1));
+      });
+
+      test('answers given faster than storage never stay held back', () async {
+        final first = uploader.enqueue('s1', _event('a'), undoable: true);
+        final second = uploader.enqueue('s1', _event('b'));
+        await Future.wait([first, second]);
+        expect(uploader.heldEventId, isNull);
+        scheduler.advance(const Duration(seconds: 10));
+        await pumpEventQueue();
+        expect(repo.batches.single.events.map((e) => e.eventId), ['a', 'b']);
+      });
+
+      test('an undo abandoned while storage is busy keeps the answer', () async {
+        await uploader.enqueue('s1', _event('a'), undoable: true);
+        // 开始时还要撤回，写入存储后学习者已经滑走。
+        final wanted = [true, false].iterator;
+        expect(await uploader.retract('a', stillWanted: () => wanted.moveNext() && wanted.current), isFalse);
+        expect(uploader.heldEventId, isNull);
+        expect(store.saved.map((q) => q.eventId), ['a']);
+        await uploader.flush();
+        expect(repo.batches.single.events.single.eventId, 'a');
+      });
+
+      test('the next answer ends the undo for the previous one', () async {
+        await uploader.enqueue('s1', _event('a'), undoable: true);
+        await uploader.enqueue('s1', _event('b'));
+        expect(uploader.heldEventId, isNull);
+        await uploader.flush();
+        expect(repo.batches.single.events, hasLength(2));
+      });
+    });
+
     test('duplicate event ids are enqueued only once', () async {
       await uploader.enqueue('s1', _event('a'));
       await uploader.enqueue('s1', _event('a'));

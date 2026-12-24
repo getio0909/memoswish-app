@@ -12,6 +12,7 @@ class FeedHeader extends StatelessWidget {
     super.key,
     required this.brand,
     required this.deck,
+    this.left,
     required this.selectDeck,
     required this.stats,
     required this.menu,
@@ -20,6 +21,9 @@ class FeedHeader extends StatelessWidget {
   });
   final String brand;
   final String deck;
+
+  /// 今天还剩多少张；没有终点的来源为空，不显示。
+  final int? left;
   final VoidCallback? selectDeck;
   final FocusNode? deckFocusNode;
   final VoidCallback? stats;
@@ -29,6 +33,7 @@ class FeedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide =
@@ -58,6 +63,22 @@ class FeedHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text(deck, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    // 大字号的窄屏先保证卡组名称可读。
+                    if (left case final left? when left > 0 && constraints.maxWidth >= textScaler.scale(280))
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
+                        child: Text(
+                          s.studyLeft(left),
+                          key: const ValueKey('study-left'),
+                          maxLines: 1,
+                          semanticsLabel: s.studyLeftLabel(left),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     const Icon(Icons.expand_more),
                   ],
                 ),

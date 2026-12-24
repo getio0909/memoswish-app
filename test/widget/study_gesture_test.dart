@@ -398,6 +398,143 @@ void main() {
     expect(container.read(feedbackUploaderProvider).pending, hasLength(1));
   });
 
+  testWidgets('dragging says what release will do and ticks once at the threshold', (tester) async {
+    final container = await _study(tester, FakeClock());
+    final ticks = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') ticks.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final pending = find.byKey(const ValueKey('swipe-hint-pending'));
+    final armed = find.byKey(const ValueKey('swipe-hint-armed'));
+
+    // 第一张没有上一张，向下拖动不承诺任何结果。
+    final down = await tester.startGesture(_gutter(tester));
+    await down.moveBy(const Offset(0, 180));
+    await tester.pump();
+    expect(pending, findsNothing);
+    expect(armed, findsNothing);
+    await down.up();
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(_gutter(tester));
+    await gesture.moveBy(const Offset(0, -20));
+    await tester.pump();
+    expect(pending, findsNothing);
+    await gesture.moveBy(const Offset(0, -60));
+    await tester.pump();
+    expect(find.descendant(of: pending, matching: find.text('Next card')), findsOneWidget);
+    expect(ticks, isEmpty);
+    await gesture.moveBy(const Offset(0, -60));
+    await tester.pump();
+    expect(find.descendant(of: armed, matching: find.text('Release for the next card')), findsOneWidget);
+    // 提示压在两张卡片的交界上。
+    final seam = tester.getRect(_pager).bottom - _pages(tester).page! * 600;
+    expect(tester.getCenter(armed).dy, closeTo(seam, 1));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    expect(pending, findsOneWidget);
+    expect(ticks, ['HapticFeedbackType.selectionClick']);
+
+    // 停住后松手，结果与提示一致：没到距离就留在原处。
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesture.up(timeStamp: const Duration(seconds: 1));
+    await tester.pump();
+    expect(pending, findsNothing);
+    await tester.pumpAndSettle();
+    _expectPage(tester, container, 0);
+
+    final commit = await tester.startGesture(_gutter(tester));
+    await commit.moveBy(const Offset(0, -160));
+    await tester.pump();
+    expect(armed, findsOneWidget);
+    await commit.up(timeStamp: const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(armed, findsNothing);
+    _expectPage(tester, container, 1);
+    expect(ticks, hasLength(2));
+  });
+
+  testWidgets('undo returns to the last answered card while the answer is still on the phone', (tester) async {
+    final clock = FakeClock();
+    final container = await _study(tester, clock, longIndex: 2);
+    final undo = find.byKey(const ValueKey('undo-answer')).hitTestable();
+    final uploader = container.read(feedbackUploaderProvider);
+    Future<void> next() async {
+      clock.advance(const Duration(seconds: 3));
+      await tester.fling(_pager, const Offset(0, -300), 1500);
+      await tester.pumpAndSettle();
+    }
+
+    await _flip(tester);
+    await next();
+    _expectPage(tester, container, 1);
+    expect(undo, findsOneWidget);
+    final answer = uploader.pending.single.event;
+    expect(answer.flipped, isTrue);
+
+    clock.advance(const Duration(seconds: 2));
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    _expectPage(tester, container, 0);
+    expect(uploader.pending, isEmpty);
+    expect(undo, findsNothing);
+
+    // 接着原来的作答继续，误滑到的那张没有留下记录。
+    await next();
+    final again = uploader.pending.single.event;
+    expect(again.cardId, answer.cardId);
+    expect(again.eventId, isNot(answer.eventId));
+    expect(again.flipped, isTrue);
+    expect(again.dwellTimeMs, answer.dwellTimeMs + 3000);
+    expect(again.shownAt, answer.shownAt);
+
+    // 停留时间结束后撤销入口消失，答案照常上传。
+    (container.read(schedulerProvider) as ManualScheduler).advance(FeedController.undoWindow);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+    expect(uploader.heldEventId, isNull);
+  });
+
+  testWidgets('undo is offered only for cards whose answer was seen, and leaves when upload starts', (tester) async {
+    final clock = FakeClock();
+    final container = await _study(tester, clock, longIndex: 2);
+    final undo = find.byKey(const ValueKey('undo-answer')).hitTestable();
+    clock.advance(const Duration(seconds: 3));
+    await tester.fling(_pager, const Offset(0, -300), 1500);
+    await tester.pumpAndSettle();
+    _expectPage(tester, container, 1);
+    expect(undo, findsNothing);
+
+    await _flip(tester);
+    clock.advance(const Duration(seconds: 3));
+    await tester.fling(_pager, const Offset(0, -300), 1500);
+    await tester.pumpAndSettle();
+    expect(undo, findsOneWidget);
+    await container.read(feedbackUploaderProvider).flush(force: true);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+  });
+
+  testWidgets('swiping on while an undo is being saved keeps the answer', (tester) async {
+    final clock = FakeClock();
+    final container = await _study(tester, clock, longIndex: 2);
+    await _flip(tester);
+    clock.advance(const Duration(seconds: 3));
+    await tester.fling(_pager, const Offset(0, -300), 1500);
+    await tester.pumpAndSettle();
+    final uploader = container.read(feedbackUploaderProvider);
+    final answer = uploader.pending.single.eventId;
+
+    final controller = container.read(feedControllerProvider.notifier);
+    final undone = controller.undoAnswer(generation: controller.viewportGeneration);
+    controller.onSwipeStarted(generation: controller.viewportGeneration);
+    expect(await undone, isNull);
+    expect(uploader.pending.single.eventId, answer);
+    expect(uploader.heldEventId, isNull);
+  });
+
   testWidgets('snap follows easeOutCubic and reaches the exact target at 275 ms', (tester) async {
     final container = await _study(tester, FakeClock());
     final states = <int>[];

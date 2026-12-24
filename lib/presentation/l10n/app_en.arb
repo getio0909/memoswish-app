@@ -2485,11 +2485,17 @@
   "pronunciationSpeak": "Speak: {text}",
   "pronunciationMissingVoice": "Install an offline voice for {language} in Android text-to-speech settings.",
   "pronunciationNoService": "This phone has no text-to-speech service installed.",
-  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "@pronunciationNoService": {
+    "description": "设备没有注册文字转语音服务"
+  },
   "pronunciationEnableServer": "Enable server speech",
-  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "@pronunciationEnableServer": {
+    "description": "前往隐私页启用服务端发音的入口"
+  },
   "pronunciationRecipient": "Server speech sends the selected card text and language to ElevenLabs.",
-  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "@pronunciationRecipient": {
+    "description": "外部语音用途的接收方说明"
+  },
   "pronunciationSettings": "Text-to-speech settings",
   "@pronunciationSettings": {
     "description": "界面文案 pronunciationSettings"
@@ -3209,6 +3215,49 @@
   "practiceBack": "Back to study",
   "@practiceBack": {
     "description": "Leaves practice for the normal study queue."
+  },
+  "studyTodayReviews": "{count, plural, =1{1 review today} other{{count} reviews today}}",
+  "@studyTodayReviews": {
+    "description": "Today's result on the finished screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeft": "{count} left",
+  "@studyLeft": {
+    "description": "Short count of cards left to study today, next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeftLabel": "{count, plural, =1{1 card left to study} other{{count} cards left to study}}",
+  "@studyLeftLabel": {
+    "description": "Screen reader text for the short count next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeReleaseNext": "Release for the next card",
+  "@swipeReleaseNext": {
+    "description": "Shown while dragging far enough that letting go moves on."
+  },
+  "swipeReleasePrevious": "Release for the previous card",
+  "@swipeReleasePrevious": {
+    "description": "Shown while dragging far enough that letting go moves back."
+  },
+  "undoAnswer": "Undo last answer",
+  "@undoAnswer": {
+    "description": "Takes back the answer to the previous card while it is still on this phone."
+  },
+  "studyCreateOrImport": "Create or import cards",
+  "@studyCreateOrImport": {
+    "description": "Second choice on the empty study screen, opens the learner's own content."
   },
   "catalogAdded": "Added",
   "@catalogAdded": {

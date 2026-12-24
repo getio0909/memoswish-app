@@ -2403,6 +2403,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get practiceBack => 'Back to study';
 
   @override
+  String studyTodayReviews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews today',
+      one: '1 review today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyLeft(int count) {
+    return '$count left';
+  }
+
+  @override
+  String studyLeftLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards left to study',
+      one: '1 card left to study',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get swipeReleaseNext => 'Release for the next card';
+
+  @override
+  String get swipeReleasePrevious => 'Release for the previous card';
+
+  @override
+  String get undoAnswer => 'Undo last answer';
+
+  @override
+  String get studyCreateOrImport => 'Create or import cards';
+
+  @override
   String get catalogAdded => 'Added';
 
   @override

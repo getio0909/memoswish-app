@@ -45,6 +45,24 @@ void main() {
     await db.close();
     await directory.delete(recursive: true);
   });
+  test('a retracted answer stays gone after a restart and only pending answers can be retracted', () async {
+    final outbox = SqlLearningOutbox(db, scope);
+    final kept = event('kept');
+    final wrong = event('wrong');
+    final sent = event('sent');
+    for (final item in [kept, wrong, sent]) {
+      await outbox.enqueue(item);
+    }
+    await outbox.settle([sent], const FeedbackAck(accepted: 1, duplicates: 0, rejected: []));
+    expect(await outbox.retract(wrong), isTrue);
+    expect(await outbox.retract(wrong), isFalse);
+    expect(await outbox.retract(sent), isFalse);
+    expect(await outbox.retract(event('unknown')), isFalse);
+
+    final restarted = SqlLearningOutbox(db, scope);
+    expect((await restarted.pendingBatch()).map((item) => item.eventId), ['kept']);
+    expect((await restarted.deliveryStatus()).map((status) => status.eventId), ['sent', 'kept']);
+  });
   test('unresolved favorite survives restart and freezes its revision before the first send', () async {
     final pending = SqlLearningOutbox(db, scope);
     final repo = LibraryFake();

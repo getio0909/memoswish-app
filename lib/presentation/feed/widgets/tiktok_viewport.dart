@@ -5,9 +5,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../engine/feedback/implicit_feedback_tracker.dart';
 import '../../accessibility/motion.dart';
+import 'swipe_hint.dart';
 
 /// 全屏吸附滑动容器。
 class TikTokViewport extends StatefulWidget {
@@ -56,6 +58,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
   static const _pageEpsilon = 1e-6;
   static const _edgeTolerance = 1.0;
   final Set<int> _pointers = {};
+  final _intent = ValueNotifier<SwipeIntent?>(null);
   late final AnimationController _animation;
   _PagingDrag? _drag;
   ({double from, int target})? _snap;
@@ -78,6 +81,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
   @override
   void dispose() {
     _animation.dispose();
+    _intent.dispose();
     super.dispose();
   }
 
@@ -88,6 +92,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
         oldWidget.contextGeneration != widget.contextGeneration || oldWidget.controller != widget.controller;
     if (contextChanged) {
       _drag = null;
+      _intent.value = null;
       _snap = null;
       _animation.stop();
       _scrolling = false;
@@ -115,6 +120,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
     _pointers.add(event.pointer);
     if (_pointers.length > 1) {
       _drag?.cancelled = true;
+      _intent.value = null;
       return;
     }
     if (_snap != null) {
@@ -140,8 +146,46 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
     final drag = _drag;
     if (drag != null && event.pointer == drag.pointer && !drag.cancelled) {
       drag.move(y, event.timeStamp, sampleVelocity: sampleVelocity);
+      _updateIntent(drag);
     }
   }
+
+  /// 松手前就说明会不会换页；跨过所需距离的一刻轻振一次，退回时不振。
+  void _updateIntent(_PagingDrag drag) {
+    final direction = drag.travelDirection;
+    final follows = drag.direct || (widget.chainInnerScrolls && (drag.innerDirections?.contains(direction) ?? false));
+    final next = direction != 0 && follows && _containsIndex(drag.origin) && _containsIndex(drag.origin + direction)
+        ? (direction: direction, armed: drag.farEnough)
+        : null;
+    final previous = _intent.value;
+    if (next == previous) return;
+    _intent.value = next;
+    if (next?.armed == true && previous?.armed != true) HapticFeedback.selectionClick();
+  }
+
+  /// 提示压在两张卡片的交界上；卡片内容滚动到头时页面不动，提示停在边缘。
+  Widget _buildHint(BuildContext context, BoxConstraints constraints) => AnimatedBuilder(
+    animation: Listenable.merge([_intent, widget.controller]),
+    builder: (context, _) {
+      final intent = _intent.value;
+      if (intent == null) return const SizedBox.shrink();
+      final page = widget.controller.hasClients ? widget.controller.page : null;
+      final moved = page == null ? 0.0 : (page + widget.baseOffset - widget.currentIndex).abs();
+      final seam = moved * constraints.maxHeight;
+      return Align(
+        alignment: intent.direction > 0 ? Alignment.bottomCenter : Alignment.topCenter,
+        child: Padding(
+          padding: intent.direction > 0
+              ? EdgeInsets.fromLTRB(16, 0, 16, math.max(seam, 40))
+              : EdgeInsets.fromLTRB(16, math.max(seam, 40), 16, 0),
+          child: FractionalTranslation(
+            translation: Offset(0, intent.direction > 0 ? .5 : -.5),
+            child: SwipeHint(intent: intent),
+          ),
+        ),
+      );
+    },
+  );
 
   void _onPointerMove(PointerMoveEvent event) {
     // Flutter 补发的抬手坐标参与全程位移，不计入近期采样。
@@ -161,6 +205,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
     if (!_pointers.remove(event.pointer) || _pointers.isNotEmpty) return;
     final drag = _drag;
     _drag = null;
+    _intent.value = null;
     if (_snap != null && _animation.value < 1) {
       if (reduceMotionOf(context)) {
         _animation.value = 1;
@@ -304,20 +349,29 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
     onPointerPanZoomEnd: _finishPointer,
     child: NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
-      child: PageView.builder(
-        key: const ValueKey('tiktok-viewport'),
-        controller: widget.controller,
-        scrollDirection: Axis.vertical,
-        dragStartBehavior: DragStartBehavior.down,
-        pageSnapping: false,
-        physics: _StudyPagePhysics(
-          page: () => widget.currentIndex - widget.baseOffset,
-          pointerActive: () => _pointers.isNotEmpty || _snap != null,
-          dragAllowed: () => _drag?.cancelled == false && _snap == null,
-        ),
-        itemCount: widget.itemCount,
-        itemBuilder: widget.itemBuilder,
-        findChildIndexCallback: widget.findChildIndexCallback,
+      child: Stack(
+        children: [
+          PageView.builder(
+            key: const ValueKey('tiktok-viewport'),
+            controller: widget.controller,
+            scrollDirection: Axis.vertical,
+            dragStartBehavior: DragStartBehavior.down,
+            pageSnapping: false,
+            physics: _StudyPagePhysics(
+              page: () => widget.currentIndex - widget.baseOffset,
+              pointerActive: () => _pointers.isNotEmpty || _snap != null,
+              dragAllowed: () => _drag?.cancelled == false && _snap == null,
+            ),
+            itemCount: widget.itemCount,
+            itemBuilder: widget.itemBuilder,
+            findChildIndexCallback: widget.findChildIndexCallback,
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRect(child: LayoutBuilder(builder: _buildHint)),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -407,10 +461,17 @@ class _PagingDrag {
     return elapsed > 0 ? (last.y - first.y) * Duration.microsecondsPerSecond / elapsed : 0;
   }
 
+  /// 达到最小位移后的换页方向；不足时为 0。
+  int get travelDirection {
+    final movement = _lastY - _startY;
+    return cancelled || movement.abs() < _minimumTravel ? 0 : -movement.sign.toInt();
+  }
+
+  bool get farEnough => (_lastY - _startY).abs() >= height * .2;
+
   int releaseDirection(double velocity) {
     final movement = _lastY - _startY;
     if (cancelled || movement.abs() < _minimumTravel) return 0;
-    final farEnough = movement.abs() >= height * .2;
     final fastEnough = velocity.abs() >= _minimumSpeed && velocity.sign == movement.sign;
     return farEnough || fastEnough ? -movement.sign.toInt() : 0;
   }

@@ -4256,6 +4256,48 @@ abstract class AppLocalizations {
   /// **'回到学习'**
   String get practiceBack;
 
+  /// Today's result on the finished screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天复习了 {count} 次'**
+  String studyTodayReviews(int count);
+
+  /// Short count of cards left to study today, next to the deck name.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩 {count} 张'**
+  String studyLeft(int count);
+
+  /// Screen reader text for the short count next to the deck name.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 张要学'**
+  String studyLeftLabel(int count);
+
+  /// Shown while dragging far enough that letting go moves on.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手看下一张'**
+  String get swipeReleaseNext;
+
+  /// Shown while dragging far enough that letting go moves back.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手回到上一张'**
+  String get swipeReleasePrevious;
+
+  /// Takes back the answer to the previous card while it is still on this phone.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销刚才的作答'**
+  String get undoAnswer;
+
+  /// Second choice on the empty study screen, opens the learner's own content.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建或导入卡片'**
+  String get studyCreateOrImport;
+
   /// Shown on the community button right after adding a deck, while it is being saved.
   ///
   /// In zh, this message translates to:

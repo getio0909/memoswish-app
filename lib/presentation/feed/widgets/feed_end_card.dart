@@ -4,6 +4,10 @@ import '../../../domain/domain.dart';
 import '../../accessibility/study_actions.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
+import '../../layout/status_badge.dart';
+
+/// 今天的学习结果，只取服务端的真实统计。
+typedef StudyToday = ({int reviews, int streakDays});
 
 /// 学完或练完时显示的说明、下次复习时间和下一步。
 class StudyFinished extends StatelessWidget {
@@ -12,6 +16,7 @@ class StudyFinished extends StatelessWidget {
     required this.progress,
     required this.practised,
     required this.now,
+    this.today,
     this.onPractise,
     this.onStudy,
   });
@@ -21,6 +26,9 @@ class StudyFinished extends StatelessWidget {
   /// 刚练完未到期的卡片，而不是学完当天的内容。
   final bool practised;
   final DateTime now;
+
+  /// 旧服务端或尚未读到统计时为空，不显示结果。
+  final StudyToday? today;
   final VoidCallback? onPractise;
   final VoidCallback? onStudy;
 
@@ -39,28 +47,56 @@ class StudyFinished extends StatelessWidget {
     final s = stringsOf(context);
     final next = progress.nextDueAt;
     final canPractise = !practised && progress.practice > 0;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final today = this.today;
+    final showToday = today != null && today.reviews > 0;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      spacing: ReadingLayout.gap,
       children: [
+        StatusBadge(practised ? Icons.fitness_center : Icons.done_all, done: true),
+        const SizedBox(height: 16),
         Semantics(
           header: true,
           liveRegion: true,
           child: Text(
             practised ? s.practiceDone : s.studyDone,
-            style: Theme.of(context).textTheme.titleLarge,
+            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             textAlign: TextAlign.center,
           ),
         ),
-        if (next != null) Text(s.studyNextDue(_when(context, next)), textAlign: TextAlign.center),
-        if (canPractise) Text(s.studyPracticeHint, textAlign: TextAlign.center),
-        if (canPractise)
+        if (showToday || next != null) const SizedBox(height: ReadingLayout.gap),
+        if (showToday)
+          Text(
+            [
+              s.studyTodayReviews(today.reviews),
+              if (today.streakDays > 1) s.activityStreak(today.streakDays),
+            ].join(' · '),
+            key: const ValueKey('study-today'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(color: colors.tertiary, fontWeight: FontWeight.w600),
+          ),
+        if (next != null)
+          Text(
+            s.studyNextDue(_when(context, next)),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+        if (canPractise || practised) const SizedBox(height: 24),
+        if (canPractise) ...[
           FilledButton(
             key: const ValueKey('study-practise'),
             style: ReadingLayout.buttonStyle,
             onPressed: onPractise,
             child: Text(s.studyPractice),
           ),
+          const SizedBox(height: ReadingLayout.gap),
+          Text(
+            s.studyPracticeHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ],
         if (practised)
           FilledButton(
             key: const ValueKey('practice-back'),
@@ -96,7 +132,6 @@ class FeedEndCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
-    final colors = Theme.of(context).colorScheme;
     final finished = loading || hasMore || error != null ? null : this.finished;
     final active = onPrevious != null || onRefresh != null;
     return ExcludeFocus(
@@ -114,16 +149,7 @@ class FeedEndCard extends StatelessWidget {
                 if (finished != null)
                   finished
                 else ...[
-                  if (error == null && !loading && !hasMore)
-                    ExcludeSemantics(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: colors.tertiaryContainer, shape: BoxShape.circle),
-                        child: Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Icon(Icons.done_all, size: 36, color: colors.onTertiaryContainer),
-                        ),
-                      ),
-                    ),
+                  if (error == null && !loading && !hasMore) const StatusBadge(Icons.done_all, done: true),
                   Semantics(
                     header: true,
                     liveRegion: loading,

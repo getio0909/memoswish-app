@@ -2485,11 +2485,17 @@
   "pronunciationSpeak": "朗读：{text}",
   "pronunciationMissingVoice": "请在 Android 文字转语音设置中安装 {language} 的离线语音。",
   "pronunciationNoService": "这部手机没有安装文字转语音服务。",
-  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "@pronunciationNoService": {
+    "description": "设备没有注册文字转语音服务"
+  },
   "pronunciationEnableServer": "启用服务端发音",
-  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "@pronunciationEnableServer": {
+    "description": "前往隐私页启用服务端发音的入口"
+  },
   "pronunciationRecipient": "服务端发音会向 ElevenLabs 发送所选词句的文字和语言。",
-  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "@pronunciationRecipient": {
+    "description": "外部语音用途的接收方说明"
+  },
   "pronunciationSettings": "文字转语音设置",
   "@pronunciationSettings": {
     "description": "界面文案 pronunciationSettings"
@@ -3209,6 +3215,49 @@
   "practiceBack": "回到学习",
   "@practiceBack": {
     "description": "Leaves practice for the normal study queue."
+  },
+  "studyTodayReviews": "今天复习了 {count} 次",
+  "@studyTodayReviews": {
+    "description": "Today's result on the finished screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeft": "剩 {count} 张",
+  "@studyLeft": {
+    "description": "Short count of cards left to study today, next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeftLabel": "还有 {count} 张要学",
+  "@studyLeftLabel": {
+    "description": "Screen reader text for the short count next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeReleaseNext": "松手看下一张",
+  "@swipeReleaseNext": {
+    "description": "Shown while dragging far enough that letting go moves on."
+  },
+  "swipeReleasePrevious": "松手回到上一张",
+  "@swipeReleasePrevious": {
+    "description": "Shown while dragging far enough that letting go moves back."
+  },
+  "undoAnswer": "撤销刚才的作答",
+  "@undoAnswer": {
+    "description": "Takes back the answer to the previous card while it is still on this phone."
+  },
+  "studyCreateOrImport": "创建或导入卡片",
+  "@studyCreateOrImport": {
+    "description": "Second choice on the empty study screen, opens the learner's own content."
   },
   "catalogAdded": "已加入",
   "@catalogAdded": {

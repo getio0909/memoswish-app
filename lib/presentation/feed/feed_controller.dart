@@ -7,9 +7,11 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/logging.dart';
@@ -37,6 +39,9 @@ enum FeedSource {
   discover,
 }
 
+/// 还在手机上、可以撤回的最后一次作答。
+typedef AnswerUndo = ({String eventId, int index, ImplicitFeedback answer});
+
 /// 信息流页面状态。
 class FeedViewState {
   /// 构造。
@@ -46,6 +51,7 @@ class FeedViewState {
     this.selectedDeckId,
     this.source = FeedSource.study,
     this.progress,
+    this.undo,
     this.provenance,
     this.decksError,
     this.decksLoading = false,
@@ -77,6 +83,16 @@ class FeedViewState {
 
   /// 最近一页之后还剩多少可学；旧服务端没有终点，始终为空。
   final StudyProgress? progress;
+
+  /// 刚离开的卡片可以撤回答案；答案开始上传后立即为空。
+  final AnswerUndo? undo;
+
+  /// 包括当前卡片在内，今天还剩多少张；没有终点的来源为空。
+  int? get studyLeft {
+    final progress = this.progress;
+    if (progress == null || source != FeedSource.study) return null;
+    return progress.due + progress.fresh + endIndex - currentIndex;
+  }
 
   /// 是否处于离线缓存恢复模式。
   final RepositoryData<FeedPage>? provenance;
@@ -151,6 +167,8 @@ class FeedViewState {
     bool clearSelectedDeck = false,
     FeedSource? source,
     StudyProgress? progress,
+    AnswerUndo? undo,
+    bool clearUndo = false,
     RepositoryData<FeedPage>? provenance,
     bool clearProvenance = false,
     Object? decksError,
@@ -173,6 +191,7 @@ class FeedViewState {
     selectedDeckId: clearSelectedDeck ? null : (selectedDeckId ?? this.selectedDeckId),
     source: source ?? this.source,
     progress: clearProvenance ? null : (progress ?? this.progress),
+    undo: clearUndo ? null : (undo ?? this.undo),
     provenance: clearProvenance ? null : (provenance ?? this.provenance),
     decksError: clearDecksError ? null : (decksError ?? this.decksError),
     decksLoading: decksLoading ?? this.decksLoading,
@@ -197,6 +216,10 @@ final feedControllerProvider = NotifierProvider.autoDispose<FeedController, Feed
 /// 信息流控制器。
 class FeedController extends Notifier<FeedViewState> {
   static const _log = Logger('feed');
+
+  /// 撤销入口的停留时间；读屏和切换控制需要更久。
+  static const undoWindow = Duration(seconds: 6);
+  static const accessibleUndoWindow = Duration(seconds: 20);
   // 进程内统一分配，控制器重建和播放重试都不会复用曝光样本身份。
   static int _nextExposureId = 0;
   int? _exposureId;
@@ -239,6 +262,11 @@ class FeedController extends Notifier<FeedViewState> {
   int _lastSeenStartupIndex = 0;
   String? _finishedStartupCard;
   bool _endChecked = false;
+  int? _exposureIndex;
+  bool _undoableSwipe = false;
+  AnswerUndo? _undoCandidate;
+  ImplicitFeedback? _undone;
+  Cancelable? _undoTimer;
 
   /// 走到末尾时答案没能上传，还不能算学完。
   bool _endUploadFailed = false;
@@ -268,6 +296,16 @@ class FeedController extends Notifier<FeedViewState> {
     _feedRepo = ref.watch(feedRepositoryProvider);
     _uploader = ref.watch(feedbackUploaderProvider);
     _favoritesProjection = PendingFavorites(capacity: _uploader.maxQueueLength);
+    _clearUndo(updateState: false);
+    final undoOffers = _uploader.enqueuedStream.listen(_offerUndo);
+    final undoEnds = _uploader.releasedStream.listen((id) {
+      if (!_disposed && state.undo?.eventId == id) _clearUndo();
+    });
+    ref.onDispose(() {
+      unawaited(undoOffers.cancel());
+      unawaited(undoEnds.cancel());
+      _undoTimer?.cancel();
+    });
     final assets = ref.watch(assetRepositoryProvider);
     final clock = ref.watch(clockProvider);
     final scheduler = ref.watch(schedulerProvider);
@@ -575,7 +613,10 @@ class FeedController extends Notifier<FeedViewState> {
     if (generation != null && generation != _generation) return;
     final atEnd = state.hasEndCard && toIndex == state.endIndex;
     if ((!_hasEntry(toIndex) && !atEnd) || !_readingAllowed()) return;
+    // 学完时要立即上传最后的答案，不提供撤销。
+    _undoableSwipe = !atEnd && toIndex == state.currentIndex + 1;
     dispatch(SwipeSettled(toIndex: toIndex, velocity: velocity, atEnd: atEnd));
+    _undoableSwipe = false;
     _commitStartupRefresh();
     if (state.lifecycle is FeedEnd) unawaited(_confirmEnd());
   }
@@ -635,6 +676,10 @@ class FeedController extends Notifier<FeedViewState> {
     final item = entry.learning;
     _exposureSessionId = isStartupItem(item) ? _startupSnapshot!.page.sessionId : _sessionId;
     _tracker.beginItem(entry);
+    _exposureIndex = index;
+    final undone = _undone;
+    _undone = null;
+    if (undone != null) _tracker.resumeAnswer(undone);
     if (_audio.blockers.isNotEmpty) _tracker.pause();
   }
 
@@ -701,6 +746,58 @@ class FeedController extends Notifier<FeedViewState> {
     return index == state.currentIndex && _tracker.markRecallFailed(failed);
   }
 
+  /// 撤回刚才的作答，返回要回到的卡片；答案已经开始上传，或撤回期间又滑动了时返回 null。
+  Future<int?> undoAnswer({required int generation}) async {
+    final undo = state.undo;
+    if (undo == null ||
+        generation != _generation ||
+        state.currentIndex != undo.index + 1 ||
+        !_hasEntry(undo.index) ||
+        !_readingAllowed()) {
+      return null;
+    }
+    _clearUndo(release: false);
+    // 撤回和返回要么都完成，要么都不发生：期间滑走或刷新时保留原来的作答。
+    bool canReturn() =>
+        !_disposed &&
+        generation == _generation &&
+        state.currentIndex == undo.index + 1 &&
+        state.lifecycle is! FeedSettling;
+    final bool retracted;
+    try {
+      retracted = await _uploader.retract(undo.eventId, stillWanted: canReturn);
+    } catch (error, stack) {
+      _log.warning('Failed to retract the last answer', error, stack);
+      if (!_disposed && generation == _generation) state = state.copyWith(error: error);
+      return null;
+    }
+    if (!retracted || !canReturn()) return null;
+    // 误滑到的这张还没有作答，回去时不为它记录一次复习。
+    _tracker.discard();
+    _undone = undo.answer;
+    state = state.copyWith(emittedFeedback: state.emittedFeedback - 1);
+    return undo.index;
+  }
+
+  void _offerUndo(ImplicitFeedback event) {
+    final candidate = _undoCandidate;
+    if (_disposed || candidate == null || candidate.eventId != event.eventId) return;
+    _undoCandidate = null;
+    if (_uploader.heldEventId != event.eventId) return;
+    if (state.currentIndex != candidate.index + 1) return _uploader.release();
+    state = state.copyWith(undo: candidate);
+    final accessible = PlatformDispatcher.instance.accessibilityFeatures.accessibleNavigation;
+    _undoTimer = ref.read(schedulerProvider).schedule(accessible ? accessibleUndoWindow : undoWindow, _clearUndo);
+  }
+
+  void _clearUndo({bool release = true, bool updateState = true}) {
+    _undoTimer?.cancel();
+    _undoTimer = null;
+    _undoCandidate = null;
+    if (release) _uploader.release();
+    if (updateState && !_disposed && state.undo != null) state = state.copyWith(clearUndo: true);
+  }
+
   int? get pronunciationVisit => _exposureId;
 
   Future<void> pronounce(int index, int generation, Future<void> Function() speak) async {
@@ -763,6 +860,7 @@ class FeedController extends Notifier<FeedViewState> {
   /// 离开信息流（登出前调用）。
   void stop() {
     _generation++;
+    _undone = null;
     _decksGeneration++;
     dispatch(const FeedStopped());
     _resetStartup();
@@ -789,6 +887,7 @@ class FeedController extends Notifier<FeedViewState> {
       return;
     }
     _generation++;
+    _undone = null;
     dispatch(const FeedStopped());
     _resetStartup();
     _sessionId = null;
@@ -872,6 +971,7 @@ class FeedController extends Notifier<FeedViewState> {
         unawaited(_fetchFirstPage());
       case EndExposure(:final direction, :final velocity):
         _pendingFeedbackIndex = null;
+        _clearUndo();
         _emitFeedback(_tracker.end(direction: direction, velocity: velocity));
         _exposureSessionId = null;
         _favoritesProjection.endExposure();
@@ -1014,8 +1114,12 @@ class FeedController extends Notifier<FeedViewState> {
       return;
     }
     final generation = _generation;
+    final index = _exposureIndex;
+    // 只为看过答案或标记过的卡片提供撤销；旧服务端的收藏随答案上传，不能一起撤回。
+    final undoable = _undoableSwipe && index != null && (fb.flipped || fb.recallFailed) && !fb.doubleTapped;
+    if (undoable) _undoCandidate = (eventId: fb.eventId, index: index, answer: fb);
     unawaited(
-      _enqueueFeedback(sessionId, fb).catchError((Object error, StackTrace stack) {
+      _enqueueFeedback(sessionId, fb, undoable: undoable).catchError((Object error, StackTrace stack) {
         _log.warning('Failed to persist feedback exposure', error, stack);
         if (!_disposed && generation == _generation) state = state.copyWith(error: error);
       }),
@@ -1025,12 +1129,12 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
-  Future<void> _enqueueFeedback(String sessionId, ImplicitFeedback fb) async {
+  Future<void> _enqueueFeedback(String sessionId, ImplicitFeedback fb, {required bool undoable}) async {
     final projection = _favoritesProjection;
     final uploader = _uploader;
     projection.admit(fb);
     try {
-      await uploader.enqueue(sessionId, fb);
+      await uploader.enqueue(sessionId, fb, undoable: undoable);
     } finally {
       projection.settled(fb.eventId);
       projection.snapshot(uploader.pending);
