@@ -517,6 +517,27 @@ void main() {
     expect(undo, findsNothing);
   });
 
+  testWidgets('favoriting the next card on an older server ends the undo so the favorite is kept', (tester) async {
+    final clock = FakeClock();
+    final container = await _study(tester, clock, longIndex: 2);
+    final undo = find.byKey(const ValueKey('undo-answer')).hitTestable();
+    await _flip(tester);
+    clock.advance(const Duration(seconds: 3));
+    await tester.fling(_pager, const Offset(0, -300), 1500);
+    await tester.pumpAndSettle();
+    expect(undo, findsOneWidget);
+
+    expect(container.read(libraryCoordinatorProvider), isNull);
+    container.read(feedControllerProvider.notifier).onDoubleTap(1);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+    clock.advance(const Duration(seconds: 3));
+    await tester.fling(_pager, const Offset(0, -300), 1500);
+    await tester.pumpAndSettle();
+    final answers = container.read(feedbackUploaderProvider).pending.map((item) => item.event);
+    expect(answers.map((event) => event.doubleTapped), [false, true]);
+  });
+
   testWidgets('swiping on while an undo is being saved keeps the answer', (tester) async {
     final clock = FakeClock();
     final container = await _study(tester, clock, longIndex: 2);

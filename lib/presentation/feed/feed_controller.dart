@@ -719,6 +719,8 @@ class FeedController extends Notifier<FeedViewState> {
       }());
       return;
     }
+    // 旧服务端的收藏随这张卡片的答案上传；撤销会丢弃当前记录，所以先收起撤销入口。
+    _clearUndo();
     _tracker.markDoubleTapped();
     _favoritesProjection.mark(item.card, _uploader.pending);
     state = state.copyWith(favorites: {...state.favorites, favoriteSlot(item)});
