@@ -4219,6 +4219,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'不在全部卡组中'**
   String get studyListExcluded;
+
+  /// Title when no due or new cards are left to study.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在都学完了'**
+  String get studyDone;
+
+  /// When the next card is due, already formatted for the locale.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次复习：{when}'**
+  String studyNextDue(String when);
+
+  /// Practises cards that are not due yet. Each answer still counts as a review.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续练习'**
+  String get studyPractice;
+
+  /// Explains practice below the finished state.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习的是还没到期的卡片，作答仍会计入复习。'**
+  String get studyPracticeHint;
+
+  /// Title when every card has been practised once.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张卡片都练过了'**
+  String get practiceDone;
+
+  /// Leaves practice for the normal study queue.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到学习'**
+  String get practiceBack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

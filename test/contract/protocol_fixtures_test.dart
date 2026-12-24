@@ -1096,9 +1096,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.38.0 single-user', () {
+    test('server-info.json is protocol 2.39.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.38.0');
+      expect(info.protocolVersion, '2.39.0');
       expect(info.supportsStudyInsights, isTrue);
       expect(info.supportsStudyList, isTrue);
       expect(info.protocolMajor, 2);

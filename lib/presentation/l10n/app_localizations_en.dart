@@ -2381,4 +2381,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studyListExcluded => 'Not in All decks';
+
+  @override
+  String get studyDone => 'All done for now';
+
+  @override
+  String studyNextDue(String when) {
+    return 'Next review: $when';
+  }
+
+  @override
+  String get studyPractice => 'Keep practising';
+
+  @override
+  String get studyPracticeHint => 'Practice covers cards that aren’t due yet, and your answers still count.';
+
+  @override
+  String get practiceDone => 'You’ve practised every card';
+
+  @override
+  String get practiceBack => 'Back to study';
 }

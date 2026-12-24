@@ -3180,5 +3180,34 @@
   "studyListExcluded": "Not in All decks",
   "@studyListExcluded": {
     "description": "Marks a deck that is left out of All decks."
+  },
+  "studyDone": "All done for now",
+  "@studyDone": {
+    "description": "Title when no due or new cards are left to study."
+  },
+  "studyNextDue": "Next review: {when}",
+  "@studyNextDue": {
+    "description": "When the next card is due, already formatted for the locale.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "studyPractice": "Keep practising",
+  "@studyPractice": {
+    "description": "Practises cards that are not due yet. Each answer still counts as a review."
+  },
+  "studyPracticeHint": "Practice covers cards that aren’t due yet, and your answers still count.",
+  "@studyPracticeHint": {
+    "description": "Explains practice below the finished state."
+  },
+  "practiceDone": "You’ve practised every card",
+  "@practiceDone": {
+    "description": "Title when every card has been practised once."
+  },
+  "practiceBack": "Back to study",
+  "@practiceBack": {
+    "description": "Leaves practice for the normal study queue."
   }
 }

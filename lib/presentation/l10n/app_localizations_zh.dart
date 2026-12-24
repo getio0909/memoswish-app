@@ -2277,4 +2277,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studyListExcluded => '不在全部卡组中';
+
+  @override
+  String get studyDone => '现在都学完了';
+
+  @override
+  String studyNextDue(String when) {
+    return '下次复习：$when';
+  }
+
+  @override
+  String get studyPractice => '继续练习';
+
+  @override
+  String get studyPracticeHint => '练习的是还没到期的卡片，作答仍会计入复习。';
+
+  @override
+  String get practiceDone => '每张卡片都练过了';
+
+  @override
+  String get practiceBack => '回到学习';
 }

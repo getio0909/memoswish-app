@@ -283,7 +283,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           s.entries,
           s.decks,
           s.selectedDeckId,
-          s.discovering,
+          s.source,
+          s.progress,
           s.provenance,
           s.currentIndex,
           s.baseOffset,
@@ -546,6 +547,26 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         state.lifecycle is FeedEmpty &&
         ref.watch(dailyNewCardLimitReachedProvider).asData?.value == true;
 
+    final adjustLimit = TextButton(
+      onPressed: () =>
+          Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
+      child: Text(strings.feedEmptyAdjustLimit),
+    );
+
+    StudyFinished? finished({required bool active}) {
+      final progress = state.progress;
+      if (progress == null || state.discovering) return null;
+      return StudyFinished(
+        progress: progress,
+        practised: state.source == FeedSource.practice,
+        now: ref.read(clockProvider).nowUtc(),
+        onPractise: active && online ? controller.practise : null,
+        onStudy: active && online ? () => controller.selectDeck(state.selectedDeckId) : null,
+      );
+    }
+
+    // 有学过的卡片时说明今天已经学完；从未学过任何卡片时仍按空清单处理。
+    final studied = state.source == FeedSource.practice || (state.progress?.practice ?? 0) > 0;
     final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
 
     Widget buildStudyContent({
@@ -570,6 +591,19 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ],
         ),
       ),
+      FeedEmpty() when studied => _CenteredMessage(
+        text: dailyLimitReached ? strings.feedEmptyDailyLimit : '',
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ReadingLayout.gap,
+          children: [
+            ?finished(active: true),
+            if (dailyLimitReached) adjustLimit,
+            if (offerCommunity) TextButton(onPressed: _browseCommunity, child: Text(strings.communityBrowse)),
+            TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+          ],
+        ),
+      ),
       FeedEmpty() => _CenteredMessage(
         text: dailyLimitReached
             ? strings.feedEmptyDailyLimit
@@ -584,13 +618,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
             ] else
               FilledButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
-            if (dailyLimitReached)
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context)
-                        .push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
-                child: Text(strings.feedEmptyAdjustLimit),
-              ),
+            if (dailyLimitReached) adjustLimit,
             if (session?.accessToken != null)
               TextButton(onPressed: () => _act(CommunityAction.agent), child: Text(strings.communityAgent)),
             TextButton(onPressed: _openContent, child: Text(stringsOf(context).contentTitle)),
@@ -632,6 +660,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   loading: state.loadingMore,
                   hasMore: state.prefetchHasMore,
                   error: state.audioInterrupted ? null : errorMessage,
+                  finished: finished(active: active),
                   onRefresh: active && online && !state.loadingMore ? controller.retryMore : null,
                   onPrevious: active ? () => navigate(logicalIndex - 1) : null,
                 ),
@@ -1164,11 +1193,12 @@ class _CenteredMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
+            if (text.isNotEmpty)
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),

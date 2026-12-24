@@ -68,7 +68,7 @@ class SwitchingApi extends MemoswishApi {
   }
 
   @override
-  Future<FeedPage> studyFeed(FeedQuery query) => feed();
+  Future<FeedPage> studyFeed(FeedQuery query, {bool practice = false}) => feed();
 
   @override
   Future<LearningActivity> learningActivity(LearningActivityQuery query) async =>

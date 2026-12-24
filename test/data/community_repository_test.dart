@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/data/api/api_repositories.dart';
@@ -8,6 +10,22 @@ import 'package:memoswish/engine/feedback/implicit_feedback_tracker.dart';
 
 import '../support/fakes.dart';
 import 'auth_account_api_test.dart' show FakeHttp;
+
+class _DelayedMixedFeed extends CommunityRepository {
+  _DelayedMixedFeed(super.api);
+
+  final pages = <Completer<FeedPage>>[];
+
+  @override
+  Future<FeedPage> mixedFeed(FeedQuery query) {
+    pages.add(Completer());
+    return pages.last.future;
+  }
+
+  void answer(int index, String sessionId) => pages[index].complete(
+    CommunityFeedPage(MixedFeedPage.fromJson({...loadFixture('mixed-feed-page.json'), 'session_id': sessionId})),
+  );
+}
 
 void main() {
   const server = 'https://example.com/instance';
@@ -95,6 +113,29 @@ void main() {
       expect(http.requests.last.uri.queryParameters, containsPair('mode', 'study'));
       expect(http.requests.last.uri.queryParameters, isNot(contains('include_community')));
     }
+  });
+  test('a first page that arrives late does not take over the current session', () async {
+    final api = MemoswishApi(baseUrl: server, accessToken: 'session', dio: Dio()..httpClientAdapter = FakeHttp());
+    addTearDown(api.close);
+    final mixed = _DelayedMixedFeed(api);
+    final repo = ApiFeedRepository(
+      api,
+      clock: FakeClock(),
+      sessionStore: ScopedFeedStore(
+        MemorySessionStore(),
+        AccountScope(server: server, tenantId: 'workspace', userId: 'user'),
+      ),
+      community: () => mixed,
+    );
+    final late = repo.fetchPage(limit: 2);
+    final current = repo.fetchPage(limit: 2);
+    mixed.answer(1, 'current');
+    final page = (await current).requireValue();
+    mixed.answer(0, 'late');
+    await late;
+    unawaited(repo.fetchPage(sessionId: page.sessionId, cursor: page.nextCursor, limit: 2));
+    await Future<void>.delayed(Duration.zero);
+    expect(mixed.pages, hasLength(3));
   });
   test('preview gestures, dwell, background and retirement cannot create an implicit event', () {
     final clock = FakeClock();

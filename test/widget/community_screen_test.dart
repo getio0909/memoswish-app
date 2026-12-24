@@ -1891,7 +1891,8 @@ void main() {
   });
 
   testWidgets('backgrounding Study on the end card uploads both queued exposures once', (tester) async {
-    final page = FeedPage.fromJson({...loadFixture('feed-page.json'), 'next_cursor': ''});
+    // 旧服务端没有学习终点，答案留到转入后台时才上传。
+    final page = FeedPage.fromJson({...loadFixture('feed-page.json'), 'next_cursor': '', 'progress': null});
     feed = _Feed([page]);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final c = await show(tester, const FeedScreen());

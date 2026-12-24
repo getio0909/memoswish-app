@@ -43,7 +43,7 @@ class _HideApi extends MemoswishApi {
   Future<FeedPage> feed({String? sessionId, String? cursor, String? requestId, int? limit, String? deckId}) async =>
       testPage(10);
   @override
-  Future<FeedPage> studyFeed(FeedQuery query) => feed();
+  Future<FeedPage> studyFeed(FeedQuery query, {bool practice = false}) => feed();
   @override
   Future<List<Deck>> decks() async => [];
   final entered = Completer<void>();

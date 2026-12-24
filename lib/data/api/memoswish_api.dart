@@ -469,9 +469,11 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     return FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: query)));
   }
 
-  /// 只学本人的卡片并先复习到期的；自协议 2.38 起可用。
-  Future<FeedPage> studyFeed(FeedQuery query) async =>
-      FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: {...query.toJson(), 'mode': 'study'})));
+  /// 只学本人的卡片并先复习到期的，自协议 2.38 起可用；[practice] 提前练习未到期的卡片，自 2.39 起可用。
+  Future<FeedPage> studyFeed(FeedQuery query, {bool practice = false}) async {
+    final mode = practice ? 'practice' : 'study';
+    return FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: {...query.toJson(), 'mode': mode})));
+  }
 
   /// `POST /v1/feedback`。
   Future<FeedbackAck> submitFeedback(FeedbackBatch batch) async {

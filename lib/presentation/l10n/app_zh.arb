@@ -3180,5 +3180,34 @@
   "studyListExcluded": "不在全部卡组中",
   "@studyListExcluded": {
     "description": "Marks a deck that is left out of All decks."
+  },
+  "studyDone": "现在都学完了",
+  "@studyDone": {
+    "description": "Title when no due or new cards are left to study."
+  },
+  "studyNextDue": "下次复习：{when}",
+  "@studyNextDue": {
+    "description": "When the next card is due, already formatted for the locale.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "studyPractice": "继续练习",
+  "@studyPractice": {
+    "description": "Practises cards that are not due yet. Each answer still counts as a review."
+  },
+  "studyPracticeHint": "练习的是还没到期的卡片，作答仍会计入复习。",
+  "@studyPracticeHint": {
+    "description": "Explains practice below the finished state."
+  },
+  "practiceDone": "每张卡片都练过了",
+  "@practiceDone": {
+    "description": "Title when every card has been practised once."
+  },
+  "practiceBack": "回到学习",
+  "@practiceBack": {
+    "description": "Leaves practice for the normal study queue."
   }
 }

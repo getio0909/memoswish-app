@@ -376,7 +376,7 @@ void main() {
     final clock = FakeClock();
     final scheduler = ManualScheduler(clock);
     final players = FakePlayerFactory();
-    final page = FeedPage.fromJson(loadFixture('feed-page.json'));
+    final page = FeedPage.fromJson({...loadFixture('feed-page.json'), 'progress': null});
     final emptyPage = FeedPage(
       sessionId: page.sessionId,
       items: const [],
