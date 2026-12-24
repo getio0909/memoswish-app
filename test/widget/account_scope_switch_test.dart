@@ -68,6 +68,9 @@ class SwitchingApi extends MemoswishApi {
   }
 
   @override
+  Future<FeedPage> studyFeed(FeedQuery query) => feed();
+
+  @override
   Future<LearningActivity> learningActivity(LearningActivityQuery query) async =>
       const LearningActivity(today: '2026-12-24', streakDays: 0, reviews: [], upcoming: []);
 

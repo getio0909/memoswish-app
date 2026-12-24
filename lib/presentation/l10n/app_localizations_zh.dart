@@ -1176,7 +1176,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communitySignIn => '登录或注册';
 
   @override
-  String get communityOwn => '只看自己的知识';
+  String get communityOwn => '隐藏社区';
 
   @override
   String get communityAdded => '已加入我的学习';
@@ -1333,7 +1333,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get communityOwnHint => '在学习信息流中隐藏社区预览。';
+  String get communityOwnHint => '不再显示社区卡组和卡片。已加入的卡组仍在学习中。';
 
   @override
   String get communityAttribution => '社区作品署名';
@@ -2251,4 +2251,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiTaskUnavailable => '此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。';
+
+  @override
+  String get communityBrowse => '浏览社区卡片';
+
+  @override
+  String get communityBrowseEmpty => '社区卡片都看过了，过些时候再来看看。';
+
+  @override
+  String get communityBrowseBack => '回到我的卡片';
+
+  @override
+  String get studyListEmpty => '还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。';
+
+  @override
+  String studyListCounts(int due, int fresh) {
+    return '到期 $due · 新卡 $fresh';
+  }
+
+  @override
+  String get studyListLeaveOut => '移出全部卡组';
+
+  @override
+  String get studyListInclude => '加回全部卡组';
+
+  @override
+  String get studyListExcluded => '不在全部卡组中';
 }

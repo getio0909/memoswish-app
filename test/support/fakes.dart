@@ -316,6 +316,31 @@ class FakeFeedRepository implements FeedRepository {
     );
   }
 
+  /// 社区浏览页（用尽后返回空页）及其请求记录。
+  List<FeedPage> discoverPages = [];
+  final List<({String? sessionId, String? cursor, String? requestId})> discoverRequests = [];
+
+  @override
+  Future<RepositoryResult<FeedPage>> fetchDiscover({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+  }) async {
+    discoverRequests.add((sessionId: sessionId, cursor: cursor, requestId: requestId));
+    final index = discoverRequests.length - 1;
+    if (index < discoverPages.length) return liveResult(discoverPages[index]);
+    return liveResult(
+      FeedPage(
+        sessionId: sessionId ?? 'discover-empty',
+        items: const [],
+        nextCursor: 'discover-end',
+        prefetch: testPage(1).prefetch,
+        generatedAt: DateTime.utc(2026),
+      ),
+    );
+  }
+
   @override
   Future<RepositoryResult<List<Deck>>> fetchDecks() async => liveResult(decks.isNotEmpty ? decks : demoDecks);
 

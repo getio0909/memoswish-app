@@ -78,6 +78,7 @@ class ApiFeedRepository implements FeedRepository {
     this._api, {
     this.community,
     this.communityLanguage,
+    this.studyMode,
     required ScopedFeedStore sessionStore,
     required Clock clock,
   }) : _sessionStore = sessionStore,
@@ -92,6 +93,10 @@ class ApiFeedRepository implements FeedRepository {
   final Clock _clock;
   final CommunityRepository? Function()? community;
   final String Function()? communityLanguage;
+
+  /// 服务端是否支持只学本人卡片的学习页（协议 2.38）。
+  final bool Function()? studyMode;
+  ({String sessionId, CommunityRepository community})? _mixedSession;
   int _firstPageGeneration = 0;
 
   Future<RepositoryResult<T>> _request<T>(Future<T> Function() request) async {
@@ -120,20 +125,7 @@ class ApiFeedRepository implements FeedRepository {
     final firstPage = sessionId == null && cursor == null;
     final snapshotGeneration = _sessionStore.generation;
     final generation = firstPage ? ++_firstPageGeneration : _firstPageGeneration;
-    final mixed = deckId == null ? community?.call() : null;
-    final result = await _request(
-      () => mixed != null
-          ? mixed.mixedFeed(
-              FeedQuery(
-                sessionId: sessionId,
-                cursor: cursor,
-                requestId: requestId,
-                limit: requestLimit,
-                preferredCommunityLanguage: communityLanguage?.call(),
-              ),
-            )
-          : _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: requestLimit, deckId: deckId),
-    );
+    final result = await _request(() => _ownCards(sessionId, cursor, requestId, requestLimit, deckId));
     // 隐藏前开始的请求不能重新展示或写回旧的服务端回执页。
     if (snapshotGeneration != _sessionStore.generation) {
       return Failed(const RequestException('Feed snapshot invalidated'), StackTrace.current);
@@ -142,7 +134,7 @@ class ApiFeedRepository implements FeedRepository {
       case Live<FeedPage>() when firstPage && generation == _firstPageGeneration:
         try {
           await _sessionStore.saveCachedFeedPage(
-            result.value is CommunityFeedPage ? FeedPage.fromJson(result.value.toJson()) : result.value,
+            result.value,
             acquiredAt: result.acquiredAt,
             deckId: deckId,
             limit: requestLimit,
@@ -172,6 +164,43 @@ class ApiFeedRepository implements FeedRepository {
         return result;
     }
   }
+
+  /// 学习页只含本人的卡片。旧服务端用混排页保持到期优先，再去掉其中的社区预览。
+  Future<FeedPage> _ownCards(String? sessionId, String? cursor, String? requestId, int limit, String? deckId) async {
+    final query = FeedQuery(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: limit, deckId: deckId);
+    if (!_api.isOfflineDemo && studyMode?.call() == true) return _api.studyFeed(query);
+    // 会话中途社区设置变化时，续页仍沿用首页的查询方式。
+    final CommunityRepository? mixed;
+    if (sessionId != null) {
+      mixed = _mixedSession?.sessionId == sessionId ? _mixedSession?.community : null;
+    } else {
+      mixed = deckId == null ? community?.call() : null;
+    }
+    if (mixed == null) {
+      return _api.feed(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: limit, deckId: deckId);
+    }
+    final page = await mixed.mixedFeed(query);
+    _mixedSession = (sessionId: page.sessionId, community: mixed);
+    return FeedPage.fromJson(page.toJson());
+  }
+
+  @override
+  Future<RepositoryResult<FeedPage>> fetchDiscover({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+  }) => _request(() async {
+    final repository = community?.call();
+    if (repository == null) throw const RequestException('Community unavailable');
+    return repository.discoverFeed(
+      sessionId: sessionId,
+      cursor: cursor,
+      requestId: requestId,
+      limit: limit ?? AppConfig.feedPageLimit,
+      preferredLanguage: communityLanguage?.call(),
+    );
+  });
 
   @override
   Future<RepositoryResult<List<Deck>>> fetchDecks() => _request(_api.decks);

@@ -90,6 +90,10 @@ class ServerInfo {
   bool get supportsStudyInsights =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 37;
 
+  /// 按卡组调整学习清单和单独浏览社区卡片从协议 2.38 起提供。
+  bool get supportsStudyList =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 38;
+
   /// 社区更新差异与加入预检从协议 2.29 起提供。
   bool get supportsCommunityForkPreviews =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 29;

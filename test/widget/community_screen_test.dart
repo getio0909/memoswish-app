@@ -55,9 +55,35 @@ class _ReportDiscoveryApi extends SessionApi {
   _ReportDiscoveryApi(this.info, {required super.baseUrl, super.mode, super.accessToken}) : super(SessionNetwork());
 
   final ServerInfo info;
+  static bool inStudyList = true;
+  static final studyCommands = <StudyDeckCommand>[];
+  static Completer<void>? saving;
 
   @override
   Future<ServerInfo> serverInfo() async => info;
+
+  @override
+  Future<StudyList> studyList() async => StudyList(
+    decks: [
+      StudyDeck(
+        deckId: _deck.id,
+        title: _deck.title,
+        inStudyList: inStudyList,
+        revision: studyCommands.length,
+        totalCards: 12,
+        dueCards: 3,
+        newCards: 8,
+      ),
+    ],
+  );
+
+  @override
+  Future<StudyDeckControl> setStudyDeck(String id, StudyDeckCommand command) async {
+    studyCommands.add(command);
+    await saving?.future;
+    inStudyList = command.inStudyList;
+    return StudyDeckControl(deckId: id, revision: studyCommands.length, inStudyList: inStudyList);
+  }
 }
 
 class _RetainedLibrary extends LibraryFake {
@@ -911,10 +937,13 @@ void main() {
     await tester.tap(find.text('Settings').hitTestable());
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    final setting = find.widgetWithText(SwitchListTile, 'Only my own knowledge');
+    final setting = find.widgetWithText(SwitchListTile, 'Hide the community');
     await tester.scrollUntilVisible(setting, 150);
     expect(setting.hitTestable(), findsOneWidget);
-    expect(find.text('Hide community previews from your learning feed.'), findsOneWidget);
+    expect(
+      find.text('Stop showing community decks and cards. Decks you added stay in your study list.'),
+      findsOneWidget,
+    );
     await tester.tap(setting);
     await tester.pumpAndSettle();
     expect(repo.own, isTrue);
@@ -2166,6 +2195,123 @@ void main() {
     expect(c.read(feedControllerProvider).emittedFeedback, 1);
     expect(repo.calls, contains('patch'));
   });
+  FeedPage emptyPage() {
+    final page = testPage(1);
+    return FeedPage(
+      sessionId: page.sessionId,
+      items: const [],
+      nextCursor: page.nextCursor,
+      prefetch: page.prefetch,
+      generatedAt: page.generatedAt,
+    );
+  }
+
+  FeedPage previewPage() {
+    final page = MixedFeedPage.fromJson(loadFixture('mixed-feed-page.json'));
+    return CommunityFeedPage(
+      MixedFeedPage(
+        mode: 'discover',
+        sessionId: page.sessionId,
+        items: [...page.items.whereType<MixedCommunityPreview>()],
+        nextCursor: page.nextCursor,
+        prefetch: page.prefetch,
+        generatedAt: page.generatedAt,
+      ),
+    );
+  }
+
+  testWidgets('an empty study list leads to community browsing, which never records a review', (tester) async {
+    feed = _Feed([emptyPage()])..discoverPages = [previewPage()];
+    final c = await show(tester, const FeedScreen());
+    expect(find.byType(CommunityPreviewCard), findsNothing);
+    expect(find.textContaining('Add a deck you like from the community'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
+    expect(feed.requests, hasLength(1));
+    expect(feed.discoverRequests.first.cursor, isNull);
+    expect(c.read(feedControllerProvider).discovering, isTrue);
+    clock.advance(const Duration(seconds: 5));
+    await tester.fling(find.byType(PageView), const Offset(0, -550), 1800);
+    await tester.pumpAndSettle();
+    expect(c.read(feedControllerProvider).emittedFeedback, 0);
+    await c.read(communityPreferenceProvider.notifier).save(true);
+    await tester.pumpAndSettle();
+    expect(c.read(feedControllerProvider).discovering, isFalse);
+    expect(find.byType(CommunityPreviewCard), findsNothing);
+    expect(find.text('Browse community cards'), findsNothing);
+  });
+
+  testWidgets('older servers open the community catalog instead of card browsing', (tester) async {
+    useWorkspace('2.37.0', 'owner');
+    feed = _Feed([emptyPage()]);
+    await show(tester, const FeedScreen());
+    await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityCatalogScreen), findsOneWidget);
+    expect(find.byTooltip('Browse community cards'), findsNothing);
+    expect(feed.discoverRequests, isEmpty);
+  });
+
+  testWidgets('the community tab opens card browsing', (tester) async {
+    feed.discoverPages = [previewPage()];
+    final c = await show(tester, const FeedScreen());
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Community'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Browse community cards'));
+    await tester.pumpAndSettle();
+    expect(c.read(feedControllerProvider).discovering, isTrue);
+    expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a deck can leave All decks and come back without being deselected', (tester) async {
+    _ReportDiscoveryApi.inStudyList = true;
+    _ReportDiscoveryApi.studyCommands.clear();
+    await show(tester, const FeedScreen());
+    final requests = feed.requests.length;
+    await tester.tap(find.byKey(const ValueKey('deck-filter-button')).hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('3 due · 8 new'), findsOneWidget);
+    final toggle = find.byKey(ValueKey('deck-in-all-${_deck.id}'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(_ReportDiscoveryApi.studyCommands.single.toJson(), {'expected_revision': 0, 'in_study_list': false});
+    expect(find.text('Not in All decks · 3 due · 8 new'), findsOneWidget);
+    expect(find.byTooltip('Include in All decks'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close deck picker'));
+    await tester.pumpAndSettle();
+    expect(feed.requests.length, greaterThan(requests));
+    expect(feed.requests.last.deckId, isNull);
+  });
+
+  testWidgets('leaving a deck out takes effect after the picker closes and drops saved pages', (tester) async {
+    _ReportDiscoveryApi.inStudyList = true;
+    _ReportDiscoveryApi.studyCommands.clear();
+    final saving = _ReportDiscoveryApi.saving = Completer<void>();
+    addTearDown(() => _ReportDiscoveryApi.saving = null);
+    final c = await show(tester, const FeedScreen());
+    final snapshots = c.read(feedSnapshotStoreProvider);
+    await snapshots.saveCachedFeedPage(testPage(1), acquiredAt: clock.nowUtc());
+    expect(snapshots.loadCachedFeedPage(), isNotNull);
+    await tester.tap(find.byKey(const ValueKey('deck-filter-button')).hitTestable());
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(ValueKey('deck-in-all-${_deck.id}'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close deck picker'));
+    await tester.pumpAndSettle();
+    final requests = feed.requests.length;
+    saving.complete();
+    await tester.pumpAndSettle();
+    expect(feed.requests.length, greaterThan(requests));
+    expect(feed.requests.last.deckId, isNull);
+    expect(snapshots.loadCachedFeedPage(), isNull);
+  });
+
   testWidgets('a second client reads the account setting and writes its next value', (tester) async {
     repo.own = true;
     await show(tester, const Scaffold(body: CommunityPreferenceTile()));

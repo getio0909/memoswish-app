@@ -1220,7 +1220,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communitySignIn => 'Sign in or register';
 
   @override
-  String get communityOwn => 'Only my own knowledge';
+  String get communityOwn => 'Hide the community';
 
   @override
   String get communityAdded => 'Added to your learning';
@@ -1378,7 +1378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get communityOwnHint => 'Hide community previews from your learning feed.';
+  String get communityOwnHint => 'Stop showing community decks and cards. Decks you added stay in your study list.';
 
   @override
   String get communityAttribution => 'Community attribution';
@@ -2354,4 +2354,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiTaskUnavailable =>
       'This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.';
+
+  @override
+  String get communityBrowse => 'Browse community cards';
+
+  @override
+  String get communityBrowseEmpty => 'You’ve seen every community card for now.';
+
+  @override
+  String get communityBrowseBack => 'Back to my cards';
+
+  @override
+  String get studyListEmpty =>
+      'No cards to study yet. Add a deck you like from the community, or create your own cards.';
+
+  @override
+  String studyListCounts(int due, int fresh) {
+    return '$due due · $fresh new';
+  }
+
+  @override
+  String get studyListLeaveOut => 'Leave out of All decks';
+
+  @override
+  String get studyListInclude => 'Include in All decks';
+
+  @override
+  String get studyListExcluded => 'Not in All decks';
 }

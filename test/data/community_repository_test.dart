@@ -26,7 +26,7 @@ void main() {
     await expectLater(CommunityRepository(signed).anonymousFeed(), throwsStateError);
     expect(http.requests, hasLength(1));
   });
-  test('negotiated cursor retains its format and offline store receives learning cards only', () async {
+  test('study never asks for community cards and browsing them is never cached', () async {
     final http = FakeHttp()..body = loadFixture('mixed-feed-page.json');
     final api = MemoswishApi(baseUrl: server, accessToken: 'session', dio: Dio()..httpClientAdapter = http);
     addTearDown(api.close);
@@ -40,21 +40,61 @@ void main() {
       sessionStore: store,
       community: () => CommunityRepository(api),
       communityLanguage: () => 'zh',
+      studyMode: () => true,
     );
-    final page = (await repo.fetchPage(requestId: 'request', limit: 2)).requireValue() as CommunityFeedPage;
+    final page = (await repo.fetchDiscover(requestId: 'request', limit: 2)).requireValue() as CommunityFeedPage;
     expect(page.entries, [isA<MixedLearningItem>(), isA<MixedCommunityPreview>()]);
-    await repo.fetchPage(sessionId: page.sessionId, cursor: page.nextCursor, limit: 2);
+    await repo.fetchDiscover(sessionId: page.sessionId, cursor: page.nextCursor, limit: 2);
     expect(http.requests.last.uri.queryParameters, containsPair('include_community', 'true'));
+    expect(http.requests.last.uri.queryParameters, containsPair('mode', 'discover'));
     expect(http.requests.first.uri.queryParameters, containsPair('preferred_community_language', 'zh'));
     expect(http.requests.last.uri.queryParameters, containsPair('preferred_community_language', 'zh'));
     expect(http.requests.last.uri.queryParameters, containsPair('cursor', page.nextCursor));
-    final cached = store.loadCachedFeedPage(limit: 2)!.page;
-    expect(cached, isNot(isA<CommunityFeedPage>()));
-    expect(cached.items.map((i) => i.deliveryId), page.items.map((i) => i.deliveryId));
+    expect(store.loadCachedFeedPage(limit: 2), isNull);
     http.body = loadFixture('feed-page.json');
-    await repo.fetchPage(deckId: 'my-deck');
+    for (final deckId in [null, 'my-deck']) {
+      final own = (await repo.fetchPage(deckId: deckId, limit: 2)).requireValue();
+      expect(own, isNot(isA<CommunityFeedPage>()));
+      expect(store.loadCachedFeedPage(deckId: deckId, limit: 2), isNotNull);
+      expect(http.requests.last.uri.queryParameters, containsPair('mode', 'study'));
+      for (final key in ['include_community', 'preferred_community_language']) {
+        expect(http.requests.last.uri.queryParameters, isNot(contains(key)));
+      }
+    }
+  });
+  test('older servers keep due cards first through the mixed page without showing community cards', () async {
+    final http = FakeHttp()..body = loadFixture('mixed-feed-page.json');
+    final api = MemoswishApi(baseUrl: server, accessToken: 'session', dio: Dio()..httpClientAdapter = http);
+    addTearDown(api.close);
+    var visible = true;
+    var supported = false;
+    final repo = ApiFeedRepository(
+      api,
+      clock: FakeClock(),
+      sessionStore: ScopedFeedStore(
+        MemorySessionStore(),
+        AccountScope(server: server, tenantId: 'workspace', userId: 'user'),
+      ),
+      community: () => visible ? CommunityRepository(api) : null,
+      studyMode: () => supported,
+    );
+    final page = (await repo.fetchPage(limit: 2)).requireValue();
+    expect(page, isNot(isA<CommunityFeedPage>()));
+    expect(page.items, hasLength(1));
+    // 会话中途关闭社区时，续页仍使用同一种查询。
+    visible = false;
+    await repo.fetchPage(sessionId: page.sessionId, cursor: page.nextCursor, limit: 2);
+    expect(http.requests.last.uri.queryParameters, containsPair('include_community', 'true'));
+    http.body = loadFixture('feed-page.json');
+    await repo.fetchPage(limit: 2);
     expect(http.requests.last.uri.queryParameters, isNot(contains('include_community')));
-    expect(http.requests.last.uri.queryParameters, isNot(contains('preferred_community_language')));
+    supported = true;
+    visible = true;
+    for (final deckId in [null, 'my-deck']) {
+      await repo.fetchPage(deckId: deckId, limit: 2);
+      expect(http.requests.last.uri.queryParameters, containsPair('mode', 'study'));
+      expect(http.requests.last.uri.queryParameters, isNot(contains('include_community')));
+    }
   });
   test('preview gestures, dwell, background and retirement cannot create an implicit event', () {
     final clock = FakeClock();

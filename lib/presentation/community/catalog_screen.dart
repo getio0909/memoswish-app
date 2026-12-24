@@ -20,18 +20,27 @@ import 'deck_preview_screen.dart';
 typedef GuestCatalogPreview = Future<void> Function(BuildContext, PublicDeckSummary, CatalogSearch);
 
 class CommunityCatalogScreen extends ConsumerStatefulWidget {
-  const CommunityCatalogScreen({super.key, this.embedded = false, this.observedCopies = const {}, this.onContinue})
-    : onGuestPreview = null;
+  const CommunityCatalogScreen({
+    super.key,
+    this.embedded = false,
+    this.observedCopies = const {},
+    this.onContinue,
+    this.onBrowse,
+  }) : onGuestPreview = null;
 
   const CommunityCatalogScreen.guest({super.key, required GuestCatalogPreview this.onGuestPreview})
     : embedded = false,
       observedCopies = const {},
-      onContinue = null;
+      onContinue = null,
+      onBrowse = null;
 
   final GuestCatalogPreview? onGuestPreview;
   final bool embedded;
   final Map<String, CommunityCopy> observedCopies;
   final ValueChanged<String>? onContinue;
+
+  /// 逐张浏览社区卡片；服务端不支持时为空。
+  final VoidCallback? onBrowse;
 
   @override
   ConsumerState<CommunityCatalogScreen> createState() => _CommunityCatalogState();
@@ -584,7 +593,15 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
     );
 
     return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.communityTitle, automaticallyImplyLeading: !widget.embedded),
+      appBar: ReadingLayout.appBar(
+        context,
+        title: s.communityTitle,
+        automaticallyImplyLeading: !widget.embedded,
+        actions: [
+          if (widget.onBrowse case final browse?)
+            IconButton(tooltip: s.communityBrowse, onPressed: browse, icon: const Icon(Icons.swipe_vertical_outlined)),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

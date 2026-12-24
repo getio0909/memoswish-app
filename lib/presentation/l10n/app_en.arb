@@ -1563,9 +1563,9 @@
   "@communitySignIn": {
     "description": "登录或注册"
   },
-  "communityOwn": "Only my own knowledge",
+  "communityOwn": "Hide the community",
   "@communityOwn": {
-    "description": "只看自己的知识"
+    "description": "隐藏社区"
   },
   "communityAdded": "Added to your learning",
   "@communityAdded": {
@@ -1777,7 +1777,7 @@
       }
     }
   },
-  "communityOwnHint": "Hide community previews from your learning feed.",
+  "communityOwnHint": "Stop showing community decks and cards. Decks you added stay in your study list.",
   "@communityOwnHint": {
     "description": "Community feed, settings, and attribution"
   },
@@ -3140,5 +3140,45 @@
   "aiTaskUnavailable": "This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.",
   "@aiTaskUnavailable": {
     "description": "Shown when the server has no AI result for examples or a sentence check."
+  },
+  "communityBrowse": "Browse community cards",
+  "@communityBrowse": {
+    "description": "Opens swiping through community cards without studying them."
+  },
+  "communityBrowseEmpty": "You’ve seen every community card for now.",
+  "@communityBrowseEmpty": {
+    "description": "Shown when there are no more community cards to browse."
+  },
+  "communityBrowseBack": "Back to my cards",
+  "@communityBrowseBack": {
+    "description": "Leaves community browsing for the learner’s own cards."
+  },
+  "studyListEmpty": "No cards to study yet. Add a deck you like from the community, or create your own cards.",
+  "@studyListEmpty": {
+    "description": "Shown on the study screen of a learner without any cards."
+  },
+  "studyListCounts": "{due} due · {fresh} new",
+  "@studyListCounts": {
+    "description": "Due and new cards of one deck in the deck picker.",
+    "placeholders": {
+      "due": {
+        "type": "int"
+      },
+      "fresh": {
+        "type": "int"
+      }
+    }
+  },
+  "studyListLeaveOut": "Leave out of All decks",
+  "@studyListLeaveOut": {
+    "description": "Button that keeps a deck but leaves it out of All decks."
+  },
+  "studyListInclude": "Include in All decks",
+  "@studyListInclude": {
+    "description": "Button that puts a deck back into All decks."
+  },
+  "studyListExcluded": "Not in All decks",
+  "@studyListExcluded": {
+    "description": "Marks a deck that is left out of All decks."
   }
 }

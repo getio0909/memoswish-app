@@ -883,7 +883,7 @@ void main() {
     expect(reopened.currentId, 'node');
   });
 
-  testWidgets('saved Community preference opens the mixed feed only after policy confirmation', (tester) async {
+  testWidgets('study asks only for own cards even when the community is visible', (tester) async {
     final fixture = StartupFixture(onlyOwn: false);
     await fixture.mount(tester);
     fixture.expectLocalOnly();
@@ -898,10 +898,10 @@ void main() {
     expect(paths.where((path) => path == '/v1/me/feed-preferences'), hasLength(1));
     expect(paths.indexOf('/v1/me/feed-preferences'), lessThan(paths.indexOf('/v1/feed')));
     expect(fixture.feedModes, isNotEmpty);
-    expect(fixture.feedModes, everyElement(isTrue));
-    expect(fixture.feedLanguages, everyElement('en'));
+    expect(fixture.feedModes, everyElement(isFalse));
+    expect(fixture.feedLanguages, everyElement(isNull));
     expect(fixture.currentId, 'pip');
-    expect(fixture.state.provenance?.value, isA<CommunityFeedPage>());
+    expect(fixture.state.provenance?.value, isNot(isA<CommunityFeedPage>()));
   });
 
   testWidgets('saving a cached card queues an intent before its revision can be read', (tester) async {

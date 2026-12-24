@@ -32,6 +32,7 @@ class FeedViewState {
     this.entries = const [],
     this.decks = const [],
     this.selectedDeckId,
+    this.discovering = false,
     this.provenance,
     this.decksError,
     this.decksLoading = false,
@@ -56,6 +57,9 @@ class FeedViewState {
 
   /// 当前过滤的卡组 ID（为空表示全部卡组）。
   final String? selectedDeckId;
+
+  /// 正在浏览社区预览，而不是学习自己的卡片。
+  final bool discovering;
 
   /// 是否处于离线缓存恢复模式。
   final RepositoryData<FeedPage>? provenance;
@@ -128,6 +132,7 @@ class FeedViewState {
     List<Deck>? decks,
     String? selectedDeckId,
     bool clearSelectedDeck = false,
+    bool? discovering,
     RepositoryData<FeedPage>? provenance,
     bool clearProvenance = false,
     Object? decksError,
@@ -148,6 +153,7 @@ class FeedViewState {
     entries: entries ?? this.entries,
     decks: decks ?? this.decks,
     selectedDeckId: clearSelectedDeck ? null : (selectedDeckId ?? this.selectedDeckId),
+    discovering: discovering ?? this.discovering,
     provenance: clearProvenance ? null : (provenance ?? this.provenance),
     decksError: clearDecksError ? null : (decksError ?? this.decksError),
     decksLoading: decksLoading ?? this.decksLoading,
@@ -699,8 +705,13 @@ class FeedController extends Notifier<FeedViewState> {
   }
 
   /// 切换卡组过滤并重新拉取首屏信息流（[deckId] 为 null 表示全部卡组）。
-  void selectDeck(String? deckId) {
-    if (deckId == state.selectedDeckId) {
+  void selectDeck(String? deckId) => _selectSource(deckId: deckId);
+
+  /// 逐张浏览社区预览；加入卡组前不产生任何学习记录。
+  void browseCommunity() => _selectSource(discovering: true);
+
+  void _selectSource({String? deckId, bool discovering = false}) {
+    if (deckId == state.selectedDeckId && discovering == state.discovering) {
       return;
     }
     _generation++;
@@ -716,6 +727,7 @@ class FeedController extends Notifier<FeedViewState> {
     state = state.copyWith(
       selectedDeckId: deckId,
       clearSelectedDeck: deckId == null,
+      discovering: discovering,
       entries: const [],
       clearProvenance: true,
       loadingMore: false,
@@ -971,15 +983,24 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  Future<RepositoryResult<FeedPage>> _fetchPage({String? sessionId, String? cursor, String? requestId}) {
+    const limit = AppConfig.feedPageLimit;
+    if (state.discovering) {
+      return _feedRepo.fetchDiscover(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: limit);
+    }
+    return _feedRepo.fetchPage(
+      sessionId: sessionId,
+      cursor: cursor,
+      requestId: requestId,
+      limit: limit,
+      deckId: state.selectedDeckId,
+    );
+  }
+
   Future<void> _fetchFirstPage() async {
-    final deckId = state.selectedDeckId;
     final generation = _generation;
     try {
-      final result = await _feedRepo.fetchPage(
-        requestId: _firstRequestId,
-        limit: AppConfig.feedPageLimit,
-        deckId: deckId,
-      );
+      final result = await _fetchPage(requestId: _firstRequestId);
       final page = result.requireValue();
       if (_disposed || generation != _generation) {
         return;
@@ -1093,12 +1114,7 @@ class FeedController extends Notifier<FeedViewState> {
     _ring.markNextPageRequested();
     state = state.copyWith(loadingMore: true);
     try {
-      final result = await _feedRepo.fetchPage(
-        sessionId: _sessionId,
-        cursor: _nextCursor,
-        limit: AppConfig.feedPageLimit,
-        deckId: state.selectedDeckId,
-      );
+      final result = await _fetchPage(sessionId: _sessionId, cursor: _nextCursor);
       if (_disposed || generation != _generation) {
         return;
       }
