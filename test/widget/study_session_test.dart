@@ -137,6 +137,14 @@ void main() {
     expect(find.textContaining('No cards to study yet'), findsNothing);
   });
 
+  testWidgets('a list whose new cards all wait until tomorrow is not treated as empty', (tester) async {
+    final due = _clock.nowUtc().add(const Duration(hours: 16));
+    await _open(tester, FakeFeedRepository([_page(0, nextDueAt: due)]));
+    expect(find.text('All done for now'), findsOneWidget);
+    expect(find.textContaining('Next review: '), findsOneWidget);
+    expect(find.text('Keep practising'), findsNothing);
+  });
+
   testWidgets('answers that fail to upload keep the session open until a retry succeeds', (tester) async {
     final feed = FakeFeedRepository([_page(1), _page(0), _page(1, firstSlot: 1), _page(0), _page(0, practice: 2)]);
     final (container, feedback) = await _open(tester, feed);

@@ -565,8 +565,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       );
     }
 
-    // 有学过的卡片时说明今天已经学完；从未学过任何卡片时仍按空清单处理。
-    final studied = state.source == FeedSource.practice || (state.progress?.practice ?? 0) > 0;
+    // 有学过或隔天再出现的卡片时说明今天已经学完；清单里没有卡片时仍按空清单处理。
+    final progress = state.progress;
+    final studied =
+        state.source == FeedSource.practice ||
+        (progress != null && (progress.practice > 0 || progress.nextDueAt != null));
     final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
 
     Widget buildStudyContent({
