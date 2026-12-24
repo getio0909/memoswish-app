@@ -11,7 +11,9 @@ import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
 import '../../providers.dart';
 import '../feed_controller.dart';
+import '../reader_screen.dart';
 import 'deep_explain_drawer.dart';
+import 'study_activity.dart';
 
 /// 弹出学习统计与重点记忆库底部面板。
 Future<void> showStatsAndStarredSheet(BuildContext context, {String? deckId}) {
@@ -193,6 +195,12 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                   ],
                 ),
               ],
+              if (ref.watch(sessionProvider) case final session?
+                  when session.mode != ConnectionMode.demo && session.serverInfo.supportsStudyInsights) ...[
+                const SizedBox(height: 24),
+                StudyActivitySection(deckId: widget.deckId),
+                const SizedBox(height: 24),
+              ],
               if (_starredDemo) Text(stringsOf(context).demoModeBadge),
               if (_pendingIds.isNotEmpty)
                 Text('${stringsOf(context).pendingFavorites} (${localizedNumber(context, _pendingIds.length)})'),
@@ -244,16 +252,26 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                         maxLines: 1,
                         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
-                      trailing: Icon(Icons.auto_awesome, size: 18, color: Theme.of(context).colorScheme.secondary),
-                      onTap: () => showDeepExplainDrawer(
-                        context,
-                        card,
-                        deck: ref
-                            .read(feedControllerProvider)
-                            .decks
-                            .where((deck) => deck.id == card.deckId)
-                            .firstOrNull,
+                      trailing: IconButton(
+                        tooltip: stringsOf(context).explainCard,
+                        color: Theme.of(context).colorScheme.secondary,
+                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        onPressed: () => showDeepExplainDrawer(
+                          context,
+                          card,
+                          deck: ref
+                              .read(feedControllerProvider)
+                              .decks
+                              .where((deck) => deck.id == card.deckId)
+                              .firstOrNull,
+                        ),
                       ),
+                      onTap: () {
+                        final closeReader = ref.read(feedControllerProvider.notifier).openReader();
+                        Navigator.of(context)
+                            .push(motionPageRoute<void>(context, builder: (_) => ReaderScreen(card: card)))
+                            .whenComplete(closeReader);
+                      },
                     ),
                   ),
             ],

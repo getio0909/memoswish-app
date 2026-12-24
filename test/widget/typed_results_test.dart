@@ -95,6 +95,7 @@ class ResultFeedRepository extends FakeFeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   }) async {
     explainRequests.add((cardId: card.id, question: question));
     lastExplainLocale = locale;

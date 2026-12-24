@@ -58,6 +58,7 @@ abstract interface class FeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   });
 
   /// `GET /v1/decks/{deck_id}/export`（导出卡组内容包）。

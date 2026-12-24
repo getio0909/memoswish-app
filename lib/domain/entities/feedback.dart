@@ -40,6 +40,7 @@ class ImplicitFeedback {
     this.doubleTapped = false,
     this.longPressed = false,
     this.muted = false,
+    this.recallFailed = false,
   });
 
   /// 从 JSON 解析。
@@ -57,6 +58,7 @@ class ImplicitFeedback {
     doubleTapped: json.boolOr('double_tapped', false),
     longPressed: json.boolOr('long_pressed', false),
     muted: json.boolOr('muted', false),
+    recallFailed: json.boolOr('recall_failed', false),
   );
 
   /// 客户端生成的 UUID，服务端据此幂等去重。
@@ -98,6 +100,9 @@ class ImplicitFeedback {
   /// 曝光期间是否静音。
   final bool muted;
 
+  /// 学习者主动表示没记住；未标记时不写入，旧队列与旧服务端的载荷不变。
+  final bool recallFailed;
+
   /// 序列化为 JSON。
   JsonMap toJson() => {
     'card_id': cardId,
@@ -109,6 +114,7 @@ class ImplicitFeedback {
     'long_pressed': longPressed,
     'loop_count': loopCount,
     'muted': muted,
+    if (recallFailed) 'recall_failed': true,
     'shown_at': formatRfc3339(shownAt),
     'slot': slot,
     'swipe_direction': swipeDirection.wire,

@@ -84,7 +84,7 @@
   "@registrationPolicyChanged": {
     "description": "注册时政策版本已变化"
   },
-  "privacyRegistrationClosed": "Eligibility-first registration is unavailable. Contact the operator.",
+  "privacyRegistrationClosed": "This server isn’t open for sign-up yet. Contact the operator.",
   "@privacyRegistrationClosed": {
     "description": "界面文案 privacyRegistrationClosed"
   },
@@ -196,10 +196,6 @@
   "@tenantName": {
     "description": "界面文案 tenantName"
   },
-  "loginRequired": "Sign in to this server",
-  "@loginRequired": {
-    "description": "界面文案 loginRequired"
-  },
   "connecting": "Connecting…",
   "@connecting": {
     "description": "界面文案 connecting"
@@ -211,10 +207,6 @@
   "loading": "Preparing your cards…",
   "@loading": {
     "description": "界面文案 loading"
-  },
-  "emptyFeed": "No cards yet",
-  "@emptyFeed": {
-    "description": "界面文案 emptyFeed"
   },
   "retry": "Retry",
   "@retry": {
@@ -260,10 +252,6 @@
   "@buffering": {
     "description": "界面文案 buffering"
   },
-  "tapToFlip": "Tap to flip · Double-tap to favorite · Hold for key points",
-  "@tapToFlip": {
-    "description": "界面文案 tapToFlip"
-  },
   "allDecks": "All decks",
   "@allDecks": {
     "description": "界面文案 allDecks"
@@ -272,7 +260,7 @@
   "@selectDeck": {
     "description": "界面文案 selectDeck"
   },
-  "surpriseBanner": "Surprise flashback · Variable reward bonus",
+  "surpriseBanner": "Surprise review",
   "@surpriseBanner": {
     "description": "界面文案 surpriseBanner"
   },
@@ -304,15 +292,11 @@
   "@statsLoadFailed": {
     "description": "界面文案 statsLoadFailed"
   },
-  "starredLoadFailed": "Cannot load favorites",
+  "starredLoadFailed": "Couldn’t load favorites",
   "@starredLoadFailed": {
     "description": "界面文案 starredLoadFailed"
   },
-  "reshuffleFeed": "End of feed · Tap to reshuffle",
-  "@reshuffleFeed": {
-    "description": "界面文案 reshuffleFeed"
-  },
-  "learningStatsTitle": "Learning statistics and favorites",
+  "learningStatsTitle": "Study statistics and favorites",
   "@learningStatsTitle": {
     "description": "界面文案 learningStatsTitle"
   },
@@ -332,11 +316,11 @@
   "@statsStarredCards": {
     "description": "界面文案 statsStarredCards"
   },
-  "statsRetrievability": "Average retrievability",
+  "statsRetrievability": "Average recall",
   "@statsRetrievability": {
     "description": "界面文案 statsRetrievability"
   },
-  "statsExposures": "Total exposures",
+  "statsExposures": "Times shown",
   "@statsExposures": {
     "description": "界面文案 statsExposures"
   },
@@ -352,15 +336,11 @@
   "@deepExplainTitle": {
     "description": "界面文案 deepExplainTitle"
   },
-  "deepExplainPlaceholder": "AI explanations will be available in v0.5 for examples, origins and common mistakes.",
-  "@deepExplainPlaceholder": {
-    "description": "界面文案 deepExplainPlaceholder"
-  },
-  "explainSummary": "Core intuition",
+  "explainSummary": "In a nutshell",
   "@explainSummary": {
     "description": "界面文案 explainSummary"
   },
-  "explainKeyPoints": "Breakdown",
+  "explainKeyPoints": "Point by point",
   "@explainKeyPoints": {
     "description": "界面文案 explainKeyPoints"
   },
@@ -392,15 +372,15 @@
   "@server": {
     "description": "界面文案 server"
   },
-  "deploymentMode": "Deployment mode",
+  "deploymentMode": "Server type",
   "@deploymentMode": {
     "description": "界面文案 deploymentMode"
   },
-  "singleUser": "Single user (no sign-in)",
+  "singleUser": "Personal (no sign-in)",
   "@singleUser": {
     "description": "界面文案 singleUser"
   },
-  "multiTenant": "Multi-tenant",
+  "multiTenant": "Multiple users",
   "@multiTenant": {
     "description": "界面文案 multiTenant"
   },
@@ -436,11 +416,11 @@
   "@localeZh": {
     "description": "界面文案 localeZh"
   },
-  "refreshToken": "Refresh session token",
+  "refreshToken": "Renew sign-in",
   "@refreshToken": {
     "description": "界面文案 refreshToken"
   },
-  "tokenRefreshed": "Session token refreshed",
+  "tokenRefreshed": "Sign-in renewed",
   "@tokenRefreshed": {
     "description": "界面文案 tokenRefreshed"
   },
@@ -448,11 +428,11 @@
   "@quotaExceededNotice": {
     "description": "界面文案 quotaExceededNotice"
   },
-  "lifecycleDone": "Operation committed",
+  "lifecycleDone": "Done",
   "@lifecycleDone": {
     "description": "界面文案 lifecycleDone"
   },
-  "lifecyclePending": "Operation committed; external cleanup is pending",
+  "lifecyclePending": "Done. The server is still cleaning up files",
   "@lifecyclePending": {
     "description": "界面文案 lifecyclePending"
   },
@@ -643,7 +623,7 @@
   "@plainSource": {
     "description": "界面文案 plainSource"
   },
-  "renderFallback": "Rich rendering budget exceeded. Showing the full source.",
+  "renderFallback": "This content is too long to format, so it’s shown as plain text",
   "@renderFallback": {
     "description": "界面文案 renderFallback"
   },
@@ -843,7 +823,7 @@
   "@contentTitle": {
     "description": "私有内容管理：title"
   },
-  "contentUnavailable": "Content authoring requires a compatible server. Demo content cannot be saved to a workspace.",
+  "contentUnavailable": "You need a newer server to create and edit cards. Demo content can’t be saved to a workspace.",
   "@contentUnavailable": {
     "description": "私有内容管理：unavailable"
   },
@@ -851,15 +831,15 @@
   "@contentCreate": {
     "description": "私有内容管理：create"
   },
-  "contentStarter": "Choose a starter",
+  "contentStarter": "Choose a starter deck",
   "@contentStarter": {
     "description": "私有内容管理：starter"
   },
-  "contentImport": "Import deck pack",
+  "contentImport": "Import a deck",
   "@contentImport": {
     "description": "私有内容管理：import"
   },
-  "contentAgent": "Create with an Agent",
+  "contentAgent": "Create with an AI agent",
   "@contentAgent": {
     "description": "私有内容管理：agent"
   },
@@ -867,7 +847,7 @@
   "@contentAddCard": {
     "description": "私有内容管理：addCard"
   },
-  "contentDeckTitle": "Deck title",
+  "contentDeckTitle": "Deck name",
   "@contentDeckTitle": {
     "description": "私有内容管理：deckTitle"
   },
@@ -883,15 +863,11 @@
   "@contentCreateAction": {
     "description": "私有内容管理：createAction"
   },
-  "contentCancel": "Back",
-  "@contentCancel": {
-    "description": "私有内容管理：cancel"
-  },
   "contentRetry": "Retry",
   "@contentRetry": {
     "description": "私有内容管理：retry"
   },
-  "contentMore": "Next page",
+  "contentMore": "Load more",
   "@contentMore": {
     "description": "私有内容管理：more"
   },
@@ -899,19 +875,19 @@
   "@contentFirst": {
     "description": "私有内容管理：first"
   },
-  "contentCheckCurrentDeck": "Compare current server deck",
+  "contentCheckCurrentDeck": "Compare with the server’s version",
   "@contentCheckCurrentDeck": {
     "description": "私有内容管理：checkCurrentDeck"
   },
-  "contentEditDeck": "Edit deck metadata",
+  "contentEditDeck": "Edit deck details",
   "@contentEditDeck": {
     "description": "私有内容管理：editDeck"
   },
-  "contentEmpty": "No study cards yet. Choose a starter, import a pack, or create your first card.",
+  "contentEmpty": "No cards to study yet. Choose a starter deck, import one, or create your first card.",
   "@contentEmpty": {
     "description": "私有内容管理：empty"
   },
-  "contentPrivate": "Content stays in this workspace. Publish cards to make them eligible for study.",
+  "contentPrivate": "Only this workspace can see this content. Cards appear in your study feed once you add them to study.",
   "@contentPrivate": {
     "description": "私有内容管理：private"
   },
@@ -923,7 +899,7 @@
   "@contentInstall": {
     "description": "私有内容管理：install"
   },
-  "contentImportHint": "Choose an .apkg file or a .json deck pack, or paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.",
+  "contentImportHint": "Choose an .apkg file or a .json deck file, or paste deck JSON. Deck files can be up to 12 MiB, and .apkg files up to 10 MiB. Cards are imported as drafts by default, and retrying won’t import them twice.",
   "@contentImportHint": {
     "description": "私有内容管理：importHint"
   },
@@ -931,7 +907,7 @@
   "@contentImportDraft": {
     "description": "私有内容管理：importDraft"
   },
-  "contentImportPublish": "Import and publish",
+  "contentImportPublish": "Import and add to study",
   "@contentImportPublish": {
     "description": "私有内容管理：importPublish"
   },
@@ -939,7 +915,7 @@
   "@contentImportedCardsError": {
     "description": "私有内容管理：卡组已导入，首次读取导入卡片失败"
   },
-  "contentAgentHint": "Use the steps below with an Agent configured for {brand} MCP. This does not connect an Agent or include credentials.",
+  "contentAgentHint": "Follow these steps in an AI agent that’s already connected to {brand} over MCP. This screen doesn’t connect an agent, and the steps contain no passwords or keys.",
   "@contentAgentHint": {
     "description": "私有内容管理：agentHint",
     "placeholders": {
@@ -968,7 +944,7 @@
   "@contentDraft": {
     "description": "私有内容管理：draft"
   },
-  "contentPublished": "Published",
+  "contentPublished": "In study",
   "@contentPublished": {
     "description": "私有内容管理：published"
   },
@@ -980,11 +956,11 @@
   "@contentSaveDraft": {
     "description": "私有内容管理：saveDraft"
   },
-  "contentSavePublish": "Save and publish",
+  "contentSavePublish": "Save and add to study",
   "@contentSavePublish": {
     "description": "私有内容管理：savePublish"
   },
-  "contentWithdraw": "Withdraw from study",
+  "contentWithdraw": "Remove from study",
   "@contentWithdraw": {
     "description": "私有内容管理：withdraw"
   },
@@ -992,19 +968,15 @@
   "@contentSaved": {
     "description": "私有内容管理：saved"
   },
-  "contentSaving": "Saving…",
-  "@contentSaving": {
-    "description": "私有内容管理：saving"
-  },
-  "contentConflict": "Revision conflict. Your input is retained. Compare the current server revision, then reload or explicitly reapply your input.",
+  "contentConflict": "This was changed somewhere else, and your input is still here. Compare the server’s version, then reload it or apply your changes to it.",
   "@contentConflict": {
     "description": "私有内容管理：conflict"
   },
-  "contentReload": "Reload server version",
+  "contentReload": "Load the server’s version",
   "@contentReload": {
     "description": "私有内容管理：reload"
   },
-  "contentReapply": "Reapply my input to this revision",
+  "contentReapply": "Apply my changes to this version",
   "@contentReapply": {
     "description": "私有内容管理：reapply"
   },
@@ -1016,7 +988,7 @@
   "@contentOrigin": {
     "description": "私有内容管理：origin"
   },
-  "contentClaims": "Origin, rights and references are records or claims, not verified facts. Generated content does not imply a license.",
+  "contentClaims": "Sources, rights and references are what the author entered and haven’t been verified. AI-generated content doesn’t come with a license.",
   "@contentClaims": {
     "description": "私有内容管理：claims"
   },
@@ -1040,7 +1012,7 @@
   "@contentReportText": {
     "description": "私有内容管理：reportText"
   },
-  "contentReportSent": "Report saved against the observed revision.",
+  "contentReportSent": "Report saved for the version you were viewing.",
   "@contentReportSent": {
     "description": "私有内容管理：reportSent"
   },
@@ -1048,15 +1020,15 @@
   "@contentReports": {
     "description": "私有内容管理：reports"
   },
-  "contentHistory": "View revision history",
+  "contentHistory": "View change history",
   "@contentHistory": {
     "description": "私有内容管理：history"
   },
-  "contentEvidenceMissing": "Historical evidence is unavailable",
+  "contentEvidenceMissing": "No source details were kept for this earlier version",
   "@contentEvidenceMissing": {
     "description": "私有内容管理：evidenceMissing"
   },
-  "contentCorrected": "Corrected in revision",
+  "contentCorrected": "Fixed in version",
   "@contentCorrected": {
     "description": "私有内容管理：corrected"
   },
@@ -1068,7 +1040,7 @@
   "@contentCorrecting": {
     "description": "私有内容管理：correcting"
   },
-  "contentError": "The operation did not complete. Check connection, permissions or input and retry. Server content is never overwritten automatically.",
+  "contentError": "That didn’t work. Check your connection, permissions or input and try again. Nothing on the server is overwritten automatically.",
   "@contentError": {
     "description": "私有内容管理：error"
   },
@@ -1218,7 +1190,7 @@
   "@reviewHistory": {
     "description": "资料库与耐久待办界面"
   },
-  "deliveryHistory": "Local delivery",
+  "deliveryHistory": "Sync log",
   "@deliveryHistory": {
     "description": "资料库与耐久待办界面"
   },
@@ -1238,7 +1210,7 @@
   "@libraryEmpty": {
     "description": "资料库与耐久待办界面"
   },
-  "libraryNext": "Next page",
+  "libraryNext": "Load more",
   "@libraryNext": {
     "description": "资料库与耐久待办界面"
   },
@@ -1246,7 +1218,7 @@
   "@archivedCard": {
     "description": "资料库与耐久待办界面"
   },
-  "reviewDisposition": "{kind, select, scheduled{Review applied} late_not_scheduled{Late feedback; not scheduled} future_not_scheduled{Future time, not scheduled} not_rated{Not rated} legacy_unknown{Legacy record; application unknown} other{Application unknown}}",
+  "reviewDisposition": "{kind, select, scheduled{Counted as a review} late_not_scheduled{Arrived too late, not counted} future_not_scheduled{Device clock was ahead, not counted} not_rated{Viewed only, not counted} legacy_unknown{Older record} other{Result unknown}}",
   "@reviewDisposition": {
     "description": "资料库与耐久待办界面",
     "placeholders": {
@@ -1255,7 +1227,7 @@
       }
     }
   },
-  "deliveryState": "{kind, select, pending{Pending sync} delivered{Delivered to server} rejected{Rejected by server} failed{Saved failure} conflict{Favorite revision conflict} other{Unknown delivery state}}",
+  "deliveryState": "{kind, select, pending{Waiting to sync} delivered{Synced} rejected{Not accepted by the server} failed{Sync failed} conflict{Favorite changed elsewhere} other{Status unknown}}",
   "@deliveryState": {
     "description": "资料库与耐久待办界面",
     "placeholders": {
@@ -1264,23 +1236,23 @@
       }
     }
   },
-  "learningControls": "Learning controls",
-  "retentionLabel": "Desired retention",
-  "retentionHelp": "Applies to future issuance without changing history. No daily limits; at most 4 new cards per page and one delivery per card per page.",
-  "controlsUnavailable": "Learning controls unavailable. Reconnect and retry; changes are not saved.",
-  "controlsUnsaved": "Changes are not confirmed saved. Reload to check; mutations are never retried automatically.",
-  "controlsSaved": "Saved for future issuance",
+  "learningControls": "Study schedule",
+  "retentionLabel": "Target recall",
+  "retentionHelp": "The share of cards you want to still remember when they come up for review. Higher means more frequent reviews. Changes apply from now on and don’t alter your history.",
+  "controlsUnavailable": "Study schedule is unavailable, and changes aren’t saved. Reconnect and try again.",
+  "controlsUnsaved": "We couldn’t confirm that your change was saved. Reload to see the current settings.",
+  "controlsSaved": "Saved. This applies to the cards that come next",
   "controlsSaving": "Saving, please wait",
   "controlsReload": "Reload",
-  "controlsSave": "Save retention",
-  "controlsDefault": "Use server default",
+  "controlsSave": "Save target recall",
+  "controlsDefault": "Use the server default",
   "hiddenCards": "Hidden cards",
   "hiddenEmpty": "No hidden cards",
-  "suspendCard": "Suspend this card",
-  "buryCard": "Bury for 24 hours",
+  "suspendCard": "Hide until I bring it back",
+  "buryCard": "Hide for 24 hours",
   "resumeCard": "Resume learning",
-  "hiddenSuspended": "Suspended until resumed",
-  "hiddenBuried": "Buried; returns after 24 elapsed hours",
+  "hiddenSuspended": "Hidden until you bring it back",
+  "hiddenBuried": "Hidden for 24 hours",
   "hiddenMore": "Load more hidden cards",
   "hideChoice": "Hide this card",
   "controlsCancel": "Cancel",
@@ -1522,7 +1494,7 @@
   "@disconnectToSwitch": {
     "description": "退出当前会话并返回服务器选择页"
   },
-  "mcpHelpTitle": "AI agents / MCP",
+  "mcpHelpTitle": "AI agents (MCP)",
   "@mcpHelpTitle": {
     "description": "AI 助手 / MCP"
   },
@@ -1594,14 +1566,6 @@
   "communityOwn": "Only my own knowledge",
   "@communityOwn": {
     "description": "只看自己的知识"
-  },
-  "communitySave": "Save to my learning",
-  "@communitySave": {
-    "description": "保存到我的学习"
-  },
-  "communityAdd": "Add to my learning",
-  "@communityAdd": {
-    "description": "加入我的学习"
   },
   "communityAdded": "Added to your learning",
   "@communityAdded": {
@@ -1715,14 +1679,6 @@
   "@communityUnavailable": {
     "description": "此服务器暂未提供该功能。"
   },
-  "communityBack": "Show answer",
-  "@communityBack": {
-    "description": "查看背面"
-  },
-  "communityFront": "Show question",
-  "@communityFront": {
-    "description": "查看正面"
-  },
   "communityEmpty": "No public cards here yet.",
   "@communityEmpty": {
     "description": "这里暂时没有公开卡片。"
@@ -1730,10 +1686,6 @@
   "communityAgent": "Connect an MCP agent",
   "@communityAgent": {
     "description": "连接 MCP Agent"
-  },
-  "communityAgentHint": "Add this endpoint to your MCP client and sign in there to authorize access.",
-  "@communityAgentHint": {
-    "description": "在 MCP 客户端中添加此地址，然后登录授权。"
   },
   "communityCopy": "Copy link",
   "@communityCopy": {
@@ -1767,7 +1719,7 @@
   "@communityChanges": {
     "description": "修改说明"
   },
-  "communityStage": "Review public snapshot",
+  "communityStage": "Review what will be public",
   "@communityStage": {
     "description": "预览待发布快照"
   },
@@ -1783,17 +1735,9 @@
   "@communityOmitted": {
     "description": "已从公开版中省略"
   },
-  "communityTag": "Tag",
-  "@communityTag": {
-    "description": "标签"
-  },
   "communityLanguage": "Language",
   "@communityLanguage": {
     "description": "语言"
-  },
-  "communityFilter": "Apply filters",
-  "@communityFilter": {
-    "description": "应用筛选"
   },
   "communityMore": "Load more",
   "@communityMore": {
@@ -1814,18 +1758,6 @@
   "communityNoWorkspace": "No writable workspace is available.",
   "@communityNoWorkspace": {
     "description": "没有可写的工作区。"
-  },
-  "communityRead": "Read aloud on this device",
-  "@communityRead": {
-    "description": "在此设备朗读"
-  },
-  "communityNext": "Next card",
-  "@communityNext": {
-    "description": "下一张"
-  },
-  "communityPrevious": "Previous card",
-  "@communityPrevious": {
-    "description": "上一张"
   },
   "communityAddedCount": "Added by {count} learners",
   "@communityAddedCount": {
@@ -1881,15 +1813,11 @@
   "@communityFollowingEmpty": {
     "description": "Community feed, settings, and attribution"
   },
-  "communityNoMatches": "No decks match these filters.",
-  "@communityNoMatches": {
-    "description": "Community feed, settings, and attribution"
-  },
   "communityDeckUnavailable": "This deck is no longer available in the community.",
   "@communityDeckUnavailable": {
     "description": "Community feed, settings, and attribution"
   },
-  "communityNoSource": "No published cards available in this deck.",
+  "communityNoSource": "This deck has no cards in study, so there’s nothing to publish yet.",
   "@communityNoSource": {
     "description": "此卡组没有可公开的已发布卡片。"
   },
@@ -1904,10 +1832,6 @@
   "hideStudyTopBar": "Hide top bar",
   "@hideStudyTopBar": {
     "description": "收起学习卡片背面的顶部栏"
-  },
-  "cardCopyCommand": "Copy command",
-  "@cardCopyCommand": {
-    "description": "学习卡片界面文案 cardCopyCommand"
   },
   "cardCopied": "Copied",
   "@cardCopied": {
@@ -1969,10 +1893,6 @@
   "navUnavailable": "Community is unavailable for this connection.",
   "@navUnavailable": {
     "description": "navUnavailable"
-  },
-  "navSignInStudy": "Sign in to start your own study feed.",
-  "@navSignInStudy": {
-    "description": "navSignInStudy"
   },
   "settingsAccount": "Account",
   "@settingsAccount": {
@@ -2272,10 +2192,6 @@
   "communityJoin": "Join to learn",
   "@communityJoin": {
     "description": "界面文案 communityJoin"
-  },
-  "communityDeckDetails": "Community deck details",
-  "@communityDeckDetails": {
-    "description": "界面文案 communityDeckDetails"
   },
   "catalogDiscover": "Discover",
   "@catalogDiscover": {
@@ -2726,11 +2642,11 @@
   "@byoAiPrivateCopy": {
     "description": "AI 助手界面文案 byoAiPrivateCopy"
   },
-  "byoAiSaveNotice": "Choose a deck to send these examples to your current study server and save them as an unpublished card.",
+  "byoAiSaveNotice": "Choose a deck to send these examples to your current study server and save them there as a draft card.",
   "@byoAiSaveNotice": {
     "description": "AI 助手界面文案 byoAiSaveNotice"
   },
-  "byoAiCopySaved": "Examples saved as an unpublished card.",
+  "byoAiCopySaved": "Examples saved as a draft card.",
   "@byoAiCopySaved": {
     "description": "AI 助手界面文案 byoAiCopySaved"
   },
@@ -2882,10 +2798,6 @@
   "@communityHiddenBlocked": {
     "description": "Community controls: settings entry for hidden decks and blocked authors"
   },
-  "communityHiddenBlockedHint": "Show hidden community decks again or unblock authors.",
-  "@communityHiddenBlockedHint": {
-    "description": "Community controls: settings entry subtitle"
-  },
   "communityHiddenDecks": "Hidden decks",
   "@communityHiddenDecks": {
     "description": "Community controls: hidden decks heading"
@@ -2913,10 +2825,6 @@
   "communityLoadMore": "Load more",
   "@communityLoadMore": {
     "description": "Community lists: load the next page"
-  },
-  "communityUnavailableDeck": "No longer available in the catalog",
-  "@communityUnavailableDeck": {
-    "description": "Community controls: hidden deck whose details can no longer be read"
   },
   "communityDiscardProposal": "Discard",
   "@communityDiscardProposal": {
@@ -2973,10 +2881,6 @@
   "usageTitle": "Usage this month",
   "@usageTitle": {
     "description": "Settings: plan usage screen title"
-  },
-  "usageHint": "See how much of this workspace’s monthly limits you’ve used.",
-  "@usageHint": {
-    "description": "Settings: plan usage entry subtitle"
   },
   "usagePeriod": "Period: {period}",
   "@usagePeriod": {
@@ -3037,7 +2941,7 @@
   "@contentChooseFile": {
     "description": "Button that opens the system file picker for a deck file to import."
   },
-  "contentFileChosen": "Ready to import. Choose drafts or publish below.",
+  "contentFileChosen": "Ready to import. Import as drafts or add to study below.",
   "@contentFileChosen": {
     "description": "Subtitle under the chosen deck file name."
   },
@@ -3077,5 +2981,164 @@
   "explainCheckAgain": "Check again",
   "@explainCheckAgain": {
     "description": "Button that fetches a still-running server explanation with the same request ID, without a new charge."
+  },
+  "recallFailedShort": "Forgot",
+  "@recallFailedShort": {
+    "description": "Short study-dock label for telling the scheduler the answer was not recalled."
+  },
+  "recallFailedAction": "I didn’t remember this. Review it soon",
+  "@recallFailedAction": {
+    "description": "Full label and tooltip for the not-recalled action on the card back."
+  },
+  "recallFailedUndo": "Undo “Forgot”",
+  "@recallFailedUndo": {
+    "description": "Full label for clearing the not-recalled mark before leaving the card."
+  },
+  "activityTitle": "Study activity",
+  "@activityTitle": {
+    "description": "Heading of the review activity section in the statistics sheet."
+  },
+  "activityStreak": "{days, plural, =0{Review a card to start a streak} one{{days}-day streak} other{{days}-day streak}}",
+  "@activityStreak": {
+    "description": "Current run of days with at least one review.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activityReviews": "Reviews in the last 14 days",
+  "@activityReviews": {
+    "description": "Caption above the past review bars."
+  },
+  "activityUpcoming": "Cards due in the next 7 days",
+  "@activityUpcoming": {
+    "description": "Caption above the upcoming due bars."
+  },
+  "activityDay": "{day}: {count}",
+  "@activityDay": {
+    "description": "Accessible value of one activity bar.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityUnavailable": "Couldn’t load study activity",
+  "@activityUnavailable": {
+    "description": "Shown when the activity request failed."
+  },
+  "dailyNewTitle": "New cards per day",
+  "@dailyNewTitle": {
+    "description": "Heading of the daily new-card limit."
+  },
+  "dailyNewHelp": "Only limits cards you haven’t seen before. Reviews are never held back, and the count restarts at midnight on this device.",
+  "@dailyNewHelp": {
+    "description": "Explains the daily new-card limit."
+  },
+  "dailyNewNoLimit": "No limit",
+  "@dailyNewNoLimit": {
+    "description": "Choice that removes the daily new-card limit."
+  },
+  "dailyNewToday": "{count, plural, one{{count} new card today} other{{count} new cards today}}",
+  "@dailyNewToday": {
+    "description": "New cards introduced so far today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retentionSuggested": "Your review history suggests {rate}.",
+  "@retentionSuggested": {
+    "description": "Suggested target recall computed from the learner’s own reviews.",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "retentionUseSuggested": "Use suggestion",
+  "@retentionUseSuggested": {
+    "description": "Button that applies the suggested target recall."
+  },
+  "feedEmptyDailyLimit": "You’ve finished today’s new cards, and nothing is due yet.",
+  "@feedEmptyDailyLimit": {
+    "description": "Empty feed text when a daily new-card limit has been reached."
+  },
+  "feedEmptyAdjustLimit": "Change the daily limit",
+  "@feedEmptyAdjustLimit": {
+    "description": "Button that opens the study schedule from an empty feed."
+  },
+  "contentSaveDeck": "Save",
+  "@contentSaveDeck": {
+    "description": "Button that saves edited deck details."
+  },
+  "contentDeleteDeck": "Delete deck",
+  "@contentDeleteDeck": {
+    "description": "Button that permanently deletes the open deck."
+  },
+  "contentDeleteDeckConfirm": "Permanently delete “{title}” and all its cards? Review progress for these cards is deleted too. This can’t be undone.",
+  "@contentDeleteDeckConfirm": {
+    "description": "Confirmation before deleting a deck.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "contentDeckDeleted": "Deck deleted.",
+  "@contentDeckDeleted": {
+    "description": "Shown after a deck was deleted."
+  },
+  "contentPaste": "Paste a word list",
+  "@contentPaste": {
+    "description": "Button that opens the plain-text list importer."
+  },
+  "contentPasteHint": "One card per line. Put a tab, “ :: ”, “ — ” or “ - ” between the front and the back, or use “Q:” and “A:” on separate lines.",
+  "@contentPasteHint": {
+    "description": "Explains the accepted plain-text list formats."
+  },
+  "contentPasteField": "Word list",
+  "@contentPasteField": {
+    "description": "Label of the plain-text list field."
+  },
+  "contentPasteFound": "{count, plural, =0{No cards found yet} one{{count} card found} other{{count} cards found}}",
+  "@contentPasteFound": {
+    "description": "Number of cards recognised in the pasted list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentPasteSkipped": "{count, plural, one{{count} line has no back and will be skipped.} other{{count} lines have no back and will be skipped.}}",
+  "@contentPasteSkipped": {
+    "description": "Lines without a recognisable back side.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentPasteTooMany": "You can import up to {count} cards at a time.",
+  "@contentPasteTooMany": {
+    "description": "Shown when the pasted list is too long.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "explainCard": "Explain this card",
+  "@explainCard": {
+    "description": "Tooltip of the explanation button beside a favourite card."
+  },
+  "aiTaskUnavailable": "This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.",
+  "@aiTaskUnavailable": {
+    "description": "Shown when the server has no AI result for examples or a sentence check."
   }
 }

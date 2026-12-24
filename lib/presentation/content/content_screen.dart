@@ -54,6 +54,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       repository: ref.watch(contentRepositoryProvider),
       files: ref.watch(deckFileTransferProvider),
       canEdit: session.user?.role != 'learner',
+      canDeleteDecks: session.serverInfo.supportsStudyInsights,
       initialCard: widget.initialCard,
       initialDeckId: widget.initialDeckId,
       scopeIdentity: session,
@@ -67,6 +68,7 @@ class _Workspace extends StatefulWidget {
     required this.repository,
     required this.files,
     required this.canEdit,
+    required this.canDeleteDecks,
     required this.scopeIdentity,
     this.initialCard,
     this.initialDeckId,
@@ -74,6 +76,7 @@ class _Workspace extends StatefulWidget {
   final ContentRepository repository;
   final DeckFileTransfer files;
   final bool canEdit;
+  final bool canDeleteDecks;
   final Object scopeIdentity;
   final LearnCard? initialCard;
   final String? initialDeckId;
@@ -93,12 +96,15 @@ class _WorkspaceState extends State<_Workspace> {
   int offset = 0, _generation = 0;
   final title = TextEditingController(),
       description = TextEditingController(),
-      language = TextEditingController(text: 'zh-CN'),
-      packText = TextEditingController();
+      language = TextEditingController(),
+      packText = TextEditingController(),
+      listText = TextEditingController();
   final Map<String, String> installKeys = {};
   String? importKey, importIdentity;
+  PortableDeckPack? listPack;
   DeckFile? importFile;
   String? fileNotice;
+  WordList wordList = (entries: const [], skipped: 0);
   @override
   void initState() {
     super.initState();
@@ -114,6 +120,7 @@ class _WorkspaceState extends State<_Workspace> {
     description.dispose();
     language.dispose();
     packText.dispose();
+    listText.dispose();
     super.dispose();
   }
 
@@ -171,6 +178,71 @@ class _WorkspaceState extends State<_Workspace> {
     });
     if (deck == null) _load();
     ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)));
+  }
+
+  /// 删除前确认；卡片与复习进度随卡组一起移除。
+  Future<void> _deleteDeck() async {
+    final target = deck!;
+    final s = stringsOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      animationStyle: motionStyleOf(context),
+      builder: (dialog) => AlertDialog(
+        title: Text(s.contentDeleteDeck),
+        content: Text(s.contentDeleteDeckConfirm(target.title)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.contentDeleteDeck)),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() async {
+      await widget.repository.deleteDeck(target);
+      if (!mounted) return;
+      setState(() {
+        decks = decks.where((item) => item.id != target.id).toList();
+        deck = null;
+        cards = [];
+        mode = 'home';
+      });
+      ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.contentDeckDeleted)));
+    });
+  }
+
+  /// 新卡组的默认语言跟随界面，仍可在创建时修改。
+  void _newDeckFields() {
+    title.clear();
+    description.clear();
+    language.text = stringsOf(context).localeName == 'zh' ? 'zh-CN' : 'en-US';
+  }
+
+  /// 导入已成功，接下来的读取失败只允许重试卡片请求。
+  Future<void> _showImported(Deck result) async {
+    setState(() {
+      deck = result;
+      importFile = null;
+      mode = 'import-result';
+    });
+    await _readDeckCards(result, 0);
+  }
+
+  /// 词表沿用卡组包导入；同一份输入重试时复用标识与幂等键。
+  Future<Deck> _importList(bool publish) {
+    final name = title.text.trim();
+    final identity = '$publish:list:${jsonEncode([name, language.text, listText.text])}';
+    if (importIdentity != identity) {
+      importIdentity = identity;
+      importKey = const Uuid().v4();
+      listPack = wordListPack(
+        wordList.entries,
+        title: name,
+        language: language.text.trim(),
+        newId: const Uuid().v4,
+        now: DateTime.now().toUtc(),
+      );
+    }
+    return widget.repository.importPack(ContentImport(pack: listPack!, idempotencyKey: importKey!, publish: publish));
   }
 
   /// 选中文件取代粘贴文本；本机拒绝的文件只显示原因，不发起请求。
@@ -301,9 +373,7 @@ class _WorkspaceState extends State<_Workspace> {
               runSpacing: 8,
               children: [
                 _button(s.contentCreate, () {
-                  title.clear();
-                  description.clear();
-                  language.text = 'zh-CN';
+                  _newDeckFields();
                   setState(() => mode = 'create');
                 }),
                 _button(
@@ -325,6 +395,10 @@ class _WorkspaceState extends State<_Workspace> {
                     fileNotice = null;
                   }),
                 ),
+                _button(s.contentPaste, () {
+                  _newDeckFields();
+                  setState(() => mode = 'paste');
+                }),
                 _button(s.contentAgent, () => setState(() => mode = 'agent')),
               ],
             ),
@@ -372,7 +446,9 @@ class _WorkspaceState extends State<_Workspace> {
           for (final item in cards)
             ListTile(
               title: Text(item.front.title),
-              subtitle: Text('${item.published ? s.contentPublished : s.contentDraft} · r${item.revision}'),
+              subtitle: Text(
+                '${item.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(item.revision)}',
+              ),
               onTap: busy
                   ? null
                   : () => setState(() {
@@ -387,6 +463,16 @@ class _WorkspaceState extends State<_Workspace> {
               if (cardsHaveMore) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
             ],
           ),
+          if (widget.canEdit && widget.canDeleteDecks)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('delete-deck'),
+                style: ReadingLayout.buttonStyle,
+                onPressed: busy ? null : _deleteDeck,
+                child: Text(s.contentDeleteDeck),
+              ),
+            ),
         ]);
       case 'create':
       case 'edit-deck':
@@ -407,7 +493,7 @@ class _WorkspaceState extends State<_Workspace> {
           if (mode == 'edit-deck' && deckConflict != null) ...[
             Text(s.contentConflict),
             SelectableText(
-              'r${deckConflict!.revision}\n${deckConflict!.title}\n${deckConflict!.description}\n${deckConflict!.language}',
+              '${s.communityVersion(deckConflict!.revision ?? 0)}\n${deckConflict!.title}\n${deckConflict!.description}\n${deckConflict!.language}',
             ),
             Wrap(
               spacing: 8,
@@ -451,7 +537,7 @@ class _WorkspaceState extends State<_Workspace> {
             maxLength: 64,
           ),
           _button(
-            s.contentCreateAction,
+            mode == 'create' ? s.contentCreateAction : s.contentSaveDeck,
             () => _run(() async {
               final result = mode == 'create'
                   ? await widget.repository.createDeck(title.text, description.text, language.text)
@@ -467,8 +553,13 @@ class _WorkspaceState extends State<_Workspace> {
                     );
               if (mounted) {
                 setState(() {
+                  // 修改卡组信息不影响已读卡片，只有新卡组从空清单开始。
+                  if (mode == 'create') {
+                    cards = [];
+                    offset = 0;
+                    cardsHaveMore = false;
+                  }
                   deck = result;
-                  cards = [];
                   mode = 'deck';
                 });
               }
@@ -537,15 +628,66 @@ class _WorkspaceState extends State<_Workspace> {
                   publish ? s.contentImportPublish : s.contentImportDraft,
                   () => _run(() async {
                     final result = await _importSource(publish);
-                    if (!mounted) return;
-                    // 导入已成功，接下来的读取失败只允许重试卡片请求。
-                    setState(() {
-                      deck = result;
-                      importFile = null;
-                      mode = 'import-result';
-                    });
-                    await _readDeckCards(result, 0);
+                    if (mounted) await _showImported(result);
                   }),
+                ),
+            ],
+          ),
+        ]);
+      case 'paste':
+        final count = wordList.entries.length;
+        final ready = count > 0 && count <= wordListMaxCards && title.text.trim().isNotEmpty;
+        children.addAll([
+          Text(s.contentPasteHint),
+          TextField(
+            controller: title,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.contentDeckTitle),
+            maxLength: 200,
+          ),
+          TextField(
+            controller: language,
+            decoration: InputDecoration(labelText: s.contentLanguage),
+            maxLength: 64,
+          ),
+          TextField(
+            key: const ValueKey('word-list'),
+            controller: listText,
+            onChanged: (text) => setState(() => wordList = parseWordList(text)),
+            maxLines: 12,
+            decoration: InputDecoration(labelText: s.contentPasteField, alignLabelWithHint: true),
+          ),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              [
+                s.contentPasteFound(count),
+                if (wordList.skipped > 0) s.contentPasteSkipped(wordList.skipped),
+                if (count > wordListMaxCards) s.contentPasteTooMany(wordListMaxCards),
+              ].join(' '),
+            ),
+          ),
+          for (final entry in wordList.entries.take(5))
+            ListTile(
+              title: Text(entry.front, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(entry.back, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final publish in [false, true])
+                _button(
+                  publish ? s.contentImportPublish : s.contentImportDraft,
+                  ready
+                      ? () => _run(() async {
+                          final result = await _importList(publish);
+                          if (!mounted) return;
+                          listText.clear();
+                          wordList = (entries: const [], skipped: 0);
+                          await _showImported(result);
+                        })
+                      : null,
                 ),
             ],
           ),
@@ -739,7 +881,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
         Semantics(liveRegion: true, child: Text(editor.current == null ? s.contentError : s.contentConflict)),
       if (editor.current case final current?) ...[
         SelectableText(
-          'r${current.revision}\n${current.front.title}\n${current.front.primaryText}\n${current.back.title}\n${current.back.primaryText}',
+          '${s.communityVersion(current.revision)}\n${current.front.title}\n${current.front.primaryText}\n${current.back.title}\n${current.back.primaryText}',
         ),
         Wrap(
           spacing: 8,
@@ -774,7 +916,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
           ],
         ),
       ],
-      if (c != null) Text('${c.published ? s.contentPublished : s.contentDraft} · r${c.revision}'),
+      if (c != null) Text('${c.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(c.revision)}'),
       if (editor.rich) Text(s.contentRich),
       for (final (field, label, body) in [
         (front, s.contentFront, false),
@@ -925,7 +1067,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('r${report.observedRevision}: ${report.text}'),
+                  Text('${s.communityVersion(report.observedRevision)}: ${report.text}'),
                   if (!report.evidenceAvailable) Text(s.contentEvidenceMissing),
                   if (report.correctedRevision != null) Text('${s.contentCorrected} ${report.correctedRevision}'),
                   if (widget.canEdit && report.correctedRevision == null)
@@ -959,7 +1101,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
           ),
         for (final revision in history)
           SelectableText(
-            'r${revision.revision}\n${revision.card.front.title}\n${revision.card.front.primaryText}\n${revision.card.back.title}\n${revision.card.back.primaryText}',
+            '${s.communityVersion(revision.revision)}\n${revision.card.front.title}\n${revision.card.front.primaryText}\n${revision.card.back.title}\n${revision.card.back.primaryText}',
           ),
         if (historyHasMore)
           TextButton(

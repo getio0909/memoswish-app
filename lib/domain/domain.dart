@@ -23,3 +23,4 @@ export 'entities/session.dart';
 export 'entities/tts_submission.dart';
 export 'ports/audio_track_player.dart';
 export 'repositories/repositories.dart';
+export 'word_list.dart';

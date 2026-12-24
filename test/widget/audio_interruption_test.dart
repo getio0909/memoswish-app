@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
+import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/reader_screen.dart';
@@ -110,6 +111,7 @@ void main() {
         overrides: [
           sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
           clockProvider.overrideWithValue(clock),
+          serverAiConsentProvider.overrideWith((ref) async => false),
           schedulerProvider.overrideWithValue(ManualScheduler(clock)),
           feedRepositoryProvider.overrideWithValue(FakeFeedRepository([testPage(10)])),
           feedbackRepositoryProvider.overrideWithValue(feedback),

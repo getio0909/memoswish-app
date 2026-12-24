@@ -189,8 +189,15 @@ class ApiFeedRepository implements FeedRepository {
     String? question,
     String? locale,
     String? requestId,
+    ExplainTask? task,
   }) => _request(
-    () => _api.explainCard(card.id, question: question, locale: locale ?? card.language, requestId: requestId),
+    () => _api.explainCard(
+      card.id,
+      question: question,
+      locale: locale ?? card.language,
+      requestId: requestId,
+      task: task,
+    ),
   );
 
   @override

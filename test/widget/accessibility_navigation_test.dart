@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls.where((call) => call == pair.$2), hasLength(1));
     }
-    await tester.tap(find.byTooltip('重点'));
+    await tester.tap(find.byTooltip('收藏'));
     await tester.pump();
     final burst = tester.widget<Positioned>(find.byKey(const ValueKey('heart-1')));
     final cardSize = tester.getSize(find.byType(LearnCardView));

@@ -39,3 +39,9 @@ final serverAiConsentProvider = FutureProvider.autoDispose<bool>((ref) async {
     loading.close();
   }
 }, retry: (_, _) => null);
+
+/// 服务端能否代做例句和句子检查：协议支持，且本人已同意外部 AI 用途。
+final serverStudyTasksProvider = Provider.autoDispose<bool>((ref) {
+  final supported = ref.watch(sessionProvider.select((session) => session?.serverInfo.supportsStudyInsights == true));
+  return supported && ref.watch(serverAiConsentProvider).asData?.value == true;
+});

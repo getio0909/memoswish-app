@@ -5,6 +5,9 @@ import '../../accessibility/study_actions.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
 
+/// 卡片背面的「没记住」标记；离开卡片前可以撤销。
+typedef RecallAction = ({bool failed, VoidCallback onPressed});
+
 typedef PreviewPrimaryAction = ({String label, String? dockLabel, IconData icon, VoidCallback? onPressed});
 
 class CardActionBar extends StatelessWidget {
@@ -36,6 +39,7 @@ class CardActionBar extends StatelessWidget {
     this.onReportCard,
     this.explanationLabel,
     this.onCheckSentence,
+    this.recall,
     this.scrollController,
   });
   final Map<StudyAction, VoidCallback?> callbacks;
@@ -56,6 +60,7 @@ class CardActionBar extends StatelessWidget {
   final VoidCallback? onReportCard;
   final String? explanationLabel;
   final VoidCallback? onCheckSentence;
+  final RecallAction? recall;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +84,7 @@ class CardActionBar extends StatelessWidget {
     );
     final favorite = _RailButton(
       docked: docked,
+      stacked: recall != null,
       iconOnly: iconOnly,
       width: width,
       label: docked ? (isFavorite ? s.studyDockSaved : s.studyDockSave) : (favoriteLabel ?? s.favorite),
@@ -99,6 +105,20 @@ class CardActionBar extends StatelessWidget {
             tooltip: preview.label,
             icon: preview.icon,
             onPressed: preview.onPressed,
+          );
+    final forgot = recall == null
+        ? null
+        : _RailButton(
+            key: const ValueKey('recall-failed'),
+            docked: docked,
+            stacked: true,
+            iconOnly: iconOnly,
+            width: width,
+            label: s.recallFailedShort,
+            tooltip: recall!.failed ? s.recallFailedUndo : s.recallFailedAction,
+            selected: recall!.failed,
+            icon: recall!.failed ? Icons.replay_circle_filled : Icons.replay,
+            onPressed: recall!.onPressed,
           );
     final more = _RailButton(
       docked: docked,
@@ -147,6 +167,13 @@ class CardActionBar extends StatelessWidget {
                       ],
                     ),
                     for (final (label, icon, callback) in [
+                      // 停靠栏直接显示标记；其他布局把它放在菜单首项。
+                      if (recall case final mark? when !docked)
+                        (
+                          mark.failed ? strings.recallFailedUndo : strings.recallFailedAction,
+                          mark.failed ? Icons.replay_circle_filled : Icons.replay,
+                          mark.onPressed,
+                        ),
                       ...studyActions,
                       ...secondary,
                       if (onReportCard != null) (strings.cardReportAction, Icons.flag_outlined, onReportCard),
@@ -180,7 +207,18 @@ class CardActionBar extends StatelessWidget {
               child: Row(
                 spacing: ReadingLayout.gap,
                 children: [
-                  for (final action in [primary, flip, more]) Expanded(child: action),
+                  // 「没记住」与收藏共用左侧一格，翻转在正反面保持居中。
+                  Expanded(
+                    child: forgot == null
+                        ? primary
+                        : Row(
+                            spacing: ReadingLayout.gap,
+                            children: [
+                              for (final action in [primary, forgot]) Expanded(child: action),
+                            ],
+                          ),
+                  ),
+                  for (final action in [flip, more]) Expanded(child: action),
                 ],
               ),
             ),
@@ -267,6 +305,7 @@ class _RailButton extends StatelessWidget {
     this.tooltip,
     this.emphasized = false,
     this.docked = false,
+    this.stacked = false,
   });
 
   final String label;
@@ -279,6 +318,9 @@ class _RailButton extends StatelessWidget {
   final double? width;
   final bool emphasized;
   final bool docked;
+
+  /// 停靠栏内把图标放在标签上方，供窄按钮使用；大字号下所有按钮都如此。
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -391,18 +433,22 @@ class _RailButton extends StatelessWidget {
               ),
               onPressed: onPressed,
               child: Flex(
-                direction: stackLabels ? Axis.vertical : Axis.horizontal,
+                direction: stackLabels || stacked ? Axis.vertical : Axis.horizontal,
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
-                spacing: stackLabels ? 2 : 6,
+                spacing: stackLabels || stacked ? 2 : 6,
                 children: [
                   Icon(icon, size: 20),
                   Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      semanticsLabel: !primary && selected == null ? tooltip : null,
+                    // 窄按钮上的较长标签缩小而不截断。
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        semanticsLabel: !primary && selected == null ? tooltip : null,
+                      ),
                     ),
                   ),
                 ],

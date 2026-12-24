@@ -17,6 +17,12 @@ class StudyAiRequest {
   final String? input;
   final Deck? deck;
 
+  ExplainTask? get task => switch (action) {
+    StudyAiAction.explain => null,
+    StudyAiAction.moreExamples => ExplainTask.moreExamples,
+    StudyAiAction.checkSentence => ExplainTask.checkSentence,
+  };
+
   List<Map<String, String>> get messages {
     final language = locale == 'zh' ? 'Simplified Chinese' : 'English';
     final task = switch (action) {
@@ -111,10 +117,10 @@ String? studyLanguage(LearnCard card, [Deck? deck]) {
 bool supportsAiExamples(LearnCard card, [Deck? deck]) =>
     card.template == 'term' || card.template == 'pattern' || studyLanguage(card, deck) != null;
 
-/// 三种学习任务共用来源选择。例句和检查句子仅在手机直连可用时提供。
-StudyAiProvider chooseStudyAi(StudyAiAction action, {required bool byo, required bool server}) {
+/// 三种学习任务共用来源选择。
+StudyAiProvider chooseStudyAi({required bool byo, required bool server}) {
   if (byo) return StudyAiProvider.byo;
-  return action == StudyAiAction.explain && server ? StudyAiProvider.server : StudyAiProvider.keyPoints;
+  return server ? StudyAiProvider.server : StudyAiProvider.keyPoints;
 }
 
 typedef StudyAiOutcome = ({
@@ -126,6 +132,7 @@ typedef StudyAiOutcome = ({
 });
 
 /// 已选择的来源失败时留在本地回退，避免一次操作发往两个外部来源。
+/// [serverTasks] 表示服务端支持例句和句子检查。
 Future<StudyAiOutcome?> runStudyAi(
   StudyAiRequest request, {
   required Future<bool> Function() byoReady,
@@ -133,12 +140,15 @@ Future<StudyAiOutcome?> runStudyAi(
   required Future<String> Function(List<Map<String, String>>) complete,
   required Future<RepositoryResult<CardExplanation>> Function(StudyAiRequest) serverExplain,
   required bool Function() current,
+  bool serverTasks = false,
 }) async {
   final byo = await byoReady();
   if (!current()) return null;
-  final server = !byo && request.action == StudyAiAction.explain && await serverAllowed();
+  // 旧服务端只会解释卡片，不能把例句或句子检查当作普通追问发出。
+  final supported = serverTasks || request.action == StudyAiAction.explain;
+  final server = !byo && supported && await serverAllowed();
   if (!current()) return null;
-  final source = chooseStudyAi(request.action, byo: byo, server: server);
+  final source = chooseStudyAi(byo: byo, server: server);
   String? text;
   CardExplanation? explanation;
   Object? failure;

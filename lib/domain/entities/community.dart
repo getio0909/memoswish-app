@@ -26,6 +26,11 @@ List<String> _strings(JsonMap json, String key) {
   return json.stringList(key);
 }
 
+Map<String, String> _names(JsonMap json, String key) => {
+  for (final MapEntry(:key, :value) in (json.optObject(key, asJsonMap) ?? const <String, dynamic>{}).entries)
+    if (value is String) key: value,
+};
+
 enum CommunityLicense {
   ccBySa40('CC-BY-SA-4.0');
 
@@ -1209,23 +1214,39 @@ final class CommunityAuthorProfileUpdate {
 }
 
 final class CommunityHiddenDecksPage {
-  const CommunityHiddenDecksPage({required this.publicDeckIds, this.nextCursor});
+  const CommunityHiddenDecksPage({required this.publicDeckIds, this.titles = const {}, this.nextCursor});
   final List<String> publicDeckIds;
+
+  /// 仍在目录中的卡组标题；已下架的卡组和旧服务端没有标题。
+  final Map<String, String> titles;
   final String? nextCursor;
   factory CommunityHiddenDecksPage.fromJson(JsonMap json) => CommunityHiddenDecksPage(
     publicDeckIds: _strings(json, 'public_deck_ids'),
+    titles: _names(json, 'titles'),
     nextCursor: json.optString('next_cursor'),
   );
-  JsonMap toJson() => {'public_deck_ids': publicDeckIds, if (nextCursor != null) 'next_cursor': nextCursor};
+  JsonMap toJson() => {
+    'public_deck_ids': publicDeckIds,
+    if (titles.isNotEmpty) 'titles': titles,
+    if (nextCursor != null) 'next_cursor': nextCursor,
+  };
 }
 
 final class CommunityBlockedAuthorsPage {
-  const CommunityBlockedAuthorsPage({required this.publicAuthorIds, this.nextCursor});
+  const CommunityBlockedAuthorsPage({required this.publicAuthorIds, this.pseudonyms = const {}, this.nextCursor});
   final List<String> publicAuthorIds;
+
+  /// 仍有公开卡组的作者笔名。
+  final Map<String, String> pseudonyms;
   final String? nextCursor;
   factory CommunityBlockedAuthorsPage.fromJson(JsonMap json) => CommunityBlockedAuthorsPage(
     publicAuthorIds: _strings(json, 'public_author_ids'),
+    pseudonyms: _names(json, 'pseudonyms'),
     nextCursor: json.optString('next_cursor'),
   );
-  JsonMap toJson() => {'public_author_ids': publicAuthorIds, if (nextCursor != null) 'next_cursor': nextCursor};
+  JsonMap toJson() => {
+    'public_author_ids': publicAuthorIds,
+    if (pseudonyms.isNotEmpty) 'pseudonyms': pseudonyms,
+    if (nextCursor != null) 'next_cursor': nextCursor,
+  };
 }

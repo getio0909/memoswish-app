@@ -7,6 +7,9 @@ abstract interface class ContentRepository {
   Future<List<Deck>> decks();
   Future<Deck> createDeck(String title, String description, String language);
   Future<Deck> editDeck(Deck deck, DeckEdit edit);
+
+  /// 删除卡组及其中的卡片，不可恢复。
+  Future<void> deleteDeck(Deck deck);
   Future<List<LearnCard>> cards(String deckId, {int offset = 0});
   Future<LearnCard> card(String id);
   Future<LearnCard> save(CardSave command);

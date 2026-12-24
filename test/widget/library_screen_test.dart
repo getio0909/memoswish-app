@@ -86,7 +86,7 @@ void main() {
         Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
         await tester.pumpAndSettle();
         expect(readers, 0);
-        expect(find.textContaining(language == 'zh' ? '已暂停，需手动恢复' : 'Suspended until resumed'), findsOneWidget);
+        expect(find.textContaining(language == 'zh' ? '已隐藏，需手动恢复' : 'Hidden until you bring it back'), findsOneWidget);
         expect(find.byIcon(Icons.star_border), findsOneWidget);
         expect(tester.takeException(), isNull);
         Focus.of(tester.element(find.byIcon(Icons.star_border))).requestFocus();
@@ -104,8 +104,8 @@ void main() {
 
         await tester.tap(find.text(language == 'zh' ? '复习历史' : 'Review history'));
         await tester.pumpAndSettle();
-        expect(find.textContaining(language == 'zh' ? '迟到，未调度' : 'Late feedback; not scheduled'), findsOneWidget);
-        expect(find.textContaining(language == 'zh' ? '已暂停，需手动恢复' : 'Suspended until resumed'), findsOneWidget);
+        expect(find.textContaining(language == 'zh' ? '送达太晚，未计入' : 'Arrived too late, not counted'), findsOneWidget);
+        expect(find.textContaining(language == 'zh' ? '已隐藏，需手动恢复' : 'Hidden until you bring it back'), findsOneWidget);
         await container.read(sessionResourcesProvider).retire();
         await tester.pumpAndSettle();
         expect(find.text('archived'), findsNothing);

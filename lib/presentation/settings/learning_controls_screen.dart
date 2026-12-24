@@ -18,6 +18,13 @@ bool supportsLearningControls(Session? session) {
   return parts.length >= 2 && parts[0] == '2' && (int.tryParse(parts[1]) ?? 0) >= 22;
 }
 
+/// 今天的新卡是否已达到本人设置的上限；空信息流据此说明原因。
+final dailyNewCardLimitReachedProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final preferences = await ref.watch(apiProvider)?.learnerPreferences();
+  final limit = preferences?.newCardsPerDay;
+  return limit != null && (preferences?.newCardsToday ?? 0) >= limit;
+}, retry: (_, _) => null);
+
 class LearningControlsScreen extends ConsumerStatefulWidget {
   const LearningControlsScreen({super.key});
   @override
@@ -147,6 +154,20 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
     }
   }
 
+  Future<void> _setRetention(LearnerPreferences current, double? retention) => _mutate(
+    () => widget.api.setRetention(RetentionCommand(expectedRevision: current.revision, desiredRetention: retention)),
+  );
+
+  Future<void> _setDailyLimit(LearnerPreferences current, int? limit) => _mutate(
+    () => widget.api.setRetention(
+      RetentionCommand.dailyLimit(
+        expectedRevision: current.revision,
+        newCardsPerDay: limit,
+        utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -154,12 +175,31 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
     return ScreenList(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(s.retentionHelp),
         if (busy) ...[const LinearProgressIndicator(), Text(s.controlsSaving)],
         if (failed) Semantics(liveRegion: true, child: Text(s.controlsUnsaved)),
         if (saved) Semantics(liveRegion: true, child: Text(s.controlsSaved)),
         OutlinedButton(onPressed: busy ? null : _load, child: Text(s.controlsReload)),
+        // 旧服务端不返回今日新卡数，也就不支持每日上限。
+        if (p case LearnerPreferences(:final newCardsToday?, :final newCardsPerDay)) ...[
+          Text(s.dailyNewTitle, style: Theme.of(context).textTheme.titleLarge),
+          Text(s.dailyNewHelp),
+          Text(s.dailyNewToday(newCardsToday)),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final limit in <int?>{null, 5, 10, 20, 50, newCardsPerDay})
+                ChoiceChip(
+                  key: ValueKey('daily-new-${limit ?? 'none'}'),
+                  label: Text(limit == null ? s.dailyNewNoLimit : localizedNumber(context, limit)),
+                  selected: limit == newCardsPerDay,
+                  onSelected: busy || failed || limit == newCardsPerDay ? null : (_) => _setDailyLimit(p, limit),
+                ),
+            ],
+          ),
+          const Divider(),
+        ],
         Text(s.retentionLabel, style: Theme.of(context).textTheme.titleLarge),
+        Text(s.retentionHelp),
         if (p != null) ...[
           Semantics(
             label: s.retentionLabel,
@@ -179,26 +219,16 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
             ),
           ),
           Text(s.hitRate(value)),
-          FilledButton(
-            onPressed: busy || failed
-                ? null
-                : () => _mutate(() async {
-                    await widget.api.setRetention(
-                      RetentionCommand(expectedRevision: p.revision, desiredRetention: value),
-                    );
-                  }),
-            child: Text(s.controlsSave),
-          ),
-          TextButton(
-            onPressed: busy || failed
-                ? null
-                : () => _mutate(() async {
-                    await widget.api.setRetention(
-                      RetentionCommand(expectedRevision: p.revision, desiredRetention: null),
-                    );
-                  }),
-            child: Text(s.controlsDefault),
-          ),
+          if (p.recommendedRetention case final recommended? when recommended != p.effectiveRetention) ...[
+            Text(s.retentionSuggested(s.hitRate(recommended))),
+            OutlinedButton(
+              key: const ValueKey('use-suggested-retention'),
+              onPressed: busy || failed ? null : () => _setRetention(p, recommended),
+              child: Text(s.retentionUseSuggested),
+            ),
+          ],
+          FilledButton(onPressed: busy || failed ? null : () => _setRetention(p, value), child: Text(s.controlsSave)),
+          TextButton(onPressed: busy || failed ? null : () => _setRetention(p, null), child: Text(s.controlsDefault)),
         ],
         const Divider(),
         Text(s.hiddenCards, style: Theme.of(context).textTheme.titleLarge),
@@ -209,10 +239,10 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SelectableText(control.cardId),
+                SelectableText(control.cardTitle ?? control.cardId),
                 Text(control.suspended ? s.hiddenSuspended : s.hiddenBuried),
                 Tooltip(
-                  message: control.cardId,
+                  message: control.cardTitle ?? control.cardId,
                   child: OutlinedButton(
                     onPressed: busy || failed
                         ? null

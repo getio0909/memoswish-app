@@ -77,7 +77,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The policy was updated. Review and confirm the current versions to register.';
 
   @override
-  String get privacyRegistrationClosed => 'Eligibility-first registration is unavailable. Contact the operator.';
+  String get privacyRegistrationClosed => 'This server isn’t open for sign-up yet. Contact the operator.';
 
   @override
   String get privacyTransfer =>
@@ -166,9 +166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tenantName => 'Workspace name (optional)';
 
   @override
-  String get loginRequired => 'Sign in to this server';
-
-  @override
   String get connecting => 'Connecting…';
 
   @override
@@ -176,9 +173,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Preparing your cards…';
-
-  @override
-  String get emptyFeed => 'No cards yet';
 
   @override
   String get retry => 'Retry';
@@ -214,16 +208,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buffering => 'Loading speech…';
 
   @override
-  String get tapToFlip => 'Tap to flip · Double-tap to favorite · Hold for key points';
-
-  @override
   String get allDecks => 'All decks';
 
   @override
   String get selectDeck => 'Choose a deck';
 
   @override
-  String get surpriseBanner => 'Surprise flashback · Variable reward bonus';
+  String get surpriseBanner => 'Surprise review';
 
   @override
   String get offlineModeBadge => 'Offline';
@@ -247,13 +238,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsLoadFailed => 'Cannot load learning statistics';
 
   @override
-  String get starredLoadFailed => 'Cannot load favorites';
+  String get starredLoadFailed => 'Couldn’t load favorites';
 
   @override
-  String get reshuffleFeed => 'End of feed · Tap to reshuffle';
-
-  @override
-  String get learningStatsTitle => 'Learning statistics and favorites';
+  String get learningStatsTitle => 'Study statistics and favorites';
 
   @override
   String get statsTotalCards => 'Total cards';
@@ -268,10 +256,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsStarredCards => 'Favorites';
 
   @override
-  String get statsRetrievability => 'Average retrievability';
+  String get statsRetrievability => 'Average recall';
 
   @override
-  String get statsExposures => 'Total exposures';
+  String get statsExposures => 'Times shown';
 
   @override
   String get starredLibraryTitle => 'Favorites';
@@ -283,14 +271,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deepExplainTitle => 'AI explanation';
 
   @override
-  String get deepExplainPlaceholder =>
-      'AI explanations will be available in v0.5 for examples, origins and common mistakes.';
+  String get explainSummary => 'In a nutshell';
 
   @override
-  String get explainSummary => 'Core intuition';
-
-  @override
-  String get explainKeyPoints => 'Breakdown';
+  String get explainKeyPoints => 'Point by point';
 
   @override
   String get explainAnalogy => 'Memory analogy';
@@ -314,13 +298,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get server => 'Server';
 
   @override
-  String get deploymentMode => 'Deployment mode';
+  String get deploymentMode => 'Server type';
 
   @override
-  String get singleUser => 'Single user (no sign-in)';
+  String get singleUser => 'Personal (no sign-in)';
 
   @override
-  String get multiTenant => 'Multi-tenant';
+  String get multiTenant => 'Multiple users';
 
   @override
   String get account => 'Account';
@@ -347,19 +331,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localeZh => '中文';
 
   @override
-  String get refreshToken => 'Refresh session token';
+  String get refreshToken => 'Renew sign-in';
 
   @override
-  String get tokenRefreshed => 'Session token refreshed';
+  String get tokenRefreshed => 'Sign-in renewed';
 
   @override
   String get quotaExceededNotice => 'Plan quota reached. Check usage or upgrade.';
 
   @override
-  String get lifecycleDone => 'Operation committed';
+  String get lifecycleDone => 'Done';
 
   @override
-  String get lifecyclePending => 'Operation committed; external cleanup is pending';
+  String get lifecyclePending => 'Done. The server is still cleaning up files';
 
   @override
   String get leaveWorkspace => 'Leave workspace';
@@ -505,7 +489,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plainSource => 'Plain source';
 
   @override
-  String get renderFallback => 'Rich rendering budget exceeded. Showing the full source.';
+  String get renderFallback => 'This content is too long to format, so it’s shown as plain text';
 
   @override
   String privacyPurpose(String kind) {
@@ -674,25 +658,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentUnavailable =>
-      'Content authoring requires a compatible server. Demo content cannot be saved to a workspace.';
+      'You need a newer server to create and edit cards. Demo content can’t be saved to a workspace.';
 
   @override
   String get contentCreate => 'Create deck';
 
   @override
-  String get contentStarter => 'Choose a starter';
+  String get contentStarter => 'Choose a starter deck';
 
   @override
-  String get contentImport => 'Import deck pack';
+  String get contentImport => 'Import a deck';
 
   @override
-  String get contentAgent => 'Create with an Agent';
+  String get contentAgent => 'Create with an AI agent';
 
   @override
   String get contentAddCard => 'Add card';
 
   @override
-  String get contentDeckTitle => 'Deck title';
+  String get contentDeckTitle => 'Deck name';
 
   @override
   String get contentDescription => 'Description';
@@ -704,28 +688,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentCreateAction => 'Create';
 
   @override
-  String get contentCancel => 'Back';
-
-  @override
   String get contentRetry => 'Retry';
 
   @override
-  String get contentMore => 'Next page';
+  String get contentMore => 'Load more';
 
   @override
   String get contentFirst => 'First page';
 
   @override
-  String get contentCheckCurrentDeck => 'Compare current server deck';
+  String get contentCheckCurrentDeck => 'Compare with the server’s version';
 
   @override
-  String get contentEditDeck => 'Edit deck metadata';
+  String get contentEditDeck => 'Edit deck details';
 
   @override
-  String get contentEmpty => 'No study cards yet. Choose a starter, import a pack, or create your first card.';
+  String get contentEmpty => 'No cards to study yet. Choose a starter deck, import one, or create your first card.';
 
   @override
-  String get contentPrivate => 'Content stays in this workspace. Publish cards to make them eligible for study.';
+  String get contentPrivate =>
+      'Only this workspace can see this content. Cards appear in your study feed once you add them to study.';
 
   @override
   String get contentStudy => 'Start studying';
@@ -735,20 +717,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      'Choose an .apkg file or a .json deck pack, or paste DeckPack, PortableDeckPack, or an APKG request JSON with apkg_base64 (packs up to 12 MiB; original APKG up to 10 MiB). Imports default to drafts; retries retain the request identity.';
+      'Choose an .apkg file or a .json deck file, or paste deck JSON. Deck files can be up to 12 MiB, and .apkg files up to 10 MiB. Cards are imported as drafts by default, and retrying won’t import them twice.';
 
   @override
   String get contentImportDraft => 'Import as drafts';
 
   @override
-  String get contentImportPublish => 'Import and publish';
+  String get contentImportPublish => 'Import and add to study';
 
   @override
   String get contentImportedCardsError => 'Deck imported. Could not load cards.';
 
   @override
   String contentAgentHint(String brand) {
-    return 'Use the steps below with an Agent configured for $brand MCP. This does not connect an Agent or include credentials.';
+    return 'Follow these steps in an AI agent that’s already connected to $brand over MCP. This screen doesn’t connect an agent, and the steps contain no passwords or keys.';
   }
 
   @override
@@ -767,7 +749,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentDraft => 'Draft';
 
   @override
-  String get contentPublished => 'Published';
+  String get contentPublished => 'In study';
 
   @override
   String get contentUnknown => 'Unknown origin';
@@ -776,26 +758,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentSaveDraft => 'Save draft';
 
   @override
-  String get contentSavePublish => 'Save and publish';
+  String get contentSavePublish => 'Save and add to study';
 
   @override
-  String get contentWithdraw => 'Withdraw from study';
+  String get contentWithdraw => 'Remove from study';
 
   @override
   String get contentSaved => 'Saved';
 
   @override
-  String get contentSaving => 'Saving…';
-
-  @override
   String get contentConflict =>
-      'Revision conflict. Your input is retained. Compare the current server revision, then reload or explicitly reapply your input.';
+      'This was changed somewhere else, and your input is still here. Compare the server’s version, then reload it or apply your changes to it.';
 
   @override
-  String get contentReload => 'Reload server version';
+  String get contentReload => 'Load the server’s version';
 
   @override
-  String get contentReapply => 'Reapply my input to this revision';
+  String get contentReapply => 'Apply my changes to this version';
 
   @override
   String get contentRich =>
@@ -806,7 +785,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentClaims =>
-      'Origin, rights and references are records or claims, not verified facts. Generated content does not imply a license.';
+      'Sources, rights and references are what the author entered and haven’t been verified. AI-generated content doesn’t come with a license.';
 
   @override
   String get contentProvenance => 'Source links (HTTPS, one per line, up to 8)';
@@ -824,19 +803,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentReportText => 'Issue description (up to 2048 UTF-8 bytes)';
 
   @override
-  String get contentReportSent => 'Report saved against the observed revision.';
+  String get contentReportSent => 'Report saved for the version you were viewing.';
 
   @override
   String get contentReports => 'View reports';
 
   @override
-  String get contentHistory => 'View revision history';
+  String get contentHistory => 'View change history';
 
   @override
-  String get contentEvidenceMissing => 'Historical evidence is unavailable';
+  String get contentEvidenceMissing => 'No source details were kept for this earlier version';
 
   @override
-  String get contentCorrected => 'Corrected in revision';
+  String get contentCorrected => 'Fixed in version';
 
   @override
   String get contentCorrect => 'Edit to correct this report';
@@ -846,7 +825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentError =>
-      'The operation did not complete. Check connection, permissions or input and retry. Server content is never overwritten automatically.';
+      'That didn’t work. Check your connection, permissions or input and try again. Nothing on the server is overwritten automatically.';
 
   @override
   String get contentAgentRecipe =>
@@ -951,7 +930,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewHistory => 'Review history';
 
   @override
-  String get deliveryHistory => 'Local delivery';
+  String get deliveryHistory => 'Sync log';
 
   @override
   String get librarySearch => 'Search titles, tags and text';
@@ -967,7 +946,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryEmpty => 'No records';
 
   @override
-  String get libraryNext => 'Next page';
+  String get libraryNext => 'Load more';
 
   @override
   String get archivedCard => 'Archived card';
@@ -975,12 +954,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String reviewDisposition(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'scheduled': 'Review applied',
-      'late_not_scheduled': 'Late feedback; not scheduled',
-      'future_not_scheduled': 'Future time, not scheduled',
-      'not_rated': 'Not rated',
-      'legacy_unknown': 'Legacy record; application unknown',
-      'other': 'Application unknown',
+      'scheduled': 'Counted as a review',
+      'late_not_scheduled': 'Arrived too late, not counted',
+      'future_not_scheduled': 'Device clock was ahead, not counted',
+      'not_rated': 'Viewed only, not counted',
+      'legacy_unknown': 'Older record',
+      'other': 'Result unknown',
     });
     return '$_temp0';
   }
@@ -988,35 +967,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deliveryState(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'pending': 'Pending sync',
-      'delivered': 'Delivered to server',
-      'rejected': 'Rejected by server',
-      'failed': 'Saved failure',
-      'conflict': 'Favorite revision conflict',
-      'other': 'Unknown delivery state',
+      'pending': 'Waiting to sync',
+      'delivered': 'Synced',
+      'rejected': 'Not accepted by the server',
+      'failed': 'Sync failed',
+      'conflict': 'Favorite changed elsewhere',
+      'other': 'Status unknown',
     });
     return '$_temp0';
   }
 
   @override
-  String get learningControls => 'Learning controls';
+  String get learningControls => 'Study schedule';
 
   @override
-  String get retentionLabel => 'Desired retention';
+  String get retentionLabel => 'Target recall';
 
   @override
   String get retentionHelp =>
-      'Applies to future issuance without changing history. No daily limits; at most 4 new cards per page and one delivery per card per page.';
+      'The share of cards you want to still remember when they come up for review. Higher means more frequent reviews. Changes apply from now on and don’t alter your history.';
 
   @override
-  String get controlsUnavailable => 'Learning controls unavailable. Reconnect and retry; changes are not saved.';
+  String get controlsUnavailable => 'Study schedule is unavailable, and changes aren’t saved. Reconnect and try again.';
 
   @override
-  String get controlsUnsaved =>
-      'Changes are not confirmed saved. Reload to check; mutations are never retried automatically.';
+  String get controlsUnsaved => 'We couldn’t confirm that your change was saved. Reload to see the current settings.';
 
   @override
-  String get controlsSaved => 'Saved for future issuance';
+  String get controlsSaved => 'Saved. This applies to the cards that come next';
 
   @override
   String get controlsSaving => 'Saving, please wait';
@@ -1025,10 +1003,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get controlsReload => 'Reload';
 
   @override
-  String get controlsSave => 'Save retention';
+  String get controlsSave => 'Save target recall';
 
   @override
-  String get controlsDefault => 'Use server default';
+  String get controlsDefault => 'Use the server default';
 
   @override
   String get hiddenCards => 'Hidden cards';
@@ -1037,19 +1015,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hiddenEmpty => 'No hidden cards';
 
   @override
-  String get suspendCard => 'Suspend this card';
+  String get suspendCard => 'Hide until I bring it back';
 
   @override
-  String get buryCard => 'Bury for 24 hours';
+  String get buryCard => 'Hide for 24 hours';
 
   @override
   String get resumeCard => 'Resume learning';
 
   @override
-  String get hiddenSuspended => 'Suspended until resumed';
+  String get hiddenSuspended => 'Hidden until you bring it back';
 
   @override
-  String get hiddenBuried => 'Buried; returns after 24 elapsed hours';
+  String get hiddenBuried => 'Hidden for 24 hours';
 
   @override
   String get hiddenMore => 'Load more hidden cards';
@@ -1187,7 +1165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get disconnectToSwitch => 'Sign out and change server';
 
   @override
-  String get mcpHelpTitle => 'AI agents / MCP';
+  String get mcpHelpTitle => 'AI agents (MCP)';
 
   @override
   String get mcpEndpoint => 'MCP server URL';
@@ -1243,12 +1221,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityOwn => 'Only my own knowledge';
-
-  @override
-  String get communitySave => 'Save to my learning';
-
-  @override
-  String get communityAdd => 'Add to my learning';
 
   @override
   String get communityAdded => 'Added to your learning';
@@ -1335,19 +1307,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityUnavailable => 'This feature is unavailable on this server.';
 
   @override
-  String get communityBack => 'Show answer';
-
-  @override
-  String get communityFront => 'Show question';
-
-  @override
   String get communityEmpty => 'No public cards here yet.';
 
   @override
   String get communityAgent => 'Connect an MCP agent';
-
-  @override
-  String get communityAgentHint => 'Add this endpoint to your MCP client and sign in there to authorize access.';
 
   @override
   String get communityCopy => 'Copy link';
@@ -1375,7 +1338,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityChanges => 'Modifications';
 
   @override
-  String get communityStage => 'Review public snapshot';
+  String get communityStage => 'Review what will be public';
 
   @override
   String get communityApprove => 'Agree and publish this version';
@@ -1387,13 +1350,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityOmitted => 'Omitted from publication';
 
   @override
-  String get communityTag => 'Tag';
-
-  @override
   String get communityLanguage => 'Language';
-
-  @override
-  String get communityFilter => 'Apply filters';
 
   @override
   String get communityMore => 'Load more';
@@ -1409,15 +1366,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityNoWorkspace => 'No writable workspace is available.';
-
-  @override
-  String get communityRead => 'Read aloud on this device';
-
-  @override
-  String get communityNext => 'Next card';
-
-  @override
-  String get communityPrevious => 'Previous card';
 
   @override
   String communityAddedCount(int count) {
@@ -1457,13 +1405,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityFollowingEmpty => 'You haven’t followed any community decks yet.';
 
   @override
-  String get communityNoMatches => 'No decks match these filters.';
-
-  @override
   String get communityDeckUnavailable => 'This deck is no longer available in the community.';
 
   @override
-  String get communityNoSource => 'No published cards available in this deck.';
+  String get communityNoSource => 'This deck has no cards in study, so there’s nothing to publish yet.';
 
   @override
   String get cardMoreActions => 'More actions';
@@ -1473,9 +1418,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideStudyTopBar => 'Hide top bar';
-
-  @override
-  String get cardCopyCommand => 'Copy command';
 
   @override
   String get cardCopied => 'Copied';
@@ -1520,9 +1462,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navUnavailable => 'Community is unavailable for this connection.';
-
-  @override
-  String get navSignInStudy => 'Sign in to start your own study feed.';
 
   @override
   String get settingsAccount => 'Account';
@@ -1720,9 +1659,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityJoin => 'Join to learn';
-
-  @override
-  String get communityDeckDetails => 'Community deck details';
 
   @override
   String get catalogDiscover => 'Discover';
@@ -2045,10 +1981,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get byoAiSaveNotice =>
-      'Choose a deck to send these examples to your current study server and save them as an unpublished card.';
+      'Choose a deck to send these examples to your current study server and save them there as a draft card.';
 
   @override
-  String get byoAiCopySaved => 'Examples saved as an unpublished card.';
+  String get byoAiCopySaved => 'Examples saved as a draft card.';
 
   @override
   String get byoAiNoDeck => 'Create a private deck in My space first.';
@@ -2164,9 +2100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityHiddenBlocked => 'Hidden decks and blocked authors';
 
   @override
-  String get communityHiddenBlockedHint => 'Show hidden community decks again or unblock authors.';
-
-  @override
   String get communityHiddenDecks => 'Hidden decks';
 
   @override
@@ -2186,9 +2119,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityLoadMore => 'Load more';
-
-  @override
-  String get communityUnavailableDeck => 'No longer available in the catalog';
 
   @override
   String get communityDiscardProposal => 'Discard';
@@ -2230,9 +2160,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageTitle => 'Usage this month';
 
   @override
-  String get usageHint => 'See how much of this workspace’s monthly limits you’ve used.';
-
-  @override
   String usagePeriod(String period) {
     return 'Period: $period';
   }
@@ -2268,7 +2195,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentChooseFile => 'Choose file';
 
   @override
-  String get contentFileChosen => 'Ready to import. Choose drafts or publish below.';
+  String get contentFileChosen => 'Ready to import. Import as drafts or add to study below.';
 
   @override
   String get contentClearFile => 'Remove file and paste instead';
@@ -2295,4 +2222,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get explainCheckAgain => 'Check again';
+
+  @override
+  String get recallFailedShort => 'Forgot';
+
+  @override
+  String get recallFailedAction => 'I didn’t remember this. Review it soon';
+
+  @override
+  String get recallFailedUndo => 'Undo “Forgot”';
+
+  @override
+  String get activityTitle => 'Study activity';
+
+  @override
+  String activityStreak(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days-day streak',
+      one: '$days-day streak',
+      zero: 'Review a card to start a streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activityReviews => 'Reviews in the last 14 days';
+
+  @override
+  String get activityUpcoming => 'Cards due in the next 7 days';
+
+  @override
+  String activityDay(String day, int count) {
+    return '$day: $count';
+  }
+
+  @override
+  String get activityUnavailable => 'Couldn’t load study activity';
+
+  @override
+  String get dailyNewTitle => 'New cards per day';
+
+  @override
+  String get dailyNewHelp =>
+      'Only limits cards you haven’t seen before. Reviews are never held back, and the count restarts at midnight on this device.';
+
+  @override
+  String get dailyNewNoLimit => 'No limit';
+
+  @override
+  String dailyNewToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new cards today',
+      one: '$count new card today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retentionSuggested(String rate) {
+    return 'Your review history suggests $rate.';
+  }
+
+  @override
+  String get retentionUseSuggested => 'Use suggestion';
+
+  @override
+  String get feedEmptyDailyLimit => 'You’ve finished today’s new cards, and nothing is due yet.';
+
+  @override
+  String get feedEmptyAdjustLimit => 'Change the daily limit';
+
+  @override
+  String get contentSaveDeck => 'Save';
+
+  @override
+  String get contentDeleteDeck => 'Delete deck';
+
+  @override
+  String contentDeleteDeckConfirm(String title) {
+    return 'Permanently delete “$title” and all its cards? Review progress for these cards is deleted too. This can’t be undone.';
+  }
+
+  @override
+  String get contentDeckDeleted => 'Deck deleted.';
+
+  @override
+  String get contentPaste => 'Paste a word list';
+
+  @override
+  String get contentPasteHint =>
+      'One card per line. Put a tab, “ :: ”, “ — ” or “ - ” between the front and the back, or use “Q:” and “A:” on separate lines.';
+
+  @override
+  String get contentPasteField => 'Word list';
+
+  @override
+  String contentPasteFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards found',
+      one: '$count card found',
+      zero: 'No cards found yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentPasteSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines have no back and will be skipped.',
+      one: '$count line has no back and will be skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentPasteTooMany(int count) {
+    return 'You can import up to $count cards at a time.';
+  }
+
+  @override
+  String get explainCard => 'Explain this card';
+
+  @override
+  String get aiTaskUnavailable =>
+      'This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.';
 }

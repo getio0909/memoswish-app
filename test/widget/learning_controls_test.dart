@@ -15,10 +15,17 @@ class ControlsApi extends MemoswishApi {
   final mutations = <RetentionCommand>[];
   final actions = <CardControlCommand>[];
   final cursors = <String?>[];
+  int? newCardsPerDay, newCardsToday;
+  double? recommendedRetention;
   Completer<void>? gate;
   @override
-  Future<LearnerPreferences> learnerPreferences() async =>
-      LearnerPreferences(revision: revision, effectiveRetention: 0.9);
+  Future<LearnerPreferences> learnerPreferences() async => LearnerPreferences(
+    revision: revision,
+    effectiveRetention: 0.9,
+    recommendedRetention: recommendedRetention,
+    newCardsPerDay: newCardsPerDay,
+    newCardsToday: newCardsToday,
+  );
   @override
   Future<HiddenCardsPage> hiddenCards({String? after}) async {
     cursors.add(after);
@@ -115,6 +122,47 @@ void main() {
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
+  testWidgets('daily limit and suggested recall save separately and only on supporting servers', (tester) async {
+    final api = ControlsApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(app(api));
+    await tester.pumpAndSettle();
+    expect(find.text('New cards per day'), findsNothing);
+    expect(find.byKey(const ValueKey('use-suggested-retention')), findsNothing);
+
+    // 从未设置过上限时也要能开启。
+    api.newCardsToday = 0;
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-none'))).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-10'))).onSelected, isNotNull);
+
+    api
+      ..newCardsPerDay = 12
+      ..newCardsToday = 3
+      ..recommendedRetention = 0.86;
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 new cards today'), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-12'))).selected, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('daily-new-20')));
+    await tester.pumpAndSettle();
+    expect(api.mutations.single.toJson(), {
+      'expected_revision': 0,
+      'new_cards_per_day': 20,
+      'utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
+    });
+    await tester.tap(find.byKey(const ValueKey('daily-new-none')));
+    await tester.pumpAndSettle();
+    expect(api.mutations.last.toJson(), containsPair('new_cards_per_day', null));
+
+    final suggestion = find.byKey(const ValueKey('use-suggested-retention'));
+    await tester.ensureVisible(suggestion);
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+    expect(api.mutations.last.toJson(), {'expected_revision': 2, 'desired_retention': 0.86});
+  });
   testWidgets('lost response stays unsaved and disabled until explicit reload', (tester) async {
     final api = ControlsApi()
       ..fail = true
@@ -122,31 +170,31 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Save retention'));
-    await tester.tap(find.text('Save retention'));
+    await tester.ensureVisible(find.text('Save target recall'));
+    await tester.tap(find.text('Save target recall'));
     await tester.pump();
     expect(api.mutations.length, 1);
     expect(find.text('Saving, please wait'), findsOneWidget);
     api.gate!.complete();
     await tester.pumpAndSettle();
     expect(
-      find.text('Changes are not confirmed saved. Reload to check; mutations are never retried automatically.'),
+      find.text('We couldn’t confirm that your change was saved. Reload to see the current settings.'),
       findsOneWidget,
     );
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save retention')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNull);
     expect(api.mutations.length, 1);
     await tester.ensureVisible(find.text('Reload'));
     await tester.tap(find.text('Reload'));
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save retention')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNotNull);
   });
   testWidgets('late completion after scope panel disposal cannot publish success', (tester) async {
     final api = ControlsApi()..gate = Completer<void>();
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Save retention'));
-    await tester.tap(find.text('Save retention'));
+    await tester.ensureVisible(find.text('Save target recall'));
+    await tester.tap(find.text('Save target recall'));
     await tester.pump();
     await tester.pumpWidget(const MaterialApp(home: Text('Other account')));
     api.gate!.complete();

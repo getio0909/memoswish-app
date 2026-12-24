@@ -73,7 +73,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get registrationPolicyChanged => '政策已更新。请查看当前版本，重新确认后再注册。';
 
   @override
-  String get privacyRegistrationClosed => '此托管服务尚未开放资格先行的自助开户，请联系运营方。';
+  String get privacyRegistrationClosed => '此服务器尚未开放自助注册，请联系运营方。';
 
   @override
   String get privacyTransfer =>
@@ -159,9 +159,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tenantName => '工作区名称（可选）';
 
   @override
-  String get loginRequired => '该服务器为多租户模式，请登录';
-
-  @override
   String get connecting => '正在连接…';
 
   @override
@@ -171,16 +168,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loading => '正在为你准备卡片…';
 
   @override
-  String get emptyFeed => '暂时没有可刷的卡片\n让 AI Agent 通过 MCP 添加一些学习资料吧';
-
-  @override
   String get retry => '重试';
 
   @override
   String get flip => '翻转';
 
   @override
-  String get favorite => '重点';
+  String get favorite => '收藏';
 
   @override
   String get mute => '静音';
@@ -207,16 +201,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buffering => '加载发音中…';
 
   @override
-  String get tapToFlip => '轻点翻转 · 双击收藏 · 长按查看要点';
-
-  @override
   String get allDecks => '全部卡组';
 
   @override
   String get selectDeck => '选择卡组';
 
   @override
-  String get surpriseBanner => '惊喜闪回 · 可变奖赏加成';
+  String get surpriseBanner => '惊喜回顾';
 
   @override
   String get offlineModeBadge => '离线';
@@ -240,13 +231,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsLoadFailed => '学习统计加载失败';
 
   @override
-  String get starredLoadFailed => '重点库加载失败';
+  String get starredLoadFailed => '收藏加载失败';
 
   @override
-  String get reshuffleFeed => '已刷完当前卡片 · 点击重新洗牌';
-
-  @override
-  String get learningStatsTitle => '学习统计与重点记忆库';
+  String get learningStatsTitle => '学习统计与收藏';
 
   @override
   String get statsTotalCards => '总卡片';
@@ -258,31 +246,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsDueCards => '待复习';
 
   @override
-  String get statsStarredCards => '重点收藏';
+  String get statsStarredCards => '收藏';
 
   @override
-  String get statsRetrievability => '平均可提取率';
+  String get statsRetrievability => '平均记忆率';
 
   @override
-  String get statsExposures => '累计曝光';
+  String get statsExposures => '累计浏览次数';
 
   @override
-  String get starredLibraryTitle => '重点记忆库';
+  String get starredLibraryTitle => '收藏';
 
   @override
-  String get emptyStarredCards => '双击卡片即可加入重点记忆库';
+  String get emptyStarredCards => '双击卡片即可收藏';
 
   @override
   String get deepExplainTitle => 'AI 深度解析';
 
   @override
-  String get deepExplainPlaceholder => 'AI 深度解析将在 v0.5 上线，届时可在这里追问例句、词源与易错点。';
+  String get explainSummary => '一句话理解';
 
   @override
-  String get explainSummary => '核心直觉';
-
-  @override
-  String get explainKeyPoints => '结构化拆解';
+  String get explainKeyPoints => '逐点讲解';
 
   @override
   String get explainAnalogy => '记忆类比';
@@ -306,13 +291,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get server => '服务器';
 
   @override
-  String get deploymentMode => '部署模式';
+  String get deploymentMode => '服务器类型';
 
   @override
-  String get singleUser => '单用户（免登录）';
+  String get singleUser => '个人服务器（免登录）';
 
   @override
-  String get multiTenant => '多租户';
+  String get multiTenant => '多用户服务器';
 
   @override
   String get account => '账号';
@@ -339,19 +324,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localeZh => '中文';
 
   @override
-  String get refreshToken => '刷新访问令牌';
+  String get refreshToken => '续期登录';
 
   @override
-  String get tokenRefreshed => '访问令牌已刷新';
+  String get tokenRefreshed => '登录已续期';
 
   @override
   String get quotaExceededNotice => '配额已达上限，请在设置中查看套餐用量或升级';
 
   @override
-  String get lifecycleDone => '操作已提交';
+  String get lifecycleDone => '已完成';
 
   @override
-  String get lifecyclePending => '操作已提交，外部数据清理仍在进行';
+  String get lifecyclePending => '已完成，服务器仍在清理文件';
 
   @override
   String get leaveWorkspace => '离开当前工作区';
@@ -360,7 +345,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteWorkspace => '删除当前工作区';
 
   @override
-  String get closeAccount => '关闭全局账户';
+  String get closeAccount => '关闭账户';
 
   @override
   String get workspaceExport => '导出当前工作区材料';
@@ -470,7 +455,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideCard => '隐藏卡片';
 
   @override
-  String get unfavorite => '取消重点';
+  String get unfavorite => '取消收藏';
 
   @override
   String get unmute => '取消静音';
@@ -490,7 +475,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plainSource => '原始内容';
 
   @override
-  String get renderFallback => '内容超出富文本预算，显示完整原文';
+  String get renderFallback => '内容较长，已按原文显示';
 
   @override
   String privacyPurpose(String kind) {
@@ -647,25 +632,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentTitle => '我的内容';
 
   @override
-  String get contentUnavailable => '当前连接不支持内容管理，请升级服务端。演示内容不能保存到工作区。';
+  String get contentUnavailable => '当前连接不支持编辑内容，请升级服务器。演示内容不能保存到工作区。';
 
   @override
-  String get contentCreate => '创建牌组';
+  String get contentCreate => '创建卡组';
 
   @override
-  String get contentStarter => '选择入门牌组';
+  String get contentStarter => '选择入门卡组';
 
   @override
-  String get contentImport => '导入内容包';
+  String get contentImport => '导入卡组';
 
   @override
-  String get contentAgent => '通过 Agent 创建';
+  String get contentAgent => '通过 AI 助手创建';
 
   @override
   String get contentAddCard => '添加卡片';
 
   @override
-  String get contentDeckTitle => '牌组标题';
+  String get contentDeckTitle => '卡组名称';
 
   @override
   String get contentDescription => '说明';
@@ -677,28 +662,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentCreateAction => '创建';
 
   @override
-  String get contentCancel => '返回';
-
-  @override
   String get contentRetry => '重试';
 
   @override
-  String get contentMore => '下一页';
+  String get contentMore => '加载更多';
 
   @override
   String get contentFirst => '第一页';
 
   @override
-  String get contentCheckCurrentDeck => '查看当前服务端牌组';
+  String get contentCheckCurrentDeck => '查看服务器上的卡组';
 
   @override
-  String get contentEditDeck => '编辑牌组信息';
+  String get contentEditDeck => '编辑卡组信息';
 
   @override
-  String get contentEmpty => '还没有可学的卡片。选择入门牌组、导入内容，或创建第一张卡。';
+  String get contentEmpty => '还没有可学的卡片。选择入门卡组、导入内容，或创建第一张卡。';
 
   @override
-  String get contentPrivate => '内容仅在当前工作区内使用。发布后才能进入学习。';
+  String get contentPrivate => '内容只在当前工作区内使用。把卡片加入学习后，它才会出现在学习流里。';
 
   @override
   String get contentStudy => '开始学习';
@@ -708,20 +690,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      '选择 .apkg 文件或 .json 卡组包，也可粘贴 DeckPack、包含媒体的 PortableDeckPack，或带 apkg_base64 的 APKG 请求 JSON（内容包最多 12 MiB，APKG 原文件最多 10 MiB）。导入默认为草稿；同一输入重试保留请求身份。';
+      '选择 .apkg 文件或 .json 卡组文件，也可以粘贴卡组 JSON。卡组文件最大 12 MiB，.apkg 文件最大 10 MiB。默认导入为草稿，重试不会重复导入。';
 
   @override
   String get contentImportDraft => '导入为草稿';
 
   @override
-  String get contentImportPublish => '导入并发布';
+  String get contentImportPublish => '导入并加入学习';
 
   @override
   String get contentImportedCardsError => '卡组已导入，但卡片加载失败。';
 
   @override
   String contentAgentHint(String brand) {
-    return '在已配置 $brand MCP 的 Agent 中运行下方步骤。此处不会连接 Agent，也不包含任何凭据。';
+    return '在已连接 $brand 的 AI 助手（MCP）中按以下步骤操作。这里不会替你连接助手，步骤中也没有任何密码或密钥。';
   }
 
   @override
@@ -740,7 +722,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentDraft => '草稿';
 
   @override
-  String get contentPublished => '已发布';
+  String get contentPublished => '学习中';
 
   @override
   String get contentUnknown => '未知来源';
@@ -749,25 +731,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentSaveDraft => '保存草稿';
 
   @override
-  String get contentSavePublish => '保存并发布';
+  String get contentSavePublish => '保存并加入学习';
 
   @override
-  String get contentWithdraw => '撤回发布';
+  String get contentWithdraw => '移出学习';
 
   @override
   String get contentSaved => '已保存';
 
   @override
-  String get contentSaving => '正在保存…';
+  String get contentConflict => '这张卡片在别处被改过，你的输入仍然保留。请比较服务器上的版本，然后重新载入，或把你的修改用到新版本上。';
 
   @override
-  String get contentConflict => '版本冲突，本地输入已保留。请比较当前服务端版本，再选择重新载入或把输入重新应用到该版本。';
+  String get contentReload => '载入服务器版本';
 
   @override
-  String get contentReload => '载入服务端版本';
-
-  @override
-  String get contentReapply => '将我的输入应用到此版本';
+  String get contentReapply => '把我的修改用到此版本';
 
   @override
   String get contentRich => '此卡包含复杂内容：这里只编辑标题，原始内容块会完整保留。';
@@ -776,7 +755,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentOrigin => '来源与方法';
 
   @override
-  String get contentClaims => '来源、权利及引用为记录或声明，不表示已完成事实核验。生成内容不自动获得使用许可。';
+  String get contentClaims => '来源、权利和引用由作者填写，未经核实。AI 生成的内容不代表已获得使用许可。';
 
   @override
   String get contentProvenance => '来源链接（HTTPS，每行一个，最多 8 个）';
@@ -794,28 +773,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentReportText => '问题说明（最多 2048 UTF-8 字节）';
 
   @override
-  String get contentReportSent => '报告已保存，绑定所观察的版本。';
+  String get contentReportSent => '问题报告已保存，对应你看到的版本。';
 
   @override
   String get contentReports => '查看问题报告';
 
   @override
-  String get contentHistory => '查看修订记录';
+  String get contentHistory => '查看修改记录';
 
   @override
-  String get contentEvidenceMissing => '该历史版本未留存证据';
+  String get contentEvidenceMissing => '没有保存这个历史版本的来源信息';
 
   @override
-  String get contentCorrected => '已纠正至版本';
+  String get contentCorrected => '已在此版本修正';
 
   @override
   String get contentCorrect => '编辑并纠正此报告';
 
   @override
-  String get contentCorrecting => '本次保存将同时纠正报告';
+  String get contentCorrecting => '保存后会同时解决此报告';
 
   @override
-  String get contentError => '操作未完成。请检查连接、权限或输入后重试；不会自动覆盖服务端内容。';
+  String get contentError => '操作没有完成。请检查网络、权限或输入后重试，服务器上的内容不会被自动覆盖。';
 
   @override
   String get contentAgentRecipe =>
@@ -918,7 +897,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reviewHistory => '复习历史';
 
   @override
-  String get deliveryHistory => '本机投递';
+  String get deliveryHistory => '同步记录';
 
   @override
   String get librarySearch => '搜索标题、标签与正文';
@@ -933,7 +912,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryEmpty => '暂无记录';
 
   @override
-  String get libraryNext => '下一页';
+  String get libraryNext => '加载更多';
 
   @override
   String get archivedCard => '已归档卡片';
@@ -941,12 +920,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String reviewDisposition(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'scheduled': '已应用复习',
-      'late_not_scheduled': '迟到，未调度',
-      'future_not_scheduled': '未来时间，未调度',
-      'not_rated': '未评分',
-      'legacy_unknown': '旧记录，应用状态未知',
-      'other': '应用状态未知',
+      'scheduled': '已计入复习',
+      'late_not_scheduled': '送达太晚，未计入',
+      'future_not_scheduled': '设备时间超前，未计入',
+      'not_rated': '只浏览，未计入',
+      'legacy_unknown': '旧记录',
+      'other': '结果未知',
     });
     return '$_temp0';
   }
@@ -954,33 +933,33 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String deliveryState(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'pending': '待同步',
-      'delivered': '已送达',
-      'rejected': '已拒绝',
-      'failed': '保存的失败记录',
-      'conflict': '收藏版本冲突',
-      'other': '未知投递状态',
+      'pending': '等待同步',
+      'delivered': '已同步',
+      'rejected': '服务器未接受',
+      'failed': '同步失败',
+      'conflict': '收藏已在别处修改',
+      'other': '状态未知',
     });
     return '$_temp0';
   }
 
   @override
-  String get learningControls => '学习调度';
+  String get learningControls => '学习安排';
 
   @override
-  String get retentionLabel => '目标保持率';
+  String get retentionLabel => '目标记忆率';
 
   @override
-  String get retentionHelp => '仅影响后续发卡的调度；不改写历史。每天不限量，每页最多 4 张新卡且同一卡片只出现一次。';
+  String get retentionHelp => '复习时希望还记得的卡片比例。调高会更常复习，调低则间隔更长；只影响之后的安排，不改动已有记录。';
 
   @override
-  String get controlsUnavailable => '学习控制暂不可用。请联网后重试；修改尚未保存。';
+  String get controlsUnavailable => '暂时无法调整学习安排，修改没有保存。请联网后重试。';
 
   @override
-  String get controlsUnsaved => '修改未确认保存。请重新加载核对；不会自动重发。';
+  String get controlsUnsaved => '没有收到保存结果。请重新加载，查看当前设置。';
 
   @override
-  String get controlsSaved => '已保存，仅影响后续发卡';
+  String get controlsSaved => '已保存，从接下来的卡片开始生效';
 
   @override
   String get controlsSaving => '正在保存，请稍候';
@@ -989,10 +968,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get controlsReload => '重新加载';
 
   @override
-  String get controlsSave => '保存保持率';
+  String get controlsSave => '保存目标记忆率';
 
   @override
-  String get controlsDefault => '恢复服务器默认值';
+  String get controlsDefault => '使用服务器默认值';
 
   @override
   String get hiddenCards => '已隐藏的卡片';
@@ -1001,7 +980,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hiddenEmpty => '没有隐藏的卡片';
 
   @override
-  String get suspendCard => '暂停这张卡片';
+  String get suspendCard => '一直隐藏，直到我恢复';
 
   @override
   String get buryCard => '隐藏 24 小时';
@@ -1010,10 +989,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resumeCard => '恢复学习';
 
   @override
-  String get hiddenSuspended => '已暂停，需手动恢复';
+  String get hiddenSuspended => '已隐藏，需手动恢复';
 
   @override
-  String get hiddenBuried => '临时隐藏，满 24 小时自动恢复';
+  String get hiddenBuried => '24 小时后自动恢复';
 
   @override
   String get hiddenMore => '加载更多隐藏卡片';
@@ -1145,7 +1124,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disconnectToSwitch => '断开连接并更换服务器';
 
   @override
-  String get mcpHelpTitle => 'AI 助手 / MCP';
+  String get mcpHelpTitle => 'AI 助手（MCP）';
 
   @override
   String get mcpEndpoint => 'MCP 服务地址';
@@ -1198,12 +1177,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityOwn => '只看自己的知识';
-
-  @override
-  String get communitySave => '保存到我的学习';
-
-  @override
-  String get communityAdd => '加入我的学习';
 
   @override
   String get communityAdded => '已加入我的学习';
@@ -1290,19 +1263,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityUnavailable => '此服务器暂未提供该功能。';
 
   @override
-  String get communityBack => '查看背面';
-
-  @override
-  String get communityFront => '查看正面';
-
-  @override
   String get communityEmpty => '这里暂时没有公开卡片。';
 
   @override
   String get communityAgent => '连接 MCP Agent';
-
-  @override
-  String get communityAgentHint => '在 MCP 客户端中添加此地址，然后登录授权。';
 
   @override
   String get communityCopy => '复制链接';
@@ -1329,7 +1293,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityChanges => '修改说明';
 
   @override
-  String get communityStage => '预览待发布快照';
+  String get communityStage => '预览将要发布的内容';
 
   @override
   String get communityApprove => '同意并发布此版本';
@@ -1341,13 +1305,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityOmitted => '已从公开版中省略';
 
   @override
-  String get communityTag => '标签';
-
-  @override
   String get communityLanguage => '语言';
-
-  @override
-  String get communityFilter => '应用筛选';
 
   @override
   String get communityMore => '加载更多';
@@ -1363,15 +1321,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityNoWorkspace => '没有可写的工作区。';
-
-  @override
-  String get communityRead => '在此设备朗读';
-
-  @override
-  String get communityNext => '下一张';
-
-  @override
-  String get communityPrevious => '上一张';
 
   @override
   String communityAddedCount(int count) {
@@ -1411,13 +1360,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityFollowingEmpty => '你还没有关注任何社区卡组。';
 
   @override
-  String get communityNoMatches => '没有符合筛选条件的卡组。';
-
-  @override
   String get communityDeckUnavailable => '这个卡组已无法在社区查看。';
 
   @override
-  String get communityNoSource => '此卡组没有可公开的已发布卡片。';
+  String get communityNoSource => '此卡组没有正在学习的卡片，暂时不能公开发布。';
 
   @override
   String get cardMoreActions => '更多操作';
@@ -1427,9 +1373,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hideStudyTopBar => '隐藏顶部栏';
-
-  @override
-  String get cardCopyCommand => '复制命令';
 
   @override
   String get cardCopied => '已复制';
@@ -1474,9 +1417,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navUnavailable => '当前连接无法浏览社区。';
-
-  @override
-  String get navSignInStudy => '登录后开始自己的学习。';
 
   @override
   String get settingsAccount => '账户';
@@ -1640,10 +1580,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get studyDockSave => '重点';
+  String get studyDockSave => '收藏';
 
   @override
-  String get studyDockSaved => '重点';
+  String get studyDockSaved => '已收藏';
 
   @override
   String get cardMore => '更多';
@@ -1664,9 +1604,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityJoin => '加入学习';
-
-  @override
-  String get communityDeckDetails => '社区卡组详情';
 
   @override
   String get catalogDiscover => '发现';
@@ -1975,10 +1912,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get byoAiPrivateCopy => '保存副本到私有卡组';
 
   @override
-  String get byoAiSaveNotice => '选择卡组后，例句会发送到当前学习服务器，在该卡组中保存为一张未发布的卡片。';
+  String get byoAiSaveNotice => '选择卡组后，例句会发送到当前学习服务器，并作为草稿卡片保存在该卡组中。';
 
   @override
-  String get byoAiCopySaved => '例句已保存为未发布的卡片。';
+  String get byoAiCopySaved => '例句已保存为草稿卡片。';
 
   @override
   String get byoAiNoDeck => '请先在「我的」中创建私有卡组。';
@@ -2088,9 +2025,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityHiddenBlocked => '已隐藏的卡组和已屏蔽的作者';
 
   @override
-  String get communityHiddenBlockedHint => '重新显示隐藏的社区卡组，或取消屏蔽作者。';
-
-  @override
   String get communityHiddenDecks => '已隐藏的卡组';
 
   @override
@@ -2110,9 +2044,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityLoadMore => '加载更多';
-
-  @override
-  String get communityUnavailableDeck => '已不在社区目录中';
 
   @override
   String get communityDiscardProposal => '放弃';
@@ -2153,9 +2084,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageTitle => '本月用量';
 
   @override
-  String get usageHint => '查看此工作区本月额度的使用情况。';
-
-  @override
   String usagePeriod(String period) {
     return '统计周期：$period';
   }
@@ -2191,7 +2119,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentChooseFile => '选择文件';
 
   @override
-  String get contentFileChosen => '可以导入，请在下方选择导入为草稿或直接发布。';
+  String get contentFileChosen => '可以导入了，请在下方选择导入为草稿，或直接加入学习。';
 
   @override
   String get contentClearFile => '移除文件，改为粘贴';
@@ -2218,4 +2146,109 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get explainCheckAgain => '再次查看';
+
+  @override
+  String get recallFailedShort => '没记住';
+
+  @override
+  String get recallFailedAction => '没记住，尽快再复习';
+
+  @override
+  String get recallFailedUndo => '撤销“没记住”';
+
+  @override
+  String get activityTitle => '学习节奏';
+
+  @override
+  String activityStreak(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '连续学习 $days 天', zero: '复习一张卡片，开始连续学习');
+    return '$_temp0';
+  }
+
+  @override
+  String get activityReviews => '最近 14 天的复习';
+
+  @override
+  String get activityUpcoming => '未来 7 天要复习的卡片';
+
+  @override
+  String activityDay(String day, int count) {
+    return '$day：$count';
+  }
+
+  @override
+  String get activityUnavailable => '暂时无法加载学习节奏';
+
+  @override
+  String get dailyNewTitle => '每天的新卡';
+
+  @override
+  String get dailyNewHelp => '只限制第一次出现的卡片。到期复习不受影响，每天零点按本机时区重新计数。';
+
+  @override
+  String get dailyNewNoLimit => '不限';
+
+  @override
+  String dailyNewToday(int count) {
+    return '今天已学 $count 张新卡';
+  }
+
+  @override
+  String retentionSuggested(String rate) {
+    return '根据你的复习记录，建议设为 $rate。';
+  }
+
+  @override
+  String get retentionUseSuggested => '采用建议';
+
+  @override
+  String get feedEmptyDailyLimit => '今天的新卡已经学完，暂时没有到期的复习。';
+
+  @override
+  String get feedEmptyAdjustLimit => '调整每天的新卡';
+
+  @override
+  String get contentSaveDeck => '保存';
+
+  @override
+  String get contentDeleteDeck => '删除卡组';
+
+  @override
+  String contentDeleteDeckConfirm(String title) {
+    return '要永久删除“$title”和其中的全部卡片吗？这些卡片的复习进度也会删除，此操作无法撤销。';
+  }
+
+  @override
+  String get contentDeckDeleted => '卡组已删除。';
+
+  @override
+  String get contentPaste => '粘贴词表';
+
+  @override
+  String get contentPasteHint => '每行一张卡片：正面和背面之间用 Tab、“ :: ”、“ — ”或“ - ”隔开。也可以用“Q:”和“A:”分两行写。';
+
+  @override
+  String get contentPasteField => '词表';
+
+  @override
+  String contentPasteFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '识别到 $count 张卡片', zero: '还没有识别到卡片');
+    return '$_temp0';
+  }
+
+  @override
+  String contentPasteSkipped(int count) {
+    return '$count 行没有背面，将被跳过。';
+  }
+
+  @override
+  String contentPasteTooMany(int count) {
+    return '每次最多导入 $count 张卡片。';
+  }
+
+  @override
+  String get explainCard => '解释这张卡片';
+
+  @override
+  String get aiTaskUnavailable => '此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。';
 }

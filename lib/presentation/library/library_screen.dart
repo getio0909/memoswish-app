@@ -95,14 +95,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ref.read(favoriteStatesProvider.notifier).put(value ?? entry.favorite);
         }
         setState(() {
-          _cards = page.items;
+          _cards = next ? [..._cards, ...page.items] : page.items;
           _next = page.nextCursor;
         });
       } else if (_tab == 2) {
         final page = await repo.history(LibraryQuery(cursor: _cursor));
         if (!mounted || _retired || generation != _generation) return;
         setState(() {
-          _history = page.items;
+          _history = next ? [..._history, ...page.items] : page.items;
           _next = page.nextCursor;
         });
       } else {
@@ -246,7 +246,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     if (_tab == 2)
                       for (final item in _history)
                         ListTile(
-                          title: Text(item.cardId),
+                          title: Text(item.cardTitle ?? item.cardId),
                           subtitle: Text(
                             [
                               s.reviewDisposition(item.disposition),
@@ -259,10 +259,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     if (_tab == 3)
                       for (final item in _delivery)
                         ListTile(
-                          title: Text(item.eventId),
-                          subtitle: Text(
-                            '${s.deliveryState(item.state)} · ${s.reviewDisposition(item.disposition ?? 'unknown')}',
+                          title: Text(
+                            [
+                              s.deliveryState(item.state),
+                              if (item.disposition case final disposition?) s.reviewDisposition(disposition),
+                            ].join(' · '),
                           ),
+                          subtitle: Text(item.eventId),
                         ),
                     if (!_busy &&
                         (_tab < 2
@@ -276,10 +279,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     spacing: 12,
                     children: [
                       TextButton(onPressed: _busy ? null : _load, child: Text(s.retry)),
-                      TextButton(
-                        onPressed: _busy || _next == null ? null : () => _load(next: true),
-                        child: Text(s.libraryNext),
-                      ),
+                      if (_next != null)
+                        TextButton(onPressed: _busy ? null : () => _load(next: true), child: Text(s.libraryNext)),
                     ],
                   ),
                 ],

@@ -428,6 +428,9 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   Future<int> deleteCard(LearnCard card) =>
       _delete('/v1/cards/${Uri.encodeComponent(card.id)}?expected_revision=${card.revision}');
 
+  /// 删除卡组及其中的卡片，协议 2.37 起提供。
+  Future<void> deleteDeck(String deckId) => _delete('/v1/decks/${Uri.encodeComponent(deckId)}');
+
   Future<int> _delete(String path) async {
     _authorizeRequest(path);
     try {
@@ -480,6 +483,10 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     return LearningStats.fromJson(asJsonMap(await _get('/v1/stats', query: query)));
   }
 
+  /// `GET /v1/stats/activity`；日期按本机当前时区划分。
+  Future<LearningActivity> learningActivity(LearningActivityQuery query) async =>
+      LearningActivity.fromJson(asJsonMap(await _get('/v1/stats/activity', query: query.toJson())));
+
   /// `GET /v1/starred`（获取重点收藏卡片列表，支持可选 `deck_id` 过滤）。
   Future<List<LearnCard>> starredCards({String? deckId}) async {
     if (isOfflineDemo) {
@@ -491,12 +498,18 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   }
 
   /// `POST /v1/cards/{card_id}/explain`（获取或追问 AI 深度解析）。
-  Future<CardExplanation> explainCard(String cardId, {String? question, String? locale, String? requestId}) async {
+  Future<CardExplanation> explainCard(
+    String cardId, {
+    String? question,
+    String? locale,
+    String? requestId,
+    ExplainTask? task,
+  }) async {
     if (isOfflineDemo) {
       final matched = demoCards.firstWhere((c) => c.id == cardId, orElse: () => demoCards.first);
       return buildDemoCardExplanation(matched, question: question, locale: locale);
     }
-    final req = ExplainRequest(question: question, locale: locale, requestId: requestId);
+    final req = ExplainRequest(question: question, locale: locale, requestId: requestId, task: task);
     return CardExplanation.fromJson(
       asJsonMap(await _post('/v1/cards/${Uri.encodeComponent(cardId)}/explain', req.toJson())),
     );

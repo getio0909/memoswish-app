@@ -281,6 +281,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final online = access == StudyAccess.confirmed;
     final phoneAi =
         online && ref.watch(byoAiSettingsProvider.select((settings) => settings.asData?.value.ready == true));
+    final studyTasks = phoneAi || (online && ref.watch(serverStudyTasksProvider));
+    final studyInsights = online && session?.serverInfo.supportsStudyInsights == true;
     final canReportCards = online && ref.watch(communityCardReportsProvider).asData?.value == true;
     final canRead = ref.watch(studyReadingAllowedProvider);
     final snapshotDate = controller.currentSnapshotDate;
@@ -508,6 +510,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final currentReading = current == null ? null : _cardReadingStates[entryKey(current, state.currentIndex)];
     final hideTopBar = canRead && !state.isSettlingFromEnd && currentReading?.showBack == true && !_showBackTopBar;
 
+    final dailyLimitReached =
+        studyInsights &&
+        state.lifecycle is FeedEmpty &&
+        ref.watch(dailyNewCardLimitReachedProvider).asData?.value == true;
+
     Widget buildStudyContent({
       required bool compact,
       required Widget header,
@@ -521,11 +528,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         action: FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).retry)),
       ),
       FeedEmpty() => _CenteredMessage(
-        text: stringsOf(context).contentEmpty,
+        text: dailyLimitReached ? strings.feedEmptyDailyLimit : strings.contentEmpty,
         action: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).controlsReload)),
+            if (dailyLimitReached)
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context)
+                        .push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
+                child: Text(strings.feedEmptyAdjustLimit),
+              ),
             if (session?.accessToken != null)
               TextButton(onPressed: () => _act(CommunityAction.agent), child: Text(strings.communityAgent)),
             TextButton(onPressed: _openContent, child: Text(stringsOf(context).contentTitle)),
@@ -664,7 +678,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   }
                 : null,
             explanationLabel: phoneAi ? strings.byoAiExplain : null,
-            onCheckSentence: phoneAi && studyLanguage(item.card, deck) != null
+            onRecallFailed: studyInsights
+                ? (failed) => controller.onRecallFailed(logicalIndex, failed, generation: viewportGeneration)
+                : null,
+            onCheckSentence: studyTasks && studyLanguage(item.card, deck) != null
                 ? () async {
                     if (!canUseAi()) return;
                     final sentence = await showStudySentenceDialog(context);

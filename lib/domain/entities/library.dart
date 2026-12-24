@@ -88,6 +88,7 @@ class ReviewHistoryEntry {
   const ReviewHistoryEntry({
     required this.eventId,
     required this.cardId,
+    this.cardTitle,
     required this.receivedAt,
     required this.disposition,
     required this.archived,
@@ -97,6 +98,7 @@ class ReviewHistoryEntry {
   factory ReviewHistoryEntry.fromJson(JsonMap j) => ReviewHistoryEntry(
     eventId: j.reqString('event_id'),
     cardId: j.reqString('card_id'),
+    cardTitle: j.optString('card_title'),
     receivedAt: j.reqDateTime('received_at'),
     disposition: j.reqString('disposition'),
     archived: j.reqBool('archived'),
@@ -105,6 +107,9 @@ class ReviewHistoryEntry {
   );
   final String eventId;
   final String cardId;
+
+  /// 卡片当前标题；已删除的卡片和旧服务端没有标题。
+  final String? cardTitle;
   final DateTime receivedAt;
   final String disposition;
   final bool archived;
@@ -113,6 +118,7 @@ class ReviewHistoryEntry {
   JsonMap toJson() => {
     'event_id': eventId,
     'card_id': cardId,
+    'card_title': ?cardTitle,
     'received_at': receivedAt.toUtc().toIso8601String().replaceFirst('.000Z', 'Z'),
     'disposition': disposition,
     'archived': archived,
