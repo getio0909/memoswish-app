@@ -71,8 +71,14 @@ final _headerCells = {
   ...{'正面', '背面', '问题', '答案', '单词', '词语', '释义', '意思', '翻译'},
 };
 final _ankiColumn = RegExp(r'^#(?:guid|notetype|deck|tags) column:(\d+)$', caseSensitive: false);
+final _directive = RegExp(
+  r'^#(?:separator|html|tags|columns|notetype|deck|(?:guid|notetype|deck|tags) column|if matches|match scope):',
+  caseSensitive: false,
+);
 final _lineBreakTag = RegExp(r'<br\s*/?>|</(?:div|p|li)>', caseSensitive: false);
 final _tag = RegExp(r'</?[a-z][^>]*>', caseSensitive: false);
+final _entity = RegExp(r'&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(nbsp|lt|gt|quot|apos|amp));', caseSensitive: false);
+const _namedEntities = {'nbsp': ' ', 'lt': '<', 'gt': '>', 'quot': '"', 'apos': "'", 'amp': '&'};
 
 /// 表格软件或 Anki 导出的文本：第一列是正面，其余列依次写进背面。没有成列内容时按词表读取。
 WordList parseDelimitedList(String source) {
@@ -84,7 +90,8 @@ WordList parseDelimitedList(String source) {
     final end = text.indexOf('\n');
     final line = (end < 0 ? text : text.substring(0, end)).trim();
     final directive = line.toLowerCase();
-    if (!directive.contains(':')) break;
+    // 以 # 开头的其他内容是卡片。
+    if (!_directive.hasMatch(line)) break;
     if (directive.startsWith('#separator:')) {
       separator = switch (directive.substring('#separator:'.length)) {
         'tab' => '\t',
@@ -98,8 +105,7 @@ WordList parseDelimitedList(String source) {
     if (_ankiColumn.firstMatch(line) case final match?) ignored.add(int.parse(match[1]!) - 1);
     text = end < 0 ? '' : text.substring(end + 1);
   }
-  final firstLine = text.split(RegExp(r'[\r\n]')).firstWhere((line) => line.trim().isNotEmpty, orElse: () => '');
-  separator ??= ['\t', ';', ','].where(firstLine.contains).firstOrNull;
+  separator ??= _guessSeparator(text);
   if (separator == null) return parseWordList(text);
 
   final entries = <WordListEntry>[];
@@ -123,15 +129,28 @@ WordList parseDelimitedList(String source) {
   return (entries: entries, skipped: skipped);
 }
 
-String _plain(String html) => html
-    .replaceAll(_lineBreakTag, '\n')
-    .replaceAll(_tag, '')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&amp;', '&');
+/// 在开头几行中把最多的行分成几列的分隔符；引号内的不算，不到一半的行有列时按词表读取。
+String? _guessSeparator(String text) {
+  String? best;
+  var most = 0;
+  for (final separator in const ['\t', ';', ',']) {
+    final rows = _rows(text, separator).where((row) => row.any((cell) => cell.trim().isNotEmpty)).take(20).toList();
+    final columns = rows.where((row) => row.length > 1).length;
+    if (columns > most && columns * 2 >= rows.length) {
+      best = separator;
+      most = columns;
+    }
+  }
+  return best;
+}
+
+String _plain(String html) =>
+    html.replaceAll(_lineBreakTag, '\n').replaceAll(_tag, '').replaceAllMapped(_entity, (match) {
+      final code = match[1] != null ? int.parse(match[1]!) : int.tryParse(match[2] ?? '', radix: 16);
+      if (code == null) return _namedEntities[match[3]!.toLowerCase()]!;
+      final valid = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCharCode(code) : match[0]!;
+    });
 
 /// 引号内的分隔符、换行与成对引号按 RFC 4180 读取。
 Iterable<List<String>> _rows(String text, String separator) sync* {
@@ -181,11 +200,16 @@ List<PortableDeckPack> wordListPacks(
   required DateTime now,
 }) {
   final parts = (entries.length / wordListMaxCards).ceil();
+  String partTitle(int part) {
+    final suffix = ' ($part/$parts)';
+    return '${String.fromCharCodes(title.runes.take(_titleLimit - suffix.length)).trimRight()}$suffix';
+  }
+
   return [
     for (var part = 0; part < parts; part++)
       wordListPack(
         entries.skip(part * wordListMaxCards).take(wordListMaxCards).toList(),
-        title: parts == 1 ? title : '$title (${part + 1}/$parts)',
+        title: parts == 1 ? title : partTitle(part + 1),
         language: language,
         newId: newId,
         now: now,

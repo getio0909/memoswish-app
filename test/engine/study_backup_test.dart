@@ -22,9 +22,17 @@ const _reviewed = CardProgress(
   starred: true,
 );
 
-JsonMap _card(String id, {String publication = 'published'}) => {
+JsonMap _card(String id, {String publication = 'published', String? text}) => {
   ...loadFixture('card.json'),
   'id': id,
+  'revision': 1,
+  'front': {
+    'title': text ?? 'front $id',
+    'blocks': [
+      {'type': 'text', 'text': 'about $id', 'format': 'plain'},
+      ...asJsonList(asJsonMap(loadFixture('card.json')['front'])['blocks']),
+    ],
+  },
   'content': {
     'publication': publication,
     'provenance': {'method': 'import', 'sources': <String>[], 'attribution': '', 'rights': ''},
@@ -46,11 +54,21 @@ class _Server implements StudyBackupRepository {
   final titles = <String, String>{};
   final saved = <String, DeckProgress>{};
   final paused = <String>{};
+
+  /// 用户自己选过是否学习的卡组。
+  final chosen = <String>{};
   final withdrawn = <String>[];
   final requests = <String>[];
   final tooLarge = <String>{};
   final broken = <String>{};
   int restoreFailures = 0;
+  int publishFailures = 0;
+
+  /// 已经用过的导入编号对应的卡组，删除卡组后仍在。
+  final receipts = <String, String>{};
+
+  /// 导出内容时发生的改动。
+  void Function()? onExport;
 
   Deck _deck(String id) =>
       Deck.fromJson({...loadFixture('deck.json'), 'id': id, 'title': titles[id], 'card_count': held[id]!.length});
@@ -66,7 +84,8 @@ class _Server implements StudyBackupRepository {
   @override
   Future<JsonMap> exportForBackup(String deckId, {required bool media}) async {
     if (broken.contains(deckId)) throw const ApiException(statusCode: 500, code: 'internal', message: 'broken');
-    if (!media) return _content(titles[deckId]!, held[deckId]!);
+    if (!media) return _content(titles[deckId]!, held[deckId]!.take(5000).toList());
+    onExport?.call();
     if (tooLarge.contains(deckId)) throw const ApiException(statusCode: 501, code: 'unsupported', message: 'too large');
     // 可移植内容包使用包内 ID，第一张卡片的是空字符串。
     final cards = [
@@ -78,14 +97,23 @@ class _Server implements StudyBackupRepository {
   @override
   Future<Deck> importFromBackup(JsonMap pack, String requestId) async {
     requests.add(requestId);
-    final id = 'new-${asJsonMap(asJsonMap(pack['content'])['deck'])['title']}';
+    final title = asJsonMap(asJsonMap(pack['content'])['deck']).reqString('title');
+    if (receipts[requestId] case final id?) {
+      return Deck.fromJson({...loadFixture('deck.json'), 'id': id, 'title': title});
+    }
+    var id = 'new-$title';
+    while (receipts.containsValue(id)) {
+      id = '$id again';
+    }
+    receipts[requestId] = id;
     final cards = asJsonList(asJsonMap(pack['content'])['cards']).map(asJsonMap).toList();
     expect(cards.length, lessThanOrEqualTo(500));
-    add(id, asJsonMap(asJsonMap(pack['content'])['deck']).reqString('title'), [
+    add(id, title, [
       for (final (i, card) in cards.indexed)
         {
           ...card,
           'id': '$id-$i',
+          'revision': 1,
           'content': {
             'publication': 'published',
             'provenance': {'method': 'import', 'sources': <String>[], 'source_id': card['id']},
@@ -107,11 +135,18 @@ class _Server implements StudyBackupRepository {
 
   @override
   Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async =>
-      held[deckId]!.skip(offset).take(50).map(LearnCard.fromJson).toList();
+      (held[deckId] ?? const <JsonMap>[]).skip(offset).take(50).map(LearnCard.fromJson).toList();
 
   @override
   Future<LearnCard> publish(LearnCard card, bool publish) async {
+    if (publishFailures-- > 0) throw const NetworkException('offline');
     if (!publish) withdrawn.add(card.id);
+    for (final cards in held.values) {
+      final index = cards.indexWhere((held) => held['id'] == card.id);
+      if (index < 0) continue;
+      final content = {...asJsonMap(cards[index]['content']), 'publication': publish ? 'published' : 'draft'};
+      cards[index] = {...cards[index], 'revision': card.revision + 1, 'content': content};
+    }
     return card;
   }
 
@@ -123,7 +158,7 @@ class _Server implements StudyBackupRepository {
           deckId: id,
           title: titles[id]!,
           inStudyList: !paused.contains(id),
-          revision: 0,
+          revision: chosen.contains(id) ? 1 : 0,
           totalCards: 0,
           dueCards: 0,
           newCards: 0,
@@ -220,11 +255,110 @@ void main() {
     expect((summary.decks, lines.length), (1, 2));
   });
 
-  test('progress is left out when cards were deleted while saving', () async {
-    final from = _Server()..add('verbs', 'Verbs', [_card('c1'), _card('c2')]);
+  test('a deck that changed while it was saved is read again', () async {
+    final from = _Server()..add('verbs', 'Verbs', [_card('c1'), _card('c2'), _card('c3')]);
     from.saved['verbs'] = const DeckProgress(cardCount: 3, cards: [_reviewed]);
-    final (_, summary) = await save(from);
-    expect(summary.progressCards, 0);
+    from.onExport = () {
+      from.onExport = null;
+      from.held['verbs']!.removeAt(0);
+      from.saved['verbs'] = DeckProgress(
+        cardCount: 2,
+        cards: [
+          CardProgress.fromJson({..._reviewed.toJson(), 'position': 0}),
+        ],
+      );
+    };
+    final (lines, summary) = await save(from);
+    expect(summary.progressCards, 1);
+    expect(summary.failed, isEmpty);
+    final entry = asJsonMap(jsonDecode(lines.last));
+    expect(DeckProgress.fromJson(asJsonMap(entry['progress'])).cards.single.cardId, '');
+    expect(asJsonList(asJsonMap(asJsonMap(entry['pack'])['content'])['cards']), hasLength(2));
+
+    var count = 100;
+    from.onExport = () => from.saved['verbs'] = DeckProgress(cardCount: count--, cards: const []);
+    final (_, unstable) = await save(from);
+    expect(unstable.decks, 0);
+    expect(unstable.failed, ['Verbs']);
+  });
+
+  test('every card of a very large deck is saved', () async {
+    final from = _Server()
+      ..add('huge', 'Huge', [for (var i = 0; i < 5120; i++) _card('c$i')])
+      ..tooLarge.add('huge');
+    final (lines, _) = await save(from);
+    final ids = [
+      for (final line in lines.skip(1))
+        for (final card in asJsonList(asJsonMap(asJsonMap(asJsonMap(jsonDecode(line))['pack'])['content'])['cards']))
+          asJsonMap(card)['id'],
+    ];
+    expect(ids, [for (var i = 0; i < 5120; i++) 'c$i']);
+  });
+
+  test('long cards are split by size and part titles stay within the limit', () async {
+    final from = _Server()
+      ..add('long', 'L' * 200, [for (var i = 0; i < 5; i++) _card('c$i', text: 'x' * (2 * 1024 * 1024))])
+      ..tooLarge.add('long');
+    final (lines, _) = await save(from);
+    expect(lines, hasLength(4));
+    for (final line in lines.skip(1)) {
+      expect(line.length, lessThan(8 * 1024 * 1024));
+      final deck = asJsonMap(asJsonMap(asJsonMap(asJsonMap(jsonDecode(line))['pack'])['content'])['deck']);
+      expect(deck.reqString('title').length, lessThanOrEqualTo(200));
+      expect(deck.reqString('title'), endsWith('/3)'));
+    }
+  });
+
+  test('another deck with the same name and size is not mistaken for the saved one', () async {
+    final from = _Server()..add('unit', 'Unit 1', [_card('c1'), _card('c2')]);
+    from.saved['unit'] = const DeckProgress(cardCount: 2, cards: [_reviewed]);
+    final (lines, _) = await save(from);
+    final to = _Server()
+      ..add('other', 'Unit 1', [_card('x1'), _card('x2')])
+      ..add('same', 'Unit 1', [_card('y2', text: 'front c2'), _card('y1', text: 'edited')]);
+    to.held['same']![0]['front'] = from.held['unit']![1]['front'];
+    final restored = await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    expect((restored.decks, restored.alreadyHere, to.requests.length), (0, 1, 0));
+    // 进度落在内容相同的卡片上，不看顺序。
+    expect(to.saved['same']!.cards.single.cardId, 'y2');
+
+    to.held.remove('same');
+    final imported = await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    expect((imported.decks, imported.alreadyHere), (1, 0));
+    expect(to.saved.keys, isNot(contains('other')));
+  });
+
+  test('an interrupted restore finishes its drafts and paused decks the next time', () async {
+    final from = _Server()
+      ..add('verbs', 'Verbs', [_card('c1'), _card('c2', publication: 'draft')])
+      ..paused.add('verbs');
+    final (lines, _) = await save(from);
+    final to = _Server()..publishFailures = 1;
+    await expectLater(StudyBackup(to).restore(Stream.fromIterable(lines), (_) {}), throwsA(isA<NetworkException>()));
+    expect([...to.withdrawn, ...to.paused], isEmpty);
+    final again = await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    expect(again.alreadyHere, 1);
+    expect([...to.withdrawn, ...to.paused], ['new-Verbs-1', 'new-Verbs']);
+
+    // 之后自己发布的卡片和重新加入的卡组不再改动。
+    await to.publish(LearnCard.fromJson(to.held['new-Verbs']![1]), true);
+    to
+      ..paused.clear()
+      ..chosen.add('new-Verbs')
+      ..withdrawn.clear();
+    await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    expect([...to.withdrawn, ...to.paused], isEmpty);
+  });
+
+  test('a deck deleted after it was restored can be restored again', () async {
+    final from = _Server()..add('verbs', 'Verbs', [_card('c1')]);
+    final (lines, _) = await save(from);
+    final to = _Server();
+    await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    to.held.clear();
+    final again = await StudyBackup(to).restore(Stream.fromIterable(lines), (_) {});
+    expect((again.decks, again.failed.length), (1, 0));
+    expect(to.held.keys, ['new-Verbs again']);
   });
 
   test('cards move without progress when the server cannot give it', () async {

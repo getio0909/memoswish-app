@@ -395,7 +395,6 @@ class FeedController extends Notifier<FeedViewState> {
       final feedback = sessionId != null && ended != null && _isNewAnswer(sessionId, ended) ? ended : null;
       if (sessionId != null && feedback != null) {
         favorites.admit(feedback);
-        offline?.mark(feedback.cardId, answered: !feedback.recallFailed);
       }
       favorites.endExposure();
       _disposed = true;
@@ -404,10 +403,13 @@ class FeedController extends Notifier<FeedViewState> {
       _decksGeneration++;
       final saved = sessionId == null || feedback == null
           ? Future<void>.value()
-          : uploader.enqueue(sessionId, feedback).whenComplete(() {
-              favorites.settled(feedback.eventId);
-              favorites.snapshot(uploader.pending);
-            });
+          : uploader
+                .enqueue(sessionId, feedback)
+                .then((_) => offline?.mark(feedback.cardId, answered: !feedback.recallFailed))
+                .whenComplete(() {
+                  favorites.settled(feedback.eventId);
+                  favorites.snapshot(uploader.pending);
+                });
       return closing = Future.wait<void>([
         saved,
         mixerSub.cancel(),
@@ -746,6 +748,8 @@ class FeedController extends Notifier<FeedViewState> {
     if (generation != null && generation != _generation) return;
     if (index == state.currentIndex && toBack) {
       _tracker.markFlipped();
+      // 看了答案就离开也算今天学过，不必再提醒。
+      if (ref.read(studyReminderProvider) case final reminder?) unawaited(reminder.studied());
     }
   }
 
@@ -1153,8 +1157,6 @@ class FeedController extends Notifier<FeedViewState> {
     }
     if (!_isNewAnswer(sessionId, fb)) return;
     _answered[_answerKey(sessionId, fb)] = fb.flipped;
-    // 没记住的卡片还要再出现，不从手机上保存的卡片中去掉。
-    _offline?.mark(fb.cardId, answered: !fb.recallFailed);
     final generation = _generation;
     final index = _exposureIndex;
     // 只为看过答案或标记过的卡片提供撤销；旧服务端的收藏随答案上传，不能一起撤回。
@@ -1184,9 +1186,12 @@ class FeedController extends Notifier<FeedViewState> {
   Future<void> _enqueueFeedback(String sessionId, ImplicitFeedback fb, {required bool undoable}) async {
     final projection = _favoritesProjection;
     final uploader = _uploader;
+    final offline = _offline;
     projection.admit(fb);
     try {
       await uploader.enqueue(sessionId, fb, undoable: undoable);
+      // 答案存好之后才从手机上保存的卡片中去掉；没记住的卡片还要再出现。
+      offline?.mark(fb.cardId, answered: !fb.recallFailed);
     } finally {
       projection.settled(fb.eventId);
       projection.snapshot(uploader.pending);

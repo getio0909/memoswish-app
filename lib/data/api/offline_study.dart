@@ -26,8 +26,8 @@ class OfflineStudyPack implements OfflineStudy {
 
   static const _log = Logger('offline');
 
-  /// 最多保存的卡片数，与服务端单页上限一致。
-  static const maxCards = 50;
+  /// 最多保存的卡片数，不超过服务端单页上限和学习页保留的卡片数。
+  static final maxCards = math.min(50, AppConfig.retainedFeedItems);
 
   /// 其中没学过的卡片上限，避免提前占用太多新卡名额。
   static const maxNewCards = 12;
@@ -44,6 +44,9 @@ class OfflineStudyPack implements OfflineStudy {
   final Clock _clock;
   Future<void>? _saving;
   DateTime? _savedAt;
+
+  /// 自己保存后的写入次数；学习页随后存下的普通一页会把它换掉。
+  int? _savedWrite;
   bool _changed = true;
 
   @override
@@ -57,7 +60,8 @@ class OfflineStudyPack implements OfflineStudy {
 
   Future<void> _save() async {
     final startedAt = _clock.nowUtc();
-    if (_savedAt case final last? when !_changed && startedAt.difference(last) < _freshFor) return;
+    final untouched = !_changed && _savedWrite == _store.studyPageWrites;
+    if (_savedAt case final last? when untouched && startedAt.difference(last) < _freshFor) return;
     final generation = _store.generation;
     _changed = false;
     try {
@@ -65,6 +69,7 @@ class OfflineStudyPack implements OfflineStudy {
       if (page == null || _store.isRetired || generation != _store.generation) return;
       await _store.saveCachedFeedPage(page, acquiredAt: startedAt, limit: AppConfig.feedPageLimit);
       _savedAt = startedAt;
+      _savedWrite = _store.studyPageWrites;
       await _downloadMedia(page);
     } catch (error, stack) {
       // 联网学习不受影响，下次打开或离开时再试。
@@ -100,8 +105,9 @@ class OfflineStudyPack implements OfflineStudy {
         for (final asset in entry.assets) asset.sha256: asset,
     };
     for (final asset in wanted.values) {
-      if (_store.isRetired || budget < asset.bytes) return;
-      if (_assets.cachedPath(asset.sha256) != null) continue;
+      if (_store.isRetired) return;
+      // 放不下的文件只跳过它自己，后面较小的仍然下载。
+      if (_assets.cachedPath(asset.sha256) != null || budget < asset.bytes) continue;
       budget -= asset.bytes;
       try {
         await _assets.fetch(asset);

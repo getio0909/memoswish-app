@@ -278,16 +278,29 @@ class ScopedFeedStore {
   int get generation => _generation;
   bool _cacheReadable = true;
 
-  /// 作答后这么久内，快照里的同一张卡片不再出现；答案可能还没上传，服务端并不知道。
-  static const _answeredFor = Duration(hours: 12);
+  /// 学习首页快照的写入次数，用来发现已存的卡片被换掉。
+  int get studyPageWrites => _studyPageWrites;
+  int _studyPageWrites = 0;
+
+  /// 学习日从本地凌晨 4 点开始，与服务端相同。
+  static DateTime _studyDay(DateTime at) {
+    final local = at.toLocal().subtract(const Duration(hours: 4));
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
   late final Map<String, DateTime> _answered = store.loadAnsweredCards(scope);
 
   FeedSnapshot? loadCachedFeedPage({String? deckId, int? limit}) {
     if (_retired || !_cacheReadable) return null;
     final snapshot = store.loadCachedFeedPage(scope: scope, deckId: deckId, limit: limit);
     if (snapshot == null || snapshot.page.items.isEmpty) return snapshot;
-    bool finished(FeedItem item) =>
-        _answered[item.card.id]?.isAfter(snapshot.acquiredAt.subtract(_answeredFor)) ?? false;
+    // 同一学习日里答过的卡片不再出现；答案可能在取卡后才上传，服务端当时并不知道。
+    bool finished(FeedItem item) {
+      final at = _answered[item.card.id];
+      return at != null &&
+          (at.isAfter(snapshot.acquiredAt) || _studyDay(at).isAtSameMomentAs(_studyDay(snapshot.acquiredAt)));
+    }
+
     final items = snapshot.page.items.where((item) => !finished(item)).toList();
     if (items.isEmpty) return null;
     return FeedSnapshot(page: snapshot.page.withItems(items), acquiredAt: snapshot.acquiredAt);
@@ -325,6 +338,7 @@ class ScopedFeedStore {
 
   Future<void> saveCachedFeedPage(FeedPage page, {required DateTime acquiredAt, String? deckId, int? limit}) {
     if (_retired) return Future.value();
+    if (deckId == null) _studyPageWrites++;
     final generation = _generation;
     final task = _write.then(
       (_) => generation != _generation

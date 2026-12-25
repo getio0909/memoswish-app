@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/core/config.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/api/offline_study.dart';
@@ -46,6 +47,13 @@ class _StudyApi extends MemoswishApi {
       ),
     );
   }
+}
+
+class _PageApi extends MemoswishApi {
+  _PageApi(this.page) : super(baseUrl: 'https://learn.example');
+  final FeedPage page;
+  @override
+  Future<FeedPage> studyFeed(FeedQuery query, {bool practice = false}) async => page;
 }
 
 void main() {
@@ -130,6 +138,50 @@ void main() {
     clock.advance(const Duration(hours: 1));
     await offline.save();
     expect(api.queries, hasLength(3));
+  });
+
+  test('cards replaced by an ordinary page are saved again', () async {
+    final api = _StudyApi([4, 4], onePage: true);
+    final store = ScopedFeedStore(storage, scope);
+    final offline = pack(api, store);
+    await offline.save();
+    await store.saveCachedFeedPage(testPage(1), acquiredAt: clock.nowUtc(), limit: AppConfig.feedPageLimit);
+    await offline.save();
+    expect(api.queries, hasLength(2));
+    expect(saved(), hasLength(4));
+  });
+
+  test('yesterday evening does not hide a card that is due again today', () async {
+    clock = FakeClock(start: DateTime(2026, 12, 25, 23).toUtc());
+    final offline = pack(_StudyApi([2]), ScopedFeedStore(storage, scope))..mark('card0', answered: true);
+    await pumpEventQueue();
+    clock.advance(const Duration(hours: 9));
+    await offline.save();
+    expect(saved(), [0, 1]);
+  });
+
+  test('a file that is too large does not stop the others', () async {
+    final assets = FakeAssetRepository();
+    final page = testPage(3);
+    final entries = [
+      for (final (i, entry) in page.prefetch.entries.indexed)
+        PrefetchEntry.fromJson({
+          ...entry.toJson(),
+          'assets': [
+            {
+              ...entry.assets.first.toJson(),
+              'sha256': '$i' * 64,
+              'bytes': i == 0 ? OfflineStudyPack.maxMediaBytes + 1 : 100,
+            },
+          ],
+        }),
+    ];
+    await pack(
+      _PageApi(page.withItems(page.items, entries: entries)),
+      ScopedFeedStore(storage, scope),
+      assets: assets,
+    ).save();
+    expect(assets.fetchOrder.map((sha256) => sha256[0]), ['1', '2']);
   });
 
   test('a failure keeps the cards that were saved before, and a closed account saves nothing', () async {
