@@ -103,6 +103,9 @@ class OfflineStudyPack implements OfflineStudy {
     final wanted = <String, AssetRef>{
       for (final entry in page.prefetch.entries)
         for (final asset in entry.assets) asset.sha256: asset,
+      // 预取清单可以省略卡片自带的文件，与学习页的读取一致。
+      for (final item in page.items)
+        for (final asset in item.card.assets) asset.sha256: asset,
     };
     for (final asset in wanted.values) {
       if (_store.isRetired) return;

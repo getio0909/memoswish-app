@@ -47,7 +47,6 @@ class StudyBackup {
   static const _cardsPerPack = 500;
   static const _bytesPerPack = 6 * 1024 * 1024;
   static const _titleLimit = 200;
-  static final _partSuffix = RegExp(r' \(\d+/\d+\)$');
 
   /// 第一行是文件说明，之后每行一个卡组。
   Stream<String> save(DateTime now, BackupSummary summary, void Function(BackupStep step) onStep) async* {
@@ -125,6 +124,8 @@ class StudyBackup {
       for (final pack in packs)
         {
           'pack': pack,
+          // 分成几份时包内的标题带编号，可能还截短过；恢复时用原来的标题找已有的卡组。
+          if (packs.length > 1) 'title': deck.title,
           if (progress != null)
             'progress': DeckProgress(
               cards: [
@@ -258,8 +259,7 @@ class StudyBackup {
       }
       onStep((done: index - 1, total: math.max(total, index), deck: title));
       try {
-        final name = title.trim();
-        final candidates = [...?existing[name], ...?existing[name.replaceFirst(_partSuffix, '')]];
+        final candidates = [...?existing[title.trim()], ...?existing[entry.optString('title')?.trim()]];
         final known = await _findExisting({...candidates}, pack, cardsOf);
         // 编号取自内容，中断后再选同一个文件不会多出一份。
         final requestId = 'backup-${crypto.sha256.convert(utf8.encode(line))}'.substring(0, 48);
@@ -289,9 +289,15 @@ class StudyBackup {
     ];
     for (final deck in candidates) {
       final here = await cardsOf(deck);
+      final present = {for (final same in here.values) ...same};
       final ids = <String, String>{};
       final used = <String, int>{};
       for (final card in saved) {
+        // 在原来的服务端上，ID 比内容更可靠。
+        if (present.contains(card.id)) {
+          ids[card.id] = card.id;
+          continue;
+        }
         final index = used.update(card.text, (count) => count + 1, ifAbsent: () => 0);
         if (here[card.text]?.elementAtOrNull(index) case final id?) ids[card.id] = id;
       }

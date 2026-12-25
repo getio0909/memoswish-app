@@ -46,6 +46,12 @@ JsonMap _content(String title, List<JsonMap> cards) => {
   'exported_at': '2026-12-25T00:00:00Z',
 };
 
+/// 内容完全相同的卡片。
+JsonMap _sameText(JsonMap card) => {
+  ...card,
+  'front': {'title': 'same', 'blocks': <Object?>[]},
+};
+
 class _Server implements StudyBackupRepository {
   _Server({this.supportsProgress = true});
   @override
@@ -330,7 +336,7 @@ void main() {
 
   test('a deck saved in parts or changed since is found on the same server', () async {
     final server = _Server()
-      ..add('big', 'Big', [for (var i = 0; i < 501; i++) _card('c$i')])
+      ..add('big', 'B' * 200, [for (var i = 0; i < 501; i++) _sameText(_card('c$i'))])
       ..add('verbs', 'Verbs', [_card('v1'), _card('v2'), _card('v3')])
       ..tooLarge.add('big');
     server.saved['big'] = const DeckProgress(

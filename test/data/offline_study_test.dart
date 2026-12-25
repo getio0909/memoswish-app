@@ -181,7 +181,10 @@ void main() {
       ScopedFeedStore(storage, scope),
       assets: assets,
     ).save();
-    expect(assets.fetchOrder.map((sha256) => sha256[0]), ['1', '2']);
+    // 清单里没有列出、但卡片自己引用的文件也一起下载。
+    final own = {for (final item in page.items) ...item.card.assets.map((asset) => asset.sha256)};
+    expect(own, isNotEmpty);
+    expect(assets.fetchOrder, ['1' * 64, '2' * 64, ...own]);
   });
 
   test('a failure keeps the cards that were saved before, and a closed account saves nothing', () async {
