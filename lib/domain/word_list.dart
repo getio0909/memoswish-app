@@ -4,8 +4,9 @@ library;
 import 'entities/card.dart';
 import 'entities/imports.dart';
 
-/// 与服务端单次导入上限一致。
+/// 与服务端单次导入上限一致；更长的清单分成几个卡组依次导入。
 const wordListMaxCards = 500;
+const wordListMaxDecks = 20;
 
 const _titleLimit = 200;
 
@@ -63,6 +64,133 @@ WordList parseWordList(String text) {
   }
   flush();
   return (entries: entries, skipped: skipped);
+}
+
+final _headerCells = {
+  ...{'front', 'back', 'question', 'answer', 'term', 'definition', 'word', 'meaning', 'translation'},
+  ...{'正面', '背面', '问题', '答案', '单词', '词语', '释义', '意思', '翻译'},
+};
+final _ankiColumn = RegExp(r'^#(?:guid|notetype|deck|tags) column:(\d+)$', caseSensitive: false);
+final _lineBreakTag = RegExp(r'<br\s*/?>|</(?:div|p|li)>', caseSensitive: false);
+final _tag = RegExp(r'</?[a-z][^>]*>', caseSensitive: false);
+
+/// 表格软件或 Anki 导出的文本：第一列是正面，其余列依次写进背面。没有成列内容时按词表读取。
+WordList parseDelimitedList(String source) {
+  var text = source.startsWith('\uFEFF') ? source.substring(1) : source;
+  final ignored = <int>{};
+  String? separator;
+  var html = false;
+  while (text.startsWith('#')) {
+    final end = text.indexOf('\n');
+    final line = (end < 0 ? text : text.substring(0, end)).trim();
+    final directive = line.toLowerCase();
+    if (!directive.contains(':')) break;
+    if (directive.startsWith('#separator:')) {
+      separator = switch (directive.substring('#separator:'.length)) {
+        'tab' => '\t',
+        'comma' => ',',
+        'semicolon' => ';',
+        final other when other.length == 1 => other,
+        _ => null,
+      };
+    }
+    if (directive == '#html:true') html = true;
+    if (_ankiColumn.firstMatch(line) case final match?) ignored.add(int.parse(match[1]!) - 1);
+    text = end < 0 ? '' : text.substring(end + 1);
+  }
+  final firstLine = text.split(RegExp(r'[\r\n]')).firstWhere((line) => line.trim().isNotEmpty, orElse: () => '');
+  separator ??= ['\t', ';', ','].where(firstLine.contains).firstOrNull;
+  if (separator == null) return parseWordList(text);
+
+  final entries = <WordListEntry>[];
+  var skipped = 0;
+  for (final (index, row) in _rows(text, separator).indexed) {
+    final cells = [
+      for (final (column, cell) in row.indexed)
+        if (!ignored.contains(column)) (html ? _plain(cell) : cell).trim(),
+    ];
+    if (cells.every((cell) => cell.isEmpty)) continue;
+    if (index == 0 && cells.length > 1 && cells.take(2).every((cell) => _headerCells.contains(cell.toLowerCase()))) {
+      continue;
+    }
+    final back = cells.skip(1).where((cell) => cell.isNotEmpty).join('\n');
+    if (cells.first.isEmpty || back.isEmpty) {
+      skipped++;
+    } else {
+      entries.add((front: cells.first, back: back));
+    }
+  }
+  return (entries: entries, skipped: skipped);
+}
+
+String _plain(String html) => html
+    .replaceAll(_lineBreakTag, '\n')
+    .replaceAll(_tag, '')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
+
+/// 引号内的分隔符、换行与成对引号按 RFC 4180 读取。
+Iterable<List<String>> _rows(String text, String separator) sync* {
+  var row = <String>[];
+  final cell = StringBuffer();
+  var quoted = false;
+  for (var i = 0; i < text.length; i++) {
+    final char = text[i];
+    if (quoted) {
+      if (char != '"') {
+        cell.write(char);
+      } else if (i + 1 < text.length && text[i + 1] == '"') {
+        cell.write('"');
+        i++;
+      } else {
+        quoted = false;
+      }
+    } else if (char == '"' && cell.isEmpty) {
+      quoted = true;
+    } else if (char == separator) {
+      row.add(cell.toString());
+      cell.clear();
+    } else if (char == '\n' || char == '\r') {
+      if (char == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++;
+      row.add(cell.toString());
+      cell.clear();
+      yield row;
+      row = [];
+    } else {
+      cell.write(char);
+    }
+  }
+  if (cell.isNotEmpty || row.isNotEmpty) yield row..add(cell.toString());
+}
+
+/// 双向学习：每张卡片后面跟一张正反对调的卡片。
+List<WordListEntry> twoWayEntries(List<WordListEntry> entries) => [
+  for (final entry in entries) ...[entry, (front: entry.back, back: entry.front)],
+];
+
+/// 超过单次上限的清单分成编号的几个包；对调的卡片与原卡片留在同一个包。
+List<PortableDeckPack> wordListPacks(
+  List<WordListEntry> entries, {
+  required String title,
+  required String language,
+  required String Function() newId,
+  required DateTime now,
+}) {
+  final parts = (entries.length / wordListMaxCards).ceil();
+  return [
+    for (var part = 0; part < parts; part++)
+      wordListPack(
+        entries.skip(part * wordListMaxCards).take(wordListMaxCards).toList(),
+        title: parts == 1 ? title : '$title (${part + 1}/$parts)',
+        language: language,
+        newId: newId,
+        now: now,
+      ),
+  ];
 }
 
 /// 生成与文件导入相同的便携包；重试须复用同一对象，避免新标识破坏幂等。

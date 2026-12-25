@@ -123,19 +123,14 @@ void main() {
         if (hosted) {
           await container.read(connectControllerProvider.notifier).register(email: '', password: '', displayName: '');
           expect(http.requests, hasLength(2));
-          for (final name in [
-            'registration-notice',
-            'registration-terms',
-            'registration-adult',
-            'registration-region',
-          ]) {
+          // 只有一个可用地区，不需要选择。
+          expect(find.byKey(const ValueKey('registration-region')), findsNothing);
+          for (final name in ['registration-policy', 'registration-adult']) {
             final control = find.byKey(ValueKey(name));
             await tester.ensureVisible(control);
             await tester.tap(control);
             await tester.pumpAndSettle();
           }
-          await tester.tap(find.text('example-region').last);
-          await tester.pumpAndSettle();
         }
         await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');
       } else {

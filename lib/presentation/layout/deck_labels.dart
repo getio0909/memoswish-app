@@ -28,11 +28,41 @@ String? deckSummary(String description) {
 
 String deckLanguageFamily(String language) => language.split(RegExp('[-_]')).first.toLowerCase();
 
+/// 新建卡组时可选的语言，以该语言自己的写法显示。
+const deckLanguages = {
+  'en-US': 'English',
+  'zh-CN': '简体中文',
+  'zh-TW': '繁體中文',
+  'es-ES': 'Español',
+  'fr-FR': 'Français',
+  'de-DE': 'Deutsch',
+  'ja-JP': '日本語',
+  'ko-KR': '한국어',
+  'it-IT': 'Italiano',
+  'pt-BR': 'Português',
+  'ru-RU': 'Русский',
+  'ar-SA': 'العربية',
+  'hi-IN': 'हिन्दी',
+  'id-ID': 'Bahasa Indonesia',
+  'tr-TR': 'Türkçe',
+  'vi-VN': 'Tiếng Việt',
+  'th-TH': 'ไทย',
+  'nl-NL': 'Nederlands',
+  'pl-PL': 'Polski',
+  'sv-SE': 'Svenska',
+  'uk-UA': 'Українська',
+  'el-GR': 'Ελληνικά',
+  'la': 'Latina',
+};
+
 String deckLanguageLabel(BuildContext context, String language) {
   final s = stringsOf(context);
-  return switch (deckLanguageFamily(language)) {
+  final family = deckLanguageFamily(language);
+  return switch (family) {
     'zh' => s.localeZh,
     'en' => s.localeEn,
-    _ => s.catalogOtherLanguage,
+    _ =>
+      deckLanguages.entries.where((entry) => deckLanguageFamily(entry.key) == family).firstOrNull?.value ??
+          s.catalogOtherLanguage,
   };
 }

@@ -374,22 +374,27 @@ final class PublicCatalogMatch {
   JsonMap toJson() => {'matching_card_count': matchingCardCount, 'snippets': snippets};
 }
 
+/// 社区目录的顺序；名称与协议一致。
+enum CatalogSort { popular, newest }
+
 final class PublicCatalogQuery {
-  const PublicCatalogQuery({this.q, this.language, this.tag, this.difficulty, this.cursor, this.limit});
+  const PublicCatalogQuery({this.q, this.language, this.tag, this.difficulty, this.sort, this.cursor, this.limit});
   final String? q;
   final String? language;
   final String? tag;
   final String? difficulty;
+  final CatalogSort? sort;
   final String? cursor;
   final int? limit;
 
   factory PublicCatalogQuery.fromJson(JsonMap json) {
-    _checkKeys(json, {'q', 'language', 'tag', 'difficulty', 'cursor', 'limit'});
+    _checkKeys(json, {'q', 'language', 'tag', 'difficulty', 'sort', 'cursor', 'limit'});
     return PublicCatalogQuery(
       q: json['q'] == null ? null : json.reqString('q'),
       language: json['language'] == null ? null : json.reqString('language'),
       tag: json['tag'] == null ? null : json.reqString('tag'),
       difficulty: json['difficulty'] == null ? null : json.reqString('difficulty'),
+      sort: json['sort'] == null ? null : CatalogSort.values.byName(json.reqString('sort')),
       cursor: json['cursor'] == null ? null : json.reqString('cursor'),
       limit: json['limit'] == null ? null : _unsigned(json, 'limit', max: 0xffffffff),
     );
@@ -399,6 +404,7 @@ final class PublicCatalogQuery {
     if (language != null) 'language': language,
     if (tag != null) 'tag': tag,
     if (difficulty != null) 'difficulty': difficulty,
+    if (sort != null) 'sort': sort!.name,
     if (cursor != null) 'cursor': cursor,
     if (limit != null) 'limit': limit,
   };

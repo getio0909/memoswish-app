@@ -845,9 +845,8 @@ void main() {
     await tester.tap(next);
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).currentIndex, 1);
-    final events = queue.pending.map((entry) => entry.event).toList();
-    expect(events.map((event) => event.deliveryId), ['first-delivery', 'first-delivery']);
-    expect(events.map((event) => event.flipped), [true, false]);
-    expect(events.map((event) => event.eventId).toSet(), hasLength(2));
+    // 回看没有再翻面，不会重放手势，也不多记一次复习。
+    final event = queue.pending.single.event;
+    expect((event.deliveryId, event.flipped), ('first-delivery', true));
   });
 }

@@ -103,6 +103,35 @@ class CardEditorController {
     }
   }
 
+  /// 把当前正反面对调后存成另一张卡片；失败时已保存的卡片不受影响，可再次尝试。
+  Future<LearnCard?> saveReverse({required bool publish}) async {
+    final original = source;
+    if (busy || retired || original == null) return null;
+    busy = true;
+    error = null;
+    try {
+      final result = await repository.save(
+        CardSave(
+          card: CardDraft(
+            deckId: original.deckId,
+            language: original.language,
+            front: original.back,
+            back: original.front,
+            tags: original.tags,
+          ),
+          publish: publish,
+          provenance: original.content?.provenance ?? const ContentProvenance(method: 'manual'),
+        ),
+      );
+      return retired ? null : result;
+    } catch (e) {
+      if (!retired) error = e;
+      return null;
+    } finally {
+      busy = false;
+    }
+  }
+
   void reload() {
     if (current == null || retired) return;
     source = current;

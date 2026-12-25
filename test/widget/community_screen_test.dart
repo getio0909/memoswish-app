@@ -21,6 +21,7 @@ import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/engine/lifecycle/feed_lifecycle.dart';
 import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/community/catalog_screen.dart';
+import 'package:memoswish/presentation/community/community_common.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
 import 'package:memoswish/presentation/community/deck_preview_screen.dart';
 import 'package:memoswish/presentation/community/deck_sample_cards.dart';
@@ -165,6 +166,7 @@ class _Community extends Fake implements CommunityRepository {
   CommunityPreview? guestPreview;
   PublicCatalogPage? catalogPage;
   PublicCatalogPage? nextCatalogPage;
+  final catalogSorts = <CatalogSort?>[];
   final catalogCursors = <String?>[];
   final searches = <({PublicCatalogQuery query, CancelToken? token})>[];
   Future<PublicCatalogPage> Function(PublicCatalogQuery)? searchResponse;
@@ -206,6 +208,7 @@ class _Community extends Fake implements CommunityRepository {
   @override
   Future<PublicCatalogPage> catalog(PublicCatalogQuery query, {CancelToken? cancelToken}) async {
     calls.add('catalog:${query.language}:${query.tag}');
+    catalogSorts.add(query.sort);
     catalogCursors.add(query.cursor);
     if (catalogError case final error?) throw error;
     if (query.cursor != null) return nextCatalogPage ?? const PublicCatalogPage(items: []);
@@ -439,6 +442,7 @@ void main() {
   late _Community repo;
   late Session session;
   late _Feed feed;
+  late List<(String, Uri)> shared;
   late List<Uri> openedLinks;
   late List<Uri> contentLinks;
   final clock = FakeClock();
@@ -446,6 +450,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     repo = _Community();
+    shared = [];
     openedLinks = [];
     contentLinks = [];
     final original = opaque(clock, workspace: true);
@@ -515,10 +520,12 @@ void main() {
             (ref) async => ServerInfo.fromJson({...session.serverInfo.toJson(), 'protocol_version': guestProtocol}),
           ),
         communityRepositoryProvider.overrideWithValue(repo),
+        offlineStudyProvider.overrideWithValue(null),
         policyLauncherProvider.overrideWithValue((uri) async {
           contentLinks.add(uri);
           return true;
         }),
+        communityLinkSharerProvider.overrideWithValue((_, title, link) async => shared.add((title, link))),
         communityShareLauncherProvider.overrideWithValue((uri) async {
           openedLinks.add(uri);
           return true;
@@ -1123,6 +1130,41 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.text('No matching decks.'), findsOneWidget);
+  });
+
+  testWidgets('the catalog starts with popular decks and can show the newest', (tester) async {
+    await show(tester, const CommunityCatalogScreen());
+    expect(repo.catalogSorts, [CatalogSort.popular]);
+    await tester.tap(find.byKey(const ValueKey('catalog-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+    expect(repo.catalogSorts, [CatalogSort.popular, CatalogSort.newest]);
+    expect(find.widgetWithText(Chip, 'Newest'), findsOneWidget);
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('catalog-sort')), findsNothing);
+  });
+
+  testWidgets('an older server keeps its own catalog order', (tester) async {
+    session = Session(
+      mode: session.mode,
+      baseUrl: session.baseUrl,
+      serverInfo: ServerInfo.fromJson({...session.serverInfo.toJson(), 'protocol_version': '2.39.0'}),
+      accountCredentials: session.accountCredentials,
+      workspaceCredentials: session.workspaceCredentials,
+    );
+    await show(tester, const CommunityCatalogScreen());
+    expect(repo.catalogSorts, [null]);
+    expect(find.byKey(const ValueKey('catalog-sort')), findsNothing);
+  });
+
+  testWidgets('a deck is shared with its title and link', (tester) async {
+    await show(tester, const CommunityDeckScreen(id: 'public-deck-7'));
+    await tester.tap(find.byKey(const ValueKey('share-deck')));
+    await tester.pumpAndSettle();
+    expect(shared.single.$1, isNotEmpty);
+    expect(shared.single.$2, repo.shareLink('public-deck-7'));
   });
 
   Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
@@ -2098,6 +2140,8 @@ void main() {
       expect(pages.page, 2);
       expect(controller.tracker.currentSlot, own.slot + 1);
       expect(controller.tracker.currentDwellMs(), 0);
+      // 往回翻只有看过答案才算学过这张卡片。
+      controller.onFlipped(2, toBack: true);
       clock.advance(const Duration(seconds: 1));
       await tester.fling(viewport, Offset(0, tester.getSize(viewport).height * .8), 1800);
       await tester.pumpAndSettle();

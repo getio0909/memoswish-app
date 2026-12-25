@@ -174,7 +174,17 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
           if (pub != null) ...[
             Text(pub.snapshot.title),
             Text(s.communityVersion(pub.publicVersion)),
-            FilledButton(
+            FilledButton.icon(
+              key: const ValueKey('publish-share'),
+              onPressed: () => ref.read(communityLinkSharerProvider)(
+                context,
+                pub.snapshot.title,
+                ref.read(communityRepositoryProvider).shareLink(pub.publicDeckId),
+              ),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(s.communityShare),
+            ),
+            TextButton(
               onPressed: () =>
                   copyCommunityLink(context, ref.read(communityRepositoryProvider).shareLink(pub.publicDeckId)),
               child: Text(s.communityCopy),

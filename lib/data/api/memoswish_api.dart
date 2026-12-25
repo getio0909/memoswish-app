@@ -119,7 +119,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       LearnerPreferences.fromJson(asJsonMap(await _get('/v1/learning/preferences')));
   Future<LearnerPreferences> setRetention(RetentionCommand command) async =>
       LearnerPreferences.fromJson(asJsonMap(await _post('/v1/learning/preferences', command.toJson())));
-  Future<StudyList> studyList() async => StudyList.fromJson(asJsonMap(await _get('/v1/learning/decks')));
+  Future<StudyList> studyList() async => StudyList.fromJson(asJsonMap(await _get('/v1/learning/decks', query: _today)));
   Future<StudyDeckControl> setStudyDeck(String id, StudyDeckCommand command) async => StudyDeckControl.fromJson(
     asJsonMap(await _post('/v1/learning/decks/${Uri.encodeComponent(id)}/control', command.toJson())),
   );
@@ -454,6 +454,11 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
 
   Future<UserProfile> me() async => UserProfile.fromJson(asJsonMap(await _get('/v1/me')));
 
+  static int get _utcOffsetMinutes => DateTime.now().timeZoneOffset.inMinutes;
+
+  /// 到期按本地学习日计算；旧服务端忽略这个参数。
+  static JsonMap get _today => {'utc_offset_minutes': _utcOffsetMinutes};
+
   /// `GET /v1/feed`。
   Future<FeedPage> feed({String? sessionId, String? cursor, String? requestId, int? limit, String? deckId}) async {
     if (isOfflineDemo) {
@@ -465,6 +470,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       requestId: requestId,
       limit: limit,
       deckId: deckId,
+      utcOffsetMinutes: _utcOffsetMinutes,
     ).toJson();
     return FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: query)));
   }
@@ -472,7 +478,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 只学本人的卡片并先复习到期的，自协议 2.38 起可用；[practice] 提前练习未到期的卡片，自 2.39 起可用。
   Future<FeedPage> studyFeed(FeedQuery query, {bool practice = false}) async {
     final mode = practice ? 'practice' : 'study';
-    return FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: {...query.toJson(), 'mode': mode})));
+    return FeedPage.fromJson(asJsonMap(await _get('/v1/feed', query: {...query.toJson(), 'mode': mode, ..._today})));
   }
 
   /// `POST /v1/feedback`。
@@ -488,7 +494,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     if (isOfflineDemo) {
       return buildDemoLearningStats(deckId: deckId);
     }
-    final query = <String, dynamic>{};
+    final query = <String, dynamic>{..._today};
     putIfNotNull(query, 'deck_id', deckId);
     return LearningStats.fromJson(asJsonMap(await _get('/v1/stats', query: query)));
   }
@@ -556,6 +562,24 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     if (isOfflineDemo) throw StateError('Portable export requires a server');
     return PortableDeckPack.fromJson(asJsonMap(await _get('/v1/decks/${Uri.encodeComponent(deckId)}/export/portable')));
   }
+
+  /// 备份保留服务端给出的完整内容，不经过本机模型，避免丢掉这个版本不认识的字段。
+  Future<JsonMap> exportDeckForBackup(String deckId, {required bool media}) async {
+    if (isOfflineDemo) throw StateError('Backup requires a server');
+    final path = '/v1/decks/${Uri.encodeComponent(deckId)}/export';
+    return asJsonMap(media ? await _get('$path/portable', query: {'exclude_archived': 'true'}) : await _get(path));
+  }
+
+  Future<Deck> importDeckFromBackup(JsonMap pack, {required String requestId}) async =>
+      Deck.fromJson(asJsonMap(await _post('/v1/decks/import/portable', pack, headers: {'Idempotency-Key': requestId})));
+
+  Future<DeckProgress> deckProgress(String deckId) async =>
+      DeckProgress.fromJson(asJsonMap(await _get('/v1/learning/decks/${Uri.encodeComponent(deckId)}/progress')));
+
+  Future<DeckProgressReceipt> restoreDeckProgress(String deckId, DeckProgress progress) async =>
+      DeckProgressReceipt.fromJson(
+        asJsonMap(await _post('/v1/learning/decks/${Uri.encodeComponent(deckId)}/progress', progress.toJson())),
+      );
 
   /// 重试必须复用调用方保存的身份；不自动补发或生成语音。
   Future<Deck> importPortableDeck(PortableDeckPack pack, {required String requestId}) async {

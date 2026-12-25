@@ -186,7 +186,10 @@ Future<AppLocalizations> _openImport(
   await tester.pumpAndSettle();
   final strings = lookupAppLocalizations(locale);
   await _tap(tester, strings.contentImport);
+  await tester.tap(find.text(strings.contentImportJson));
+  await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), jsonEncode(loadFixture(fixture)));
+  await tester.pumpAndSettle();
   return strings;
 }
 
@@ -235,7 +238,6 @@ void main() {
     expect(tester.getSemantics(notice), matchesSemantics(label: message, isLiveRegion: true));
     expect(find.text(strings.contentError), findsNothing);
     expect(find.text(strings.contentImportPublish), findsNothing);
-    expect(find.text(strings.contentFirst), findsNothing);
     expect(repository.cardReads, [(repository.imported.id, 0)]);
 
     final retry = find.widgetWithText(FilledButton, strings.contentRetry);
@@ -383,7 +385,7 @@ void main() {
 
     await tester.tap(find.byTooltip(strings.contentClearFile));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text(strings.contentImportJson), findsOneWidget);
     expect(repository.apkgRequests, isEmpty);
   });
 
@@ -426,6 +428,54 @@ void main() {
     expect((content.deck.title, content.deck.language, requests.last.publish), ('Kitchen words', 'en-US', true));
     expect(content.cards.map((card) => (card.front.title, card.back.title)), [('whisk', '打蛋器'), ('ladle', '汤勺')]);
     expect(find.text(repository.imported.title), findsOneWidget);
+  });
+
+  testWidgets('a spreadsheet file becomes a deck that can be studied both ways', (tester) async {
+    final repository = _ImportRepository();
+    final files = _Files()
+      ..picks.addAll([
+        DeckFile('broken.csv', Uint8List.fromList([0xC4, 0xE3, 0x2C, 0xFF])),
+        DeckFile('Spanish.csv', utf8.encode('word,meaning\r\nel perro,"dog, hound"\r\nla casa,house\r\nsolo,\r\n')),
+      ]);
+    final strings = await _openContent(tester, repository, files);
+    await _tap(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text(strings.contentFileEncoding), findsOneWidget);
+
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text('Spanish.csv'), findsOneWidget);
+    expect(find.text('2 cards found 1 line has no back and will be skipped.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('list-two-way')));
+    await tester.tap(find.byKey(const ValueKey('list-two-way')));
+    await tester.pumpAndSettle();
+    await _tap(tester, strings.contentImportPublish);
+
+    final content = repository.packRequests.single.pack.content;
+    expect(content.deck.title, 'Spanish');
+    expect(content.cards.map((card) => (card.front.title, card.back.title)), [
+      ('el perro', 'dog, hound'),
+      ('dog, hound', 'el perro'),
+      ('la casa', 'house'),
+      ('house', 'la casa'),
+    ]);
+  });
+
+  testWidgets('a long list becomes several decks, and a retry repeats the same requests', (tester) async {
+    final repository = _ImportRepository()..importFails = true;
+    final rows = [for (var i = 0; i < 1100; i++) 'w$i\tm$i'].join('\n');
+    final strings = await _openContent(tester, repository, _Files()..picks.add(DeckFile('Big.txt', utf8.encode(rows))));
+    await _tap(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.textContaining(strings.contentPasteSplit(3, 500)), findsOneWidget);
+    await _tap(tester, strings.contentImportPublish);
+    repository.importFails = false;
+    await _tap(tester, strings.contentImportPublish);
+
+    final requests = repository.packRequests;
+    expect(requests.map((r) => r.pack.content.deck.title), ['Big (1/3)', 'Big (1/3)', 'Big (2/3)', 'Big (3/3)']);
+    expect(requests.map((r) => r.pack.content.cards.length), [500, 500, 500, 100]);
+    expect(requests[0].idempotencyKey, requests[1].idempotencyKey);
+    expect(requests.map((r) => r.idempotencyKey).toSet(), hasLength(3));
   });
 
   testWidgets('saving deck details keeps its cards, and deleting a deck asks first', (tester) async {

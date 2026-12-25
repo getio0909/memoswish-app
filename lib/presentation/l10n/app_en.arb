@@ -188,13 +188,9 @@
   "@switchToLogin": {
     "description": "界面文案 switchToLogin"
   },
-  "displayName": "Display name",
+  "displayName": "Your name",
   "@displayName": {
     "description": "界面文案 displayName"
-  },
-  "tenantName": "Workspace name (optional)",
-  "@tenantName": {
-    "description": "界面文案 tenantName"
   },
   "connecting": "Connecting…",
   "@connecting": {
@@ -855,7 +851,7 @@
   "@contentDescription": {
     "description": "私有内容管理：description"
   },
-  "contentLanguage": "Default language",
+  "contentLanguage": "Language",
   "@contentLanguage": {
     "description": "私有内容管理：language"
   },
@@ -870,10 +866,6 @@
   "contentMore": "Load more",
   "@contentMore": {
     "description": "私有内容管理：more"
-  },
-  "contentFirst": "First page",
-  "@contentFirst": {
-    "description": "私有内容管理：first"
   },
   "contentCheckCurrentDeck": "Compare with the server’s version",
   "@contentCheckCurrentDeck": {
@@ -899,7 +891,7 @@
   "@contentInstall": {
     "description": "私有内容管理：install"
   },
-  "contentImportHint": "Choose an .apkg file or a .json deck file, or paste deck JSON. Deck files can be up to 12 MiB, and .apkg files up to 10 MiB. Cards are imported as drafts by default, and retrying won’t import them twice.",
+  "contentImportHint": "CSV or text from a spreadsheet, an Anki .apkg file, or a .json deck file. Up to 4 MiB for lists, 10 MiB for .apkg and 12 MiB for .json. Trying again won’t import cards twice.",
   "@contentImportHint": {
     "description": "私有内容管理：importHint"
   },
@@ -924,19 +916,19 @@
       }
     }
   },
-  "contentFront": "Front title",
+  "contentFront": "Front",
   "@contentFront": {
     "description": "私有内容管理：front"
   },
-  "contentFrontBody": "Front text",
+  "contentFrontBody": "More on the front (optional)",
   "@contentFrontBody": {
     "description": "私有内容管理：frontBody"
   },
-  "contentBack": "Back title",
+  "contentBack": "Back",
   "@contentBack": {
     "description": "私有内容管理：back"
   },
-  "contentBackBody": "Back text",
+  "contentBackBody": "More on the back (optional)",
   "@contentBackBody": {
     "description": "私有内容管理：backBody"
   },
@@ -984,7 +976,7 @@
   "@contentRich": {
     "description": "私有内容管理：rich"
   },
-  "contentOrigin": "Origin and method",
+  "contentOrigin": "Source and credit",
   "@contentOrigin": {
     "description": "私有内容管理：origin"
   },
@@ -2189,6 +2181,10 @@
   "@feedEnd": {
     "description": "界面文案 feedEnd"
   },
+  "offlineEnd": "You’ve finished the cards saved on this phone. Your answers are kept and will upload when you’re back online.",
+  "@offlineEnd": {
+    "description": "End of the cards that were saved for studying without a connection."
+  },
   "communityJoin": "Join to learn",
   "@communityJoin": {
     "description": "界面文案 communityJoin"
@@ -2676,9 +2672,26 @@
   "@registrationConsentTitle": {
     "description": "注册表单中告知、条款与资格确认区的标题"
   },
-  "registrationConsentPending": "Tick the three boxes and choose your region to continue.",
+  "registrationConsentPending": "Tick both boxes and choose your region to continue.",
   "@registrationConsentPending": {
     "description": "确认未完成时注册按钮下方的提示"
+  },
+  "registrationPolicyChoice": "I have read the privacy notice and accept the terms of service",
+  "@registrationPolicyChoice": {
+    "description": "One tick that records both the notice and the terms at sign-up."
+  },
+  "registrationAdultIn": "I declare that I live in this region and have reached the age of majority there: {region}",
+  "@registrationAdultIn": {
+    "description": "Declaration used when the server serves a single region.",
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "registrationConsentPendingShort": "Tick both boxes to continue.",
+  "@registrationConsentPendingShort": {
+    "description": "Shown while the two sign-up declarations are not ticked."
   },
   "registrationAgeHint": "We use these answers only to check that you can use this server. People under the age of majority and people in unsupported regions can’t sign up here.",
   "@registrationAgeHint": {
@@ -2964,7 +2977,7 @@
       }
     }
   },
-  "contentFileUnsupported": "Choose an .apkg file or a .json deck pack.",
+  "contentFileUnsupported": "Choose a .csv, .tsv, .txt, .apkg or .json file.",
   "@contentFileUnsupported": {
     "description": "Shown when the chosen import file has an unsupported extension."
   },
@@ -3057,19 +3070,6 @@
         "type": "int"
       }
     }
-  },
-  "retentionSuggested": "Your review history suggests {rate}.",
-  "@retentionSuggested": {
-    "description": "Suggested target recall computed from the learner’s own reviews.",
-    "placeholders": {
-      "rate": {
-        "type": "String"
-      }
-    }
-  },
-  "retentionUseSuggested": "Use suggestion",
-  "@retentionUseSuggested": {
-    "description": "Button that applies the suggested target recall."
   },
   "feedEmptyDailyLimit": "You’ve finished today’s new cards, and nothing is due yet.",
   "@feedEmptyDailyLimit": {
@@ -3199,6 +3199,10 @@
         "type": "String"
       }
     }
+  },
+  "studyNextDueTomorrow": "Next review: tomorrow",
+  "@studyNextDueTomorrow": {
+    "description": "The next cards are due on the next study day."
   },
   "studyPractice": "Keep practising",
   "@studyPractice": {
@@ -3330,5 +3334,200 @@
   "catalogBatchOverlap": "Has cards you already have. Add it on its own to decide.",
   "@catalogBatchOverlap": {
     "description": "Reason a deck was left out when adding several."
+  },
+  "backupTitle": "Back up or move",
+  "@backupTitle": {
+    "description": "Back up or move your cards."
+  },
+  "backupHint": "Keep a copy, or take everything to another server",
+  "@backupHint": {
+    "description": "Back up or move your cards."
+  },
+  "backupIntro": "A backup is one file with all your decks, their pictures and sound, and how well you know each card. Keep it somewhere safe, or restore it on another server, such as one you run yourself.",
+  "@backupIntro": {
+    "description": "Back up or move your cards."
+  },
+  "backupNoProgress": "This server is too old to include study progress. The backup will hold your cards only.",
+  "@backupNoProgress": {
+    "description": "Back up or move your cards."
+  },
+  "backupSave": "Save a backup",
+  "@backupSave": {
+    "description": "Back up or move your cards."
+  },
+  "backupRestore": "Restore a backup",
+  "@backupRestore": {
+    "description": "Back up or move your cards."
+  },
+  "backupStays": "Your streak, daily history and shared decks stay with this account. Your account here is not changed or deleted.",
+  "@backupStays": {
+    "description": "Back up or move your cards."
+  },
+  "backupStep": "{done} of {total}: {deck}",
+  "@backupStep": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSaved": "{decks, plural, =1{Saved 1 deck} other{Saved {decks} decks}}, with progress on {cards, plural, =1{1 card} other{{cards} cards}}.",
+  "@backupSaved": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "decks": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestored": "{decks, plural, =0{No new decks} =1{Added 1 deck} other{Added {decks} decks}}. Progress is back on {cards, plural, =1{1 card} other{{cards} cards}}.",
+  "@backupRestored": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "decks": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "int"
+      }
+    }
+  },
+  "backupAlreadyHere": "{decks, plural, =1{1 deck was already here and was} other{{decks} decks were already here and were}} not added again.",
+  "@backupAlreadyHere": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "decks": {
+        "type": "int"
+      }
+    }
+  },
+  "backupWithoutMedia": "Saved without pictures and sound, because they are too large: {decks}",
+  "@backupWithoutMedia": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "decks": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailed": "Not included: {decks}",
+  "@backupFailed": {
+    "description": "Back up or move your cards.",
+    "placeholders": {
+      "decks": {
+        "type": "String"
+      }
+    }
+  },
+  "backupInterrupted": "This stopped partway. Check your connection and try again. Restoring the same file continues where it stopped.",
+  "@backupInterrupted": {
+    "description": "Back up or move your cards."
+  },
+  "backupUnreadable": "This isn’t a Memoswish backup, or the file is damaged.",
+  "@backupUnreadable": {
+    "description": "Back up or move your cards."
+  },
+  "backupNewer": "This backup was made by a newer version of Memoswish. Update the app, then try again.",
+  "@backupNewer": {
+    "description": "Back up or move your cards."
+  },
+  "reminderTitle": "Daily reminder",
+  "@reminderTitle": {
+    "description": "Daily study reminder."
+  },
+  "reminderHint": "Only on days you haven’t studied yet",
+  "@reminderHint": {
+    "description": "Daily study reminder."
+  },
+  "reminderBlocked": "Notifications are off for Memoswish. Turn them on in your phone’s settings.",
+  "@reminderBlocked": {
+    "description": "Daily study reminder."
+  },
+  "reminderTime": "Reminder time",
+  "@reminderTime": {
+    "description": "Daily study reminder."
+  },
+  "reminderNotification": "Your cards for today are ready.",
+  "@reminderNotification": {
+    "description": "Daily study reminder."
+  },
+  "updateTitle": "Memoswish {version} is out",
+  "@updateTitle": {
+    "description": "Notice about a newer app version.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateHint": "Get the new version from the website. Your cards and progress stay as they are.",
+  "@updateHint": {
+    "description": "Notice about a newer app version."
+  },
+  "communityShare": "Share deck",
+  "@communityShare": {
+    "description": "Finding and sharing community decks."
+  },
+  "catalogSort": "Order",
+  "@catalogSort": {
+    "description": "Finding and sharing community decks."
+  },
+  "catalogSortPopular": "Popular",
+  "@catalogSortPopular": {
+    "description": "Finding and sharing community decks."
+  },
+  "catalogSortNewest": "Newest",
+  "@catalogSortNewest": {
+    "description": "Finding and sharing community decks."
+  },
+  "contentFileEncoding": "The text in this file can’t be read. In your spreadsheet app, save it as “CSV UTF-8” and choose it again.",
+  "@contentFileEncoding": {
+    "description": "Making and importing cards."
+  },
+  "contentImportJson": "Paste a deck as JSON",
+  "@contentImportJson": {
+    "description": "Making and importing cards."
+  },
+  "contentLanguageCode": "Language code, such as en-US",
+  "@contentLanguageCode": {
+    "description": "Making and importing cards."
+  },
+  "contentTwoWay": "Study both ways",
+  "@contentTwoWay": {
+    "description": "Making and importing cards."
+  },
+  "contentTwoWayHint": "Adds a second card that shows the back first.",
+  "@contentTwoWayHint": {
+    "description": "Making and importing cards."
+  },
+  "contentSaveAnother": "Save and add another",
+  "@contentSaveAnother": {
+    "description": "Making and importing cards."
+  },
+  "contentSavedNext": "Saved. Here’s the next card.",
+  "@contentSavedNext": {
+    "description": "Making and importing cards."
+  },
+  "contentPasteSplit": "They’ll be split into {decks} decks of up to {count} cards.",
+  "@contentPasteSplit": {
+    "description": "Making and importing cards.",
+    "placeholders": {
+      "decks": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

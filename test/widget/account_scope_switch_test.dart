@@ -485,6 +485,8 @@ void main() {
     final oldPlayers = players.players.values.toList();
     expect(container.read(feedControllerProvider).selectedDeckId, 'a-deck');
     feed.onStudyPageVisible(view.currentIndex, entry, generation: feed.viewportGeneration);
+    // 看过答案才算学过这张卡片，离开时照常保存。
+    feed.onFlipped(view.currentIndex, toBack: true);
     clock.advance(const Duration(seconds: 1));
     final oldQueue = container.read(feedbackQueueStoreProvider);
     final oldScope = container.read(accountScopeProvider)!;

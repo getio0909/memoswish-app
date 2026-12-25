@@ -377,14 +377,8 @@ abstract class AppLocalizations {
   /// 界面文案 displayName
   ///
   /// In zh, this message translates to:
-  /// **'昵称 / 显示名'**
+  /// **'你的称呼'**
   String get displayName;
-
-  /// 界面文案 tenantName
-  ///
-  /// In zh, this message translates to:
-  /// **'工作区名称（可选）'**
-  String get tenantName;
 
   /// 界面文案 connecting
   ///
@@ -1313,7 +1307,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：language
   ///
   /// In zh, this message translates to:
-  /// **'默认语言'**
+  /// **'语言'**
   String get contentLanguage;
 
   /// 私有内容管理：createAction
@@ -1333,12 +1327,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加载更多'**
   String get contentMore;
-
-  /// 私有内容管理：first
-  ///
-  /// In zh, this message translates to:
-  /// **'第一页'**
-  String get contentFirst;
 
   /// 私有内容管理：checkCurrentDeck
   ///
@@ -1379,7 +1367,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：importHint
   ///
   /// In zh, this message translates to:
-  /// **'选择 .apkg 文件或 .json 卡组文件，也可以粘贴卡组 JSON。卡组文件最大 12 MiB，.apkg 文件最大 10 MiB。默认导入为草稿，重试不会重复导入。'**
+  /// **'可选表格导出的 CSV 或文本、Anki 的 .apkg 文件，或 .json 卡组文件。清单最大 4 MiB，.apkg 最大 10 MiB，.json 最大 12 MiB。重试不会重复导入。'**
   String get contentImportHint;
 
   /// 私有内容管理：importDraft
@@ -1409,25 +1397,25 @@ abstract class AppLocalizations {
   /// 私有内容管理：front
   ///
   /// In zh, this message translates to:
-  /// **'正面标题'**
+  /// **'正面'**
   String get contentFront;
 
   /// 私有内容管理：frontBody
   ///
   /// In zh, this message translates to:
-  /// **'正面正文'**
+  /// **'正面补充（可选）'**
   String get contentFrontBody;
 
   /// 私有内容管理：back
   ///
   /// In zh, this message translates to:
-  /// **'背面标题'**
+  /// **'背面'**
   String get contentBack;
 
   /// 私有内容管理：backBody
   ///
   /// In zh, this message translates to:
-  /// **'背面正文'**
+  /// **'背面补充（可选）'**
   String get contentBackBody;
 
   /// 私有内容管理：draft
@@ -1499,7 +1487,7 @@ abstract class AppLocalizations {
   /// 私有内容管理：origin
   ///
   /// In zh, this message translates to:
-  /// **'来源与方法'**
+  /// **'来源与署名'**
   String get contentOrigin;
 
   /// 私有内容管理：claims
@@ -2996,6 +2984,12 @@ abstract class AppLocalizations {
   /// **'暂时刷完了。'**
   String get feedEnd;
 
+  /// End of the cards that were saved for studying without a connection.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机上保存的卡片已经学完。你的答案已存好，联网后会自动上传。'**
+  String get offlineEnd;
+
   /// 界面文案 communityJoin
   ///
   /// In zh, this message translates to:
@@ -3599,8 +3593,26 @@ abstract class AppLocalizations {
   /// 确认未完成时注册按钮下方的提示
   ///
   /// In zh, this message translates to:
-  /// **'勾选以上三项并选择所在地区后即可注册。'**
+  /// **'勾选以上两项并选择所在地区后即可注册。'**
   String get registrationConsentPending;
+
+  /// One tick that records both the notice and the terms at sign-up.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已阅读隐私告知，并接受服务条款'**
+  String get registrationPolicyChoice;
+
+  /// Declaration used when the server serves a single region.
+  ///
+  /// In zh, this message translates to:
+  /// **'我自述居住在“{region}”，并已达到当地的成年年龄'**
+  String registrationAdultIn(String region);
+
+  /// Shown while the two sign-up declarations are not ticked.
+  ///
+  /// In zh, this message translates to:
+  /// **'勾选以上两项后即可注册。'**
+  String get registrationConsentPendingShort;
 
   /// 注册表单中年龄与地区自述的用途说明
   ///
@@ -3965,7 +3977,7 @@ abstract class AppLocalizations {
   /// Shown when the chosen import file has an unsupported extension.
   ///
   /// In zh, this message translates to:
-  /// **'请选择 .apkg 文件或 .json 卡组包。'**
+  /// **'请选择 .csv、.tsv、.txt、.apkg 或 .json 文件。'**
   String get contentFileUnsupported;
 
   /// Shown when the chosen import file could not be read.
@@ -4075,18 +4087,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'今天已学 {count} 张新卡'**
   String dailyNewToday(int count);
-
-  /// Suggested target recall computed from the learner’s own reviews.
-  ///
-  /// In zh, this message translates to:
-  /// **'根据你的复习记录，建议设为 {rate}。'**
-  String retentionSuggested(String rate);
-
-  /// Button that applies the suggested target recall.
-  ///
-  /// In zh, this message translates to:
-  /// **'采用建议'**
-  String get retentionUseSuggested;
 
   /// Empty feed text when a daily new-card limit has been reached.
   ///
@@ -4232,6 +4232,12 @@ abstract class AppLocalizations {
   /// **'下次复习：{when}'**
   String studyNextDue(String when);
 
+  /// The next cards are due on the next study day.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次复习：明天'**
+  String get studyNextDueTomorrow;
+
   /// Practises cards that are not due yet. Each answer still counts as a review.
   ///
   /// In zh, this message translates to:
@@ -4363,6 +4369,216 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'和你已有的卡片重复，请单独加入再决定。'**
   String get catalogBatchOverlap;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份或搬家'**
+  String get backupTitle;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'留一份备份，或把全部内容搬到另一个服务器'**
+  String get backupHint;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份是一个文件，包含你的全部卡组、图片、声音，以及每张卡片记得有多牢。可以妥善保存，也可以在另一个服务器上恢复，例如你自己运行的服务器。'**
+  String get backupIntro;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个服务器版本较旧，备份只包含卡片，不包含学习进度。'**
+  String get backupNoProgress;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存备份'**
+  String get backupSave;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复备份'**
+  String get backupRestore;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续天数、每日记录和你分享的卡组留在这个账户里。这个账户不会被更改或删除。'**
+  String get backupStays;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {done} 个，共 {total} 个：{deck}'**
+  String backupStep(int done, int total, String deck);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {decks} 个卡组，其中 {cards} 张卡片带有学习进度。'**
+  String backupSaved(int decks, int cards);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {decks} 个卡组，{cards} 张卡片恢复了学习进度。'**
+  String backupRestored(int decks, int cards);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {decks} 个卡组这里已经有了，没有重复添加。'**
+  String backupAlreadyHere(int decks);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片和声音太大，以下卡组只保存了文字：{decks}'**
+  String backupWithoutMedia(String decks);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有包含：{decks}'**
+  String backupFailed(String decks);
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'中途停下了。请检查网络后重试。再次恢复同一个文件会接着完成。'**
+  String get backupInterrupted;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是 Memoswish 的备份，或者文件已损坏。'**
+  String get backupUnreadable;
+
+  /// Back up or move your cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个备份来自更新版本的 Memoswish。请先更新 App 再试。'**
+  String get backupNewer;
+
+  /// Daily study reminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日提醒'**
+  String get reminderTitle;
+
+  /// Daily study reminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'只在当天还没学习时提醒'**
+  String get reminderHint;
+
+  /// Daily study reminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机设置中关闭了 Memoswish 的通知，请先打开。'**
+  String get reminderBlocked;
+
+  /// Daily study reminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒时间'**
+  String get reminderTime;
+
+  /// Daily study reminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的卡片准备好了。'**
+  String get reminderNotification;
+
+  /// Notice about a newer app version.
+  ///
+  /// In zh, this message translates to:
+  /// **'Memoswish {version} 已发布'**
+  String updateTitle(String version);
+
+  /// Notice about a newer app version.
+  ///
+  /// In zh, this message translates to:
+  /// **'从网站下载新版本，卡片和学习进度保持不变。'**
+  String get updateHint;
+
+  /// Finding and sharing community decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享卡组'**
+  String get communityShare;
+
+  /// Finding and sharing community decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'排列方式'**
+  String get catalogSort;
+
+  /// Finding and sharing community decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多人学'**
+  String get catalogSortPopular;
+
+  /// Finding and sharing community decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新'**
+  String get catalogSortNewest;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取这个文件里的文字。请在表格软件中另存为“CSV UTF-8”，再重新选择。'**
+  String get contentFileEncoding;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴 JSON 卡组'**
+  String get contentImportJson;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'语言代码，例如 en-US'**
+  String get contentLanguageCode;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'双向学习'**
+  String get contentTwoWay;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'再加一张先显示背面的卡片。'**
+  String get contentTwoWayHint;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并继续添加'**
+  String get contentSaveAnother;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存，继续写下一张。'**
+  String get contentSavedNext;
+
+  /// Making and importing cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'会分成 {decks} 个卡组，每个最多 {count} 张。'**
+  String contentPasteSplit(int decks, int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

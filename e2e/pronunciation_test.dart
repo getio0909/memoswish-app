@@ -138,7 +138,7 @@ void main() {
   });
 
   for (final attempt in ['baseline', 'pronunciation', 'missingVoice']) {
-    test('two completed narration loops still yield Hard and a star with $attempt', () async {
+    test('repeated narration counts as an ordinary review and never adds a favorite with $attempt', () async {
       final deck = await api.createContentDeck('Narration feedback $attempt', '', 'en-US');
       await api.saveContentCard(
         CardSave(
@@ -205,8 +205,8 @@ void main() {
       );
       expect(ack.accepted, 1);
       final history = await api.reviewHistory(const LibraryQuery(limit: 100));
-      expect(history.items.singleWhere((review) => review.eventId == event.eventId).rating, 2);
-      expect((await api.library(LibraryQuery(cardId: item.card.id))).items.single.favorite.starred, isTrue);
+      expect(history.items.singleWhere((review) => review.eventId == event.eventId).rating, 3);
+      expect((await api.library(LibraryQuery(cardId: item.card.id))).items.single.favorite.starred, isFalse);
     });
   }
 }

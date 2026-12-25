@@ -16,13 +16,11 @@ class ControlsApi extends MemoswishApi {
   final actions = <CardControlCommand>[];
   final cursors = <String?>[];
   int? newCardsPerDay, newCardsToday;
-  double? recommendedRetention;
   Completer<void>? gate, pageGate;
   @override
   Future<LearnerPreferences> learnerPreferences() async => LearnerPreferences(
     revision: revision,
     effectiveRetention: 0.9,
-    recommendedRetention: recommendedRetention,
     newCardsPerDay: newCardsPerDay,
     newCardsToday: newCardsToday,
   );
@@ -166,7 +164,6 @@ void main() {
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
     expect(find.text('New cards per day'), findsNothing);
-    expect(find.byKey(const ValueKey('use-suggested-retention')), findsNothing);
 
     // 从未设置过上限时也要能开启。
     api.newCardsToday = 0;
@@ -177,8 +174,7 @@ void main() {
 
     api
       ..newCardsPerDay = 12
-      ..newCardsToday = 3
-      ..recommendedRetention = 0.86;
+      ..newCardsToday = 3;
     await tapReload(tester);
     await tester.pumpAndSettle();
     expect(find.text('3 new cards today'), findsOneWidget);
@@ -196,12 +192,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('daily-new-none')));
     await tester.pumpAndSettle();
     expect(api.mutations.last.toJson(), containsPair('new_cards_per_day', null));
-
-    final suggestion = find.byKey(const ValueKey('use-suggested-retention'));
-    await tester.ensureVisible(suggestion);
-    await tester.tap(suggestion);
-    await tester.pumpAndSettle();
-    expect(api.mutations.last.toJson(), {'expected_revision': 2, 'desired_retention': 0.86});
   });
   testWidgets('lost response stays unsaved and disabled until explicit reload', (tester) async {
     final api = ControlsApi()

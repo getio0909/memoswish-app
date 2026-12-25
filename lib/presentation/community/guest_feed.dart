@@ -194,7 +194,9 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                 ),
         );
     widget.onConnect();
-    if (action != null) unawaited(ref.read(connectControllerProvider.notifier).discoverPublicServer());
+    // 访客看的就是公共服务器的内容，直接打开它的表单。想加入或关注卡组的多半还没有账户，先显示注册。
+    final register = action != null && action != CommunityAction.reportCard;
+    unawaited(ref.read(connectControllerProvider.notifier).discoverPublicServer(register: register));
   }
 
   void _connectCardReport(CommunityCardTarget target) => _connectFor(

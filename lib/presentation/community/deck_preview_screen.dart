@@ -293,6 +293,23 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
         leading: _moderating ? const IconButton(onPressed: null, icon: BackButtonIcon()) : null,
         actions: [
           if (deck != null)
+            IconButton(
+              key: const ValueKey('share-deck'),
+              style: ReadingLayout.buttonStyle,
+              tooltip: s.communityShare,
+              onPressed: _busy
+                  ? null
+                  : () => _run(() {
+                      final repo = ref.read(guest ? guestRepositoryProvider : communityRepositoryProvider);
+                      return ref.read(communityLinkSharerProvider)(
+                        context,
+                        deck.snapshot.title,
+                        repo.shareLink(deck.publicDeckId),
+                      );
+                    }),
+              icon: const Icon(Icons.share_outlined),
+            ),
+          if (deck != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: ReadingLayout.gap),
               child: IconButton(

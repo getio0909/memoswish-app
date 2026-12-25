@@ -277,14 +277,6 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
                 onPressed: busy || failed ? null : () => _setRetention(p, value),
                 child: Text(s.controlsSave),
               ),
-              if (p.recommendedRetention case final recommended? when recommended != p.effectiveRetention) ...[
-                Text(s.retentionSuggested(s.hitRate(recommended)), style: help),
-                OutlinedButton(
-                  key: const ValueKey('use-suggested-retention'),
-                  onPressed: busy || failed ? null : () => _setRetention(p, recommended),
-                  child: Text(s.retentionUseSuggested),
-                ),
-              ],
               TextButton(
                 onPressed: busy || failed ? null : () => _setRetention(p, null),
                 child: Text(s.controlsDefault),

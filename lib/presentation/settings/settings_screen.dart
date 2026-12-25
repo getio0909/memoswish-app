@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../account/account_screen.dart';
+import '../account/backup_screen.dart';
 import '../ai/ai_settings_screen.dart';
 import '../appearance/appearance_settings.dart';
 import '../audio/pronunciation.dart';
@@ -22,10 +23,12 @@ import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
 import '../privacy/privacy_screen.dart';
 import '../providers.dart';
+import 'app_update.dart';
 import 'app_version.dart';
 import 'card_text_size_tile.dart';
 import 'learning_controls_screen.dart';
 import 'server_info_provider.dart';
+import 'study_reminder_tile.dart';
 
 /// 设置页。
 class SettingsScreen extends ConsumerWidget {
@@ -90,6 +93,15 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () =>
                       Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const AccountScreen())),
                 ),
+              if (session.mode != ConnectionMode.demo)
+                ListTile(
+                  key: const ValueKey('backup-entry'),
+                  title: Text(strings.backupTitle),
+                  subtitle: Text(strings.backupHint),
+                  leading: const Icon(Icons.drive_file_move_outlined),
+                  onTap: () =>
+                      Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const BackupScreen())),
+                ),
               ListTile(
                 key: const ValueKey('privacy-settings'),
                 title: Text(strings.privacyTitle),
@@ -153,6 +165,7 @@ class SettingsScreen extends ConsumerWidget {
                     Navigator.of(context)
                         .push(motionPageRoute<void>(context, builder: (_) => const AiSettingsScreen())),
               ),
+              const StudyReminderTile(),
               const CardTextSizeTile(),
               if (supportsPronunciation) ...[
                 SwitchListTile(
@@ -232,6 +245,7 @@ class SettingsScreen extends ConsumerWidget {
                   semanticsLabel: strings.slogan,
                 ),
               ),
+              const AppUpdateTile(),
               const AppVersionTile(),
               ListTile(
                 leading: const Icon(Icons.dns_outlined),

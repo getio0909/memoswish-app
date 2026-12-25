@@ -37,8 +37,7 @@ const double _sectionGap = 24;
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _enterCustomUrl = false;
-  bool _noticeAccepted = false;
-  bool _termsAccepted = false;
+  bool _policyAccepted = false;
   bool _adultDeclared = false;
   bool _showPassword = false;
 
@@ -55,7 +54,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _displayName = TextEditingController();
-  final TextEditingController _tenantName = TextEditingController();
 
   @override
   void initState() {
@@ -69,7 +67,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     _email.dispose();
     _password.dispose();
     _displayName.dispose();
-    _tenantName.dispose();
     super.dispose();
   }
 
@@ -78,7 +75,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     _email.clear();
     _password.clear();
     _displayName.clear();
-    _tenantName.clear();
     setState(() => _enterCustomUrl = custom);
   }
 
@@ -94,8 +90,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           _attempted = false;
           _submitted = false;
           _autofillPending = false;
-          _noticeAccepted = false;
-          _termsAccepted = false;
+          _policyAccepted = false;
           _adultDeclared = false;
           _adultRegion = null;
         });
@@ -111,8 +106,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final state = ref.watch(connectControllerProvider);
     final policy = state.privacyPolicy;
     final needsConsent = state.isRegister && policy?.hosted == true;
-    final eligibleRegion = policy?.allowedRegions.contains(_adultRegion) == true ? _adultRegion : null;
-    final consent = needsConsent && _noticeAccepted && _termsAccepted && _adultDeclared && eligibleRegion != null
+    // 只开放一个地区时，声明里直接写明该地区，不再要求选择。
+    final onlyRegion = needsConsent && policy!.allowedRegions.length == 1 ? policy.allowedRegions.single : null;
+    final eligibleRegion = onlyRegion ?? (policy?.allowedRegions.contains(_adultRegion) == true ? _adultRegion : null);
+    final consent = needsConsent && _policyAccepted && _adultDeclared && eligibleRegion != null
         ? RegistrationConsent(
             noticeVersion: policy!.noticeVersion,
             termsVersion: policy.termsVersion,
@@ -341,18 +338,12 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                           TextField(
                             key: const ValueKey('display-name-field'),
                             controller: _displayName,
-                            textInputAction: TextInputAction.next,
+                            textInputAction: TextInputAction.done,
                             autofillHints: const [AutofillHints.name],
                             onChanged: (_) {
                               if (_attempted) setState(() {});
                             },
                             decoration: InputDecoration(labelText: strings.displayName, errorText: nameError),
-                          ),
-                          const SizedBox(height: _fieldGap),
-                          TextField(
-                            key: const ValueKey('tenant-name-field'),
-                            controller: _tenantName,
-                            decoration: InputDecoration(labelText: strings.tenantName),
                           ),
                         ],
                       ],
@@ -365,53 +356,49 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     Text(strings.policyVersions(policy.noticeVersion, policy.termsVersion), style: secondaryText),
                     const SizedBox(height: 4),
                     _consentCheck(
-                      key: const ValueKey('registration-notice'),
-                      label: strings.privacyNoticeChoice,
-                      value: _noticeAccepted,
-                      onChanged: state.busy ? null : (value) => setState(() => _noticeAccepted = value),
-                    ),
-                    _consentCheck(
-                      key: const ValueKey('registration-terms'),
-                      label: strings.privacyTermsChoice,
-                      value: _termsAccepted,
-                      onChanged: state.busy ? null : (value) => setState(() => _termsAccepted = value),
+                      key: const ValueKey('registration-policy'),
+                      label: strings.registrationPolicyChoice,
+                      value: _policyAccepted,
+                      onChanged: state.busy ? null : (value) => setState(() => _policyAccepted = value),
                     ),
                     _consentCheck(
                       key: const ValueKey('registration-adult'),
-                      label: strings.privacyAdult,
+                      label: onlyRegion == null ? strings.privacyAdult : strings.registrationAdultIn(onlyRegion),
                       value: _adultDeclared,
                       onChanged: state.busy ? null : (value) => setState(() => _adultDeclared = value),
                     ),
-                    const SizedBox(height: _fieldGap),
-                    InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: strings.regionLabel,
-                        contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                      ),
-                      // 标签始终上浮，未选择时由下拉的提示文字说明要做什么。
-                      isEmpty: false,
-                      child: DropdownButtonHideUnderline(
-                        child: MotionDropdown<String>(
-                          key: const ValueKey('registration-region'),
-                          itemHeight: null,
-                          isExpanded: true,
-                          value: eligibleRegion,
-                          hint: Text(
-                            strings.privacyRegion,
-                            style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                    if (onlyRegion == null) ...[
+                      const SizedBox(height: _fieldGap),
+                      InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: strings.regionLabel,
+                          contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                        ),
+                        // 标签始终上浮，未选择时由下拉的提示文字说明要做什么。
+                        isEmpty: false,
+                        child: DropdownButtonHideUnderline(
+                          child: MotionDropdown<String>(
+                            key: const ValueKey('registration-region'),
+                            itemHeight: null,
+                            isExpanded: true,
+                            value: eligibleRegion,
+                            hint: Text(
+                              strings.privacyRegion,
+                              style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                            items: [
+                              for (final region in policy.allowedRegions)
+                                DropdownMenuItem(
+                                  value: region,
+                                  // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
+                                  child: Text(region, style: theme.textTheme.bodyLarge),
+                                ),
+                            ],
+                            onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
                           ),
-                          items: [
-                            for (final region in policy.allowedRegions)
-                              DropdownMenuItem(
-                                value: region,
-                                // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
-                                child: Text(region, style: theme.textTheme.bodyLarge),
-                              ),
-                          ],
-                          onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 8),
                     Text(strings.registrationAgeHint, style: secondaryText),
                   ],
@@ -440,7 +427,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                                 email: email,
                                 password: _password.text,
                                 displayName: _displayName.text,
-                                tenantName: _tenantName.text,
                                 consent: consent,
                               );
                             } else {
@@ -454,7 +440,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   if (needsConsent && consent == null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      strings.registrationConsentPending,
+                      onlyRegion == null ? strings.registrationConsentPending : strings.registrationConsentPendingShort,
                       key: const ValueKey('registration-pending-hint'),
                       textAlign: TextAlign.center,
                       style: secondaryText,

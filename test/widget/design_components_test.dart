@@ -99,6 +99,18 @@ void main() {
     expect(reloads, 1);
   });
 
+  testWidgets('the end of the saved cards says that answers upload later', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale('en'),
+        home: Material(child: FeedEndCard(offline: true, onRefresh: null, onPrevious: null)),
+      ),
+    );
+    expect(find.textContaining('cards saved on this phone'), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
     test('${brightness.name} text and fills keep their contrast', () {
       final c = buildMemoswishTheme(brightness: brightness).colorScheme;

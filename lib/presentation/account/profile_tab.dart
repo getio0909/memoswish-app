@@ -10,6 +10,7 @@ import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
 import '../providers.dart';
+import '../settings/app_update.dart';
 import '../settings/settings_screen.dart';
 import 'access_screen.dart';
 import 'mcp_help_screen.dart';
@@ -46,6 +47,7 @@ class ProfileTab extends ConsumerWidget {
       body: ScreenList(
         compactTiles: true,
         children: [
+          if (ref.watch(appUpdateProvider) != null) const SectionCard(children: [AppUpdateTile()]),
           SectionCard(
             padding: const EdgeInsets.all(16),
             spacing: 12,
