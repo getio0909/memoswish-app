@@ -47,6 +47,7 @@ class StudyBackup {
   static const _cardsPerPack = 500;
   static const _bytesPerPack = 6 * 1024 * 1024;
   static const _titleLimit = 200;
+  static final _partSuffix = RegExp(r' \(\d+/\d+\)$');
 
   /// 第一行是文件说明，之后每行一个卡组。
   Stream<String> save(DateTime now, BackupSummary summary, void Function(BackupStep step) onStep) async* {
@@ -220,10 +221,19 @@ class StudyBackup {
   /// 已有的卡组不重复导入，只补上进度；复习过的卡片保持这里的进度。
   Future<BackupSummary> restore(Stream<String> lines, void Function(BackupStep step) onStep) async {
     final summary = BackupSummary();
-    final existing = <(String, int), List<Deck>>{};
+    final existing = <String, List<Deck>>{};
     for (final deck in await _repository.decks()) {
-      (existing[(deck.title.trim(), deck.cardCount)] ??= []).add(deck);
+      (existing[deck.title.trim()] ??= []).add(deck);
     }
+    // 一个大卡组的几个部分依次对照同一个卡组，只读取一次。
+    (String, Map<String, List<String>>)? lastRead;
+    Future<Map<String, List<String>>> cardsOf(Deck deck) async {
+      if (lastRead case (final id, final cards) when id == deck.id) return cards;
+      final cards = await _cardsByText(deck);
+      lastRead = (deck.id, cards);
+      return cards;
+    }
+
     var total = 0;
     var index = -1;
     await for (final line in lines) {
@@ -248,7 +258,9 @@ class StudyBackup {
       }
       onStep((done: index - 1, total: math.max(total, index), deck: title));
       try {
-        final known = await _findExisting(existing[(title.trim(), count)] ?? const [], pack);
+        final name = title.trim();
+        final candidates = [...?existing[name], ...?existing[name.replaceFirst(_partSuffix, '')]];
+        final known = await _findExisting({...candidates}, pack, cardsOf);
         // 编号取自内容，中断后再选同一个文件不会多出一份。
         final requestId = 'backup-${crypto.sha256.convert(utf8.encode(line))}'.substring(0, 48);
         final deck = known?.deck ?? await _import(pack, requestId, count);
@@ -264,28 +276,40 @@ class StudyBackup {
     return summary;
   }
 
-  /// 同名同数量的卡组里至少一半卡片内容相同，才算同一个；返回备份内 ID 到这里的 ID。
-  Future<({Deck deck, Map<String, String> ids})?> _findExisting(List<Deck> candidates, JsonMap pack) async {
+  /// 备份里至少一半卡片在同名卡组中有内容相同的卡片，才算同一个；返回备份内 ID 到这里的 ID。
+  static Future<({Deck deck, Map<String, String> ids})?> _findExisting(
+    Set<Deck> candidates,
+    JsonMap pack,
+    Future<Map<String, List<String>>> Function(Deck deck) cardsOf,
+  ) async {
     if (candidates.isEmpty) return null;
-    final saved = asJsonList(asJsonMap(pack['content'])['cards']).map(asJsonMap).toList();
+    final saved = [
+      for (final card in asJsonList(asJsonMap(pack['content'])['cards']).map(asJsonMap))
+        (id: card.reqString('id'), text: _textOf(card)),
+    ];
     for (final deck in candidates) {
-      final here = <String, List<String>>{};
-      for (var offset = 0; ;) {
-        final page = await _repository.cards(deck.id, offset: offset);
-        if (page.isEmpty) break;
-        for (final card in page) {
-          (here[_textOf(card.toJson())] ??= []).add(card.id);
-        }
-        offset += page.length;
-      }
+      final here = await cardsOf(deck);
       final ids = <String, String>{};
+      final used = <String, int>{};
       for (final card in saved) {
-        final same = here[_textOf(card)];
-        if (same != null && same.isNotEmpty) ids[card.reqString('id')] = same.removeAt(0);
+        final index = used.update(card.text, (count) => count + 1, ifAbsent: () => 0);
+        if (here[card.text]?.elementAtOrNull(index) case final id?) ids[card.id] = id;
       }
       if (ids.length * 2 >= saved.length) return (deck: deck, ids: ids);
     }
     return null;
+  }
+
+  Future<Map<String, List<String>>> _cardsByText(Deck deck) async {
+    final cards = <String, List<String>>{};
+    for (var offset = 0; ;) {
+      final page = await _repository.cards(deck.id, offset: offset);
+      if (page.isEmpty) return cards;
+      for (final card in page) {
+        (cards[_textOf(card.toJson())] ??= []).add(card.id);
+      }
+      offset += page.length;
+    }
   }
 
   /// 卡片两面的文字，不含图片和声音；用来认出内容相同的卡片。

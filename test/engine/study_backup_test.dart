@@ -328,6 +328,26 @@ void main() {
     expect(to.saved.keys, isNot(contains('other')));
   });
 
+  test('a deck saved in parts or changed since is found on the same server', () async {
+    final server = _Server()
+      ..add('big', 'Big', [for (var i = 0; i < 501; i++) _card('c$i')])
+      ..add('verbs', 'Verbs', [_card('v1'), _card('v2'), _card('v3')])
+      ..tooLarge.add('big');
+    server.saved['big'] = const DeckProgress(
+      cardCount: 501,
+      cards: [CardProgress(cardId: 'c500', position: 500, starred: true)],
+    );
+    final (lines, _) = await save(server);
+    server.held['verbs']!
+      ..removeAt(0)
+      ..add(_card('v4'))
+      ..add(_card('v5'));
+    final restored = await StudyBackup(server).restore(Stream.fromIterable(lines), (_) {});
+    expect((restored.decks, restored.alreadyHere, server.requests.length), (0, 3, 0));
+    expect(server.saved['big']!.cards.single.cardId, 'c500');
+    expect(server.held.keys, ['big', 'verbs']);
+  });
+
   test('an interrupted restore finishes its drafts and paused decks the next time', () async {
     final from = _Server()
       ..add('verbs', 'Verbs', [_card('c1'), _card('c2', publication: 'draft')])
