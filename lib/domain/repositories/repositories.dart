@@ -43,6 +43,18 @@ abstract interface class FeedRepository {
     String? deckId,
   });
 
+  /// `GET /v1/feed?mode=practice`。提前练习未到期的卡片，不缓存。
+  Future<RepositoryResult<FeedPage>> fetchPractice({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+    String? deckId,
+  });
+
+  /// `GET /v1/feed?mode=discover`。只浏览社区预览，不缓存，也不产生复习。
+  Future<RepositoryResult<FeedPage>> fetchDiscover({String? sessionId, String? cursor, String? requestId, int? limit});
+
   /// `GET /v1/decks`（获取卡组列表）。
   Future<RepositoryResult<List<Deck>>> fetchDecks();
 

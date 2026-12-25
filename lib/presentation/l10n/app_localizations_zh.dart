@@ -1176,7 +1176,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communitySignIn => '登录或注册';
 
   @override
-  String get communityOwn => '只看自己的知识';
+  String get communityOwn => '隐藏社区';
 
   @override
   String get communityAdded => '已加入我的学习';
@@ -1333,7 +1333,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get communityOwnHint => '在学习信息流中隐藏社区预览。';
+  String get communityOwnHint => '不再显示社区卡组和卡片。已加入的卡组仍在学习中。';
 
   @override
   String get communityAttribution => '社区作品署名';
@@ -2251,4 +2251,121 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiTaskUnavailable => '此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。';
+
+  @override
+  String get communityBrowse => '浏览社区卡片';
+
+  @override
+  String get communityBrowseEmpty => '社区卡片都看过了，过些时候再来看看。';
+
+  @override
+  String get communityBrowseBack => '回到我的卡片';
+
+  @override
+  String get studyListEmpty => '还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。';
+
+  @override
+  String studyListCounts(int due, int fresh) {
+    return '到期 $due · 新卡 $fresh';
+  }
+
+  @override
+  String get studyListLeaveOut => '移出全部卡组';
+
+  @override
+  String get studyListInclude => '加回全部卡组';
+
+  @override
+  String get studyListExcluded => '不在全部卡组中';
+
+  @override
+  String get studyDone => '现在都学完了';
+
+  @override
+  String studyNextDue(String when) {
+    return '下次复习：$when';
+  }
+
+  @override
+  String get studyPractice => '继续练习';
+
+  @override
+  String get studyPracticeHint => '练习的是还没到期的卡片，作答仍会计入复习。';
+
+  @override
+  String get practiceDone => '每张卡片都练过了';
+
+  @override
+  String get practiceBack => '回到学习';
+
+  @override
+  String studyTodayReviews(int count) {
+    return '今天复习了 $count 次';
+  }
+
+  @override
+  String studyLeft(int count) {
+    return '剩 $count 张';
+  }
+
+  @override
+  String studyLeftLabel(int count) {
+    return '还有 $count 张要学';
+  }
+
+  @override
+  String get swipeReleaseNext => '松手看下一张';
+
+  @override
+  String get swipeReleasePrevious => '松手回到上一张';
+
+  @override
+  String get undoAnswer => '撤销刚才的作答';
+
+  @override
+  String get studyCreateOrImport => '创建或导入卡片';
+
+  @override
+  String get catalogAdded => '已加入';
+
+  @override
+  String get catalogSelect => '选择多个卡组';
+
+  @override
+  String get catalogPick => '选择';
+
+  @override
+  String catalogSelected(int count) {
+    return '已选 $count 个';
+  }
+
+  @override
+  String catalogAddSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '加入 $count 个卡组', zero: '加入卡组');
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogAdding => '正在加入…';
+
+  @override
+  String catalogSelectLimit(int count) {
+    return '一次最多加入 $count 个卡组。';
+  }
+
+  @override
+  String catalogBatchAdded(int count) {
+    return '已加入 $count 个卡组';
+  }
+
+  @override
+  String catalogBatchPartial(int added, int total) {
+    return '已加入 $added 个，共选 $total 个。其余的仍在选择中。';
+  }
+
+  @override
+  String get catalogBatchNone => '没有加入任何卡组，仍保留选择。';
+
+  @override
+  String get catalogBatchOverlap => '和你已有的卡片重复，请单独加入再决定。';
 }

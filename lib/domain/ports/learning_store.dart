@@ -27,6 +27,9 @@ abstract interface class LearningOutbox implements FeedbackQueueStore {
   Future<List<QueuedFeedback>> pendingBatch({String? afterEventId, int limit = 200});
   Future<void> settle(List<QueuedFeedback> items, FeedbackAck ack);
   Future<void> block(List<QueuedFeedback> items);
+
+  /// 删除一条从未上传的答案；已经不在待上传状态时返回 false。
+  Future<bool> retract(QueuedFeedback item);
   Future<List<DeliveryStatus>> deliveryStatus();
   Future<void> erase();
   Future<void> retire();

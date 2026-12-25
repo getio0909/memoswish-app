@@ -259,6 +259,17 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as HiddenCardsPage).toJson(),
     schema: 'hidden-cards-page',
   ),
+  'study-list.json': (parse: StudyList.fromJson, encode: (o) => (o as StudyList).toJson(), schema: 'study-list'),
+  'study-deck-command.json': (
+    parse: StudyDeckCommand.fromJson,
+    encode: (o) => (o as StudyDeckCommand).toJson(),
+    schema: 'study-deck-command',
+  ),
+  'study-deck-control.json': (
+    parse: StudyDeckControl.fromJson,
+    encode: (o) => (o as StudyDeckControl).toJson(),
+    schema: 'study-deck-control',
+  ),
   'password-verification-request.json': (
     parse: PasswordVerificationRequest.fromJson,
     encode: (o) => (o as PasswordVerificationRequest).toJson(),
@@ -1085,10 +1096,11 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.37.0 single-user', () {
+    test('server-info.json is protocol 2.39.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.37.0');
+      expect(info.protocolVersion, '2.39.0');
       expect(info.supportsStudyInsights, isTrue);
+      expect(info.supportsStudyList, isTrue);
       expect(info.protocolMajor, 2);
       expect(info.mode, DeploymentMode.singleUser);
       expect(info.requiresLogin, isFalse);

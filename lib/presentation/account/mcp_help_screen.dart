@@ -35,7 +35,8 @@ class McpHelpScreen extends ConsumerWidget {
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: value));
           if (context.mounted && identical(ref.read(sessionProvider), session)) {
-            ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.mcpCopied)));
+            ScaffoldMessenger.of(context)
+                .showMotionSnackBar(SnackBar(content: Text(s.mcpCopied)), tone: MessageTone.success);
           }
         },
       ),

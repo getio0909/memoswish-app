@@ -13,6 +13,7 @@ import '../account/password_screen.dart';
 import '../brand_mark.dart';
 import '../community/community_providers.dart';
 import '../l10n/localization.dart';
+import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../privacy/privacy_screen.dart';
 import '../providers.dart';
@@ -544,7 +545,7 @@ class _Header extends StatelessWidget {
           style: TextStyle(
             fontSize: compact ? 28 : 40,
             height: 1.15,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             color: colors.onSurface,
           ),
         ),
@@ -552,7 +553,7 @@ class _Header extends StatelessWidget {
         Text(
           strings.slogan,
           textAlign: TextAlign.center,
-          style: TextStyle(color: colors.secondary),
+          style: TextStyle(fontSize: 16, color: colors.onSurfaceVariant),
         ),
       ],
     );
@@ -575,7 +576,7 @@ class _ServerRow extends StatelessWidget {
       padding: const EdgeInsets.only(left: 12),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
       ),
       child: Row(
         children: [

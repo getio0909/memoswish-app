@@ -104,7 +104,7 @@ class _HeartAnimState extends State<_HeartAnim> with SingleTickerProviderStateMi
           ),
         );
       },
-      child: const Icon(Icons.favorite, size: 96, color: BrandColors.accentRed),
+      child: const Icon(Icons.favorite, size: 96, color: BrandColors.red),
     );
   }
 }

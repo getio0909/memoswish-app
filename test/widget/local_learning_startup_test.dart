@@ -494,6 +494,33 @@ void main() {
     expect(fixture.requests.where((request) => request.$1 == '/v1/privacy/policy'), hasLength(checked));
   });
 
+  for (final due in [0, 1]) {
+    testWidgets('a cached card is reviewed only if it may still be waiting, with due=$due', (tester) async {
+      final fixture = StartupFixture();
+      await fixture.mount(tester);
+      expect(fixture.currentId, 'pip');
+      fixture.currentPolicy.complete(policy.toJson());
+      fixture.currentState.complete(eligible());
+      fixture.livePage.complete(
+        FeedPage.fromJson({
+          ...page('live-session', ['node', 'git']).toJson(),
+          'progress': {'due': due, 'new': 0, 'practice': 1},
+        }),
+      );
+      await fixture.tick(tester);
+      expect(fixture.currentId, 'pip');
+      await fixture.step(tester);
+      expect(fixture.currentId, 'node');
+      await fixture.step(tester);
+      expect(fixture.currentId, 'git');
+      final flush = fixture.container.read(feedbackUploaderProvider).flush(force: true);
+      await fixture.tick(tester);
+      await flush;
+      final uploaded = fixture.uploads.expand((batch) => batch.events).map((event) => event.deliveryId);
+      expect(uploaded, [if (due > 0) 'delivery-pip', 'delivery-node']);
+    });
+  }
+
   testWidgets('cached offline start keeps the shell and holds all uploads', (tester) async {
     final fixture = StartupFixture();
     await fixture.mount(tester);
@@ -883,7 +910,7 @@ void main() {
     expect(reopened.currentId, 'node');
   });
 
-  testWidgets('saved Community preference opens the mixed feed only after policy confirmation', (tester) async {
+  testWidgets('study asks only for own cards even when the community is visible', (tester) async {
     final fixture = StartupFixture(onlyOwn: false);
     await fixture.mount(tester);
     fixture.expectLocalOnly();
@@ -898,10 +925,10 @@ void main() {
     expect(paths.where((path) => path == '/v1/me/feed-preferences'), hasLength(1));
     expect(paths.indexOf('/v1/me/feed-preferences'), lessThan(paths.indexOf('/v1/feed')));
     expect(fixture.feedModes, isNotEmpty);
-    expect(fixture.feedModes, everyElement(isTrue));
-    expect(fixture.feedLanguages, everyElement('en'));
+    expect(fixture.feedModes, everyElement(isFalse));
+    expect(fixture.feedLanguages, everyElement(isNull));
     expect(fixture.currentId, 'pip');
-    expect(fixture.state.provenance?.value, isA<CommunityFeedPage>());
+    expect(fixture.state.provenance?.value, isNot(isA<CommunityFeedPage>()));
   });
 
   testWidgets('saving a cached card queues an intent before its revision can be read', (tester) async {

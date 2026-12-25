@@ -103,8 +103,11 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
             ],
           ),
           Material(
-            color: theme.colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(16),
+            color: theme.colorScheme.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(ReadingLayout.cardRadius),
+              side: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
             clipBehavior: Clip.antiAlias,
             child: SizedBox(
               height: widget.viewportHeight,

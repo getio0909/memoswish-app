@@ -28,6 +28,7 @@ import 'command_examples.dart';
 import 'flip_card.dart';
 import 'heart_burst.dart';
 import 'karaoke_text.dart';
+import 'undo_answer_button.dart';
 
 enum _CardScroll { front, back, actions }
 
@@ -120,6 +121,7 @@ class LearnCardView extends ConsumerStatefulWidget {
     this.explanationLabel,
     this.onCheckSentence,
     this.onRecallFailed,
+    this.onUndoAnswer,
     required this.onToggleMute,
     required this.onReplay,
     this.onReaderOpened,
@@ -182,6 +184,9 @@ class LearnCardView extends ConsumerStatefulWidget {
 
   /// 标记或撤销「没记住」；返回 false 表示这次浏览已经结束，未作记录。
   final bool Function(bool failed)? onRecallFailed;
+
+  /// 撤回上一张的答案；答案已经上传或没有可撤回的内容时为空。
+  final VoidCallback? onUndoAnswer;
   final VoidCallback onToggleMute;
   final VoidCallback onReplay;
   final VoidCallback? onPrevious;
@@ -234,6 +239,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
 
   void _toggleFlip() {
     if (!_available) return;
+    HapticFeedback.selectionClick();
     final toBack = !_isBack;
     setState(() {
       final reading = widget.readingState;
@@ -288,8 +294,11 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final s = stringsOf(context);
     final scheme = Theme.of(context).colorScheme;
     final custom = BackgroundSelection.customOf(context);
-    final rawBackground = parseHexColor(card.visual.background, scheme.surface).withValues(alpha: 1);
-    final bg = Color.alphaBlend(scheme.surface.withValues(alpha: 0.96), rawBackground);
+    final rawBackground = parseHexColor(card.visual.background, BrandColors.defaultCardBackground).withValues(alpha: 1);
+    // 未指定颜色的卡片用纯净的卡片底色，不混入默认值带来的灰调。
+    final cardColor = rawBackground == BrandColors.defaultCardBackground
+        ? scheme.surfaceContainerLowest
+        : Color.alphaBlend(scheme.surfaceContainerLowest.withValues(alpha: 0.96), rawBackground);
     final accent = readableAccent(parseHexColor(card.visual.accent, scheme.primary), scheme.surface);
     String? path;
     if (card.visual.image != null) {
@@ -364,6 +373,21 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
           widget.item.card.id == card.id &&
           (capturedGuard?.call() ?? true),
     );
+    final cardImage = custom || immersiveBack || image == null
+        ? null
+        : Positioned.fill(
+            child: ExcludeSemantics(
+              child: Opacity(
+                opacity: 0.03,
+                child: Image.file(
+                  image,
+                  key: ValueKey('card-bg-image-${card.visual.image!.sha256}'),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          );
     final view = ExcludeSemantics(
       excluding: !widget.isActive,
       child: ExcludeFocus(
@@ -375,28 +399,11 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
             enabled: widget.isActive,
             child: Container(
               key: guestPreview ? null : const ValueKey('study-card-surface'),
-              // 沿用应用背景，让阅读区与安全区连成同一表面。
-              decoration: BoxDecoration(
-                gradient: custom || immersiveBack
-                    ? null
-                    : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, bg]),
-              ),
+              // 页面与安全区同色，正面题目放在页面上的一张卡片里。
+              decoration: BoxDecoration(color: custom || immersiveBack ? null : (docked ? scheme.surface : cardColor)),
               child: Stack(
                 children: [
-                  if (!custom && !immersiveBack && image != null)
-                    Positioned.fill(
-                      child: ExcludeSemantics(
-                        child: Opacity(
-                          opacity: 0.03,
-                          child: Image.file(
-                            image,
-                            key: ValueKey('card-bg-image-${card.visual.image!.sha256}'),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (!docked) ?cardImage,
                   SafeArea(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -482,21 +489,58 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                           child: Align(alignment: AlignmentDirectional.centerStart, child: credit),
                         );
+                        final undo = widget.isActive ? widget.onUndoAnswer : null;
+                        Widget withUndo(Widget child) => undo == null
+                            ? child
+                            : Stack(
+                                children: [
+                                  Positioned.fill(child: child),
+                                  Positioned(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 12,
+                                    child: Center(child: UndoAnswerButton(onPressed: () => _invoke(undo))),
+                                  ),
+                                ],
+                              );
                         final frontContent = docked
                             ? Column(
                                 key: const ValueKey('study-content-zone'),
                                 children: [
                                   ?widget.studyNotices,
                                   Expanded(
-                                    child: gesture(
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
-                                        child: front,
+                                    child: Container(
+                                      key: const ValueKey('study-front-card'),
+                                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                                      clipBehavior: Clip.antiAlias,
+                                      decoration: BoxDecoration(
+                                        color: custom ? null : cardColor,
+                                        borderRadius: BorderRadius.circular(ReadingLayout.studyRadius),
+                                        border: Border.all(color: scheme.outlineVariant),
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          ?cardImage,
+                                          Column(
+                                            children: [
+                                              Expanded(
+                                                child: gesture(
+                                                  Padding(
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: ReadingLayout.faceInset,
+                                                    ),
+                                                    child: front,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (buffering) Text(s.buffering),
+                                              frontCredit,
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                  if (buffering) Text(s.buffering),
-                                  frontCredit,
                                 ],
                               )
                             : front;
@@ -515,7 +559,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                             height: headerHeight,
                                             child: Center(child: widget.studyHeader),
                                           ),
-                                        Expanded(child: frontContent),
+                                        Expanded(child: withUndo(frontContent)),
                                       ],
                                     )
                                   : studyPreview
@@ -525,7 +569,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                         if (!scrollCredit) frontCredit,
                                       ],
                                     )
-                                  : gesture(front),
+                                  : withUndo(gesture(front)),
                               back: docked ? back : gesture(back),
                             ),
                           ),
@@ -690,9 +734,15 @@ class _FaceView extends StatelessWidget {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      reason,
-                      style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w600, color: accent),
+                    DecoratedBox(
+                      decoration: ShapeDecoration(color: accent.withValues(alpha: 0.1), shape: const StadiumBorder()),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        child: Text(
+                          reason,
+                          style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w600, color: accent),
+                        ),
+                      ),
                     ),
                     if (template != null)
                       Text(template, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),

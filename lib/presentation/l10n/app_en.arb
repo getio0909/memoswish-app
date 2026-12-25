@@ -1563,9 +1563,9 @@
   "@communitySignIn": {
     "description": "登录或注册"
   },
-  "communityOwn": "Only my own knowledge",
+  "communityOwn": "Hide the community",
   "@communityOwn": {
-    "description": "只看自己的知识"
+    "description": "隐藏社区"
   },
   "communityAdded": "Added to your learning",
   "@communityAdded": {
@@ -1777,7 +1777,7 @@
       }
     }
   },
-  "communityOwnHint": "Hide community previews from your learning feed.",
+  "communityOwnHint": "Stop showing community decks and cards. Decks you added stay in your study list.",
   "@communityOwnHint": {
     "description": "Community feed, settings, and attribution"
   },
@@ -2485,11 +2485,17 @@
   "pronunciationSpeak": "Speak: {text}",
   "pronunciationMissingVoice": "Install an offline voice for {language} in Android text-to-speech settings.",
   "pronunciationNoService": "This phone has no text-to-speech service installed.",
-  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "@pronunciationNoService": {
+    "description": "设备没有注册文字转语音服务"
+  },
   "pronunciationEnableServer": "Enable server speech",
-  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "@pronunciationEnableServer": {
+    "description": "前往隐私页启用服务端发音的入口"
+  },
   "pronunciationRecipient": "Server speech sends the selected card text and language to ElevenLabs.",
-  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "@pronunciationRecipient": {
+    "description": "外部语音用途的接收方说明"
+  },
   "pronunciationSettings": "Text-to-speech settings",
   "@pronunciationSettings": {
     "description": "界面文案 pronunciationSettings"
@@ -3140,5 +3146,189 @@
   "aiTaskUnavailable": "This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.",
   "@aiTaskUnavailable": {
     "description": "Shown when the server has no AI result for examples or a sentence check."
+  },
+  "communityBrowse": "Browse community cards",
+  "@communityBrowse": {
+    "description": "Opens swiping through community cards without studying them."
+  },
+  "communityBrowseEmpty": "You’ve seen every community card for now.",
+  "@communityBrowseEmpty": {
+    "description": "Shown when there are no more community cards to browse."
+  },
+  "communityBrowseBack": "Back to my cards",
+  "@communityBrowseBack": {
+    "description": "Leaves community browsing for the learner’s own cards."
+  },
+  "studyListEmpty": "No cards to study yet. Add a deck you like from the community, or create your own cards.",
+  "@studyListEmpty": {
+    "description": "Shown on the study screen of a learner without any cards."
+  },
+  "studyListCounts": "{due} due · {fresh} new",
+  "@studyListCounts": {
+    "description": "Due and new cards of one deck in the deck picker.",
+    "placeholders": {
+      "due": {
+        "type": "int"
+      },
+      "fresh": {
+        "type": "int"
+      }
+    }
+  },
+  "studyListLeaveOut": "Leave out of All decks",
+  "@studyListLeaveOut": {
+    "description": "Button that keeps a deck but leaves it out of All decks."
+  },
+  "studyListInclude": "Include in All decks",
+  "@studyListInclude": {
+    "description": "Button that puts a deck back into All decks."
+  },
+  "studyListExcluded": "Not in All decks",
+  "@studyListExcluded": {
+    "description": "Marks a deck that is left out of All decks."
+  },
+  "studyDone": "All done for now",
+  "@studyDone": {
+    "description": "Title when no due or new cards are left to study."
+  },
+  "studyNextDue": "Next review: {when}",
+  "@studyNextDue": {
+    "description": "When the next card is due, already formatted for the locale.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "studyPractice": "Keep practising",
+  "@studyPractice": {
+    "description": "Practises cards that are not due yet. Each answer still counts as a review."
+  },
+  "studyPracticeHint": "Practice covers cards that aren’t due yet, and your answers still count.",
+  "@studyPracticeHint": {
+    "description": "Explains practice below the finished state."
+  },
+  "practiceDone": "You’ve practised every card",
+  "@practiceDone": {
+    "description": "Title when every card has been practised once."
+  },
+  "practiceBack": "Back to study",
+  "@practiceBack": {
+    "description": "Leaves practice for the normal study queue."
+  },
+  "studyTodayReviews": "{count, plural, =1{1 review today} other{{count} reviews today}}",
+  "@studyTodayReviews": {
+    "description": "Today's result on the finished screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeft": "{count} left",
+  "@studyLeft": {
+    "description": "Short count of cards left to study today, next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeftLabel": "{count, plural, =1{1 card left to study} other{{count} cards left to study}}",
+  "@studyLeftLabel": {
+    "description": "Screen reader text for the short count next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeReleaseNext": "Release for the next card",
+  "@swipeReleaseNext": {
+    "description": "Shown while dragging far enough that letting go moves on."
+  },
+  "swipeReleasePrevious": "Release for the previous card",
+  "@swipeReleasePrevious": {
+    "description": "Shown while dragging far enough that letting go moves back."
+  },
+  "undoAnswer": "Undo last answer",
+  "@undoAnswer": {
+    "description": "Takes back the answer to the previous card while it is still on this phone."
+  },
+  "studyCreateOrImport": "Create or import cards",
+  "@studyCreateOrImport": {
+    "description": "Second choice on the empty study screen, opens the learner's own content."
+  },
+  "catalogAdded": "Added",
+  "@catalogAdded": {
+    "description": "Shown on the community button right after adding a deck, while it is being saved."
+  },
+  "catalogSelect": "Select several decks",
+  "@catalogSelect": {
+    "description": "Button that starts selecting decks to add together."
+  },
+  "catalogPick": "Select",
+  "@catalogPick": {
+    "description": "Screen reader action that ticks one deck while selecting."
+  },
+  "catalogSelected": "{count} selected",
+  "@catalogSelected": {
+    "description": "Title while selecting decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddSelected": "{count, plural, =0{Add decks} =1{Add 1 deck} other{Add {count} decks}}",
+  "@catalogAddSelected": {
+    "description": "Button that adds every selected deck.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAdding": "Adding…",
+  "@catalogAdding": {
+    "description": "Shown while the selected decks are being added."
+  },
+  "catalogSelectLimit": "You can add up to {count} decks at a time.",
+  "@catalogSelectLimit": {
+    "description": "Shown when selecting more decks than can be added together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchAdded": "{count, plural, =1{Added 1 deck to your learning} other{Added {count} decks to your learning}}",
+  "@catalogBatchAdded": {
+    "description": "All selected decks were added.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchPartial": "Added {added} of {total}. The others are still selected.",
+  "@catalogBatchPartial": {
+    "description": "Some selected decks could not be added.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchNone": "No decks were added. They’re still selected.",
+  "@catalogBatchNone": {
+    "description": "None of the selected decks could be added."
+  },
+  "catalogBatchOverlap": "Has cards you already have. Add it on its own to decide.",
+  "@catalogBatchOverlap": {
+    "description": "Reason a deck was left out when adding several."
   }
 }

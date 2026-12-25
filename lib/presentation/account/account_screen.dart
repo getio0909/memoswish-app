@@ -309,8 +309,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 : () => _perform(() async {
                     await ref.read(accountActionsProvider).export();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.exportSaved)));
+                      ScaffoldMessenger.of(context).showMotionSnackBar(
+                        SnackBar(content: LocalizedText((s) => s.exportSaved)),
+                        tone: MessageTone.success,
+                      );
                     }
                   }),
             child: Text(stringsOf(context).exportAction),

@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../domain/domain.dart';
 import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
+import '../../layout/metric_tile.dart';
+import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../feed_controller.dart';
 import '../reader_screen.dart';
@@ -21,8 +23,6 @@ Future<void> showStatsAndStarredSheet(BuildContext context, {String? deckId}) {
     context: context,
     sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (context) => StatsAndStarredSheet(deckId: deckId),
   );
 }
@@ -124,10 +124,9 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Align(alignment: AlignmentDirectional.centerEnd, child: CloseButton()),
               Center(
                 child: Container(
-                  width: 40,
+                  width: 32,
                   height: 4,
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.outline,
@@ -135,19 +134,24 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
                 children: [
-                  Icon(Icons.insights, color: Theme.of(context).colorScheme.secondary),
-                  const SizedBox(width: 8),
-                  Text(
-                    stringsOf(context).learningStatsTitle,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(stringsOf(context).learningStatsTitle, style: Theme.of(context).textTheme.titleLarge),
+                    ),
                   ),
+                  const CloseButton(),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              // 学习节奏最常看，放在数字汇总之前。
+              if (ref.watch(sessionProvider) case final session?
+                  when session.mode != ConnectionMode.demo && session.serverInfo.supportsStudyInsights) ...[
+                StudyActivitySection(deckId: widget.deckId),
+                const SizedBox(height: 16),
+              ],
               if (_statsLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 28),
@@ -159,47 +163,7 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                 TextButton(onPressed: _loadStats, child: Text(stringsOf(context).retry)),
               ] else if (stats != null) ...[
                 if (_statsDemo) Text(stringsOf(context).demoModeBadge),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _StatTile(
-                      label: stringsOf(context).statsTotalCards,
-                      value: localizedNumber(context, stats.totalCards),
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    _StatTile(
-                      label: stringsOf(context).statsSeenCards,
-                      value: localizedNumber(context, stats.seenCards),
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
-                    _StatTile(
-                      label: stringsOf(context).statsDueCards,
-                      value: localizedNumber(context, stats.dueCards),
-                      color: Theme.of(context).colorScheme.tertiary,
-                    ),
-                    _StatTile(
-                      label: stringsOf(context).statsStarredCards,
-                      value: localizedNumber(context, stats.starredCards),
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    _StatTile(
-                      label: stringsOf(context).statsRetrievability,
-                      value: stringsOf(context).hitRate(stats.averageRetrievability),
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
-                    _StatTile(
-                      label: stringsOf(context).statsExposures,
-                      value: localizedNumber(context, stats.totalExposures),
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ],
-              if (ref.watch(sessionProvider) case final session?
-                  when session.mode != ConnectionMode.demo && session.serverInfo.supportsStudyInsights) ...[
-                const SizedBox(height: 24),
-                StudyActivitySection(deckId: widget.deckId),
-                const SizedBox(height: 24),
+                _StatsGrid(stats: stats),
               ],
               if (_starredDemo) Text(stringsOf(context).demoModeBadge),
               if (_pendingIds.isNotEmpty)
@@ -229,8 +193,9 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
+                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: Text(
                     stringsOf(context).emptyStarredCards,
@@ -244,8 +209,11 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       key: ValueKey('starred-card-${card.id}'),
-                      tileColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
+                        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                      ),
                       title: Text(card.front.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
                         card.back.title.isNotEmpty ? card.back.title : card.front.primaryText,
@@ -282,37 +250,50 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value, required this.color});
+/// 汇总数字按可用宽度排成两列或三列，大字号时单列显示。
+class _StatsGrid extends StatelessWidget {
+  const _StatsGrid({required this.stats});
 
-  final String label;
-  final String value;
-  final Color color;
+  final LearningStats stats;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    final s = stringsOf(context);
+    final tiles = [
+      MetricTile(
+        outlined: true,
+        label: s.statsDueCards,
+        value: localizedNumber(context, stats.dueCards),
+        highlighted: stats.dueCards > 0,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            value,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+      MetricTile(outlined: true, label: s.statsRetrievability, value: s.hitRate(stats.averageRetrievability)),
+      MetricTile(outlined: true, label: s.statsSeenCards, value: localizedNumber(context, stats.seenCards)),
+      MetricTile(outlined: true, label: s.statsTotalCards, value: localizedNumber(context, stats.totalCards)),
+      MetricTile(outlined: true, label: s.statsStarredCards, value: localizedNumber(context, stats.starredCards)),
+      MetricTile(outlined: true, label: s.statsExposures, value: localizedNumber(context, stats.totalExposures)),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 每格至少容纳约九个汉字或一个较长的英文标签。
+        final minimum = MediaQuery.textScalerOf(context).scale(12) * 11;
+        final columns = (constraints.maxWidth / minimum).floor().clamp(1, 3);
+        return Column(
+          spacing: ReadingLayout.gap,
+          children: [
+            for (var start = 0; start < tiles.length; start += columns)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: ReadingLayout.gap,
+                  children: [
+                    for (var i = start; i < start + columns; i++)
+                      Expanded(child: i < tiles.length ? tiles[i] : const SizedBox.shrink()),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -388,25 +388,26 @@ class _RailButton extends StatelessWidget {
     final colors = theme.colorScheme;
     final saved = selected == true;
     final stackLabels = CardActionBar.stacksLabels(context);
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-    final background = primary
+    // 大字号下按钮变高，胶囊形会挤压标签，改用固定圆角。
+    final shape = stackLabels
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(ReadingLayout.groupRadius))
+        : const StadiumBorder();
+    // 每个界面只有一个红色按钮：学习时是翻转，社区预览时是加入。
+    final filled = primary || emphasized;
+    final background = filled
         ? colors.primary
         : saved
         ? colors.primaryContainer
-        : emphasized
-        ? colors.secondaryContainer
         : colors.surfaceContainerHigh;
-    final foreground = primary
+    final foreground = filled
         ? colors.onPrimary
         : saved
         ? colors.onPrimaryContainer
-        : emphasized
-        ? colors.onSecondaryContainer
         : colors.onSurface;
     final textStyle = theme.textTheme.labelLarge!.copyWith(
       fontSize: 13,
       height: 1.2,
-      fontWeight: primary || saved || emphasized ? FontWeight.w600 : FontWeight.w500,
+      fontWeight: filled || saved ? FontWeight.w600 : FontWeight.w500,
     );
     return Tooltip(
       message: tooltip ?? label,

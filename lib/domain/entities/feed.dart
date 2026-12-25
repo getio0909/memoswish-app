@@ -153,6 +153,34 @@ class PrefetchManifest {
   }
 }
 
+/// 本页之后还有多少可学；已发到手机但还没有上传答案的卡片不计入。
+class StudyProgress {
+  const StudyProgress({required this.due, required this.fresh, required this.practice, this.nextDueAt});
+
+  factory StudyProgress.fromJson(JsonMap json) => StudyProgress(
+    due: json.reqInt('due'),
+    fresh: json.reqInt('new'),
+    practice: json.reqInt('practice'),
+    nextDueAt: json['next_due_at'] == null ? null : json.reqDateTime('next_due_at'),
+  );
+
+  final int due;
+
+  /// 今天还能学的新卡，已按每日上限计算。
+  final int fresh;
+
+  /// 尚未到期、可以提前练习的卡片。
+  final int practice;
+  final DateTime? nextDueAt;
+
+  JsonMap toJson() => {
+    'due': due,
+    'new': fresh,
+    'practice': practice,
+    if (nextDueAt != null) 'next_due_at': formatRfc3339(nextDueAt!),
+  };
+}
+
 /// `GET /v1/feed` 响应。
 class FeedPage {
   /// 构造信息流页。
@@ -164,6 +192,7 @@ class FeedPage {
     required this.generatedAt,
     this.mode,
     this.policyVersion,
+    this.progress,
   });
 
   /// 从 JSON 解析。
@@ -175,6 +204,7 @@ class FeedPage {
     generatedAt: json.reqDateTime('generated_at'),
     mode: json.optString('mode'),
     policyVersion: json.optString('policy_version'),
+    progress: json['progress'] == null ? null : json.reqObject('progress', StudyProgress.fromJson),
   );
 
   /// 刷流会话 ID（翻页与埋点需回传）。
@@ -198,10 +228,14 @@ class FeedPage {
   /// 发放策略的不可变指纹。
   final String? policyVersion;
 
+  /// 只在学习与练习模式返回；为空表示服务端没有终点的旧信息流。
+  final StudyProgress? progress;
+
   /// 序列化为 JSON。
   JsonMap toJson() => {
     if (mode != null) 'mode': mode,
     if (policyVersion != null) 'policy_version': policyVersion,
+    if (progress != null) 'progress': progress!.toJson(),
     'generated_at': formatRfc3339(generatedAt),
     'items': items.map((i) => i.toJson()).toList(),
     'next_cursor': nextCursor,

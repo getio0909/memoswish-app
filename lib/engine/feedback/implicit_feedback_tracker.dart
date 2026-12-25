@@ -19,7 +19,7 @@ class _Exposure {
   final String cardId;
   final String? deliveryId;
   final int slot;
-  final DateTime shownAt;
+  DateTime shownAt;
   final int startMs;
   int pausedTotalMs = 0;
   int? pausedAtMs;
@@ -29,6 +29,16 @@ class _Exposure {
   bool longPressed = false;
   bool muted = false;
   bool recallFailed = false;
+
+  /// 接着撤回的那次作答继续，保留当时已经发生的操作和停留时间。
+  void resume(ImplicitFeedback answer) {
+    shownAt = answer.shownAt;
+    pausedTotalMs -= answer.dwellTimeMs;
+    loopCount = answer.loopCount;
+    flipped = answer.flipped;
+    longPressed = answer.longPressed;
+    muted = muted || answer.muted;
+  }
 }
 
 /// 曝光埋点采集器。
@@ -61,6 +71,12 @@ class ImplicitFeedbackTracker {
     ),
     MixedCommunityPreview() => end(direction: SwipeDirection.none, velocity: 0),
   };
+
+  /// 撤回答案后接着原来的曝光继续；「没记住」由学习者重新决定。
+  void resumeAnswer(ImplicitFeedback answer) {
+    final current = _current;
+    if (current != null && current.cardId == answer.cardId && current.slot == answer.slot) current.resume(answer);
+  }
 
   /// 开始一次曝光；若上一次曝光未结束，会以 `none` 方向结束并返回其埋点。
   ImplicitFeedback? begin({required String cardId, required int slot, String? deliveryId}) {

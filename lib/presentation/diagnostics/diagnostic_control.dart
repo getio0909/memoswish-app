@@ -42,8 +42,10 @@ class DiagnosticControl extends ConsumerWidget {
                 if (uri != null) opened = await ref.read(policyLauncherProvider)(uri);
               } catch (_) {}
               if (!opened && context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.privacyLinkFailed)));
+                ScaffoldMessenger.of(context).showMotionSnackBar(
+                  SnackBar(content: LocalizedText((s) => s.privacyLinkFailed)),
+                  tone: MessageTone.error,
+                );
               }
             },
             child: Text(strings.diagnosticNotice),

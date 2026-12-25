@@ -17,6 +17,7 @@ import '../l10n/localization.dart';
 import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
 import '../providers.dart';
 import '../settings/app_version.dart';
 import 'card_report_sheet.dart';
@@ -396,7 +397,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
                   // 顶部说明未登录能做什么，并给出唯一主要操作。
-                  Card.filled(
+                  Card(
                     margin: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -412,23 +413,27 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  ListTile(
-                    leading: const Icon(Icons.publish),
-                    title: Text(s.communityPublish),
-                    onTap: () => _connect(CommunityAction.publish),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.publish),
+                        title: Text(s.communityPublish),
+                        onTap: () => _connect(CommunityAction.publish),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.hub_outlined),
+                        title: Text(s.communityAgent),
+                        onTap: () => _connect(CommunityAction.agent),
+                      ),
+                      InterfaceLanguageTile(
+                        key: const ValueKey('guest-interface-language'),
+                        value: ref.watch(settingsProvider).locale,
+                        onChanged: ref.read(settingsProvider.notifier).setLocale,
+                      ),
+                      const AppVersionTile(),
+                    ],
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.hub_outlined),
-                    title: Text(s.communityAgent),
-                    onTap: () => _connect(CommunityAction.agent),
-                  ),
-                  InterfaceLanguageTile(
-                    key: const ValueKey('guest-interface-language'),
-                    value: ref.watch(settingsProvider).locale,
-                    onChanged: ref.read(settingsProvider.notifier).setLocale,
-                  ),
-                  const AppVersionTile(),
                 ],
               ),
             ),

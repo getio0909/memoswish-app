@@ -1563,9 +1563,9 @@
   "@communitySignIn": {
     "description": "登录或注册"
   },
-  "communityOwn": "只看自己的知识",
+  "communityOwn": "隐藏社区",
   "@communityOwn": {
-    "description": "只看自己的知识"
+    "description": "隐藏社区"
   },
   "communityAdded": "已加入我的学习",
   "@communityAdded": {
@@ -1777,7 +1777,7 @@
       }
     }
   },
-  "communityOwnHint": "在学习信息流中隐藏社区预览。",
+  "communityOwnHint": "不再显示社区卡组和卡片。已加入的卡组仍在学习中。",
   "@communityOwnHint": {
     "description": "Community feed, settings, and attribution"
   },
@@ -2485,11 +2485,17 @@
   "pronunciationSpeak": "朗读：{text}",
   "pronunciationMissingVoice": "请在 Android 文字转语音设置中安装 {language} 的离线语音。",
   "pronunciationNoService": "这部手机没有安装文字转语音服务。",
-  "@pronunciationNoService": {"description": "设备没有注册文字转语音服务"},
+  "@pronunciationNoService": {
+    "description": "设备没有注册文字转语音服务"
+  },
   "pronunciationEnableServer": "启用服务端发音",
-  "@pronunciationEnableServer": {"description": "前往隐私页启用服务端发音的入口"},
+  "@pronunciationEnableServer": {
+    "description": "前往隐私页启用服务端发音的入口"
+  },
   "pronunciationRecipient": "服务端发音会向 ElevenLabs 发送所选词句的文字和语言。",
-  "@pronunciationRecipient": {"description": "外部语音用途的接收方说明"},
+  "@pronunciationRecipient": {
+    "description": "外部语音用途的接收方说明"
+  },
   "pronunciationSettings": "文字转语音设置",
   "@pronunciationSettings": {
     "description": "界面文案 pronunciationSettings"
@@ -3140,5 +3146,189 @@
   "aiTaskUnavailable": "此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。",
   "@aiTaskUnavailable": {
     "description": "Shown when the server has no AI result for examples or a sentence check."
+  },
+  "communityBrowse": "浏览社区卡片",
+  "@communityBrowse": {
+    "description": "Opens swiping through community cards without studying them."
+  },
+  "communityBrowseEmpty": "社区卡片都看过了，过些时候再来看看。",
+  "@communityBrowseEmpty": {
+    "description": "Shown when there are no more community cards to browse."
+  },
+  "communityBrowseBack": "回到我的卡片",
+  "@communityBrowseBack": {
+    "description": "Leaves community browsing for the learner’s own cards."
+  },
+  "studyListEmpty": "还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。",
+  "@studyListEmpty": {
+    "description": "Shown on the study screen of a learner without any cards."
+  },
+  "studyListCounts": "到期 {due} · 新卡 {fresh}",
+  "@studyListCounts": {
+    "description": "Due and new cards of one deck in the deck picker.",
+    "placeholders": {
+      "due": {
+        "type": "int"
+      },
+      "fresh": {
+        "type": "int"
+      }
+    }
+  },
+  "studyListLeaveOut": "移出全部卡组",
+  "@studyListLeaveOut": {
+    "description": "Button that keeps a deck but leaves it out of All decks."
+  },
+  "studyListInclude": "加回全部卡组",
+  "@studyListInclude": {
+    "description": "Button that puts a deck back into All decks."
+  },
+  "studyListExcluded": "不在全部卡组中",
+  "@studyListExcluded": {
+    "description": "Marks a deck that is left out of All decks."
+  },
+  "studyDone": "现在都学完了",
+  "@studyDone": {
+    "description": "Title when no due or new cards are left to study."
+  },
+  "studyNextDue": "下次复习：{when}",
+  "@studyNextDue": {
+    "description": "When the next card is due, already formatted for the locale.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "studyPractice": "继续练习",
+  "@studyPractice": {
+    "description": "Practises cards that are not due yet. Each answer still counts as a review."
+  },
+  "studyPracticeHint": "练习的是还没到期的卡片，作答仍会计入复习。",
+  "@studyPracticeHint": {
+    "description": "Explains practice below the finished state."
+  },
+  "practiceDone": "每张卡片都练过了",
+  "@practiceDone": {
+    "description": "Title when every card has been practised once."
+  },
+  "practiceBack": "回到学习",
+  "@practiceBack": {
+    "description": "Leaves practice for the normal study queue."
+  },
+  "studyTodayReviews": "今天复习了 {count} 次",
+  "@studyTodayReviews": {
+    "description": "Today's result on the finished screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeft": "剩 {count} 张",
+  "@studyLeft": {
+    "description": "Short count of cards left to study today, next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyLeftLabel": "还有 {count} 张要学",
+  "@studyLeftLabel": {
+    "description": "Screen reader text for the short count next to the deck name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeReleaseNext": "松手看下一张",
+  "@swipeReleaseNext": {
+    "description": "Shown while dragging far enough that letting go moves on."
+  },
+  "swipeReleasePrevious": "松手回到上一张",
+  "@swipeReleasePrevious": {
+    "description": "Shown while dragging far enough that letting go moves back."
+  },
+  "undoAnswer": "撤销刚才的作答",
+  "@undoAnswer": {
+    "description": "Takes back the answer to the previous card while it is still on this phone."
+  },
+  "studyCreateOrImport": "创建或导入卡片",
+  "@studyCreateOrImport": {
+    "description": "Second choice on the empty study screen, opens the learner's own content."
+  },
+  "catalogAdded": "已加入",
+  "@catalogAdded": {
+    "description": "Shown on the community button right after adding a deck, while it is being saved."
+  },
+  "catalogSelect": "选择多个卡组",
+  "@catalogSelect": {
+    "description": "Button that starts selecting decks to add together."
+  },
+  "catalogPick": "选择",
+  "@catalogPick": {
+    "description": "Screen reader action that ticks one deck while selecting."
+  },
+  "catalogSelected": "已选 {count} 个",
+  "@catalogSelected": {
+    "description": "Title while selecting decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAddSelected": "{count, plural, =0{加入卡组} other{加入 {count} 个卡组}}",
+  "@catalogAddSelected": {
+    "description": "Button that adds every selected deck.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogAdding": "正在加入…",
+  "@catalogAdding": {
+    "description": "Shown while the selected decks are being added."
+  },
+  "catalogSelectLimit": "一次最多加入 {count} 个卡组。",
+  "@catalogSelectLimit": {
+    "description": "Shown when selecting more decks than can be added together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchAdded": "已加入 {count} 个卡组",
+  "@catalogBatchAdded": {
+    "description": "All selected decks were added.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchPartial": "已加入 {added} 个，共选 {total} 个。其余的仍在选择中。",
+  "@catalogBatchPartial": {
+    "description": "Some selected decks could not be added.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogBatchNone": "没有加入任何卡组，仍保留选择。",
+  "@catalogBatchNone": {
+    "description": "None of the selected decks could be added."
+  },
+  "catalogBatchOverlap": "和你已有的卡片重复，请单独加入再决定。",
+  "@catalogBatchOverlap": {
+    "description": "Reason a deck was left out when adding several."
   }
 }

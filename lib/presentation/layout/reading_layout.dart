@@ -66,6 +66,13 @@ abstract final class ReadingLayout {
   );
 
   static const gap = 8.0;
+
+  /// 圆角分四级：输入框与代码条、分组、卡片和底部面板。按钮和筛选项用胶囊形。
+  static const fieldRadius = 14.0;
+  static const groupRadius = 20.0;
+  static const cardRadius = 20.0;
+  static const studyRadius = 28.0;
+  static const sheetRadius = 28.0;
   static const maxChromeFraction = 0.4;
   static const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(touchTarget, touchTarget)));
   static const compactButtonStyle = ButtonStyle(

@@ -2198,10 +2198,10 @@ abstract class AppLocalizations {
   /// **'登录或注册'**
   String get communitySignIn;
 
-  /// 只看自己的知识
+  /// 隐藏社区
   ///
   /// In zh, this message translates to:
-  /// **'只看自己的知识'**
+  /// **'隐藏社区'**
   String get communityOwn;
 
   /// 已加入我的学习
@@ -2507,7 +2507,7 @@ abstract class AppLocalizations {
   /// Community feed, settings, and attribution
   ///
   /// In zh, this message translates to:
-  /// **'在学习信息流中隐藏社区预览。'**
+  /// **'不再显示社区卡组和卡片。已加入的卡组仍在学习中。'**
   String get communityOwnHint;
 
   /// Community feed, settings, and attribution
@@ -4171,6 +4171,198 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'此服务器的 AI 暂时无法完成这项任务。请稍后重试，或在“设置 › AI 助手”中使用自己的 AI 服务。'**
   String get aiTaskUnavailable;
+
+  /// Opens swiping through community cards without studying them.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览社区卡片'**
+  String get communityBrowse;
+
+  /// Shown when there are no more community cards to browse.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区卡片都看过了，过些时候再来看看。'**
+  String get communityBrowseEmpty;
+
+  /// Leaves community browsing for the learner’s own cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到我的卡片'**
+  String get communityBrowseBack;
+
+  /// Shown on the study screen of a learner without any cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。'**
+  String get studyListEmpty;
+
+  /// Due and new cards of one deck in the deck picker.
+  ///
+  /// In zh, this message translates to:
+  /// **'到期 {due} · 新卡 {fresh}'**
+  String studyListCounts(int due, int fresh);
+
+  /// Button that keeps a deck but leaves it out of All decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出全部卡组'**
+  String get studyListLeaveOut;
+
+  /// Button that puts a deck back into All decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'加回全部卡组'**
+  String get studyListInclude;
+
+  /// Marks a deck that is left out of All decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'不在全部卡组中'**
+  String get studyListExcluded;
+
+  /// Title when no due or new cards are left to study.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在都学完了'**
+  String get studyDone;
+
+  /// When the next card is due, already formatted for the locale.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次复习：{when}'**
+  String studyNextDue(String when);
+
+  /// Practises cards that are not due yet. Each answer still counts as a review.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续练习'**
+  String get studyPractice;
+
+  /// Explains practice below the finished state.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习的是还没到期的卡片，作答仍会计入复习。'**
+  String get studyPracticeHint;
+
+  /// Title when every card has been practised once.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张卡片都练过了'**
+  String get practiceDone;
+
+  /// Leaves practice for the normal study queue.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到学习'**
+  String get practiceBack;
+
+  /// Today's result on the finished screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天复习了 {count} 次'**
+  String studyTodayReviews(int count);
+
+  /// Short count of cards left to study today, next to the deck name.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩 {count} 张'**
+  String studyLeft(int count);
+
+  /// Screen reader text for the short count next to the deck name.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 张要学'**
+  String studyLeftLabel(int count);
+
+  /// Shown while dragging far enough that letting go moves on.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手看下一张'**
+  String get swipeReleaseNext;
+
+  /// Shown while dragging far enough that letting go moves back.
+  ///
+  /// In zh, this message translates to:
+  /// **'松手回到上一张'**
+  String get swipeReleasePrevious;
+
+  /// Takes back the answer to the previous card while it is still on this phone.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销刚才的作答'**
+  String get undoAnswer;
+
+  /// Second choice on the empty study screen, opens the learner's own content.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建或导入卡片'**
+  String get studyCreateOrImport;
+
+  /// Shown on the community button right after adding a deck, while it is being saved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入'**
+  String get catalogAdded;
+
+  /// Button that starts selecting decks to add together.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择多个卡组'**
+  String get catalogSelect;
+
+  /// Screen reader action that ticks one deck while selecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get catalogPick;
+
+  /// Title while selecting decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个'**
+  String catalogSelected(int count);
+
+  /// Button that adds every selected deck.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =0{加入卡组} other{加入 {count} 个卡组}}'**
+  String catalogAddSelected(int count);
+
+  /// Shown while the selected decks are being added.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加入…'**
+  String get catalogAdding;
+
+  /// Shown when selecting more decks than can be added together.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次最多加入 {count} 个卡组。'**
+  String catalogSelectLimit(int count);
+
+  /// All selected decks were added.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 {count} 个卡组'**
+  String catalogBatchAdded(int count);
+
+  /// Some selected decks could not be added.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 {added} 个，共选 {total} 个。其余的仍在选择中。'**
+  String catalogBatchPartial(int added, int total);
+
+  /// None of the selected decks could be added.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有加入任何卡组，仍保留选择。'**
+  String get catalogBatchNone;
+
+  /// Reason a deck was left out when adding several.
+  ///
+  /// In zh, this message translates to:
+  /// **'和你已有的卡片重复，请单独加入再决定。'**
+  String get catalogBatchOverlap;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

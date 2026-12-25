@@ -1220,7 +1220,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communitySignIn => 'Sign in or register';
 
   @override
-  String get communityOwn => 'Only my own knowledge';
+  String get communityOwn => 'Hide the community';
 
   @override
   String get communityAdded => 'Added to your learning';
@@ -1378,7 +1378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get communityOwnHint => 'Hide community previews from your learning feed.';
+  String get communityOwnHint => 'Stop showing community decks and cards. Decks you added stay in your study list.';
 
   @override
   String get communityAttribution => 'Community attribution';
@@ -2354,4 +2354,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiTaskUnavailable =>
       'This server’s AI can’t do that right now. Try again later, or set up your own provider in Settings › AI assistant.';
+
+  @override
+  String get communityBrowse => 'Browse community cards';
+
+  @override
+  String get communityBrowseEmpty => 'You’ve seen every community card for now.';
+
+  @override
+  String get communityBrowseBack => 'Back to my cards';
+
+  @override
+  String get studyListEmpty =>
+      'No cards to study yet. Add a deck you like from the community, or create your own cards.';
+
+  @override
+  String studyListCounts(int due, int fresh) {
+    return '$due due · $fresh new';
+  }
+
+  @override
+  String get studyListLeaveOut => 'Leave out of All decks';
+
+  @override
+  String get studyListInclude => 'Include in All decks';
+
+  @override
+  String get studyListExcluded => 'Not in All decks';
+
+  @override
+  String get studyDone => 'All done for now';
+
+  @override
+  String studyNextDue(String when) {
+    return 'Next review: $when';
+  }
+
+  @override
+  String get studyPractice => 'Keep practising';
+
+  @override
+  String get studyPracticeHint => 'Practice covers cards that aren’t due yet, and your answers still count.';
+
+  @override
+  String get practiceDone => 'You’ve practised every card';
+
+  @override
+  String get practiceBack => 'Back to study';
+
+  @override
+  String studyTodayReviews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews today',
+      one: '1 review today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyLeft(int count) {
+    return '$count left';
+  }
+
+  @override
+  String studyLeftLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards left to study',
+      one: '1 card left to study',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get swipeReleaseNext => 'Release for the next card';
+
+  @override
+  String get swipeReleasePrevious => 'Release for the previous card';
+
+  @override
+  String get undoAnswer => 'Undo last answer';
+
+  @override
+  String get studyCreateOrImport => 'Create or import cards';
+
+  @override
+  String get catalogAdded => 'Added';
+
+  @override
+  String get catalogSelect => 'Select several decks';
+
+  @override
+  String get catalogPick => 'Select';
+
+  @override
+  String catalogSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String catalogAddSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count decks',
+      one: 'Add 1 deck',
+      zero: 'Add decks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get catalogAdding => 'Adding…';
+
+  @override
+  String catalogSelectLimit(int count) {
+    return 'You can add up to $count decks at a time.';
+  }
+
+  @override
+  String catalogBatchAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count decks to your learning',
+      one: 'Added 1 deck to your learning',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogBatchPartial(int added, int total) {
+    return 'Added $added of $total. The others are still selected.';
+  }
+
+  @override
+  String get catalogBatchNone => 'No decks were added. They’re still selected.';
+
+  @override
+  String get catalogBatchOverlap => 'Has cards you already have. Add it on its own to decide.';
 }

@@ -53,7 +53,8 @@ class CardTextSizeTile extends ConsumerWidget {
           await ref.read(appearanceProvider.notifier).setCardTextSize(selected);
         } catch (_) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(s.appearanceError)));
+            ScaffoldMessenger.of(context)
+                .showMotionSnackBar(SnackBar(content: Text(s.appearanceError)), tone: MessageTone.error);
           }
         }
       },

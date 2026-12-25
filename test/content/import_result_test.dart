@@ -15,6 +15,7 @@ import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/file_target.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/fakes.dart';
@@ -190,7 +191,10 @@ Future<AppLocalizations> _openImport(
 }
 
 Future<void> _tap(WidgetTester tester, String label) async {
-  final action = find.widgetWithText(FilledButton, label);
+  final action = find.ancestor(
+    of: find.text(label),
+    matching: find.byWidgetPredicate((widget) => widget is FilledButton || widget is ListTile || widget is FileTarget),
+  );
   await tester.ensureVisible(action);
   await tester.pumpAndSettle();
   await tester.tap(action);
@@ -501,6 +505,51 @@ void main() {
     await _tap(tester, strings.contentMore);
     expect(repository.cardReads.last, (repository.imported.id, 49));
     expect(find.widgetWithText(ListTile, 'Card 50'), findsOneWidget);
+  });
+
+  testWidgets('leaving a card returns to the same place in a long deck', (tester) async {
+    final repository = _ImportRepository();
+    final deck = repository.imported;
+    final template = loadFixture('card.json');
+    repository
+      ..listed = [deck]
+      ..deckCards = [
+        for (var i = 0; i < 80; i++)
+          LearnCard.fromJson({
+            ...template,
+            'id': 'card-$i',
+            'deck_id': deck.id,
+            'front': {...asJsonMap(template['front']), 'title': 'Card number $i'},
+          }),
+      ];
+    final s = await _openContent(tester, repository, _Files());
+    final list = find.byType(Scrollable).first;
+    double offset() => tester.state<ScrollableState>(list).position.pixels;
+    Future<void> open(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await open(deck.title);
+    await open(s.contentMore);
+    await tester.ensureVisible(find.text('Card number 70'));
+    await tester.pumpAndSettle();
+    final before = offset();
+    expect(before, greaterThan(3000));
+    await tester.tap(find.text('Card number 70'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardEditorPanel), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(offset(), before);
+    expect(find.text('Card number 70').hitTestable(), findsOneWidget);
+    // 重新打开卡组从头开始。
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await open(deck.title);
+    expect(offset(), 0);
   });
 
   testWidgets('deleting a card opened from the feed returns to the deck list', (tester) async {

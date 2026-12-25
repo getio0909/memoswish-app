@@ -26,6 +26,7 @@ import '../layout/deck_labels.dart';
 import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/status_badge.dart';
 import '../library/library_screen.dart';
 import '../privacy/local_recovery_access.dart';
 import '../privacy/privacy_controller.dart';
@@ -61,7 +62,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   bool _started = false;
   bool _openingLive = false;
   bool _onlineStarted = false;
-  bool _mixed = false;
+  bool _studyStale = false;
   bool _acting = false;
   bool _showBackTopBar = false;
   MainDestination _destination = MainDestination.study;
@@ -77,6 +78,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     if (destination == MainDestination.study) {
       _resumeStudy?.call();
       _resumeStudy = null;
+    }
+    if (destination == MainDestination.study && _studyStale) {
+      _studyStale = false;
+      // 在其他页面加入的卡组留到回来时一次更新，连续加入多个不必反复拉取。
+      if (!ref.read(feedControllerProvider).discovering) ref.read(feedControllerProvider.notifier).retry();
     }
     setState(() {
       _destination = destination;
@@ -113,7 +119,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ref.read(studyAccessProvider) != StudyAccess.confirmed) {
         return;
       }
-      _mixed = ref.read(communityVisibleProvider);
       _onlineStarted = true;
       ref.read(feedControllerProvider.notifier).loadStartupPage();
       final intent = ref.read(pendingCommunityIntentProvider.notifier).take();
@@ -136,6 +141,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _act(CommunityAction action, {String? id, int? version, CommunityPreview? preview}) =>
       _holdStudy(() => communityAction(context, ref, action, id: id, version: version, preview: preview));
+
+  /// 旧服务端没有单独的社区浏览页，改为打开社区目录。
+  void _browseCommunity() {
+    if (ref.read(sessionProvider)?.serverInfo.supportsStudyList != true) {
+      return _selectDestination(MainDestination.community);
+    }
+    _selectDestination(MainDestination.study);
+    ref.read(feedControllerProvider.notifier).browseCommunity();
+  }
 
   Future<void> _reportCard(CommunityCardTarget target) =>
       _holdStudy(() => communityAction(context, ref, CommunityAction.reportCard, reportTarget: target));
@@ -205,6 +219,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _openDeckPicker(BuildContext context, FeedController controller) async {
     final release = controller.openReader();
+    var open = true;
+    var studyListChanged = false;
+    void refreshStudyList() {
+      if (!mounted) return;
+      final state = ref.read(feedControllerProvider);
+      // 选择其他卡组时已经重新拉取，只有仍停留在全部卡组时需要更新。
+      if (state.selectedDeckId == null && !state.discovering) controller.retry();
+    }
+
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -213,11 +236,19 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (_) => DeckPicker(controller: controller),
+        builder: (_) => DeckPicker(
+          controller: controller,
+          onStudyListChanged: () {
+            studyListChanged = true;
+            if (!open) refreshStudyList();
+          },
+        ),
       );
     } finally {
+      open = false;
       release();
     }
+    if (studyListChanged) refreshStudyList();
   }
 
   Future<void> _openContent({LearnCard? card}) async {
@@ -251,6 +282,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           s.entries,
           s.decks,
           s.selectedDeckId,
+          s.source,
+          s.progress,
+          s.undo,
           s.provenance,
           s.currentIndex,
           s.baseOffset,
@@ -465,15 +499,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       }
     }
     ref.listen(communityVisibleProvider, (_, next) {
-      if (!_openingLive && canRefresh() && _mixed != next) {
-        _mixed = next;
-        controller.retry();
-      }
+      if (!next && canRefresh() && ref.read(feedControllerProvider).discovering) controller.selectDeck(null);
     });
     ref.listen(communityRevisionProvider, (_, _) {
       if (canRefresh()) {
         controller.retry();
         controller.loadDecks();
+      }
+    });
+    ref.listen(communityCopyRevisionProvider, (_, _) {
+      if (!canRefresh()) return;
+      controller.loadDecks();
+      // 浏览时加入卡组不打断当前位置，回到学习时再拉取。
+      if (ref.read(feedControllerProvider).discovering) return;
+      if (_destination == MainDestination.study) {
+        controller.retry();
+      } else {
+        _studyStale = true;
       }
     });
     final viewportGeneration = controller.viewportGeneration;
@@ -515,6 +557,41 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         state.lifecycle is FeedEmpty &&
         ref.watch(dailyNewCardLimitReachedProvider).asData?.value == true;
 
+    final adjustLimit = TextButton(
+      onPressed: () =>
+          Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
+      child: Text(strings.feedEmptyAdjustLimit),
+    );
+
+    final showFinished =
+        studyInsights &&
+        state.progress != null &&
+        !state.discovering &&
+        !state.loadingMore &&
+        (state.lifecycle is FeedEnd || state.lifecycle is FeedEmpty);
+    // 到达终点且答案都已上传后才读取，离开终点后释放，下次重新读取。
+    final today = showFinished ? ref.watch(_studyTodayProvider).asData?.value : null;
+
+    StudyFinished? finished({required bool active}) {
+      final progress = state.progress;
+      if (progress == null || state.discovering) return null;
+      return StudyFinished(
+        progress: progress,
+        practised: state.source == FeedSource.practice,
+        now: ref.read(clockProvider).nowUtc(),
+        today: today,
+        onPractise: active && online ? controller.practise : null,
+        onStudy: active && online ? () => controller.selectDeck(state.selectedDeckId) : null,
+      );
+    }
+
+    // 有学过或隔天再出现的卡片时说明今天已经学完；清单里没有卡片时仍按空清单处理。
+    final progress = state.progress;
+    final studied =
+        state.source == FeedSource.practice ||
+        (progress != null && (progress.practice > 0 || progress.nextDueAt != null));
+    final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
+
     Widget buildStudyContent({
       required bool compact,
       required Widget header,
@@ -524,25 +601,60 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }) => switch (state.lifecycle) {
       FeedIdle() || FeedLoading() => const StudyLoadingCard(),
       FeedError() => _CenteredMessage(
+        icon: Icons.cloud_off_outlined,
         text: errorMessage ?? strings.genericError,
         action: FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).retry)),
       ),
-      FeedEmpty() => _CenteredMessage(
-        text: dailyLimitReached ? strings.feedEmptyDailyLimit : strings.contentEmpty,
+      FeedEmpty() when state.discovering => _CenteredMessage(
+        icon: Icons.explore_outlined,
+        text: strings.communityBrowseEmpty,
         action: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).controlsReload)),
-            if (dailyLimitReached)
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context)
-                        .push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
-                child: Text(strings.feedEmptyAdjustLimit),
-              ),
+            FilledButton(onPressed: () => controller.selectDeck(null), child: Text(strings.communityBrowseBack)),
+            TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+          ],
+        ),
+      ),
+      FeedEmpty() when studied => _CenteredMessage(
+        text: dailyLimitReached ? strings.feedEmptyDailyLimit : '',
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ReadingLayout.gap,
+          children: [
+            ?finished(active: true),
+            if (dailyLimitReached) adjustLimit,
+            if (offerCommunity) TextButton(onPressed: _browseCommunity, child: Text(strings.communityBrowse)),
+            TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+          ],
+        ),
+      ),
+      FeedEmpty() => _CenteredMessage(
+        icon: dailyLimitReached ? Icons.event_available_outlined : Icons.style_outlined,
+        text: dailyLimitReached
+            ? strings.feedEmptyDailyLimit
+            : offerCommunity
+            ? strings.studyListEmpty
+            : strings.contentEmpty,
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ReadingLayout.gap,
+          children: [
+            // 只突出一个下一步：先去社区挑卡组；没有社区时创建或导入自己的卡片。
+            if (dailyLimitReached) ...[
+              FilledButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+              adjustLimit,
+              TextButton(onPressed: _openContent, child: Text(strings.contentTitle)),
+            ] else ...[
+              if (offerCommunity) ...[
+                FilledButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse)),
+                OutlinedButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+              ] else
+                FilledButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+              TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+            ],
             if (session?.accessToken != null)
               TextButton(onPressed: () => _act(CommunityAction.agent), child: Text(strings.communityAgent)),
-            TextButton(onPressed: _openContent, child: Text(stringsOf(context).contentTitle)),
           ],
         ),
       ),
@@ -581,6 +693,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   loading: state.loadingMore,
                   hasMore: state.prefetchHasMore,
                   error: state.audioInterrupted ? null : errorMessage,
+                  finished: finished(active: active),
                   onRefresh: active && online && !state.loadingMore ? controller.retryMore : null,
                   onPrevious: active ? () => navigate(logicalIndex - 1) : null,
                 ),
@@ -681,6 +794,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             onRecallFailed: studyInsights
                 ? (failed) => controller.onRecallFailed(logicalIndex, failed, generation: viewportGeneration)
                 : null,
+            onUndoAnswer: state.undo?.index == logicalIndex - 1
+                ? () async {
+                    final index = await controller.undoAnswer(generation: viewportGeneration);
+                    if (index != null && mounted) navigate(index);
+                  }
+                : null,
             onCheckSentence: studyTasks && studyLanguage(item.card, deck) != null
                 ? () async {
                     if (!canUseAi()) return;
@@ -696,8 +815,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   state.offlineMode ||
                   state.demoMode ||
                   !supportsLearningControls(ref.read(sessionProvider))) {
-                ScaffoldMessenger.of(context)
-                    .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.controlsUnavailable)));
+                ScaffoldMessenger.of(context).showMotionSnackBar(
+                  SnackBar(content: LocalizedText((s) => s.controlsUnavailable)),
+                  tone: MessageTone.error,
+                );
                 return;
               }
               final action = await showDialog<String>(
@@ -731,8 +852,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 await controller.hideCard(item.card.id, action, generation: viewportGeneration);
               } catch (_) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.controlsUnsaved)));
+                  ScaffoldMessenger.of(context).showMotionSnackBar(
+                    SnackBar(content: LocalizedText((s) => s.controlsUnsaved)),
+                    tone: MessageTone.error,
+                  );
                 }
               }
             },
@@ -779,7 +902,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: FeedHeader(
                 brand: strings.appName,
-                deck: shortDeckTitle(context, state.selectedDeckTitle ?? strings.allDecks),
+                deck: state.discovering
+                    ? strings.communityBrowse
+                    : shortDeckTitle(context, state.selectedDeckTitle ?? strings.allDecks),
+                left: state.studyLeft,
                 selectDeck: online ? openDecks : null,
                 deckFocusNode: compact ? _deckPickerFocus : null,
                 stats: online ? openStats : null,
@@ -868,10 +994,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     ),
                   ),
                 if (!compact && updateNotice != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset),
-                    child: updateNotice,
-                  ),
+                  Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, ReadingLayout.gap), child: updateNotice),
                 if (feedbackWidgets.isNotEmpty)
                   ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: constraints.maxHeight * ReadingLayout.maxChromeFraction),
@@ -967,7 +1090,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     return PopScope<void>(
       canPop: _destination == MainDestination.study,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _selectDestination(MainDestination.study);
+        if (didPop) return;
+        if (_destination == MainDestination.community && ref.read(catalogSelectionProvider) != null) {
+          return ref.read(catalogSelectionProvider.notifier).clear();
+        }
+        _selectDestination(MainDestination.study);
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
@@ -982,7 +1109,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               CommunityCatalogScreen(
                 embedded: true,
                 observedCopies: observedCopies,
+                onBrowse: session?.serverInfo.supportsStudyList == true ? _browseCommunity : null,
                 onContinue: (deckId) {
+                  if (deckId != ref.read(feedControllerProvider).selectedDeckId) _studyStale = false;
                   controller.selectDeck(deckId);
                   _selectDestination(MainDestination.study);
                 },
@@ -995,11 +1124,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             profile,
           ],
         ),
-        bottomNavigationBar: MainNavigation(
-          selected: _destination,
-          onSelected: _selectDestination,
-          backgroundColor: studySelected ? Theme.of(context).colorScheme.surfaceContainer : null,
-        ),
+        bottomNavigationBar: MainNavigation(selected: _destination, onSelected: _selectDestination),
       ),
     );
   }
@@ -1039,6 +1164,15 @@ class _StudyTopBar extends StatelessWidget {
     );
   }
 }
+
+/// 今天的复习次数和连续天数，只在学完时读取。
+final _studyTodayProvider = FutureProvider.autoDispose<StudyToday?>((ref) async {
+  final activity = await ref
+      .watch(apiProvider)
+      ?.learningActivity(LearningActivityQuery(days: 1, utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes));
+  if (activity == null || activity.reviews.isEmpty) return null;
+  return (reviews: activity.reviews.last.count, streakDays: activity.streakDays);
+}, retry: (_, _) => null);
 
 final _observedCommunityCopiesProvider = Provider.autoDispose<Map<String, CommunityCopy>>((ref) {
   final entries = ref.watch(feedControllerProvider.select((state) => state.entries));
@@ -1096,25 +1230,43 @@ class _DebugHudOverlay extends ConsumerWidget {
   }
 }
 
+/// 大字号时按钮文字可能换行，居中并留出上下边距。
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Text(text, textAlign: TextAlign.center),
+  );
+}
+
 class _CenteredMessage extends StatelessWidget {
-  const _CenteredMessage({required this.text, this.action});
+  const _CenteredMessage({required this.text, this.icon, this.action});
+
+  /// 装饰图标；学完时的说明自带完成标记，不再重复。
+  final IconData? icon;
 
   final String text;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
+    return Center(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
+            if (icon case final icon?) ...[StatusBadge(icon), const SizedBox(height: 16)],
+            if (text.isNotEmpty)
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),

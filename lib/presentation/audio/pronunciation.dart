@@ -289,6 +289,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
               )
             : null,
       ),
+      tone: MessageTone.error,
     );
   }
 

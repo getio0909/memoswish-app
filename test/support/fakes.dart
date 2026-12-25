@@ -316,6 +316,58 @@ class FakeFeedRepository implements FeedRepository {
     );
   }
 
+  /// 提前练习的页（用尽后返回空页）及其请求记录。
+  List<FeedPage> practicePages = [];
+  final List<({String? cursor, String? deckId})> practiceRequests = [];
+
+  @override
+  Future<RepositoryResult<FeedPage>> fetchPractice({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+    String? deckId,
+  }) async {
+    practiceRequests.add((cursor: cursor, deckId: deckId));
+    final index = practiceRequests.length - 1;
+    if (index < practicePages.length) return liveResult(practicePages[index]);
+    return liveResult(
+      FeedPage(
+        sessionId: sessionId ?? 'practice-empty',
+        items: const [],
+        nextCursor: 'practice-end',
+        prefetch: testPage(1).prefetch,
+        generatedAt: DateTime.utc(2026),
+        progress: const StudyProgress(due: 0, fresh: 0, practice: 0),
+      ),
+    );
+  }
+
+  /// 社区浏览页（用尽后返回空页）及其请求记录。
+  List<FeedPage> discoverPages = [];
+  final List<({String? sessionId, String? cursor, String? requestId})> discoverRequests = [];
+
+  @override
+  Future<RepositoryResult<FeedPage>> fetchDiscover({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+  }) async {
+    discoverRequests.add((sessionId: sessionId, cursor: cursor, requestId: requestId));
+    final index = discoverRequests.length - 1;
+    if (index < discoverPages.length) return liveResult(discoverPages[index]);
+    return liveResult(
+      FeedPage(
+        sessionId: sessionId ?? 'discover-empty',
+        items: const [],
+        nextCursor: 'discover-end',
+        prefetch: testPage(1).prefetch,
+        generatedAt: DateTime.utc(2026),
+      ),
+    );
+  }
+
   @override
   Future<RepositoryResult<List<Deck>>> fetchDecks() async => liveResult(decks.isNotEmpty ? decks : demoDecks);
 

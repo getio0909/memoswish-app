@@ -218,13 +218,15 @@ class CopyableCode extends StatelessWidget {
                 Icons.content_copy,
                 semanticLabel: stringsOf(context).cardCopyExact(source.trim()),
                 size: ReadingLayout.actionIcon,
-                color: readableAccent(Theme.of(context).colorScheme.primary, surface),
+                color: readableAccent(Theme.of(context).colorScheme.onSurfaceVariant, surface),
               ),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: source));
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).cardCopied)));
+                  ScaffoldMessenger.of(context).showMotionSnackBar(
+                    SnackBar(content: Text(stringsOf(context).cardCopied)),
+                    tone: MessageTone.success,
+                  );
                 }
               },
             ),
@@ -475,7 +477,8 @@ Future<void> openContentLink(BuildContext context, WidgetRef ref, String raw) as
     opened = false;
   }
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)));
+    ScaffoldMessenger.of(context)
+        .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentLinkFailed)), tone: MessageTone.error);
   }
 }
 

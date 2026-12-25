@@ -155,6 +155,16 @@ class SqlLearningOutbox implements LearningOutbox, FavoriteStore {
     }
   });
   @override
+  Future<bool> retract(QueuedFeedback item) => _run(
+    (tx) async =>
+        await tx.delete(
+          'outbox',
+          where: "scope=? AND event_id=? AND kind='feedback' AND state='pending'",
+          whereArgs: [scope.encoding, item.eventId],
+        ) ==
+        1,
+  );
+  @override
   Future<List<DeliveryStatus>> deliveryStatus() => _run(
     (tx) async => (await tx.query(
       'outbox',

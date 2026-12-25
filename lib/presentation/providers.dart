@@ -371,6 +371,7 @@ final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
     community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
+    studyMode: () => ref.read(sessionProvider)?.serverInfo.supportsStudyList == true,
     communityLanguage: () => interfaceLanguageCode(ref.read(settingsProvider).locale),
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
