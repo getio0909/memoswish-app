@@ -102,6 +102,7 @@ void main() {
           feedbackRepositoryProvider.overrideWithValue(feedbackRepo),
           feedbackQueueStoreProvider.overrideWithValue(queueStore),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
+          offlineStudyProvider.overrideWithValue(null),
           audioPlayerFactoryProvider.overrideWithValue(() => players.call),
           studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
@@ -391,7 +392,6 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
     await tester.enterText(find.byKey(const ValueKey('password-field')), 'secret123');
     await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Alice');
-    await tester.enterText(find.byKey(const ValueKey('tenant-name-field')), 'Alice Lab');
     await tester.ensureVisible(find.byKey(const ValueKey('auth-submit-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('auth-submit-button')));
@@ -400,7 +400,7 @@ void main() {
     expect(auth.registered, hasLength(1));
     expect(auth.registered.single.email, 'learner@example.com');
     expect(auth.registered.single.displayName, 'Alice');
-    expect(auth.registered.single.tenantName, 'Alice Lab');
+    expect(auth.registered.single.tenantName, isNull);
     final container = ProviderScope.containerOf(tester.element(find.byType(ConnectScreen)));
     expect(container.read(sessionProvider)?.accessToken, isNotNull);
   });

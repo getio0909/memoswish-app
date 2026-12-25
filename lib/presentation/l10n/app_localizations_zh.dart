@@ -153,10 +153,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get switchToLogin => '已有账号？返回登录';
 
   @override
-  String get displayName => '昵称 / 显示名';
-
-  @override
-  String get tenantName => '工作区名称（可选）';
+  String get displayName => '你的称呼';
 
   @override
   String get connecting => '正在连接…';
@@ -656,7 +653,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentDescription => '说明';
 
   @override
-  String get contentLanguage => '默认语言';
+  String get contentLanguage => '语言';
 
   @override
   String get contentCreateAction => '创建';
@@ -666,9 +663,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentMore => '加载更多';
-
-  @override
-  String get contentFirst => '第一页';
 
   @override
   String get contentCheckCurrentDeck => '查看服务器上的卡组';
@@ -690,7 +684,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      '选择 .apkg 文件或 .json 卡组文件，也可以粘贴卡组 JSON。卡组文件最大 12 MiB，.apkg 文件最大 10 MiB。默认导入为草稿，重试不会重复导入。';
+      '可选表格导出的 CSV 或文本、Anki 的 .apkg 文件，或 .json 卡组文件。清单最大 4 MiB，.apkg 最大 10 MiB，.json 最大 12 MiB。重试不会重复导入。';
 
   @override
   String get contentImportDraft => '导入为草稿';
@@ -707,16 +701,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get contentFront => '正面标题';
+  String get contentFront => '正面';
 
   @override
-  String get contentFrontBody => '正面正文';
+  String get contentFrontBody => '正面补充（可选）';
 
   @override
-  String get contentBack => '背面标题';
+  String get contentBack => '背面';
 
   @override
-  String get contentBackBody => '背面正文';
+  String get contentBackBody => '背面补充（可选）';
 
   @override
   String get contentDraft => '草稿';
@@ -752,7 +746,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentRich => '此卡包含复杂内容：这里只编辑标题，原始内容块会完整保留。';
 
   @override
-  String get contentOrigin => '来源与方法';
+  String get contentOrigin => '来源与署名';
 
   @override
   String get contentClaims => '来源、权利和引用由作者填写，未经核实。AI 生成的内容不代表已获得使用许可。';
@@ -1603,6 +1597,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedEnd => '暂时刷完了。';
 
   @override
+  String get offlineEnd => '手机上保存的卡片已经学完。你的答案已存好，联网后会自动上传。';
+
+  @override
   String get communityJoin => '加入学习';
 
   @override
@@ -1933,7 +1930,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get registrationConsentTitle => '注册前请确认';
 
   @override
-  String get registrationConsentPending => '勾选以上三项并选择所在地区后即可注册。';
+  String get registrationConsentPending => '勾选以上两项并选择所在地区后即可注册。';
+
+  @override
+  String get registrationPolicyChoice => '我已阅读隐私告知，并接受服务条款';
+
+  @override
+  String registrationAdultIn(String region) {
+    return '我自述居住在“$region”，并已达到当地的成年年龄';
+  }
+
+  @override
+  String get registrationConsentPendingShort => '勾选以上两项后即可注册。';
 
   @override
   String get registrationAgeHint => '这些信息仅用于确认你能否使用此服务器。未成年人及不支持地区的用户无法在此注册。';
@@ -2130,7 +2138,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get contentFileUnsupported => '请选择 .apkg 文件或 .json 卡组包。';
+  String get contentFileUnsupported => '请选择 .csv、.tsv、.txt、.apkg 或 .json 文件。';
 
   @override
   String get contentFileUnreadable => '无法读取该文件，请重新选择。';
@@ -2192,14 +2200,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String dailyNewToday(int count) {
     return '今天已学 $count 张新卡';
   }
-
-  @override
-  String retentionSuggested(String rate) {
-    return '根据你的复习记录，建议设为 $rate。';
-  }
-
-  @override
-  String get retentionUseSuggested => '采用建议';
 
   @override
   String get feedEmptyDailyLimit => '今天的新卡已经学完，暂时没有到期的复习。';
@@ -2287,6 +2287,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get studyNextDueTomorrow => '下次复习：明天';
+
+  @override
   String get studyPractice => '继续练习';
 
   @override
@@ -2368,4 +2371,125 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get catalogBatchOverlap => '和你已有的卡片重复，请单独加入再决定。';
+
+  @override
+  String get backupTitle => '备份或搬家';
+
+  @override
+  String get backupHint => '留一份备份，或把全部内容搬到另一个服务器';
+
+  @override
+  String get backupIntro => '备份是一个文件，包含你的全部卡组、图片、声音，以及每张卡片记得有多牢。可以妥善保存，也可以在另一个服务器上恢复，例如你自己运行的服务器。';
+
+  @override
+  String get backupNoProgress => '这个服务器版本较旧，备份只包含卡片，不包含学习进度。';
+
+  @override
+  String get backupSave => '保存备份';
+
+  @override
+  String get backupRestore => '恢复备份';
+
+  @override
+  String get backupStays => '连续天数、每日记录和你分享的卡组留在这个账户里。这个账户不会被更改或删除。';
+
+  @override
+  String backupStep(int done, int total, String deck) {
+    return '第 $done 个，共 $total 个：$deck';
+  }
+
+  @override
+  String backupSaved(int decks, int cards) {
+    return '已保存 $decks 个卡组，其中 $cards 张卡片带有学习进度。';
+  }
+
+  @override
+  String backupRestored(int decks, int cards) {
+    return '新增 $decks 个卡组，$cards 张卡片恢复了学习进度。';
+  }
+
+  @override
+  String backupAlreadyHere(int decks) {
+    return '有 $decks 个卡组这里已经有了，没有重复添加。';
+  }
+
+  @override
+  String backupWithoutMedia(String decks) {
+    return '图片和声音太大，以下卡组只保存了文字：$decks';
+  }
+
+  @override
+  String backupFailed(String decks) {
+    return '没有包含：$decks';
+  }
+
+  @override
+  String get backupInterrupted => '中途停下了。请检查网络后重试。再次恢复同一个文件会接着完成。';
+
+  @override
+  String get backupUnreadable => '这不是 Memoswish 的备份，或者文件已损坏。';
+
+  @override
+  String get backupNewer => '这个备份来自更新版本的 Memoswish。请先更新 App 再试。';
+
+  @override
+  String get reminderTitle => '每日提醒';
+
+  @override
+  String get reminderHint => '只在当天还没学习时提醒';
+
+  @override
+  String get reminderBlocked => '手机设置中关闭了 Memoswish 的通知，请先打开。';
+
+  @override
+  String get reminderTime => '提醒时间';
+
+  @override
+  String get reminderNotification => '今天的卡片准备好了。';
+
+  @override
+  String updateTitle(String version) {
+    return 'Memoswish $version 已发布';
+  }
+
+  @override
+  String get updateHint => '从网站下载新版本，卡片和学习进度保持不变。';
+
+  @override
+  String get communityShare => '分享卡组';
+
+  @override
+  String get catalogSort => '排列方式';
+
+  @override
+  String get catalogSortPopular => '最多人学';
+
+  @override
+  String get catalogSortNewest => '最新';
+
+  @override
+  String get contentFileEncoding => '无法读取这个文件里的文字。请在表格软件中另存为“CSV UTF-8”，再重新选择。';
+
+  @override
+  String get contentImportJson => '粘贴 JSON 卡组';
+
+  @override
+  String get contentLanguageCode => '语言代码，例如 en-US';
+
+  @override
+  String get contentTwoWay => '双向学习';
+
+  @override
+  String get contentTwoWayHint => '再加一张先显示背面的卡片。';
+
+  @override
+  String get contentSaveAnother => '保存并继续添加';
+
+  @override
+  String get contentSavedNext => '已保存，继续写下一张。';
+
+  @override
+  String contentPasteSplit(int decks, int count) {
+    return '会分成 $decks 个卡组，每个最多 $count 张。';
+  }
 }

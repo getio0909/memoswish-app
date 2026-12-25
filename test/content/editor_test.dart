@@ -239,6 +239,51 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('cards can be added one after another and studied both ways', (tester) async {
+    final repo = EditorRepository();
+    final saved = <LearnCard>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardEditorPanel(repository: repo, deckId: 'deck', canEdit: true, onSaved: saved.add),
+        ),
+      ),
+    );
+    final fields = find.byType(TextField);
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Attribution').hitTestable(), findsNothing);
+    await tester.enterText(fields.at(0), 'el perro');
+    await tester.enterText(fields.at(2), 'dog');
+    await tap('card-two-way');
+    await tap('save-another');
+    expect(repo.calls, hasLength(2));
+    expect(repo.calls.every((call) => call.publish && call.card.id == null), isTrue);
+    expect(repo.calls[1].card.front.toJson(), repo.calls[0].card.back.toJson());
+    expect(repo.calls[1].card.back.toJson(), repo.calls[0].card.front.toJson());
+    expect(saved, hasLength(2));
+    expect(find.text('Saved. Here’s the next card.'), findsOneWidget);
+    expect(tester.widget<TextField>(fields.at(0)).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(fields.at(0)).focusNode!.hasFocus, isTrue);
+
+    await tester.enterText(fields.at(0), 'la casa');
+    await tap('card-two-way');
+    await tap('save-publish');
+    expect(repo.calls.last.card.front.title, 'la casa');
+    expect(repo.calls, hasLength(3));
+    expect(find.text('Saved'), findsOneWidget);
+    expect(find.byKey(const ValueKey('save-another')), findsNothing);
+  });
+
   testWidgets('content labels follow the application locale without resetting private input', (tester) async {
     final repo = EditorRepository();
     Widget editor(String locale) => MaterialApp(
@@ -250,12 +295,12 @@ void main() {
       ),
     );
     await tester.pumpWidget(editor('zh-CN'));
-    expect(find.text('正面标题'), findsOneWidget);
+    expect(find.text('正面'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Retained question');
     await tester.pumpWidget(editor('en'));
-    expect(find.text('Front title'), findsOneWidget);
+    expect(find.text('Front'), findsOneWidget);
     expect(find.text('Retained question'), findsOneWidget);
-    expect(find.text('正面标题'), findsNothing);
+    expect(find.text('正面'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('late save notices use the current ARB locale and expose live semantics', (tester) async {

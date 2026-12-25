@@ -265,7 +265,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               if (item.disposition case final disposition?) s.reviewDisposition(disposition),
                             ].join(' · '),
                           ),
-                          subtitle: Text(item.eventId),
                         ),
                     if (!_busy &&
                         (_tab < 2
@@ -278,7 +277,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   Wrap(
                     spacing: 12,
                     children: [
-                      TextButton(onPressed: _busy ? null : _load, child: Text(s.retry)),
+                      if (_error != null) TextButton(onPressed: _busy ? null : _load, child: Text(s.retry)),
                       if (_next != null)
                         TextButton(onPressed: _busy ? null : () => _load(next: true), child: Text(s.libraryNext)),
                     ],

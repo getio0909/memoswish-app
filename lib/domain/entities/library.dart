@@ -153,3 +153,95 @@ class FeedbackReceipt {
   final String? disposition;
   JsonMap toJson() => {'event_id': eventId, 'outcome': outcome, if (disposition != null) 'disposition': disposition};
 }
+
+/// 一张卡片的学习进度；复习过之后才有间隔、难度和日期。
+class CardProgress {
+  const CardProgress({
+    required this.cardId,
+    this.position,
+    this.stability = 0,
+    this.difficulty = 0,
+    this.reps = 0,
+    this.lapses = 0,
+    this.exposures = 0,
+    this.lastReview,
+    this.due,
+    this.lastRating,
+    this.starred = false,
+    this.suspended = false,
+  });
+  factory CardProgress.fromJson(JsonMap j) => CardProgress(
+    cardId: j.reqString('card_id'),
+    position: j['position'] as int?,
+    stability: (j['stability'] as num?)?.toDouble() ?? 0,
+    difficulty: (j['difficulty'] as num?)?.toDouble() ?? 0,
+    reps: j['reps'] as int? ?? 0,
+    lapses: j['lapses'] as int? ?? 0,
+    exposures: j['exposures'] as int? ?? 0,
+    lastReview: j.optString('last_review'),
+    due: j.optString('due'),
+    lastRating: j['last_rating'] as int?,
+    starred: j['starred'] as bool? ?? false,
+    suspended: j['suspended'] as bool? ?? false,
+  );
+  final String cardId;
+
+  /// 同一卡组的可移植内容包中从 0 起的卡片序号。
+  final int? position;
+  final double stability, difficulty;
+  final int reps, lapses, exposures;
+
+  /// 时间原样保留服务端的文本，不经过本机时区。
+  final String? lastReview, due;
+  final int? lastRating;
+  final bool starred, suspended;
+
+  CardProgress withId(String id) => CardProgress(
+    cardId: id,
+    stability: stability,
+    difficulty: difficulty,
+    reps: reps,
+    lapses: lapses,
+    exposures: exposures,
+    lastReview: lastReview,
+    due: due,
+    lastRating: lastRating,
+    starred: starred,
+    suspended: suspended,
+  );
+  JsonMap toJson() => {
+    'card_id': cardId,
+    if (position != null) 'position': position,
+    'stability': stability,
+    'difficulty': difficulty,
+    'reps': reps,
+    'lapses': lapses,
+    'exposures': exposures,
+    if (lastReview != null) 'last_review': lastReview,
+    if (due != null) 'due': due,
+    if (lastRating != null) 'last_rating': lastRating,
+    'starred': starred,
+    'suspended': suspended,
+  };
+}
+
+/// 本人在一个卡组中的进度，没有进度的卡片省略。
+class DeckProgress {
+  const DeckProgress({this.cardCount, required this.cards});
+  factory DeckProgress.fromJson(JsonMap j) =>
+      DeckProgress(cardCount: j['card_count'] as int?, cards: j.objectList('cards', CardProgress.fromJson));
+  final int? cardCount;
+  final List<CardProgress> cards;
+  JsonMap toJson() => {
+    if (cardCount != null) 'card_count': cardCount,
+    'cards': cards.map((card) => card.toJson()).toList(),
+  };
+}
+
+class DeckProgressReceipt {
+  const DeckProgressReceipt({required this.restored, required this.skipped});
+  factory DeckProgressReceipt.fromJson(JsonMap j) =>
+      DeckProgressReceipt(restored: j.reqInt('restored'), skipped: j.reqInt('skipped'));
+  final int restored, skipped;
+  JsonMap toJson() => {'restored': restored, 'skipped': skipped};
+}

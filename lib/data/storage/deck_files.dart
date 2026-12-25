@@ -8,6 +8,10 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../domain/ports/study_backup.dart';
+
+const _listExtensions = ['.csv', '.tsv', '.txt'];
+
 /// 选中的卡组文件：名称只用于判断格式与默认标题，内容整体读入后由调用方解析。
 class DeckFile {
   const DeckFile(this.name, this.bytes);
@@ -16,6 +20,17 @@ class DeckFile {
 
   bool get isApkg => name.toLowerCase().endsWith('.apkg');
   bool get isJson => name.toLowerCase().endsWith('.json');
+  bool get isList => _listExtensions.any(name.toLowerCase().endsWith);
+
+  /// 清单文件的文字；表格软件常用带标记的 UTF-16，其余必须是 UTF-8。
+  String get text {
+    if (bytes.length >= 2 && (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF)) {
+      final order = bytes[0] == 0xFF ? Endian.little : Endian.big;
+      final data = ByteData.sublistView(bytes);
+      return String.fromCharCodes([for (var i = 2; i + 1 < bytes.length; i += 2) data.getUint16(i, order)]);
+    }
+    return utf8.decode(bytes);
+  }
 
   /// 去掉扩展名后的文件名，作为 APKG 导入的默认卡组标题。
   String get stem {
@@ -38,6 +53,7 @@ class DeckFileUnsupported implements Exception {
 /// 与服务端 DeckPack 文档上限和 APKG 原档上限一致。
 const deckPackFileLimit = 12 * 1024 * 1024;
 const apkgFileLimit = 10 * 1024 * 1024;
+const listFileLimit = 4 * 1024 * 1024;
 
 abstract interface class DeckFileTransfer {
   /// 用户取消选择时返回 null。
@@ -57,7 +73,7 @@ String deckExportFileName(String title) {
 /// 导出正文与服务端 PortableDeckPack JSON 逐字段一致，可原样导入。
 List<int> encodeDeckExport(Map<String, Object?> pack) => utf8.encode(jsonEncode(pack));
 
-class SystemDeckFileTransfer implements DeckFileTransfer {
+class SystemDeckFileTransfer implements DeckFileTransfer, BackupFiles {
   SystemDeckFileTransfer({
     required this.shareFile,
     this.open = _openFile,
@@ -83,12 +99,36 @@ class SystemDeckFileTransfer implements DeckFileTransfer {
     try {
       final name = file.name;
       final lower = name.toLowerCase();
-      if (!lower.endsWith('.apkg') && !lower.endsWith('.json')) throw const DeckFileUnsupported();
-      final limit = lower.endsWith('.apkg') ? apkgFileLimit : deckPackFileLimit;
+      final limit = lower.endsWith('.apkg')
+          ? apkgFileLimit
+          : lower.endsWith('.json')
+          ? deckPackFileLimit
+          : _listExtensions.any(lower.endsWith)
+          ? listFileLimit
+          : throw const DeckFileUnsupported();
       if (await file.length() > limit) throw DeckFileTooLarge(limit);
       final bytes = await file.readAsBytes();
       if (bytes.length > limit) throw DeckFileTooLarge(limit);
       return DeckFile(name, bytes);
+    } finally {
+      await _discardPickerCopy(file.path);
+    }
+  }
+
+  @override
+  Future<Stream<String>?> pickLines() async {
+    final file = await open();
+    if (file == null) return null;
+    return _lines(file);
+  }
+
+  Stream<String> _lines(XFile file) async* {
+    try {
+      yield* file
+          .openRead()
+          .cast<List<int>>()
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .transform(const LineSplitter());
     } finally {
       await _discardPickerCopy(file.path);
     }
@@ -123,9 +163,26 @@ class SystemDeckFileTransfer implements DeckFileTransfer {
   bool _erased = false;
 
   @override
-  Future<bool> share(String fileName, List<int> bytes) async {
+  Future<bool> share(String fileName, List<int> bytes) =>
+      _share(fileName, (file) => file.writeAsBytes(bytes, flush: true));
+
+  @override
+  Future<bool> shareLines(String fileName, Stream<String> lines) => _share(fileName, (file) async {
+    final output = await file.open(mode: FileMode.writeOnly);
+    try {
+      await for (final line in lines) {
+        if (_erased) throw StateError('Deck export erased');
+        await output.writeFrom(utf8.encode('$line\n'));
+      }
+      await output.flush();
+    } finally {
+      await output.close();
+    }
+  });
+
+  Future<bool> _share(String fileName, Future<void> Function(File file) write) async {
     if (_erased) throw StateError('Deck export erased');
-    final writing = _writing.then((_) => _write(fileName, bytes));
+    final writing = _writing.then((_) => _write(fileName, write));
     _writing = writing.then<void>((_) {}, onError: (Object _) {});
     final path = await writing;
     // 写入期间会话已结束时，副本由 erase 删除，不再交给系统分享。
@@ -133,14 +190,14 @@ class SystemDeckFileTransfer implements DeckFileTransfer {
     return shareFile(path);
   }
 
-  Future<String> _write(String fileName, List<int> bytes) async {
+  Future<String> _write(String fileName, Future<void> Function(File file) write) async {
     if (_erased) throw StateError('Deck export erased');
     final root = await temporaryDirectory();
     final directory = Directory('${root.path}/$exportFolder');
     if (await directory.exists()) await directory.delete(recursive: true);
     await directory.create(recursive: true);
     final file = File('${directory.path}/$fileName');
-    await file.writeAsBytes(bytes, flush: true);
+    await write(file);
     return file.path;
   }
 

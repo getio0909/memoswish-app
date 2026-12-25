@@ -117,7 +117,8 @@ class ConnectController extends Notifier<ConnectState> {
     }
   }
 
-  Future<void> discoverPublicServer() async {
+  /// [register] 为 true 时，若公共服务器开放注册则直接显示注册表单。
+  Future<void> discoverPublicServer({bool register = false}) async {
     final url = ref.read(publicServerUrlProvider);
     if (url == null) return;
     final operation = ++_operation;
@@ -129,7 +130,7 @@ class ConnectController extends Notifier<ConnectState> {
         state = state.copyWith(error: const IncompatibleServerException('Public server requires account sign-in'));
         return;
       }
-      state = state.copyWith(pendingInfo: info, pendingBaseUrl: url);
+      state = state.copyWith(pendingInfo: info, pendingBaseUrl: url, isRegister: register && info.registrationOpen);
       final policy = await _policy(url, info);
       if (!ref.mounted || operation != _operation) return;
       state = state.copyWith(pendingInfo: info, pendingBaseUrl: url, privacyPolicy: policy);

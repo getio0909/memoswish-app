@@ -28,6 +28,9 @@ abstract final class AppConfig {
   /// 客户端支持的协议主版本。
   static const int supportedProtocolMajor = 2;
 
+  /// 网站上的 App 下载页。
+  static const String downloadPage = 'https://getio0909.github.io/memoswish-website/download/';
+
   /// S22 验收后由部署统一写入固定截止；0 表示尚未启用兼容截止。
   static const int legacyVerifyUntil = int.fromEnvironment('MEMOSWISH_LEGACY_VERIFY_UNTIL');
 

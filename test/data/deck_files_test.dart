@@ -51,6 +51,17 @@ void main() {
     expect(await cache.exists(), isTrue);
   });
 
+  test('backups are written and read line by line', () async {
+    final shared = <String>[];
+    final written = await transfer(shared: shared).shareLines('backup.jsonl', Stream.fromIterable(['{"a":1}', '卡片']));
+    expect(written, isTrue);
+    expect(await File(shared.single).readAsString(), '{"a":1}\n卡片\n');
+    final copy = await pickerCopy('backup.jsonl', await File(shared.single).readAsBytes());
+    expect(await (await transfer(picked: XFile(copy.path)).pickLines())!.toList(), ['{"a":1}', '卡片']);
+    expect(await copy.exists(), isFalse);
+    expect(await transfer().pickLines(), isNull);
+  });
+
   test('files outside the app cache are read but never deleted', () async {
     final outside = await File('${root.path}/deck.json').writeAsString('{}');
     final file = await transfer(picked: XFile(outside.path)).pick();
@@ -59,7 +70,7 @@ void main() {
   });
 
   test('unsupported and oversized files are rejected before import', () async {
-    final text = await pickerCopy('notes.txt', [1]);
+    final text = await pickerCopy('notes.pdf', [1]);
     await expectLater(transfer(picked: XFile(text.path)).pick(), throwsA(isA<DeckFileUnsupported>()));
     expect(await text.exists(), isFalse);
     final large = await pickerCopy('large.apkg', Uint8List(apkgFileLimit + 1));

@@ -12,6 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val backgroundPicker by lazy { BackgroundPicker(this) }
     private val communitySpeech by lazy { CommunitySpeech(this) }
+    private val studyReminder by lazy { StudyReminderChannel(this) }
 
     override fun onResume() {
         super.onResume()
@@ -47,6 +48,13 @@ class MainActivity : FlutterActivity() {
             super.onActivityResult(requestCode, resultCode, data)
         }
     }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (!studyReminder.onPermissionResult(requestCode)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/community-speech")
@@ -61,6 +69,8 @@ class MainActivity : FlutterActivity() {
                     communitySpeech.listenForAccessibility(null)
                 }
             })
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/study-reminder")
+            .setMethodCallHandler(studyReminder::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/background-picker")
             .setMethodCallHandler { call, result -> backgroundPicker.handle(call.method, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/appearance")

@@ -91,6 +91,12 @@ Future<void> _swipe(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _swipeBack(WidgetTester tester) async {
+  _clock.advance(const Duration(seconds: 3));
+  await tester.fling(find.byType(PageView), const Offset(0, 500), 1800);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('a session asks once more after the last answers, then says it is done', (tester) async {
     final due = _clock.nowUtc().add(const Duration(days: 2));
@@ -199,6 +205,68 @@ void main() {
     expect(container.read(feedControllerProvider).entries, hasLength(2));
     await _swipe(tester);
     expect(find.text('All done for now').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('looking back at a card does not count as another review', (tester) async {
+    final (container, feedback) = await _open(tester, FakeFeedRepository([_page(3), _page(0), _page(0)]));
+    final controller = container.read(feedControllerProvider.notifier);
+    int answers() => container.read(feedControllerProvider).emittedFeedback;
+
+    controller.onFlipped(0, toBack: true);
+    await _swipe(tester);
+    expect(answers(), 1);
+    // 没看答案就往回翻，这张卡片还没有作答。
+    await _swipeBack(tester);
+    expect(answers(), 1);
+    // 再看一遍答案也只算一次复习。
+    controller.onFlipped(0, toBack: true);
+    await _swipe(tester);
+    expect(answers(), 1);
+
+    // 回去改记「没记住」仍然生效。
+    await _swipeBack(tester);
+    expect(controller.onRecallFailed(0, true), isTrue);
+    await _swipe(tester);
+    expect(answers(), 2);
+    await _swipe(tester);
+    expect(answers(), 3);
+    await _swipe(tester);
+    final events = feedback.batches.expand((batch) => batch.events).toList();
+    expect(events.map((event) => event.slot), [0, 0, 1, 2]);
+    expect(events.map((event) => event.recallFailed), [false, true, false, false]);
+  });
+
+  testWidgets('leaving a card without looking at the answer is not a review', (tester) async {
+    final (container, _) = await _open(tester, FakeFeedRepository([_page(3)]));
+    final controller = container.read(feedControllerProvider.notifier);
+    _clock.advance(const Duration(seconds: 3));
+    controller.browseCommunity();
+    await tester.pumpAndSettle();
+    expect(container.read(feedControllerProvider).emittedFeedback, 0);
+  });
+
+  testWidgets('a next review at the start of a study day names the day only', (tester) async {
+    final now = DateTime(2026, 11, 7, 20);
+    Future<void> show(DateTime due) => tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: StudyFinished(
+            progress: StudyProgress(due: 0, fresh: 0, practice: 0, nextDueAt: due.toUtc()),
+            practised: false,
+            now: now.toUtc(),
+          ),
+        ),
+      ),
+    );
+    await show(DateTime(2026, 11, 8, 4));
+    expect(find.text('Next review: tomorrow'), findsOneWidget);
+    await show(DateTime(2026, 11, 10, 4));
+    expect(find.text('Next review: Tue, Nov 10'), findsOneWidget);
+    await show(DateTime(2026, 11, 10, 15, 30));
+    expect(find.text('Next review: Tue, Nov 10 3:30 PM'), findsOneWidget);
   });
 
   testWidgets('reaching the end before the last page arrives still checks for forgotten cards', (tester) async {

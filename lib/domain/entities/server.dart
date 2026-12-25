@@ -94,6 +94,10 @@ class ServerInfo {
   bool get supportsStudyList =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 38;
 
+  /// 社区目录从协议 2.40 起可以按热门或最新排列。
+  bool get supportsCatalogSort =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 40;
+
   /// 学完即止的学习队列和提前练习从协议 2.39 起提供。
   bool get supportsPractice =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 39;
@@ -113,6 +117,9 @@ class ServerInfo {
   /// 密码生命周期端点从协议 2.15 起提供。
   bool get supportsPasswordLifecycle =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 15;
+
+  /// 可以读取和恢复每张卡片的学习进度，用于备份和搬家。
+  bool get supportsStudyProgress => features.contains('study-progress-v1');
   bool get supportsLibrary => features.contains('personal-library-v1');
 
   /// 协议主版本号（解析失败返回 -1）。

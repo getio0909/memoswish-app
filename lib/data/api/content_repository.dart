@@ -2,14 +2,18 @@
 library;
 
 import '../../core/errors.dart';
+import '../../core/json.dart';
 import '../../domain/domain.dart';
+import '../../domain/ports/study_backup.dart';
 import '../../domain/repositories/content_repository.dart';
 import 'memoswish_api.dart';
 
-class ApiContentRepository implements ContentRepository {
-  ApiContentRepository(this.api, {required this.onMutation});
+class ApiContentRepository implements ContentRepository, StudyBackupRepository {
+  ApiContentRepository(this.api, {required this.onMutation, this.supportsProgress = false});
   final MemoswishApi api;
   final Future<void> Function() onMutation;
+  @override
+  final bool supportsProgress;
   bool _retired = false;
   final Set<Future<void>> _pending = {};
   Future<T> _run<T>(Future<T> Function() operation, {bool mutation = false}) async {
@@ -89,4 +93,21 @@ class ApiContentRepository implements ContentRepository {
   @override
   Future<List<CardRevision>> revisions(String id, {int before = 4294967296}) =>
       _run(() => api.contentRevisions(id, before: before));
+
+  @override
+  Future<JsonMap> exportForBackup(String deckId, {required bool media}) =>
+      _run(() => api.exportDeckForBackup(deckId, media: media));
+  @override
+  Future<Deck> importFromBackup(JsonMap pack, String requestId) =>
+      _run(() => api.importDeckFromBackup(pack, requestId: requestId), mutation: true);
+  @override
+  Future<DeckProgress> progress(String deckId) => _run(() => api.deckProgress(deckId));
+  @override
+  Future<DeckProgressReceipt> restoreProgress(String deckId, DeckProgress progress) =>
+      _run(() => api.restoreDeckProgress(deckId, progress), mutation: true);
+  @override
+  Future<StudyList> studyList() => _run(api.studyList);
+  @override
+  Future<void> setStudyDeck(String deckId, StudyDeckCommand command) =>
+      _run(() => api.setStudyDeck(deckId, command), mutation: true);
 }

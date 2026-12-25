@@ -14,6 +14,7 @@ import '../../domain/domain.dart';
 import '../../domain/repositories/content_repository.dart';
 import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
+import '../layout/deck_labels.dart';
 import '../layout/file_target.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -103,8 +104,9 @@ class _WorkspaceState extends State<_Workspace> {
       listText = TextEditingController();
   final Map<String, String> installKeys = {};
   String? importKey, importIdentity;
-  PortableDeckPack? listPack;
-  DeckFile? importFile;
+  List<PortableDeckPack> listPacks = const [];
+  DeckFile? importFile, listFile;
+  bool twoWay = false;
   String? fileNotice;
   WordList wordList = (entries: const [], skipped: 0);
   @override
@@ -186,6 +188,13 @@ class _WorkspaceState extends State<_Workspace> {
         .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)), tone: MessageTone.success);
   }
 
+  /// 保存过的卡片立即出现在清单里；新卡片排在最前。
+  void _saved(LearnCard card) {
+    if (card.deckId != deck?.id) return;
+    final known = cards.any((item) => item.id == card.id);
+    setState(() => cards = known ? [for (final item in cards) item.id == card.id ? card : item] : [card, ...cards]);
+  }
+
   /// 删除前确认；卡片与复习进度随卡组一起移除。
   Future<void> _deleteDeck() async {
     final target = deck!;
@@ -234,22 +243,40 @@ class _WorkspaceState extends State<_Workspace> {
     await _readDeckCards(result, 0);
   }
 
-  /// 词表沿用卡组包导入；同一份输入重试时复用标识与幂等键。
-  Future<Deck> _importList(bool publish) {
+  List<WordListEntry> get _listEntries => twoWay ? twoWayEntries(wordList.entries) : wordList.entries;
+
+  void _clearList() {
+    listText.clear();
+    listFile = null;
+    wordList = (entries: const [], skipped: 0);
+  }
+
+  /// 词表沿用卡组包导入；同一份输入重试时复用标识与幂等键，已导入的部分不会重复。
+  Future<Deck> _importList(bool publish) async {
     final name = title.text.trim();
-    final identity = '$publish:list:${jsonEncode([name, language.text, listText.text])}';
+    final file = listFile;
+    final source = file == null ? listText.text : '${sha256.convert(file.bytes)}';
+    final identity = '$publish:list:${jsonEncode([name, language.text, twoWay, file != null, source])}';
     if (importIdentity != identity) {
       importIdentity = identity;
       importKey = const Uuid().v4();
-      listPack = wordListPack(
-        wordList.entries,
+      listPacks = wordListPacks(
+        _listEntries,
         title: name,
         language: language.text.trim(),
         newId: const Uuid().v4,
         now: DateTime.now().toUtc(),
       );
     }
-    return widget.repository.importPack(ContentImport(pack: listPack!, idempotencyKey: importKey!, publish: publish));
+    Deck? first;
+    for (final (part, pack) in listPacks.indexed) {
+      final key = part == 0 ? importKey! : '$importKey-$part';
+      final result = await widget.repository.importPack(
+        ContentImport(pack: pack, idempotencyKey: key, publish: publish),
+      );
+      first ??= result;
+    }
+    return first!;
   }
 
   /// 选中文件取代粘贴文本；本机拒绝的文件只显示原因，不发起请求。
@@ -258,6 +285,25 @@ class _WorkspaceState extends State<_Workspace> {
     try {
       final file = await widget.files.pick();
       if (!mounted || file == null) return;
+      if (file.isList) {
+        final WordList parsed;
+        try {
+          parsed = parseDelimitedList(file.text);
+        } on FormatException {
+          setState(() => fileNotice = s.contentFileEncoding);
+          return;
+        }
+        _newDeckFields();
+        _clearList();
+        setState(() {
+          title.text = file.stem;
+          listFile = file;
+          wordList = parsed;
+          fileNotice = null;
+          mode = 'paste';
+        });
+        return;
+      }
       setState(() {
         importFile = file;
         fileNotice = null;
@@ -350,6 +396,24 @@ class _WorkspaceState extends State<_Workspace> {
     onPressed: busy ? null : action,
     child: Text(label),
   );
+
+  /// 加入学习是多数人要的结果，草稿放在后面。
+  Widget _importButtons(Future<void> Function(bool publish)? action) {
+    final s = stringsOf(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton(
+          style: ReadingLayout.buttonStyle,
+          onPressed: busy || action == null ? null : () => _run(() => action(true)),
+          child: Text(s.contentImportPublish),
+        ),
+        _button(s.contentImportDraft, action == null ? null : () => _run(() => action(false))),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
@@ -367,11 +431,12 @@ class _WorkspaceState extends State<_Workspace> {
           initial: selected,
           canEdit: widget.canEdit,
           onDeleted: _deleted,
+          onSaved: _saved,
         ),
       );
     }
     final children = <Widget>[
-      Text(s.contentPrivate),
+      if (mode == 'home') Text(s.contentPrivate),
       if (busy) const LinearProgressIndicator(),
       if (failed && mode != 'import-result') ...[Text(s.contentError), _button(s.contentRetry, _load)],
     ];
@@ -387,7 +452,11 @@ class _WorkspaceState extends State<_Workspace> {
                   ListTile(
                     leading: const Icon(Icons.style_outlined),
                     title: Text(item.title),
-                    subtitle: item.description.isEmpty ? null : Text(item.description),
+                    subtitle: Text(
+                      [s.deckCardCount(item.cardCount), if (item.description.isNotEmpty) item.description].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: busy ? null : () => _openDeck(item),
                   ),
@@ -423,13 +492,12 @@ class _WorkspaceState extends State<_Workspace> {
                 ),
                 _row(Icons.content_paste, s.contentPaste, () {
                   _newDeckFields();
+                  if (listFile != null) _clearList();
                   setState(() => mode = 'paste');
                 }),
                 _row(Icons.hub_outlined, s.contentAgent, () => setState(() => mode = 'agent')),
               ],
             ),
-          // 加载失败时上方已有重试按钮。
-          if (!failed) _button(s.contentRetry, _load),
         ]);
       case 'import-result':
         children.addAll([
@@ -477,7 +545,12 @@ class _WorkspaceState extends State<_Workspace> {
                   ListTile(
                     title: Text(item.front.title),
                     subtitle: Text(
-                      '${item.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(item.revision)}',
+                      [
+                        if (!item.published) s.contentDraft,
+                        if (item.back.title.isNotEmpty) item.back.title else item.back.primaryText,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: busy
@@ -489,13 +562,7 @@ class _WorkspaceState extends State<_Workspace> {
                   ),
               ],
             ),
-          Wrap(
-            spacing: 8,
-            children: [
-              _button(s.contentFirst, () => _openDeck(deck!)),
-              if (cardsHaveMore) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
-            ],
-          ),
+          if (cardsHaveMore) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
           if (widget.canEdit && widget.canDeleteDecks)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -564,11 +631,7 @@ class _WorkspaceState extends State<_Workspace> {
             decoration: InputDecoration(labelText: s.contentDescription),
             maxLines: 3,
           ),
-          TextField(
-            controller: language,
-            decoration: InputDecoration(labelText: s.contentLanguage),
-            maxLength: 64,
-          ),
+          _LanguageField(controller: language),
           _button(
             mode == 'create' ? s.contentCreateAction : s.contentSaveDeck,
             () => _run(() async {
@@ -651,82 +714,101 @@ class _WorkspaceState extends State<_Workspace> {
               ),
             )
           else
-            TextField(
-              controller: packText,
-              maxLines: 12,
-              decoration: InputDecoration(labelText: s.contentImport),
+            ExpansionTile(
+              key: const ValueKey('import-json'),
+              title: Text(s.contentImportJson),
+              tilePadding: EdgeInsets.zero,
+              maintainState: true,
+              children: [
+                TextField(
+                  controller: packText,
+                  onChanged: (_) => setState(() {}),
+                  maxLines: 12,
+                  decoration: InputDecoration(labelText: s.contentImport),
+                ),
+              ],
             ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final publish in [false, true])
-                _button(
-                  publish ? s.contentImportPublish : s.contentImportDraft,
-                  () => _run(() async {
+          _importButtons(
+            file == null && packText.text.trim().isEmpty
+                ? null
+                : (publish) async {
                     final result = await _importSource(publish);
                     if (mounted) await _showImported(result);
-                  }),
-                ),
-            ],
+                  },
           ),
         ]);
       case 'paste':
-        final count = wordList.entries.length;
-        final ready = count > 0 && count <= wordListMaxCards && title.text.trim().isNotEmpty;
+        final entries = _listEntries, count = entries.length;
+        const limit = wordListMaxCards * wordListMaxDecks;
+        final ready = count > 0 && count <= limit && title.text.trim().isNotEmpty;
         children.addAll([
-          Text(s.contentPasteHint),
+          if (listFile == null) Text(s.contentPasteHint),
           TextField(
             controller: title,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: s.contentDeckTitle),
             maxLength: 200,
           ),
-          TextField(
-            controller: language,
-            decoration: InputDecoration(labelText: s.contentLanguage),
-            maxLength: 64,
-          ),
-          TextField(
-            key: const ValueKey('word-list'),
-            controller: listText,
-            onChanged: (text) => setState(() => wordList = parseWordList(text)),
-            maxLines: 12,
-            decoration: InputDecoration(labelText: s.contentPasteField, alignLabelWithHint: true),
-          ),
+          _LanguageField(controller: language),
+          if (listFile case final file?)
+            ListTile(
+              key: const ValueKey('list-file'),
+              tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
+                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+              leading: const Icon(Icons.description_outlined),
+              title: Text(file.name),
+              trailing: IconButton(
+                tooltip: s.contentClearFile,
+                icon: const Icon(Icons.close),
+                onPressed: busy ? null : () => setState(_clearList),
+              ),
+            )
+          else
+            TextField(
+              key: const ValueKey('word-list'),
+              controller: listText,
+              onChanged: (text) => setState(() => wordList = parseWordList(text)),
+              maxLines: 12,
+              decoration: InputDecoration(labelText: s.contentPasteField, alignLabelWithHint: true),
+            ),
           Semantics(
             liveRegion: true,
             child: Text(
               [
                 s.contentPasteFound(count),
                 if (wordList.skipped > 0) s.contentPasteSkipped(wordList.skipped),
-                if (count > wordListMaxCards) s.contentPasteTooMany(wordListMaxCards),
+                if (count > limit)
+                  s.contentPasteTooMany(limit)
+                else if (count > wordListMaxCards)
+                  s.contentPasteSplit((count / wordListMaxCards).ceil(), wordListMaxCards),
               ].join(' '),
             ),
           ),
-          for (final entry in wordList.entries.take(5))
+          SwitchListTile(
+            key: const ValueKey('list-two-way'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.contentTwoWay),
+            subtitle: Text(s.contentTwoWayHint),
+            value: twoWay,
+            onChanged: busy ? null : (value) => setState(() => twoWay = value),
+          ),
+          for (final entry in entries.take(twoWay ? 6 : 5))
             ListTile(
               title: Text(entry.front, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(entry.back, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final publish in [false, true])
-                _button(
-                  publish ? s.contentImportPublish : s.contentImportDraft,
-                  ready
-                      ? () => _run(() async {
-                          final result = await _importList(publish);
-                          if (!mounted) return;
-                          listText.clear();
-                          wordList = (entries: const [], skipped: 0);
-                          await _showImported(result);
-                        })
-                      : null,
-                ),
-            ],
+          _importButtons(
+            ready
+                ? (publish) async {
+                    final result = await _importList(publish);
+                    if (!mounted) return;
+                    _clearList();
+                    await _showImported(result);
+                  }
+                : null,
           ),
         ]);
       case 'agent':
@@ -759,14 +841,63 @@ class _WorkspaceState extends State<_Workspace> {
           // 每个页面各记滚动位置：看完或改完一张卡片后回到清单原处，重新打开卡组则从头开始。
           key: PageStorageKey(('content', mode, deck?.id, selected?.id, mode == 'deck' ? _deckVisit : 0)),
           padding: const EdgeInsets.all(20),
-          children: [for (final child in children) Padding(padding: const EdgeInsets.only(bottom: 16), child: child)],
+          children: [
+            for (final child in children)
+              Padding(key: _itemKey(child), padding: const EdgeInsets.only(bottom: 16), child: child),
+          ],
         ),
       ),
     );
   }
 }
 
-enum _ContentNotice { saved, reportSent }
+/// 外层间距沿用内容自己的标识，前面插入提示时保留展开与焦点。
+Key? _itemKey(Widget item) => item.key == null ? null : ValueKey(('item', item.key));
+
+/// 常见语言直接选择；其他语言填写代码。
+class _LanguageField extends StatefulWidget {
+  const _LanguageField({required this.controller});
+  final TextEditingController controller;
+  @override
+  State<_LanguageField> createState() => _LanguageFieldState();
+}
+
+class _LanguageFieldState extends State<_LanguageField> {
+  late bool other = !deckLanguages.containsKey(widget.controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    return Column(
+      spacing: 12,
+      children: [
+        DropdownButtonFormField<String>(
+          key: const ValueKey('deck-language'),
+          isExpanded: true,
+          initialValue: other ? '' : widget.controller.text,
+          decoration: InputDecoration(labelText: s.contentLanguage),
+          items: [
+            for (final MapEntry(:key, :value) in deckLanguages.entries)
+              DropdownMenuItem(value: key, child: Text(value)),
+            DropdownMenuItem(value: '', child: Text(s.catalogOtherLanguage)),
+          ],
+          onChanged: (value) => setState(() {
+            other = value!.isEmpty;
+            if (!other) widget.controller.text = value;
+          }),
+        ),
+        if (other)
+          TextField(
+            controller: widget.controller,
+            decoration: InputDecoration(labelText: s.contentLanguageCode),
+            maxLength: 64,
+          ),
+      ],
+    );
+  }
+}
+
+enum _ContentNotice { saved, savedNext, reportSent }
 
 class CardEditorPanel extends StatefulWidget {
   const CardEditorPanel({
@@ -776,6 +907,7 @@ class CardEditorPanel extends StatefulWidget {
     required this.canEdit,
     this.initial,
     this.onDeleted,
+    this.onSaved,
   });
   final ContentRepository repository;
   final String deckId;
@@ -784,12 +916,19 @@ class CardEditorPanel extends StatefulWidget {
 
   /// 删除成功后由所在工作区移除卡片并返回卡组清单。
   final ValueChanged<LearnCard>? onDeleted;
+
+  /// 每张保存成功的卡片，含双向学习时对调出的第二张。
+  final ValueChanged<LearnCard>? onSaved;
   @override
   State<CardEditorPanel> createState() => _CardEditorPanelState();
 }
 
 class _CardEditorPanelState extends State<CardEditorPanel> {
-  late final CardEditorController editor;
+  late CardEditorController editor;
+  final frontFocus = FocusNode();
+
+  /// 对调的卡片存好后关闭；存失败时保留，下次保存再试。
+  bool twoWay = false;
   late final TextEditingController front, frontBody, back, backBody, sources, attribution, rights;
   final reportText = TextEditingController();
   List<ContentReport> reports = [];
@@ -816,6 +955,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
   @override
   void dispose() {
     editor.dispose();
+    frontFocus.dispose();
     for (final field in [front, frontBody, back, backBody, sources, attribution, rights, reportText]) {
       field.dispose();
     }
@@ -846,7 +986,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
     }
   }
 
-  Future<void> _save(bool publish) async {
+  Future<void> _save(bool publish, {bool another = false}) async {
     await _run(() async {
       editor.frontTitle = front.text;
       editor.frontText = frontBody.text;
@@ -872,9 +1012,27 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
       if (!mounted) return;
       if (result != null) {
         resolving = null;
-        message = _ContentNotice.saved;
         _sync();
+        widget.onSaved?.call(result);
+        if (twoWay) {
+          final reverse = await editor.saveReverse(publish: publish);
+          if (!mounted || reverse == null) return;
+          widget.onSaved?.call(reverse);
+          if (!another) twoWay = false;
+        }
+        message = another ? _ContentNotice.savedNext : _ContentNotice.saved;
+        if (another) _next();
       }
+    });
+  }
+
+  /// 连续添加：换成空白卡片并回到正面，来源和双向选择沿用。
+  void _next() {
+    editor.dispose();
+    editor = CardEditorController(widget.repository, deckId: widget.deckId);
+    _sync();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) frontFocus.requestFocus();
     });
   }
 
@@ -905,6 +1063,29 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context), c = editor.source;
+    final details = <Widget>[
+      Text(c?.content?.provenance.method.isNotEmpty == true ? c!.content!.provenance.method : s.contentUnknown),
+      Text(s.contentClaims),
+      if (c?.content?.observedGeneration != null) Text(s.contentServerGeneration(c!.content!.observedGeneration!)),
+      if (c?.content?.provenance.sourceGenerationClaim != null)
+        Text(s.contentImportedGeneration(c!.content!.provenance.sourceGenerationClaim!)),
+      TextField(
+        controller: sources,
+        readOnly: !widget.canEdit,
+        maxLines: 3,
+        decoration: InputDecoration(labelText: s.contentProvenance),
+      ),
+      TextField(
+        controller: attribution,
+        readOnly: !widget.canEdit,
+        decoration: InputDecoration(labelText: s.contentAttribution),
+      ),
+      TextField(
+        controller: rights,
+        readOnly: !widget.canEdit,
+        decoration: InputDecoration(labelText: s.contentRights),
+      ),
+    ];
     final fields = <Widget>[
       if (busy) const LinearProgressIndicator(),
       if (message != null)
@@ -912,6 +1093,7 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
           liveRegion: true,
           child: Text(switch (message!) {
             _ContentNotice.saved => s.contentSaved,
+            _ContentNotice.savedNext => s.contentSavedNext,
             _ContentNotice.reportSent => s.contentReportSent,
           }, key: const ValueKey('content-result')),
         ),
@@ -963,34 +1145,29 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
         (backBody, s.contentBackBody, true),
       ])
         TextField(
+          // 上方出现提示时位置会移动；按输入内容固定，才不会丢失焦点。
+          key: ObjectKey(field),
           controller: field,
+          focusNode: field == front ? frontFocus : null,
           readOnly: !widget.canEdit || (editor.rich && body),
+          textInputAction: body ? TextInputAction.newline : TextInputAction.next,
+          minLines: 1,
           maxLines: body ? 5 : 2,
           maxLength: body ? 8000 : 200,
+          // 快写满时才显示字数。
+          buildCounter: (_, {required currentLength, required isFocused, required maxLength}) =>
+              currentLength < maxLength! * 0.8 ? null : Text('$currentLength/$maxLength'),
           decoration: InputDecoration(labelText: label),
         ),
-      Text(s.contentOrigin, style: Theme.of(context).textTheme.titleMedium),
-      Text(c?.content?.provenance.method.isNotEmpty == true ? c!.content!.provenance.method : s.contentUnknown),
-      Text(s.contentClaims),
-      if (c?.content?.observedGeneration != null) Text(s.contentServerGeneration(c!.content!.observedGeneration!)),
-      if (c?.content?.provenance.sourceGenerationClaim != null)
-        Text(s.contentImportedGeneration(c!.content!.provenance.sourceGenerationClaim!)),
-      TextField(
-        controller: sources,
-        readOnly: !widget.canEdit,
-        maxLines: 3,
-        decoration: InputDecoration(labelText: s.contentProvenance),
-      ),
-      TextField(
-        controller: attribution,
-        readOnly: !widget.canEdit,
-        decoration: InputDecoration(labelText: s.contentAttribution),
-      ),
-      TextField(
-        controller: rights,
-        readOnly: !widget.canEdit,
-        decoration: InputDecoration(labelText: s.contentRights),
-      ),
+      if (widget.canEdit && !editor.rich && (c == null || twoWay))
+        SwitchListTile(
+          key: const ValueKey('card-two-way'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.contentTwoWay),
+          subtitle: Text(s.contentTwoWayHint),
+          value: twoWay,
+          onChanged: busy ? null : (value) => setState(() => twoWay = value),
+        ),
       if (resolving != null) Text('${s.contentCorrecting}: $resolving'),
       if (widget.canEdit)
         Wrap(
@@ -998,20 +1175,23 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
           runSpacing: 8,
           children: [
             FilledButton(
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-              ),
-              key: const ValueKey('save-draft'),
-              onPressed: busy ? null : () => _save(false),
-              child: Text(s.contentSaveDraft),
-            ),
-            FilledButton(
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-              ),
+              style: ReadingLayout.buttonStyle,
               key: const ValueKey('save-publish'),
               onPressed: busy ? null : () => _save(true),
               child: Text(s.contentSavePublish),
+            ),
+            if (c == null)
+              FilledButton.tonal(
+                style: ReadingLayout.buttonStyle,
+                key: const ValueKey('save-another'),
+                onPressed: busy ? null : () => _save(true, another: true),
+                child: Text(s.contentSaveAnother),
+              ),
+            TextButton(
+              style: ReadingLayout.buttonStyle,
+              key: const ValueKey('save-draft'),
+              onPressed: busy ? null : () => _save(false),
+              child: Text(s.contentSaveDraft),
             ),
           ],
         ),
@@ -1040,6 +1220,15 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
           onPressed: busy ? null : () => _delete(c),
           child: Text(s.contentDeleteCard),
         ),
+      ExpansionTile(
+        key: const ValueKey('card-details'),
+        title: Text(s.contentOrigin),
+        tilePadding: EdgeInsets.zero,
+        initiallyExpanded: !widget.canEdit,
+        maintainState: true,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final item in details) Padding(padding: const EdgeInsets.only(bottom: 16), child: item)],
+      ),
       if (c != null) ...[
         TextField(
           controller: reportText,
@@ -1163,7 +1352,10 @@ class _CardEditorPanelState extends State<CardEditorPanel> {
     return SafeArea(
       child: ScreenList(
         padding: const EdgeInsets.all(20),
-        children: [for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 16), child: field)],
+        children: [
+          for (final field in fields)
+            Padding(key: _itemKey(field), padding: const EdgeInsets.only(bottom: 16), child: field),
+        ],
       ),
     );
   }

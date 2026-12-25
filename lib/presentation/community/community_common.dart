@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/errors.dart';
 import '../../core/json.dart';
@@ -36,6 +38,16 @@ Future<void> copyCommunityLink(BuildContext context, Uri url) async {
   await Clipboard.setData(ClipboardData(text: url.toString()));
   if (context.mounted) communityToast(context, stringsOf(context).communityLinkCopied);
 }
+
+/// 交给系统分享；没有系统分享的平台改为复制链接。
+final communityLinkSharerProvider = Provider<Future<void> Function(BuildContext, String title, Uri link)>(
+  (ref) => (context, title, link) async {
+    if (Platform.isLinux) return copyCommunityLink(context, link);
+    await SharePlus.instance.share(
+      ShareParams(text: '$title\n$link', subject: title, sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1)),
+    );
+  },
+);
 
 Future<void> showAgentEndpoint(BuildContext context, Session session) async {
   await Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session)));

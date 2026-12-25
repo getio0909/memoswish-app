@@ -511,7 +511,15 @@ void main() {
       tester.view.physicalSize = const Size(800, 1200);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      final network = PrivacyNetwork();
+      final network = PrivacyNetwork()
+        ..deploymentPolicy = const PrivacyPolicy(
+          hosted: true,
+          noticeVersion: 'n1',
+          termsVersion: 't1',
+          privacyUrl: 'https://example.com/privacy',
+          termsUrl: 'https://example.com/terms',
+          allowedRegions: ['region-a', 'region-b'],
+        );
       final c = containerFor(network, connected: false);
       addTearDown(c.dispose);
       final strings = lookupAppLocalizations(Locale(language));
@@ -520,8 +528,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
       await tester.pumpAndSettle();
-      expect(find.text(strings.privacyNoticeChoice), findsOneWidget);
-      expect(find.text(strings.privacyTermsChoice), findsOneWidget);
+      expect(find.text(strings.registrationPolicyChoice), findsOneWidget);
       expect(find.text(strings.privacyAdult), findsOneWidget);
       expect(find.textContaining('n1'), findsOneWidget);
       expect(find.textContaining('t1'), findsOneWidget);
@@ -531,10 +538,7 @@ void main() {
       expect(canSubmit(), isFalse);
       expect(network.registrations, isEmpty);
 
-      await tester.tap(find.byKey(const ValueKey('registration-notice')));
-      await tester.pumpAndSettle();
-      expect(canSubmit(), isFalse);
-      await tester.tap(find.byKey(const ValueKey('registration-terms')));
+      await tester.tap(find.byKey(const ValueKey('registration-policy')));
       await tester.pumpAndSettle();
       expect(canSubmit(), isFalse);
       await tester.tap(find.byKey(const ValueKey('registration-adult')));
@@ -575,9 +579,12 @@ void main() {
       expect(find.textContaining('terms-updated'), findsOneWidget);
       expect(find.text(strings.registrationPolicyChanged), findsOneWidget);
       expect(canSubmit(), isFalse);
-      for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+      for (final name in ['registration-policy', 'registration-adult']) {
         expect(tester.widget<CheckboxListTile>(find.byKey(ValueKey(name))).value, isFalse);
       }
+      // 新政策只开放一个地区：声明里写明该地区，不再要求选择。
+      expect(find.byKey(const ValueKey('registration-region')), findsNothing);
+      expect(find.text(strings.registrationAdultIn('region-b')), findsOneWidget);
     });
   }
 
@@ -595,16 +602,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
     await tester.pumpAndSettle();
-    for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+    for (final name in ['registration-policy', 'registration-adult']) {
       await tester.ensureVisible(find.byKey(ValueKey(name)));
       await tester.tap(find.byKey(ValueKey(name)));
       await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.byKey(const ValueKey('registration-region')));
-    await tester.tap(find.byKey(const ValueKey('registration-region')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('region-a').last);
-    await tester.pumpAndSettle();
     final submit = find.byKey(const ValueKey('auth-submit-button'));
     await tester.enterText(find.byKey(const ValueKey('password-field')), 'short');
     await tester.ensureVisible(submit);
@@ -642,16 +644,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('toggle-register-button')));
     await tester.pumpAndSettle();
-    for (final name in ['registration-notice', 'registration-terms', 'registration-adult']) {
+    for (final name in ['registration-policy', 'registration-adult']) {
       await tester.ensureVisible(find.byKey(ValueKey(name)));
       await tester.tap(find.byKey(ValueKey(name)));
       await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.byKey(const ValueKey('registration-region')));
-    await tester.tap(find.byKey(const ValueKey('registration-region')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('region-a').last);
-    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('email-field')), 'learner@example.com');
     await tester.enterText(find.byKey(const ValueKey('password-field')), 'synthetic-password');
     await tester.enterText(find.byKey(const ValueKey('display-name-field')), 'Learner');

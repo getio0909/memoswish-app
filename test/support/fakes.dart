@@ -439,6 +439,15 @@ class MemorySessionStore implements SessionStore {
 
   List<Session> pendingRevocations = [];
 
+  final Map<String, Map<String, DateTime>> answeredCards = {};
+
+  @override
+  Map<String, DateTime> loadAnsweredCards(AccountScope scope) => {...?answeredCards[scope.encoding]};
+
+  @override
+  Future<void> saveAnsweredCards(AccountScope scope, Map<String, DateTime> answered) async =>
+      answeredCards[scope.encoding] = answered;
+
   @override
   List<Session> loadPendingRevocations() => List.unmodifiable(pendingRevocations);
 

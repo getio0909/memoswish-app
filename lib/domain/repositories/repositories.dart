@@ -77,6 +77,15 @@ abstract interface class FeedRepository {
   Future<RepositoryResult<DeckPack>> exportDeck(String deckId);
 }
 
+/// 把今天要学的卡片提前存到手机上，断网时继续学习。
+abstract interface class OfflineStudy {
+  /// 从服务端取回接下来要学的卡片并保存，替换之前保存的卡片。
+  Future<void> save();
+
+  /// 这张卡片已经作答；[answered] 为 false 表示撤回。
+  void mark(String cardId, {required bool answered});
+}
+
 /// 埋点上报。
 abstract interface class FeedbackRepository {
   /// `POST /v1/feedback`。
@@ -138,6 +147,12 @@ abstract interface class SessionStore {
 
   /// 读取最近一次缓存的信息流首页快照（用于断网离线恢复）。
   FeedSnapshot? loadCachedFeedPage({required AccountScope scope, String? deckId, int? limit});
+
+  /// 最近在本机作答的卡片及作答时间；重新打开快照时不再出现。
+  Map<String, DateTime> loadAnsweredCards(AccountScope scope);
+
+  /// 覆盖保存最近作答的卡片。
+  Future<void> saveAnsweredCards(AccountScope scope, Map<String, DateTime> answered);
 
   /// 清除此账户的所有信息流快照，保留反馈队列与其他账户数据。
   Future<void> eraseCachedData(AccountScope scope);

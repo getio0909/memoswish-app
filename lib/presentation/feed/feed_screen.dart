@@ -694,6 +694,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   hasMore: state.prefetchHasMore,
                   error: state.audioInterrupted ? null : errorMessage,
                   finished: finished(active: active),
+                  offline: state.offlineMode,
                   onRefresh: active && online && !state.loadingMore ? controller.retryMore : null,
                   onPrevious: active ? () => navigate(logicalIndex - 1) : null,
                 ),

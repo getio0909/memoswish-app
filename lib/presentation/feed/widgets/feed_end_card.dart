@@ -32,14 +32,21 @@ class StudyFinished extends StatelessWidget {
   final VoidCallback? onPractise;
   final VoidCallback? onStudy;
 
-  String _when(BuildContext context, DateTime due) {
+  /// 新服务端按学习日排期，时间总是凌晨 4 点，只说明是哪一天；旧服务端给出具体时刻。
+  String _nextReview(BuildContext context, DateTime due) {
+    final s = stringsOf(context);
     final format = MaterialLocalizations.of(context);
     final local = due.toLocal();
+    final wholeDay = local.hour == 4 && local.minute == 0 && local.second == 0;
+    if (wholeDay && !DateUtils.isSameDay(local, now.toLocal())) {
+      final days = DateUtils.dateOnly(local).difference(DateUtils.dateOnly(now.toLocal())).inHours / 24;
+      return days.round() == 1 ? s.studyNextDueTomorrow : s.studyNextDue(format.formatMediumDate(local));
+    }
     final time = format.formatTimeOfDay(
       TimeOfDay.fromDateTime(local),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
-    return DateUtils.isSameDay(local, now.toLocal()) ? time : '${format.formatMediumDate(local)} $time';
+    return s.studyNextDue(DateUtils.isSameDay(local, now.toLocal()) ? time : '${format.formatMediumDate(local)} $time');
   }
 
   @override
@@ -78,7 +85,7 @@ class StudyFinished extends StatelessWidget {
           ),
         if (next != null)
           Text(
-            s.studyNextDue(_when(context, next)),
+            _nextReview(context, next),
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
@@ -119,7 +126,11 @@ class FeedEndCard extends StatelessWidget {
     this.hasMore = false,
     this.error,
     this.finished,
+    this.offline = false,
   });
+
+  /// 学完的是断网前存到手机上的卡片。
+  final bool offline;
   final VoidCallback? onRefresh;
   final VoidCallback? onPrevious;
   final String? error;
@@ -154,7 +165,7 @@ class FeedEndCard extends StatelessWidget {
                     header: true,
                     liveRegion: loading,
                     child: Text(
-                      error ?? (loading || hasMore ? s.loading : s.feedEnd),
+                      error ?? (loading || hasMore ? s.loading : (offline ? s.offlineEnd : s.feedEnd)),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),

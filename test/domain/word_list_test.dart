@@ -2,6 +2,62 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/domain/domain.dart';
 
 void main() {
+  test('CSV files keep quoted commas, quotes and line breaks and skip a header', () {
+    final list = parseDelimitedList(
+      '\uFEFFFront,Back,Example\r\n"a ""b""","one, two","line 1\nline 2"\r\n,missing front\r\n\r\nlast,row',
+    );
+    expect(list.entries, [(front: 'a "b"', back: 'one, two\nline 1\nline 2'), (front: 'last', back: 'row')]);
+    expect(list.skipped, 1);
+    expect(parseDelimitedList('uno;one, 1\ndos;two').entries.first, (front: 'uno', back: 'one, 1'));
+  });
+
+  test('the separator is chosen from whole rows outside quotes', () {
+    for (final (text, entries) in [
+      ('"a;b",c\n"d;e",f', [(front: 'a;b', back: 'c'), (front: 'd;e', back: 'f')]),
+      ('one,first; or single\ntwo,second', [(front: 'one', back: 'first; or single'), (front: 'two', back: 'second')]),
+      (
+        'whisk - a tool, for eggs\npan - a dish\npot - a dish',
+        [(front: 'whisk', back: 'a tool, for eggs'), (front: 'pan', back: 'a dish'), (front: 'pot', back: 'a dish')],
+      ),
+    ]) {
+      expect(parseDelimitedList(text).entries, entries, reason: text);
+    }
+  });
+
+  test('cards that start with # are kept and HTML characters are decoded once', () {
+    expect(parseDelimitedList('#hash: a sign,pound\nb,c').entries.first, (front: '#hash: a sign', back: 'pound'));
+    final list = parseDelimitedList(
+      '#separator:tab\n#html:true\n#columns:Front\tBack\ncaf&#233;\tit&#x27;s &amp;lt; &#0; &unknown;\n',
+    );
+    expect(list.entries, [(front: 'café', back: "it's &lt; &#0; &unknown;")]);
+  });
+
+  test('numbered parts of a long title stay within the limit', () {
+    var next = 0;
+    final packs = wordListPacks(
+      List.filled(501, (front: 'a', back: 'b')),
+      title: 'é' * 200,
+      language: 'fr',
+      newId: () => 'id-${next++}',
+      now: DateTime.utc(2026, 12, 25),
+    );
+    expect(packs.map((pack) => pack.content.deck.title.runes.length), [200, 200]);
+    expect(packs.last.content.deck.title, endsWith('é (2/2)'));
+  });
+
+  test('Anki text exports follow their directives', () {
+    final list = parseDelimitedList(
+      '#separator:tab\n#html:true\n#deck column:1\n#tags column:4\n'
+      'Spanish\t<b>hola</b>\thello<br>hi &amp; hey\tgreeting\n',
+    );
+    expect(list.entries, [(front: 'hola', back: 'hello\nhi & hey')]);
+  });
+
+  test('text without columns is read like a pasted list', () {
+    expect(parseDelimitedList('whisk :: 打蛋器').entries, [(front: 'whisk', back: '打蛋器')]);
+    expect(parseDelimitedList('').entries, isEmpty);
+  });
+
   test('one card per line accepts tabs, double colons and spaced dashes', () {
     final list = parseWordList(
       'serendipity\t意外之喜\r\n'

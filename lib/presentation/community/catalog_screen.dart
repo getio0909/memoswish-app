@@ -66,6 +66,10 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
   CatalogSearch? _term;
   bool _invalid = false;
   String? _language, _tag, _difficulty;
+
+  /// 默认先看很多人在学的卡组；旧服务端没有顺序可选。
+  CatalogSort _sort = CatalogSort.popular;
+  bool get _sortable => !_guest && ref.read(sessionProvider)?.serverInfo.supportsCatalogSort == true;
   List<PublicDeckSummary> _items = [];
   String? _cursor;
   Object? _error;
@@ -198,7 +202,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
         if (i > 0 && _language == null && followed == null && _localQuery.isEmpty) break;
         final page = term == null
             ? await repo.catalog(
-                PublicCatalogQuery(tag: tag, difficulty: difficulty, cursor: cursor),
+                PublicCatalogQuery(tag: tag, difficulty: difficulty, sort: _sortable ? _sort : null, cursor: cursor),
                 cancelToken: request,
               )
             : await repo.search(term.query, tag: tag, difficulty: difficulty, cursor: cursor, cancelToken: request);
@@ -252,7 +256,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
       do {
         final page = term == null
             ? await repo.catalog(
-                PublicCatalogQuery(tag: _tag, difficulty: _difficulty, cursor: cursor),
+                PublicCatalogQuery(tag: _tag, difficulty: _difficulty, sort: _sortable ? _sort : null, cursor: cursor),
                 cancelToken: request,
               )
             : await repo.search(term.query, tag: _tag, difficulty: _difficulty, cursor: cursor, cancelToken: request);
@@ -506,6 +510,11 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
       });
     }
 
+    String sortLabel(CatalogSort sort) => switch (sort) {
+      CatalogSort.popular => s.catalogSortPopular,
+      CatalogSort.newest => s.catalogSortNewest,
+    };
+
     final colors = Theme.of(context).colorScheme;
     final filters = [
       if (!_guest)
@@ -596,6 +605,26 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           child: Row(
             spacing: 8,
             children: [
+              if (_sortable && !_following && search == null)
+                PopupMenuButton<CatalogSort>(
+                  key: const ValueKey('catalog-sort'),
+                  tooltip: s.catalogSort,
+                  popUpAnimationStyle: motionStyleOf(context),
+                  initialValue: _sort,
+                  onSelected: (value) {
+                    if (value != _sort) _changeFilter(() => _sort = value);
+                  },
+                  itemBuilder: (_) => [
+                    for (final value in CatalogSort.values)
+                      PopupMenuItem(value: value, height: ReadingLayout.touchTarget, child: Text(sortLabel(value))),
+                  ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
+                    child: Center(
+                      child: Chip(padding: _chipPadding, label: Text(sortLabel(_sort)), avatar: const Icon(Icons.sort)),
+                    ),
+                  ),
+                ),
               if (_language case final language?) languageChip(language),
               if (_tag case final tag?) tagChip(tag),
               if (_difficulty case final difficulty?)

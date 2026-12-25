@@ -67,7 +67,7 @@ class PrefsSessionStore implements SessionStore {
     final snapshotPrefix = 'ltk.feed_snapshot.v2.${scopeKey(scope)}.';
     final versionPrefix = _communityVersionPrefix(scope);
     for (final key in _prefs.getKeys().where(
-      (key) => key.startsWith(snapshotPrefix) || key.startsWith(versionPrefix),
+      (key) => key.startsWith(snapshotPrefix) || key.startsWith(versionPrefix) || key == _answeredKey(scope),
     )) {
       if (!await _prefs.remove(key)) throw StateError('Could not clear scoped feed data');
     }
@@ -183,6 +183,37 @@ class PrefsSessionStore implements SessionStore {
   String _snapshotKey(AccountScope scope, String? deckId) =>
       'ltk.feed_snapshot.v2.${scopeKey(scope)}.${crypto.sha256.convert(utf8.encode(jsonEncode(deckId ?? '')))}';
 
+  String _answeredKey(AccountScope scope) => 'ltk.feed_answered.v1.${scopeKey(scope)}';
+
+  @override
+  Map<String, DateTime> loadAnsweredCards(AccountScope scope) {
+    final raw = _prefs.getString(_answeredKey(scope));
+    if (raw == null) return {};
+    try {
+      final envelope = asJsonMap(jsonDecode(raw));
+      if (envelope['scope'] != scope.encoding) return {};
+      return {
+        for (final MapEntry(:key, :value) in asJsonMap(envelope['cards']).entries)
+          key: DateTime.fromMillisecondsSinceEpoch(value as int, isUtc: true),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  @override
+  Future<void> saveAnsweredCards(AccountScope scope, Map<String, DateTime> answered) {
+    final cards = {for (final entry in answered.entries) entry.key: entry.value.millisecondsSinceEpoch};
+    final task = _snapshotWrite.then((_) async {
+      await PrefsScopeRegistry(_prefs).remember(scope);
+      if (!await _prefs.setString(_answeredKey(scope), jsonEncode({'scope': scope.encoding, 'cards': cards}))) {
+        throw StateError('Could not save answered cards');
+      }
+    });
+    _snapshotWrite = task.catchError((Object _) {});
+    return task;
+  }
+
   @override
   FeedSnapshot? loadCachedFeedPage({required AccountScope scope, String? deckId, int? limit}) {
     final raw = _prefs.getString(_snapshotKey(scope, deckId));
@@ -247,8 +278,49 @@ class ScopedFeedStore {
   int get generation => _generation;
   bool _cacheReadable = true;
 
-  FeedSnapshot? loadCachedFeedPage({String? deckId, int? limit}) =>
-      _retired || !_cacheReadable ? null : store.loadCachedFeedPage(scope: scope, deckId: deckId, limit: limit);
+  /// 学习首页快照的写入次数，用来发现已存的卡片被换掉。
+  int get studyPageWrites => _studyPageWrites;
+  int _studyPageWrites = 0;
+
+  /// 学习日从本地凌晨 4 点开始，与服务端相同。
+  static DateTime _studyDay(DateTime at) {
+    final local = at.toLocal().subtract(const Duration(hours: 4));
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
+  late final Map<String, DateTime> _answered = store.loadAnsweredCards(scope);
+
+  FeedSnapshot? loadCachedFeedPage({String? deckId, int? limit}) {
+    if (_retired || !_cacheReadable) return null;
+    final snapshot = store.loadCachedFeedPage(scope: scope, deckId: deckId, limit: limit);
+    if (snapshot == null || snapshot.page.items.isEmpty) return snapshot;
+    // 同一学习日里答过的卡片不再出现；答案可能在取卡后才上传，服务端当时并不知道。
+    bool finished(FeedItem item) {
+      final at = _answered[item.card.id];
+      return at != null &&
+          (at.isAfter(snapshot.acquiredAt) || _studyDay(at).isAtSameMomentAs(_studyDay(snapshot.acquiredAt)));
+    }
+
+    final items = snapshot.page.items.where((item) => !finished(item)).toList();
+    if (items.isEmpty) return null;
+    return FeedSnapshot(page: snapshot.page.withItems(items), acquiredAt: snapshot.acquiredAt);
+  }
+
+  /// 记下或撤回本机的作答。「没记住」的卡片不记，它需要再次出现。
+  void markAnswered(String cardId, DateTime at, {required bool answered}) {
+    if (_retired) return;
+    if (answered) {
+      _answered.removeWhere((_, time) => at.difference(time) > const Duration(days: 3));
+      _answered[cardId] = at;
+    } else if (_answered.remove(cardId) == null) {
+      return;
+    }
+    final write = _write.then((_) => store.saveAnsweredCards(scope, Map.of(_answered)));
+    // 只影响下次打开时从哪张卡片开始，保存失败不妨碍学习。
+    _write = write.catchError((Object error, StackTrace stack) {
+      _log.warning('Failed to save answered cards', error, stack);
+    });
+  }
 
   /// 确认隐藏后立即关闭旧缓存读取，排空旧写入再删除全部查询快照。
   Future<void> invalidateCachedPages() {
@@ -266,6 +338,7 @@ class ScopedFeedStore {
 
   Future<void> saveCachedFeedPage(FeedPage page, {required DateTime acquiredAt, String? deckId, int? limit}) {
     if (_retired) return Future.value();
+    if (deckId == null) _studyPageWrites++;
     final generation = _generation;
     final task = _write.then(
       (_) => generation != _generation

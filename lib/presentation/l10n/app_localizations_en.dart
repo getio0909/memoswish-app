@@ -160,10 +160,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchToLogin => 'Already registered? Sign in';
 
   @override
-  String get displayName => 'Display name';
-
-  @override
-  String get tenantName => 'Workspace name (optional)';
+  String get displayName => 'Your name';
 
   @override
   String get connecting => 'Connecting…';
@@ -682,7 +679,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentDescription => 'Description';
 
   @override
-  String get contentLanguage => 'Default language';
+  String get contentLanguage => 'Language';
 
   @override
   String get contentCreateAction => 'Create';
@@ -692,9 +689,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentMore => 'Load more';
-
-  @override
-  String get contentFirst => 'First page';
 
   @override
   String get contentCheckCurrentDeck => 'Compare with the server’s version';
@@ -717,7 +711,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentImportHint =>
-      'Choose an .apkg file or a .json deck file, or paste deck JSON. Deck files can be up to 12 MiB, and .apkg files up to 10 MiB. Cards are imported as drafts by default, and retrying won’t import them twice.';
+      'CSV or text from a spreadsheet, an Anki .apkg file, or a .json deck file. Up to 4 MiB for lists, 10 MiB for .apkg and 12 MiB for .json. Trying again won’t import cards twice.';
 
   @override
   String get contentImportDraft => 'Import as drafts';
@@ -734,16 +728,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get contentFront => 'Front title';
+  String get contentFront => 'Front';
 
   @override
-  String get contentFrontBody => 'Front text';
+  String get contentFrontBody => 'More on the front (optional)';
 
   @override
-  String get contentBack => 'Back title';
+  String get contentBack => 'Back';
 
   @override
-  String get contentBackBody => 'Back text';
+  String get contentBackBody => 'More on the back (optional)';
 
   @override
   String get contentDraft => 'Draft';
@@ -781,7 +775,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This card contains rich content. Only titles can be edited here; original blocks are preserved.';
 
   @override
-  String get contentOrigin => 'Origin and method';
+  String get contentOrigin => 'Source and credit';
 
   @override
   String get contentClaims =>
@@ -1658,6 +1652,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedEnd => 'You’re all caught up for now.';
 
   @override
+  String get offlineEnd =>
+      'You’ve finished the cards saved on this phone. Your answers are kept and will upload when you’re back online.';
+
+  @override
   String get communityJoin => 'Join to learn';
 
   @override
@@ -2002,7 +2000,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registrationConsentTitle => 'Before you sign up';
 
   @override
-  String get registrationConsentPending => 'Tick the three boxes and choose your region to continue.';
+  String get registrationConsentPending => 'Tick both boxes and choose your region to continue.';
+
+  @override
+  String get registrationPolicyChoice => 'I have read the privacy notice and accept the terms of service';
+
+  @override
+  String registrationAdultIn(String region) {
+    return 'I declare that I live in this region and have reached the age of majority there: $region';
+  }
+
+  @override
+  String get registrationConsentPendingShort => 'Tick both boxes to continue.';
 
   @override
   String get registrationAgeHint =>
@@ -2206,7 +2215,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get contentFileUnsupported => 'Choose an .apkg file or a .json deck pack.';
+  String get contentFileUnsupported => 'Choose a .csv, .tsv, .txt, .apkg or .json file.';
 
   @override
   String get contentFileUnreadable => 'The file couldn’t be read. Try choosing it again.';
@@ -2281,14 +2290,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String retentionSuggested(String rate) {
-    return 'Your review history suggests $rate.';
-  }
-
-  @override
-  String get retentionUseSuggested => 'Use suggestion';
 
   @override
   String get feedEmptyDailyLimit => 'You’ve finished today’s new cards, and nothing is due yet.';
@@ -2389,6 +2390,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String studyNextDue(String when) {
     return 'Next review: $when';
   }
+
+  @override
+  String get studyNextDueTomorrow => 'Next review: tomorrow';
 
   @override
   String get studyPractice => 'Keep practising';
@@ -2496,4 +2500,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogBatchOverlap => 'Has cards you already have. Add it on its own to decide.';
+
+  @override
+  String get backupTitle => 'Back up or move';
+
+  @override
+  String get backupHint => 'Keep a copy, or take everything to another server';
+
+  @override
+  String get backupIntro =>
+      'A backup is one file with all your decks, their pictures and sound, and how well you know each card. Keep it somewhere safe, or restore it on another server, such as one you run yourself.';
+
+  @override
+  String get backupNoProgress =>
+      'This server is too old to include study progress. The backup will hold your cards only.';
+
+  @override
+  String get backupSave => 'Save a backup';
+
+  @override
+  String get backupRestore => 'Restore a backup';
+
+  @override
+  String get backupStays =>
+      'Your streak, daily history and shared decks stay with this account. Your account here is not changed or deleted.';
+
+  @override
+  String backupStep(int done, int total, String deck) {
+    return '$done of $total: $deck';
+  }
+
+  @override
+  String backupSaved(int decks, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(decks, locale: localeName, other: 'Saved $decks decks', one: 'Saved 1 deck');
+    String _temp1 = intl.Intl.pluralLogic(cards, locale: localeName, other: '$cards cards', one: '1 card');
+    return '$_temp0, with progress on $_temp1.';
+  }
+
+  @override
+  String backupRestored(int decks, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      decks,
+      locale: localeName,
+      other: 'Added $decks decks',
+      one: 'Added 1 deck',
+      zero: 'No new decks',
+    );
+    String _temp1 = intl.Intl.pluralLogic(cards, locale: localeName, other: '$cards cards', one: '1 card');
+    return '$_temp0. Progress is back on $_temp1.';
+  }
+
+  @override
+  String backupAlreadyHere(int decks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      decks,
+      locale: localeName,
+      other: '$decks decks were already here and were',
+      one: '1 deck was already here and was',
+    );
+    return '$_temp0 not added again.';
+  }
+
+  @override
+  String backupWithoutMedia(String decks) {
+    return 'Saved without pictures and sound, because they are too large: $decks';
+  }
+
+  @override
+  String backupFailed(String decks) {
+    return 'Not included: $decks';
+  }
+
+  @override
+  String get backupInterrupted =>
+      'This stopped partway. Check your connection and try again. Restoring the same file continues where it stopped.';
+
+  @override
+  String get backupUnreadable => 'This isn’t a Memoswish backup, or the file is damaged.';
+
+  @override
+  String get backupNewer => 'This backup was made by a newer version of Memoswish. Update the app, then try again.';
+
+  @override
+  String get reminderTitle => 'Daily reminder';
+
+  @override
+  String get reminderHint => 'Only on days you haven’t studied yet';
+
+  @override
+  String get reminderBlocked => 'Notifications are off for Memoswish. Turn them on in your phone’s settings.';
+
+  @override
+  String get reminderTime => 'Reminder time';
+
+  @override
+  String get reminderNotification => 'Your cards for today are ready.';
+
+  @override
+  String updateTitle(String version) {
+    return 'Memoswish $version is out';
+  }
+
+  @override
+  String get updateHint => 'Get the new version from the website. Your cards and progress stay as they are.';
+
+  @override
+  String get communityShare => 'Share deck';
+
+  @override
+  String get catalogSort => 'Order';
+
+  @override
+  String get catalogSortPopular => 'Popular';
+
+  @override
+  String get catalogSortNewest => 'Newest';
+
+  @override
+  String get contentFileEncoding =>
+      'The text in this file can’t be read. In your spreadsheet app, save it as “CSV UTF-8” and choose it again.';
+
+  @override
+  String get contentImportJson => 'Paste a deck as JSON';
+
+  @override
+  String get contentLanguageCode => 'Language code, such as en-US';
+
+  @override
+  String get contentTwoWay => 'Study both ways';
+
+  @override
+  String get contentTwoWayHint => 'Adds a second card that shows the back first.';
+
+  @override
+  String get contentSaveAnother => 'Save and add another';
+
+  @override
+  String get contentSavedNext => 'Saved. Here’s the next card.';
+
+  @override
+  String contentPasteSplit(int decks, int count) {
+    return 'They’ll be split into $decks decks of up to $count cards.';
+  }
 }
