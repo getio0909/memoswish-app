@@ -12,6 +12,7 @@ bool localRecoveryCredentialsValid(Session session, DateTime now) =>
 // 本地缓存与恢复阅读路由共用准入；不旋转凭据、不改变撤销责任或 outbox。
 final cachedReadingSessionProvider = Provider.autoDispose<Session?>((ref) {
   final session = ref.watch(sessionProvider);
+  ref.watch(sessionRenewalsProvider);
   if (session == null || session.isAccountOnly || session.rotationPending || session.mode == ConnectionMode.demo) {
     return null;
   }

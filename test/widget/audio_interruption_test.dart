@@ -68,8 +68,8 @@ void main() {
     expect(container.read(feedControllerProvider).error, isNull);
     await container.read(settingsProvider.notifier).setLocale('en');
     await tester.pumpAndSettle();
-    expect(find.text('Audio paused. Select Resume audio to continue.'), findsOneWidget);
-    expect(find.text('Resume audio'), findsOneWidget);
+    expect(find.text('Sound is paused.'), findsOneWidget);
+    expect(find.text('Resume sound'), findsOneWidget);
     await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Read full content'));

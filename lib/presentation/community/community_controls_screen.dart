@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/api/memoswish_api.dart';
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
@@ -36,7 +39,7 @@ class _CommunityControlsScreenState extends ConsumerState<CommunityControlsScree
     if (!identical(session, original) || !ref.watch(communityAccountProvider)) {
       return Scaffold(
         appBar: ReadingLayout.appBar(context, title: s.communityHiddenBlocked),
-        body: Padding(padding: const EdgeInsets.all(24), child: Text(s.communityUnavailable)),
+        body: ScreenList(children: [Notice(message: s.communityUnavailable)]),
       );
     }
     return Scaffold(
@@ -160,67 +163,71 @@ class _CommunityControlsPanelState extends State<CommunityControlsPanel> {
     }
   }
 
-  Widget _entry(String id, String action, VoidCallback onPressed) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(names[id] ?? id),
-        Tooltip(
-          message: names[id] ?? id,
-          child: OutlinedButton(
-            style: ReadingLayout.buttonStyle,
-            onPressed: busy || restoring.contains(id) ? null : onPressed,
-            child: Text(action),
-          ),
+  Widget _entry(String id, String action, VoidCallback onPressed) {
+    final name = names[id] ?? id;
+    return SettingRow(
+      title: name,
+      action: Tooltip(
+        message: '$action: $name',
+        child: OutlinedButton(
+          style: ReadingLayout.compactButtonStyle,
+          onPressed: busy || restoring.contains(id) ? null : onPressed,
+          child: Text(action),
         ),
-      ],
-    ),
+      ),
+    );
+  }
+
+  Widget _more(String key, VoidCallback onTap) => SettingRow(
+    key: ValueKey(key),
+    title: stringsOf(context).communityLoadMore,
+    enabled: !busy,
+    trailing: const SizedBox.shrink(),
+    onTap: onTap,
   );
 
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
-    final theme = Theme.of(context);
     return ScreenList(
-      padding: const EdgeInsets.all(16),
+      spacing: ReadingLayout.sectionGap,
       children: [
         if (busy) LinearProgressIndicator(semanticsLabel: s.loading),
-        if (error != null) ...[
-          Semantics(liveRegion: true, child: Text(communityError(context, error!))),
-          OutlinedButton(style: ReadingLayout.buttonStyle, onPressed: busy ? null : _reload, child: Text(s.retry)),
+        if (error != null)
+          Notice(
+            message: communityError(context, error!),
+            tone: NoticeTone.error,
+            action: s.retry,
+            onAction: busy ? null : _reload,
+          ),
+        if (loaded) ...[
+          SectionCard.rows(
+            title: s.communityHiddenDecks,
+            children: [
+              if (decks.isEmpty) SettingRow(title: s.communityHiddenDecksEmpty, enabled: false),
+              for (final id in decks)
+                _entry(
+                  id,
+                  s.communityUnhide,
+                  () => _restore(id, () => widget.repository.hide(CommunityHide(publicDeckId: id, hidden: false))),
+                ),
+              if (deckCursor != null) _more('hidden-decks-more', _moreDecks),
+            ],
+          ),
+          SectionCard.rows(
+            title: s.communityBlockedAuthors,
+            children: [
+              if (authors.isEmpty) SettingRow(title: s.communityBlockedAuthorsEmpty, enabled: false),
+              for (final id in authors)
+                _entry(
+                  id,
+                  s.communityUnblock,
+                  () => _restore(id, () => widget.repository.block(CommunityBlock(publicAuthorId: id, blocked: false))),
+                ),
+              if (authorCursor != null) _more('blocked-authors-more', _moreAuthors),
+            ],
+          ),
         ],
-        Semantics(header: true, child: Text(s.communityHiddenDecks, style: theme.textTheme.titleLarge)),
-        if (loaded && decks.isEmpty) Text(s.communityHiddenDecksEmpty),
-        for (final id in decks)
-          _entry(
-            id,
-            s.communityUnhide,
-            () => _restore(id, () => widget.repository.hide(CommunityHide(publicDeckId: id, hidden: false))),
-          ),
-        if (deckCursor != null)
-          TextButton(
-            key: const ValueKey('hidden-decks-more'),
-            style: ReadingLayout.buttonStyle,
-            onPressed: busy ? null : _moreDecks,
-            child: Text(s.communityLoadMore),
-          ),
-        const Divider(),
-        Semantics(header: true, child: Text(s.communityBlockedAuthors, style: theme.textTheme.titleLarge)),
-        if (loaded && authors.isEmpty) Text(s.communityBlockedAuthorsEmpty),
-        for (final id in authors)
-          _entry(
-            id,
-            s.communityUnblock,
-            () => _restore(id, () => widget.repository.block(CommunityBlock(publicAuthorId: id, blocked: false))),
-          ),
-        if (authorCursor != null)
-          TextButton(
-            key: const ValueKey('blocked-authors-more'),
-            style: ReadingLayout.buttonStyle,
-            onPressed: busy ? null : _moreAuthors,
-            child: Text(s.communityLoadMore),
-          ),
       ],
     );
   }

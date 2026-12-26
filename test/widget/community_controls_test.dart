@@ -114,13 +114,13 @@ void main() {
     await tester.pumpAndSettle();
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     final unhide = find.descendant(
-      of: find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'deck-40'),
+      of: find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'Show again: deck-30'),
       matching: find.text(s.communityUnhide),
     );
     await tester.ensureVisible(unhide);
     await tester.pumpAndSettle();
     final before = position.pixels;
-    expect(before, greaterThan(1000));
+    expect(before, greaterThan(500));
     repository.calls.clear();
 
     repository.failure = const NetworkException('offline');
@@ -133,10 +133,10 @@ void main() {
     repository.failure = null;
     await tester.tap(unhide);
     await tester.pumpAndSettle();
-    expect(find.text('deck-40'), findsNothing);
-    expect(find.text('deck-41'), findsOneWidget);
+    expect(find.text('deck-30'), findsNothing);
+    expect(find.text('deck-31'), findsOneWidget);
     expect(position.pixels, before);
-    expect(repository.calls, ['hide:deck-40:false', 'hide:deck-40:false']);
+    expect(repository.calls, ['hide:deck-30:false', 'hide:deck-30:false']);
   });
 
   testWidgets('owner card reports show grouped reasons and load the next page', (tester) async {

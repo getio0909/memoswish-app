@@ -8,7 +8,7 @@
     "description": "Study status when the current privacy policy could not be verified"
   },
   "@@locale": "en",
-  "privacyTitle": "Privacy and data use",
+  "privacyTitle": "Privacy",
   "@privacyTitle": {
     "description": "界面文案 privacyTitle"
   },
@@ -28,19 +28,19 @@
   "@privacyUnavailable": {
     "description": "界面文案 privacyUnavailable"
   },
-  "privacyLinkFailed": "Cannot open the policy link. Check the operator address or browser and retry.",
+  "privacyLinkFailed": "Couldn’t open this page. Try again later.",
   "@privacyLinkFailed": {
     "description": "界面文案 privacyLinkFailed"
   },
-  "privacyUnsupported": "This server has no privacy settings. Contact the operator for its policy.",
+  "privacyUnsupported": "This server has no privacy settings. Ask the person who runs it about its policy.",
   "@privacyUnsupported": {
     "description": "界面文案 privacyUnsupported"
   },
-  "privacyNoticeChoice": "I have read the current privacy notice",
+  "privacyNoticeChoice": "I’ve read the privacy policy",
   "@privacyNoticeChoice": {
     "description": "界面文案 privacyNoticeChoice"
   },
-  "privacyTermsChoice": "I accept the current terms of service",
+  "privacyTermsChoice": "I accept the terms of service",
   "@privacyTermsChoice": {
     "description": "界面文案 privacyTermsChoice"
   },
@@ -48,27 +48,27 @@
   "@privacyAge": {
     "description": "界面文案 privacyAge"
   },
-  "privacyRegion": "Choose your region",
+  "privacyRegion": "Your region",
   "@privacyRegion": {
     "description": "界面文案 privacyRegion"
   },
-  "privacyOtherRegion": "Other or unknown region",
+  "privacyOtherRegion": "Another region, or not sure",
   "@privacyOtherRegion": {
     "description": "界面文案 privacyOtherRegion"
   },
-  "privacyAdult": "I declare that I meet the age of majority in my region",
+  "privacyAdult": "I’m an adult where I live",
   "@privacyAdult": {
     "description": "界面文案 privacyAdult"
   },
-  "privacyUnderage": "I am underage",
+  "privacyUnderage": "I’m under age",
   "@privacyUnderage": {
     "description": "界面文案 privacyUnderage"
   },
-  "privacyUnknownAge": "Age unknown or withheld",
+  "privacyUnknownAge": "I’d rather not say",
   "@privacyUnknownAge": {
     "description": "界面文案 privacyUnknownAge"
   },
-  "privacyAgeHint": "Age is self-declared for routing only. Unknown age, underage users and unsupported regions cannot enter hosted learning or external transfers.",
+  "privacyAgeHint": "You fill this in yourself. It only decides whether you can study here.",
   "@privacyAgeHint": {
     "description": "界面文案 privacyAgeHint"
   },
@@ -76,7 +76,7 @@
   "@privacyAgeSave": {
     "description": "界面文案 privacyAgeSave"
   },
-  "privacyRouteBlocked": "These choices cannot enter hosted learning. You can use the offline demo or sign in to manage privacy, export or delete data.",
+  "privacyRouteBlocked": "With these answers you can’t study on this server. You can still try the demo, or download and delete your data.",
   "@privacyRouteBlocked": {
     "description": "界面文案 privacyRouteBlocked"
   },
@@ -88,33 +88,25 @@
   "@privacyRegistrationClosed": {
     "description": "界面文案 privacyRegistrationClosed"
   },
-  "privacyTransfer": "External AI may receive card content, questions and language. External speech may receive text to read. Review recipients, regions and retention in the operator policy, then choose each purpose separately. Purpose consent applies to your current workspace. Notice, terms and age records belong to your account.",
+  "privacyTransfer": "You can turn each one off at any time. Nothing new is sent after that, but what was already sent can’t be called back. These choices apply to this workspace. The privacy policy says who receives the data, where, and for how long.",
   "@privacyTransfer": {
     "description": "界面文案 privacyTransfer"
   },
-  "privacyWithdrawal": "Turn off a switch to withdraw consent. Once confirmed, the server blocks new admissions. Admitted transfers may already have started and cannot be recalled. Invalid results are withheld. Billing and cleanup evidence may remain. Historical content and backups follow the operator retention and restoration policy.",
-  "@privacyWithdrawal": {
-    "description": "界面文案 privacyWithdrawal"
-  },
-  "privacySaveFailed": "Cannot confirm privacy state or save results. Reload the server state before choosing. Conflicts and offline state never count as consent.",
+  "privacySaveFailed": "Couldn’t load or save your choices. Try again to see what’s saved.",
   "@privacySaveFailed": {
     "description": "界面文案 privacySaveFailed"
   },
-  "privacyOldPurpose": "Consent for an older policy. Withdraw and choose again under the current policy.",
+  "privacyOldPurpose": "You agreed to an older policy. Turn this off and on again to agree to the current one.",
   "@privacyOldPurpose": {
     "description": "界面文案 privacyOldPurpose"
   },
-  "privacyRefresh": "Reload policy and state",
+  "privacyRefresh": "Try again",
   "@privacyRefresh": {
     "description": "界面文案 privacyRefresh"
   },
-  "privacyRights": "Manage account, export or delete data",
+  "privacyRights": "Manage your account, or download and delete your data",
   "@privacyRights": {
     "description": "界面文案 privacyRights"
-  },
-  "privacyDisconnect": "Disconnect",
-  "@privacyDisconnect": {
-    "description": "界面文案 privacyDisconnect"
   },
   "privacyHeuristic": "These key points come from built-in rules. A teacher hasn’t reviewed them, and they may contain mistakes.",
   "@privacyHeuristic": {
@@ -132,11 +124,11 @@
   "@oldestHistory": {
     "description": "界面文案 oldestHistory"
   },
-  "resumeAudio": "Resume audio",
+  "resumeAudio": "Resume sound",
   "@resumeAudio": {
     "description": "界面文案 resumeAudio"
   },
-  "audioInterrupted": "Audio paused. Select Resume audio to continue.",
+  "audioInterrupted": "Sound is paused.",
   "@audioInterrupted": {
     "description": "界面文案 audioInterrupted"
   },
@@ -152,11 +144,11 @@
   "@slogan": {
     "description": "界面文案 slogan"
   },
-  "serverUrl": "Server URL",
+  "serverUrl": "Server address",
   "@serverUrl": {
     "description": "界面文案 serverUrl"
   },
-  "serverUrlHint": "learn.example.com (HTTPS) or 127.0.0.1:8787 (HTTP)",
+  "serverUrlHint": "learn.example.com",
   "@serverUrlHint": {
     "description": "界面文案 serverUrlHint"
   },
@@ -176,7 +168,7 @@
   "@login": {
     "description": "界面文案 login"
   },
-  "register": "Register",
+  "register": "Create account",
   "@register": {
     "description": "界面文案 register"
   },
@@ -184,7 +176,7 @@
   "@switchToRegister": {
     "description": "界面文案 switchToRegister"
   },
-  "switchToLogin": "Already registered? Sign in",
+  "switchToLogin": "I have an account",
   "@switchToLogin": {
     "description": "界面文案 switchToLogin"
   },
@@ -212,7 +204,7 @@
   "@flip": {
     "description": "界面文案 flip"
   },
-  "favorite": "Favorite",
+  "favorite": "Save card",
   "@favorite": {
     "description": "界面文案 favorite"
   },
@@ -280,19 +272,19 @@
   "@emptyDecks": {
     "description": "界面文案 emptyDecks"
   },
-  "pendingFavorites": "Favorites awaiting sync",
+  "pendingFavorites": "Saved cards waiting to sync",
   "@pendingFavorites": {
     "description": "界面文案 pendingFavorites"
   },
-  "statsLoadFailed": "Cannot load learning statistics",
+  "statsLoadFailed": "Couldn’t load your study stats",
   "@statsLoadFailed": {
     "description": "界面文案 statsLoadFailed"
   },
-  "starredLoadFailed": "Couldn’t load favorites",
+  "starredLoadFailed": "Couldn’t load your saved cards",
   "@starredLoadFailed": {
     "description": "界面文案 starredLoadFailed"
   },
-  "learningStatsTitle": "Study statistics and favorites",
+  "learningStatsTitle": "Study stats",
   "@learningStatsTitle": {
     "description": "界面文案 learningStatsTitle"
   },
@@ -308,7 +300,7 @@
   "@statsDueCards": {
     "description": "界面文案 statsDueCards"
   },
-  "statsStarredCards": "Favorites",
+  "statsStarredCards": "Saved",
   "@statsStarredCards": {
     "description": "界面文案 statsStarredCards"
   },
@@ -320,11 +312,11 @@
   "@statsExposures": {
     "description": "界面文案 statsExposures"
   },
-  "starredLibraryTitle": "Favorites",
+  "starredLibraryTitle": "Saved",
   "@starredLibraryTitle": {
     "description": "界面文案 starredLibraryTitle"
   },
-  "emptyStarredCards": "Double-tap a card to add it to favorites",
+  "emptyStarredCards": "Double-tap a card, or tap Save, and it shows up here",
   "@emptyStarredCards": {
     "description": "界面文案 emptyStarredCards"
   },
@@ -348,7 +340,7 @@
   "@explainFollowUps": {
     "description": "界面文案 explainFollowUps"
   },
-  "explainQuestionHint": "Ask a question about examples or common mistakes",
+  "explainQuestionHint": "Ask about this card",
   "@explainQuestionHint": {
     "description": "界面文案 explainQuestionHint"
   },
@@ -360,7 +352,7 @@
   "@explainLoading": {
     "description": "界面文案 explainLoading"
   },
-  "debugHud": "Live debug HUD",
+  "debugHud": "Show debug overlay",
   "@debugHud": {
     "description": "界面文案 debugHud"
   },
@@ -368,39 +360,27 @@
   "@server": {
     "description": "界面文案 server"
   },
-  "deploymentMode": "Server type",
-  "@deploymentMode": {
-    "description": "界面文案 deploymentMode"
-  },
-  "singleUser": "Personal (no sign-in)",
+  "singleUser": "Personal, no sign-in",
   "@singleUser": {
     "description": "界面文案 singleUser"
   },
-  "multiTenant": "Multiple users",
+  "multiTenant": "For several people",
   "@multiTenant": {
     "description": "界面文案 multiTenant"
   },
-  "account": "Account",
-  "@account": {
-    "description": "界面文案 account"
-  },
-  "muteAll": "Mute audio (BGM and speech)",
+  "muteAll": "Mute everything",
   "@muteAll": {
     "description": "界面文案 muteAll"
   },
-  "bgmVolume": "Background music volume",
+  "bgmVolume": "Background music",
   "@bgmVolume": {
     "description": "界面文案 bgmVolume"
   },
-  "logout": "Disconnect / Sign out",
-  "@logout": {
-    "description": "界面文案 logout"
-  },
-  "pendingFeedback": "Pending learning events",
+  "pendingFeedback": "Answers waiting to upload",
   "@pendingFeedback": {
     "description": "界面文案 pendingFeedback"
   },
-  "prefetchHitRate": "Prefetch hit rate",
+  "prefetchHitRate": "Cards loaded in advance",
   "@prefetchHitRate": {
     "description": "界面文案 prefetchHitRate"
   },
@@ -412,11 +392,11 @@
   "@localeZh": {
     "description": "界面文案 localeZh"
   },
-  "refreshToken": "Renew sign-in",
+  "refreshToken": "Check my sign-in",
   "@refreshToken": {
     "description": "界面文案 refreshToken"
   },
-  "tokenRefreshed": "Sign-in renewed",
+  "tokenRefreshed": "You’re signed in",
   "@tokenRefreshed": {
     "description": "界面文案 tokenRefreshed"
   },
@@ -440,23 +420,19 @@
   "@deleteWorkspace": {
     "description": "界面文案 deleteWorkspace"
   },
-  "closeAccount": "Close account",
+  "closeAccount": "Delete account",
   "@closeAccount": {
     "description": "界面文案 closeAccount"
   },
-  "workspaceExport": "Export workspace materials",
+  "workspaceExport": "Download the workspace’s cards",
   "@workspaceExport": {
     "description": "界面文案 workspaceExport"
   },
-  "lifecycleWarning": "Leaving removes your workspace learning data and preserves shared materials. Deleting a workspace removes shared materials for every member. Closing an account removes personal data across this server and deletes the confirmed exclusive workspaces listed below. Local cleanup covers data with verified ownership.",
-  "@lifecycleWarning": {
-    "description": "界面文案 lifecycleWarning"
-  },
-  "explicitCommand": "This account has multiple workspaces. Choose Leave workspace, Delete workspace or Close account explicitly.",
+  "explicitCommand": "Your account is in more than one workspace. Choose Leave workspace, Delete workspace or Delete account.",
   "@explicitCommand": {
     "description": "界面文案 explicitCommand"
   },
-  "legacyLifecycle": "This server uses legacy account deletion rules. Upgrade for separate workspace and account actions.",
+  "legacyLifecycle": "This server is older and uses its earlier rules for deleting accounts.",
   "@legacyLifecycle": {
     "description": "界面文案 legacyLifecycle"
   },
@@ -485,32 +461,23 @@
   "@cancelAction": {
     "description": "界面文案 cancelAction"
   },
-  "socialError": "Login cancelled or validation failed. Please start again.",
+  "socialError": "Sign-in was canceled or didn’t go through. Please start again.",
   "@socialError": {
     "description": "界面文案 socialError"
   },
-  "accountTitle": "Manage account",
+  "accountTitle": "Account",
   "@accountTitle": {
     "description": "界面文案 accountTitle"
   },
-  "identitiesTitle": "Linked identities",
+  "identitiesTitle": "Other ways to sign in",
   "@identitiesTitle": {
     "description": "界面文案 identitiesTitle"
   },
-  "noIdentities": "No linked identities",
-  "@noIdentities": {
-    "description": "界面文案 noIdentities"
-  },
-  "linkAction": "Link {name}",
+  "linkAction": "Connect",
   "@linkAction": {
-    "description": "界面文案 linkAction",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
+    "description": "Links an outside account for signing in"
   },
-  "unlinkAction": "Unlink",
+  "unlinkAction": "Disconnect",
   "@unlinkAction": {
     "description": "界面文案 unlinkAction"
   },
@@ -518,35 +485,27 @@
   "@recentAuth": {
     "description": "界面文案 recentAuth"
   },
-  "exportAction": "Save and share complete account export",
+  "exportAction": "Download my data",
   "@exportAction": {
     "description": "界面文案 exportAction"
   },
-  "eraseAction": "Permanently erase account",
-  "@eraseAction": {
-    "description": "界面文案 eraseAction"
-  },
-  "eraseWarning": "This cannot be undone. Owners erase the entire workspace and all members; other members erase their own account and learning data. Credentials are revoked and asset cleanup may continue in the background. Local caches will also be cleared.",
+  "eraseWarning": "This can’t be undone. If you own the workspace, the whole workspace and its members are deleted too. Otherwise only your account and study history are.",
   "@eraseWarning": {
     "description": "界面文案 eraseWarning"
   },
-  "eraseConfirm": "Confirm permanent erasure",
-  "@eraseConfirm": {
-    "description": "界面文案 eraseConfirm"
-  },
-  "erasePending": "Account revoked. External cleanup continues in the background.",
+  "erasePending": "Account deleted. The server is still removing the remaining files.",
   "@erasePending": {
     "description": "界面文案 erasePending"
   },
-  "eraseDone": "Account erased",
+  "eraseDone": "Account deleted",
   "@eraseDone": {
     "description": "界面文案 eraseDone"
   },
-  "accountError": "Operation failed. Retry, or sign in again if linking/unlinking was refused. The last login method cannot be removed.",
+  "accountError": "That didn’t work. Try again, or sign in again first. The last way to sign in can’t be disconnected.",
   "@accountError": {
     "description": "界面文案 accountError"
   },
-  "exportSaved": "Complete export saved in app documents. Use system sharing to save a copy.",
+  "exportSaved": "File saved. Use Share to keep another copy.",
   "@exportSaved": {
     "description": "界面文案 exportSaved"
   },
@@ -558,11 +517,11 @@
   "@noWorkspaces": {
     "description": "界面文案 noWorkspaces"
   },
-  "logoutEverywhere": "Sign out all App sessions on this server",
+  "logoutEverywhere": "Sign out everywhere",
   "@logoutEverywhere": {
     "description": "界面文案 logoutEverywhere"
   },
-  "logoutScope": "Covers this account’s App sessions on this server. API tokens and MCP grants remain active.",
+  "logoutScope": "Every device using this account has to sign in again. Connected AI assistants and keys keep working.",
   "@logoutScope": {
     "description": "界面文案 logoutScope"
   },
@@ -590,7 +549,7 @@
   "@hideCard": {
     "description": "界面文案 hideCard"
   },
-  "unfavorite": "Remove favorite",
+  "unfavorite": "Remove from saved",
   "@unfavorite": {
     "description": "界面文案 unfavorite"
   },
@@ -615,7 +574,7 @@
   "@mathFallback": {
     "description": "界面文案 mathFallback"
   },
-  "plainSource": "Plain source",
+  "plainSource": "Without formatting",
   "@plainSource": {
     "description": "界面文案 plainSource"
   },
@@ -623,7 +582,7 @@
   "@renderFallback": {
     "description": "界面文案 renderFallback"
   },
-  "privacyPurpose": "{kind, select, external_ai{External AI parsing (optional)} external_tts{External speech synthesis (optional)} diagnostics{Diagnostics (optional)} research{Research (optional)} other{Unknown purpose (withdrawal only)}}",
+  "privacyPurpose": "{kind, select, external_ai{AI explanations} external_tts{More natural voices} diagnostics{Error reports} research{Research} other{Other use}}",
   "@privacyPurpose": {
     "description": "界面文案 privacyPurpose",
     "placeholders": {
@@ -632,23 +591,13 @@
       }
     }
   },
-  "cachedAt": "Cached on {acquiredAt}",
+  "cachedAt": "Saved {acquiredAt}",
   "@cachedAt": {
     "description": "界面文案 cachedAt",
     "placeholders": {
       "acquiredAt": {
         "type": "DateTime",
         "format": "yMd"
-      }
-    }
-  },
-  "retainedCards": "{count, plural, =0{No retained cards} =1{One retained card} other{{count} retained cards}}",
-  "@retainedCards": {
-    "description": "界面文案 retainedCards",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
       }
     }
   },
@@ -662,7 +611,7 @@
       }
     }
   },
-  "networkError": "Cannot connect. Check the server address and network.",
+  "networkError": "Can’t reach the server. Check your connection and try again.",
   "@networkError": {
     "description": "界面文案 networkError"
   },
@@ -707,11 +656,11 @@
   "@localeEn": {
     "description": "英文语言选项"
   },
-  "passwordTitle": "Password and email verification",
+  "passwordTitle": "Password and email",
   "@passwordTitle": {
     "description": "密码与邮箱验证页面文案 title"
   },
-  "passwordEmail": "Sign-in email",
+  "passwordEmail": "Email",
   "@passwordEmail": {
     "description": "密码与邮箱验证页面文案 email"
   },
@@ -719,19 +668,19 @@
   "@passwordCurrent": {
     "description": "密码与邮箱验证页面文案 current"
   },
-  "passwordNext": "New password (at least 8 characters)",
+  "passwordNext": "New password",
   "@passwordNext": {
     "description": "密码与邮箱验证页面文案 next"
   },
-  "passwordCode": "One-time code from email",
+  "passwordCode": "Code from the email",
   "@passwordCode": {
     "description": "密码与邮箱验证页面文案 code"
   },
-  "passwordVerify": "Send verification email",
+  "passwordVerify": "Send me a code",
   "@passwordVerify": {
     "description": "密码与邮箱验证页面文案 verify"
   },
-  "passwordResend": "Resend verification email",
+  "passwordResend": "Send a new code",
   "@passwordResend": {
     "description": "密码与邮箱验证页面文案 resend"
   },
@@ -739,79 +688,80 @@
   "@passwordConfirm": {
     "description": "密码与邮箱验证页面文案 confirm"
   },
-  "passwordRequestReset": "Send password reset email",
+  "passwordRequestReset": "Email me a reset code",
   "@passwordRequestReset": {
     "description": "密码与邮箱验证页面文案 requestReset"
   },
-  "passwordReset": "Reset password",
+  "passwordReset": "Set new password",
   "@passwordReset": {
     "description": "密码与邮箱验证页面文案 reset"
   },
-  "passwordChange": "Change password and revoke all access",
+  "passwordChange": "Change password",
   "@passwordChange": {
     "description": "密码与邮箱验证页面文案 change"
   },
-  "passwordAccepted": "If eligible, an email will be sent to the sign-in address. Codes expire in 30 minutes; resending replaces the old code. Retry if no email arrives.",
+  "passwordAccepted": "If this email can be used, a code arrives within a few minutes. Asking again cancels the earlier code.",
   "@passwordAccepted": {
     "description": "密码与邮箱验证页面文案 accepted"
   },
-  "passwordVerified": "Email verified and available for password recovery.",
+  "passwordVerified": "Your email is verified and can reset your password.",
   "@passwordVerified": {
     "description": "密码与邮箱验证页面文案 verified"
   },
-  "passwordResetDone": "Password reset. Previous App, API and OAuth access is revoked. Return to sign in.",
+  "passwordResetDone": "Password updated. Sign in with the new one.",
   "@passwordResetDone": {
     "description": "密码与邮箱验证页面文案 resetDone"
   },
-  "passwordError": "Could not complete the operation. Check the password or code and its expiry. If a password change lost its connection, sign in with the new password; do not replay automatically.",
+  "passwordError": "That didn’t work. Check the password or code; the code may have expired. If the connection dropped while you changed it, try the new password first.",
   "@passwordError": {
     "description": "密码与邮箱验证页面文案 error"
   },
-  "passwordNoPassword": "This account has no enabled local password.",
+  "passwordNoPassword": "This account has no password.",
   "@passwordNoPassword": {
     "description": "密码与邮箱验证页面文案 noPassword"
   },
-  "passwordNoMail": "Email recovery is not enabled on this deployment. You can change the existing password; contact the local operator for recovery.",
+  "passwordNoMail": "This server can’t send email. If you forget your password, ask the person who runs it.",
   "@passwordNoMail": {
     "description": "密码与邮箱验证页面文案 noMail"
   },
-  "passwordUnverified": "The sign-in email is unverified and cannot recover the account.",
-  "@passwordUnverified": {
-    "description": "密码与邮箱验证页面文案 unverified"
-  },
-  "passwordHint": "Legacy email addresses are unverified. Prove the current password and enter the emailed code first. Changing or resetting a password revokes all App, API and OAuth access and requires sign-in again.",
+  "passwordHint": "Only a verified email can reset your password. Enter your current password, then the code we send.",
   "@passwordHint": {
     "description": "密码与邮箱验证页面文案 hint"
   },
-  "diagnosticTitle": "Send error diagnostics (optional)",
+  "diagnosticTitle": "Send error reports",
   "@diagnosticTitle": {
     "description": "诊断界面文案 diagnosticTitle"
   },
-  "diagnosticDescription": "Off by default and linked to your account in this workspace. Sends only build version, platform, error category and module categories, without exception text, learning content or raw stack traces. Reports expire after 7 days. See the server policy for cleanup, backups and recipients.",
+  "diagnosticDescription": "Sends only the app version, platform and type of error, never your cards. Reports are linked to your account and deleted after 7 days.",
   "@diagnosticDescription": {
     "description": "诊断界面文案 diagnosticDescription"
   },
-  "diagnosticUnavailable": "Diagnostics are not authorized. First complete this server’s current notice, terms, and adult region eligibility records.",
+  "diagnosticUnavailable": "To turn this on, first confirm the policy, your age and region in Privacy.",
   "@diagnosticUnavailable": {
     "description": "诊断界面文案 diagnosticUnavailable"
   },
-  "diagnosticFailed": "Diagnostic authorization could not be verified. Collection is off.",
+  "diagnosticFailed": "Couldn’t confirm this just now, so it is off.",
   "@diagnosticFailed": {
     "description": "诊断界面文案 diagnosticFailed"
   },
-  "diagnosticPolicy": "Diagnostic purpose version",
+  "diagnosticPolicy": "Policy version {version}",
   "@diagnosticPolicy": {
-    "description": "诊断界面文案 diagnosticPolicy"
+    "description": "诊断界面文案 diagnosticPolicy",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
-  "diagnosticNotice": "View the server privacy policy and recipients",
+  "diagnosticNotice": "Privacy policy",
   "@diagnosticNotice": {
     "description": "诊断界面文案 diagnosticNotice"
   },
-  "diagnosticWithdraw": "Withdraw previous diagnostic consent",
+  "diagnosticWithdraw": "Withdraw my earlier consent",
   "@diagnosticWithdraw": {
     "description": "诊断界面文案 diagnosticWithdraw"
   },
-  "diagnosticRetry": "Retry verification or withdrawal",
+  "diagnosticRetry": "Try again",
   "@diagnosticRetry": {
     "description": "诊断界面文案 diagnosticRetry"
   },
@@ -819,35 +769,35 @@
   "@contentTitle": {
     "description": "私有内容管理：title"
   },
-  "contentUnavailable": "You need a newer server to create and edit cards. Demo content can’t be saved to a workspace.",
+  "contentUnavailable": "You need a newer server to write cards. Demo content can’t be saved.",
   "@contentUnavailable": {
     "description": "私有内容管理：unavailable"
   },
-  "contentCreate": "Create deck",
+  "contentCreate": "New deck",
   "@contentCreate": {
     "description": "私有内容管理：create"
   },
-  "contentStarter": "Choose a starter deck",
+  "contentStarter": "Pick a ready-made deck",
   "@contentStarter": {
     "description": "私有内容管理：starter"
   },
-  "contentImport": "Import a deck",
+  "contentImport": "Import a file",
   "@contentImport": {
     "description": "私有内容管理：import"
   },
-  "contentAgent": "Create with an AI agent",
+  "contentAgent": "Let an AI assistant make it",
   "@contentAgent": {
     "description": "私有内容管理：agent"
   },
-  "contentAddCard": "Add card",
+  "contentAddCard": "Add a card",
   "@contentAddCard": {
     "description": "私有内容管理：addCard"
   },
-  "contentDeckTitle": "Deck name",
+  "contentDeckTitle": "Name",
   "@contentDeckTitle": {
     "description": "私有内容管理：deckTitle"
   },
-  "contentDescription": "Description",
+  "contentDescription": "Description (optional)",
   "@contentDescription": {
     "description": "私有内容管理：description"
   },
@@ -867,23 +817,19 @@
   "@contentMore": {
     "description": "私有内容管理：more"
   },
-  "contentCheckCurrentDeck": "Compare with the server’s version",
-  "@contentCheckCurrentDeck": {
-    "description": "私有内容管理：checkCurrentDeck"
-  },
   "contentEditDeck": "Edit deck details",
   "@contentEditDeck": {
     "description": "私有内容管理：editDeck"
   },
-  "contentEmpty": "No cards to study yet. Choose a starter deck, import one, or create your first card.",
+  "contentEmpty": "No decks yet. Write a few cards, import a word list or pick a ready-made deck.",
   "@contentEmpty": {
     "description": "私有内容管理：empty"
   },
-  "contentPrivate": "Only this workspace can see this content. Cards appear in your study feed once you add them to study.",
+  "contentPrivate": "Nobody else sees a deck until you publish it.",
   "@contentPrivate": {
     "description": "私有内容管理：private"
   },
-  "contentStudy": "Start studying",
+  "contentStudy": "Study",
   "@contentStudy": {
     "description": "私有内容管理：study"
   },
@@ -891,23 +837,23 @@
   "@contentInstall": {
     "description": "私有内容管理：install"
   },
-  "contentImportHint": "CSV or text from a spreadsheet, an Anki .apkg file, or a .json deck file. Up to 4 MiB for lists, 10 MiB for .apkg and 12 MiB for .json. Trying again won’t import cards twice.",
+  "contentImportHint": "CSV or text from a spreadsheet, an Anki .apkg or a .json deck. Up to 4 MB for spreadsheets and text, 10 MB for Anki and 12 MB for .json.",
   "@contentImportHint": {
     "description": "私有内容管理：importHint"
   },
-  "contentImportDraft": "Import as drafts",
+  "contentImportDraft": "Keep as drafts",
   "@contentImportDraft": {
     "description": "私有内容管理：importDraft"
   },
-  "contentImportPublish": "Import and add to study",
+  "contentImportPublish": "Add to study",
   "@contentImportPublish": {
     "description": "私有内容管理：importPublish"
   },
-  "contentImportedCardsError": "Deck imported. Could not load cards.",
+  "contentImportedCardsError": "The deck was imported, but its cards didn’t load.",
   "@contentImportedCardsError": {
     "description": "私有内容管理：卡组已导入，首次读取导入卡片失败"
   },
-  "contentAgentHint": "Follow these steps in an AI agent that’s already connected to {brand} over MCP. This screen doesn’t connect an agent, and the steps contain no passwords or keys.",
+  "contentAgentHint": "First connect the assistant to {brand}, then tell it which deck you want.",
   "@contentAgentHint": {
     "description": "私有内容管理：agentHint",
     "placeholders": {
@@ -936,43 +882,23 @@
   "@contentDraft": {
     "description": "私有内容管理：draft"
   },
-  "contentPublished": "In study",
-  "@contentPublished": {
-    "description": "私有内容管理：published"
-  },
-  "contentUnknown": "Unknown origin",
-  "@contentUnknown": {
-    "description": "私有内容管理：unknown"
-  },
-  "contentSaveDraft": "Save draft",
-  "@contentSaveDraft": {
-    "description": "私有内容管理：saveDraft"
-  },
-  "contentSavePublish": "Save and add to study",
-  "@contentSavePublish": {
-    "description": "私有内容管理：savePublish"
-  },
-  "contentWithdraw": "Remove from study",
-  "@contentWithdraw": {
-    "description": "私有内容管理：withdraw"
-  },
   "contentSaved": "Saved",
   "@contentSaved": {
     "description": "私有内容管理：saved"
   },
-  "contentConflict": "This was changed somewhere else, and your input is still here. Compare the server’s version, then reload it or apply your changes to it.",
+  "contentConflict": "This was also changed somewhere else. What you typed is still here. Look at the other version, then choose which one to keep.",
   "@contentConflict": {
     "description": "私有内容管理：conflict"
   },
-  "contentReload": "Load the server’s version",
+  "contentReload": "Use the other version",
   "@contentReload": {
     "description": "私有内容管理：reload"
   },
-  "contentReapply": "Apply my changes to this version",
+  "contentReapply": "Keep mine",
   "@contentReapply": {
     "description": "私有内容管理：reapply"
   },
-  "contentRich": "This card contains rich content. Only titles can be edited here; original blocks are preserved.",
+  "contentRich": "This card has pictures, code or other content. You can change its titles here, and the rest stays as it is.",
   "@contentRich": {
     "description": "私有内容管理：rich"
   },
@@ -980,43 +906,43 @@
   "@contentOrigin": {
     "description": "私有内容管理：origin"
   },
-  "contentClaims": "Sources, rights and references are what the author entered and haven’t been verified. AI-generated content doesn’t come with a license.",
+  "contentClaims": "The author entered this. Nobody has checked it.",
   "@contentClaims": {
     "description": "私有内容管理：claims"
   },
-  "contentProvenance": "Source links (HTTPS, one per line, up to 8)",
+  "contentProvenance": "Source links",
   "@contentProvenance": {
     "description": "私有内容管理：provenance"
   },
-  "contentAttribution": "Attribution",
+  "contentAttribution": "Who made it",
   "@contentAttribution": {
     "description": "私有内容管理：attribution"
   },
-  "contentRights": "Rights statement",
+  "contentRights": "License or permission",
   "@contentRights": {
     "description": "私有内容管理：rights"
   },
-  "contentReport": "Report a content issue",
+  "contentReport": "Report a problem",
   "@contentReport": {
     "description": "私有内容管理：report"
   },
-  "contentReportText": "Issue description (up to 2048 UTF-8 bytes)",
+  "contentReportText": "What’s wrong?",
   "@contentReportText": {
     "description": "私有内容管理：reportText"
   },
-  "contentReportSent": "Report saved for the version you were viewing.",
+  "contentReportSent": "The problem was recorded.",
   "@contentReportSent": {
     "description": "私有内容管理：reportSent"
   },
-  "contentReports": "View reports",
+  "contentReports": "Reported problems",
   "@contentReports": {
     "description": "私有内容管理：reports"
   },
-  "contentHistory": "View change history",
+  "contentHistory": "Earlier versions",
   "@contentHistory": {
     "description": "私有内容管理：history"
   },
-  "contentEvidenceMissing": "No source details were kept for this earlier version",
+  "contentEvidenceMissing": "That version wasn’t kept",
   "@contentEvidenceMissing": {
     "description": "私有内容管理：evidenceMissing"
   },
@@ -1024,15 +950,15 @@
   "@contentCorrected": {
     "description": "私有内容管理：corrected"
   },
-  "contentCorrect": "Edit to correct this report",
+  "contentCorrect": "Fix it",
   "@contentCorrect": {
     "description": "私有内容管理：correct"
   },
-  "contentCorrecting": "Saving will also resolve report",
+  "contentCorrecting": "Saving also marks the reported problem as fixed.",
   "@contentCorrecting": {
     "description": "私有内容管理：correcting"
   },
-  "contentError": "That didn’t work. Check your connection, permissions or input and try again. Nothing on the server is overwritten automatically.",
+  "contentError": "That didn’t work. Check what you entered and try again.",
   "@contentError": {
     "description": "私有内容管理：error"
   },
@@ -1058,26 +984,24 @@
       }
     }
   },
-  "accessTitle": "Manage access",
-  "accessHint": "Review this account’s sessions, API tokens and Agent grants. Revoke only the selected access.",
-  "accessSessions": "Sessions",
-  "accessTokens": "API tokens",
-  "accessGrants": "Agent grants",
-  "accessActive": "Active",
-  "accessRevoked": "Revoked",
+  "accessHint": "If you see a device you don’t recognize, sign it out and change your password.",
+  "accessTokens": "API keys",
+  "accessGrants": "AI assistants",
+  "accessActive": "Has access",
+  "accessRevoked": "Removed",
   "accessExpired": "Expired",
-  "accessInactive": "Inactive",
-  "accessUnknown": "Unknown status",
-  "accessCurrent": "Current session",
-  "accessEmpty": "No access records in this category",
-  "accessRevoke": "Revoke access",
-  "accessConfirm": "Revoke selected access?",
-  "accessConfirmHint": "This access will no longer work or refresh. Revoking the current session signs you out.",
-  "accessError": "Could not load or revoke access. Refresh to check its current status.",
-  "accessChanged": "Your session changed. Reopen this page from your account.",
+  "accessInactive": "Not in use",
+  "accessUnknown": "Status unknown",
+  "accessCurrent": "This device",
+  "accessEmpty": "Nothing here yet",
+  "accessRevoke": "Remove",
+  "accessConfirm": "Remove this access?",
+  "accessConfirmHint": "It can no longer use your cards. You can connect it again later.",
+  "accessError": "Couldn’t load or update this. Try again.",
+  "accessChanged": "Your sign-in has changed. Go back and open this page again.",
   "accessNext": "Next page",
-  "accessRefresh": "Refresh list",
-  "accessExpiry": "Expires: {date}",
+  "accessRefresh": "Refresh",
+  "accessExpiry": "Until {date}",
   "@accessExpiry": {
     "description": "访问管理界面 accessExpiry",
     "placeholders": {
@@ -1086,7 +1010,7 @@
       }
     }
   },
-  "accessAuthTime": "Signed in: {date}",
+  "accessAuthTime": "Signed in {date}",
   "@accessAuthTime": {
     "description": "访问管理界面 accessAuthTime",
     "placeholders": {
@@ -1095,20 +1019,11 @@
       }
     }
   },
-  "accessTenant": "Workspace: {tenant}",
-  "@accessTenant": {
-    "description": "访问管理界面 accessTenant",
-    "placeholders": {
-      "tenant": {
-        "type": "String"
-      }
-    }
-  },
-  "accessScopesLimited": "Some requested permissions are no longer granted by your current role.",
+  "accessScopesLimited": "Some of these no longer apply to your role",
   "@accessScopesLimited": {
     "description": "访问管理界面的角色权限受限提示"
   },
-  "accessScopes": "Scopes: {scopes}",
+  "accessScopes": "Can: {scopes}",
   "@accessScopes": {
     "description": "访问管理界面 accessScopes",
     "placeholders": {
@@ -1117,14 +1032,8 @@
       }
     }
   },
-  "@accessTitle": {
-    "description": "访问管理界面 accessTitle"
-  },
   "@accessHint": {
     "description": "访问管理界面 accessHint"
-  },
-  "@accessSessions": {
-    "description": "访问管理界面 accessSessions"
   },
   "@accessTokens": {
     "description": "访问管理界面 accessTokens"
@@ -1178,27 +1087,27 @@
   "@libraryTitle": {
     "description": "资料库与耐久待办界面"
   },
-  "reviewHistory": "Review history",
+  "reviewHistory": "History",
   "@reviewHistory": {
     "description": "资料库与耐久待办界面"
   },
-  "deliveryHistory": "Sync log",
+  "deliveryHistory": "Upload history",
   "@deliveryHistory": {
     "description": "资料库与耐久待办界面"
   },
-  "librarySearch": "Search titles, tags and text",
+  "librarySearch": "Search your cards",
   "@librarySearch": {
     "description": "资料库与耐久待办界面"
   },
-  "libraryUnsupported": "This server does not support the library. Learning feedback can still sync.",
+  "libraryUnsupported": "This server doesn’t have the library yet. Studying still works.",
   "@libraryUnsupported": {
     "description": "资料库与耐久待办界面"
   },
-  "librarySyncError": "Sync could not finish. Saved work is retained; favorite conflicts need reconciliation.",
+  "librarySyncError": "That didn’t load. Check your connection and try again.",
   "@librarySyncError": {
     "description": "资料库与耐久待办界面"
   },
-  "libraryEmpty": "No records",
+  "libraryEmpty": "No cards yet. Write a few, or add a deck from the community.",
   "@libraryEmpty": {
     "description": "资料库与耐久待办界面"
   },
@@ -1228,26 +1137,24 @@
       }
     }
   },
-  "learningControls": "Study schedule",
-  "retentionLabel": "Target recall",
-  "retentionHelp": "The share of cards you want to still remember when they come up for review. Higher means more frequent reviews. Changes apply from now on and don’t alter your history.",
-  "controlsUnavailable": "Study schedule is unavailable, and changes aren’t saved. Reconnect and try again.",
-  "controlsUnsaved": "We couldn’t confirm that your change was saved. Reload to see the current settings.",
-  "controlsSaved": "Saved. This applies to the cards that come next",
+  "learningControls": "Study plan",
+  "retentionLabel": "How much to remember",
+  "retentionHelp": "Higher means more reviews and fewer forgotten cards. Lower means less to do each day. Applies from now on.",
+  "controlsUnavailable": "Connect to your server to change the study plan.",
+  "controlsUnsaved": "Couldn’t confirm that this was saved. Load it again before changing it.",
+  "controlsSaved": "Saved",
   "controlsSaving": "Saving, please wait",
-  "controlsReload": "Reload",
-  "controlsSave": "Save target recall",
-  "controlsDefault": "Use the server default",
+  "controlsReload": "Load again",
+  "controlsDefault": "Use the recommended setting",
   "hiddenCards": "Hidden cards",
   "hiddenEmpty": "No hidden cards",
   "suspendCard": "Hide until I bring it back",
   "buryCard": "Hide for 24 hours",
-  "resumeCard": "Resume learning",
+  "resumeCard": "Bring back",
   "hiddenSuspended": "Hidden until you bring it back",
   "hiddenBuried": "Hidden for 24 hours",
-  "hiddenMore": "Load more hidden cards",
+  "hiddenMore": "Show more",
   "hideChoice": "Hide this card",
-  "controlsCancel": "Cancel",
   "@learningControls": {
     "description": "Learning scheduling control: learningControls"
   },
@@ -1271,9 +1178,6 @@
   },
   "@controlsReload": {
     "description": "Learning scheduling control: controlsReload"
-  },
-  "@controlsSave": {
-    "description": "Learning scheduling control: controlsSave"
   },
   "@controlsDefault": {
     "description": "Learning scheduling control: controlsDefault"
@@ -1304,9 +1208,6 @@
   },
   "@hideChoice": {
     "description": "Learning scheduling control: hideChoice"
-  },
-  "@controlsCancel": {
-    "description": "Learning scheduling control: controlsCancel"
   },
   "hudAudio": "State {lifecycle} · Duck {duck} · BGM {bgm}",
   "@hudAudio": {
@@ -1361,7 +1262,7 @@
       }
     }
   },
-  "serverProtocol": "Protocol {version}",
+  "serverProtocol": "protocol {version}",
   "@serverProtocol": {
     "description": "服务器协议版本标签",
     "placeholders": {
@@ -1403,54 +1304,41 @@
   "@customBackground": {
     "description": "UI1 appearance control customBackground"
   },
-  "backgroundDefault": "Theme default",
+  "backgroundDefault": "Plain",
   "@backgroundDefault": {
     "description": "UI1 appearance control backgroundDefault"
   },
-  "backgroundRose": "Rose gradient",
+  "backgroundRose": "Rose",
   "@backgroundRose": {
     "description": "UI1 appearance control backgroundRose"
   },
-  "backgroundOcean": "Ocean gradient",
+  "backgroundOcean": "Ocean",
   "@backgroundOcean": {
     "description": "UI1 appearance control backgroundOcean"
   },
-  "backgroundForest": "Forest green",
+  "backgroundForest": "Forest",
   "@backgroundForest": {
     "description": "UI1 appearance control backgroundForest"
   },
-  "backgroundImage": "Device image",
+  "backgroundImage": "My photo",
   "@backgroundImage": {
     "description": "UI1 appearance control backgroundImage"
   },
-  "backgroundPick": "Choose an image",
+  "backgroundPick": "Use my own photo",
   "@backgroundPick": {
     "description": "UI1 appearance control backgroundPick"
   },
-  "backgroundLocalOnly": "Saved only on this device. Removed when you reset the background, sign out or switch profiles.",
+  "backgroundLocalOnly": "Your photo stays on this device. It is removed when you pick another background, sign out or switch accounts.",
   "@backgroundLocalOnly": {
     "description": "UI1 appearance control backgroundLocalOnly"
   },
-  "backgroundDim": "Extra dimming",
+  "backgroundDim": "Darken",
   "@backgroundDim": {
     "description": "UI1 appearance control backgroundDim"
   },
   "backgroundBlur": "Blur",
   "@backgroundBlur": {
     "description": "UI1 appearance control backgroundBlur"
-  },
-  "backgroundBlurValue": "{value} blur units",
-  "@backgroundBlurValue": {
-    "description": "UI1 appearance control backgroundBlurValue",
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "backgroundReset": "Reset background",
-  "@backgroundReset": {
-    "description": "UI1 appearance control backgroundReset"
   },
   "appearanceError": "Could not update appearance. Try again.",
   "@appearanceError": {
@@ -1482,31 +1370,27 @@
       }
     }
   },
-  "disconnectToSwitch": "Sign out and change server",
-  "@disconnectToSwitch": {
-    "description": "退出当前会话并返回服务器选择页"
-  },
-  "mcpHelpTitle": "AI agents (MCP)",
+  "mcpHelpTitle": "Connect an AI assistant (MCP)",
   "@mcpHelpTitle": {
     "description": "AI 助手 / MCP"
   },
-  "mcpEndpoint": "MCP server URL",
+  "mcpEndpoint": "Server address",
   "@mcpEndpoint": {
     "description": "MCP 服务地址"
   },
-  "mcpClientHelp": "For a server reachable from the Claude cloud, add this URL as a custom connector in Claude Desktop or use the Claude Code command below. In other clients, select Streamable HTTP and OAuth. If prompted for a client ID, use the one registered by your server operator.",
+  "mcpClientHelp": "In Claude, add it as a custom connector, or run a command above. In other apps, choose Streamable HTTP and OAuth. If asked for a client ID, get it from the person who runs the server. The server must be reachable from the internet.",
   "@mcpClientHelp": {
     "description": "如果 Claude 云端可以访问此服务器，可在 Claude Desktop 中用此地址添加自定义连接器，或使用下方的 Claude Code 命令。其他客户端选择 Streamable HTTP 和 OAuth。如需客户端 ID，请使用服务管理员预先注册的 ID。"
   },
-  "mcpWorkspaceId": "Current workspace ID",
+  "mcpWorkspaceId": "Workspace ID",
   "@mcpWorkspaceId": {
     "description": "工作区 ID"
   },
-  "mcpConsentHint": "Sign in with your account password in the browser. Paste this workspace ID into the login form. Check the workspace and permissions before approving. The agent stays in that workspace if you switch workspaces in the app.",
+  "mcpConsentHint": "Sign in with your account password, paste the workspace ID into the form, and check the permissions before you agree. Switching workspace in the app later doesn’t move the assistant.",
   "@mcpConsentHint": {
     "description": "在浏览器中用自己的账户密码登录，将下方工作区 ID 粘贴到登录表单。核对工作区和权限后再授权。之后在 App 中切换工作区，不会改变助手的授权范围。"
   },
-  "mcpUnconfirmed": "This server has not advertised workspace selection for MCP. Ask the operator whether MCP OAuth is enabled. On older servers, check the default workspace shown before approving.",
+  "mcpUnconfirmed": "This server doesn’t say whether you can choose a workspace. Check the one shown before you agree, or ask the person who runs it.",
   "@mcpUnconfirmed": {
     "description": "此服务器未声明支持选择 MCP 工作区。请向管理员确认是否启用了 MCP OAuth。旧版服务器会使用默认工作区，请在授权前核对。"
   },
@@ -1518,19 +1402,15 @@
   "@mcpCli": {
     "description": "Codex CLI（终端）"
   },
-  "communitySavePseudonym": "Save public pseudonym",
-  "@communitySavePseudonym": {
-    "description": "保存本人用于社区提案的工作区公开笔名"
-  },
-  "mcpCommunityPublishHelp": "To propose a community deck, the assistant needs explicit community:publish consent. Save your public pseudonym in the publishing screen. Review each proposal in the app or at its browser confirmation link before publishing.",
+  "mcpCommunityPublishHelp": "To prepare a public deck, the assistant needs your separate consent and the public name you set in Shared decks. The deck then waits there until you publish it.",
   "@mcpCommunityPublishHelp": {
     "description": "社区提案的授权和本人确认流程"
   },
-  "mcpGrantHelp": "Open Agent grants to review connected clients and revoke their access.",
+  "mcpGrantHelp": "See the assistants you connected",
   "@mcpGrantHelp": {
     "description": "打开「Agent 授权」查看已连接的客户端，可逐项撤销授权。"
   },
-  "mcpNoInventory": "This session cannot manage agent grants in the app. Use client-side OAuth revocation if available, or ask your server operator for help.",
+  "mcpNoInventory": "Disconnect in the assistant’s own app, or ask the person who runs the server.",
   "@mcpNoInventory": {
     "description": "当前会话无法在 App 内管理助手授权。可使用客户端提供的 OAuth 撤销功能，或联系服务管理员。"
   },
@@ -1554,10 +1434,6 @@
   "communitySignIn": "Sign in or register",
   "@communitySignIn": {
     "description": "登录或注册"
-  },
-  "communityOwn": "Hide the community",
-  "@communityOwn": {
-    "description": "隐藏社区"
   },
   "communityAdded": "Added to your learning",
   "@communityAdded": {
@@ -1599,7 +1475,7 @@
   "@cardReportUnclear": {
     "description": "Community card reporting: Unclear"
   },
-  "cardReportLicence": "Licence or attribution problem",
+  "cardReportLicence": "License or credit problem",
   "@cardReportLicence": {
     "description": "Community card reporting: Licence"
   },
@@ -1655,11 +1531,11 @@
   "@cardReportSignIn": {
     "description": "Community card reporting: SignIn"
   },
-  "communityReport": "Report this version",
+  "communityReport": "Report this deck",
   "@communityReport": {
     "description": "举报此版本"
   },
-  "communityReason": "Reason for reporting",
+  "communityReason": "What’s wrong with it?",
   "@communityReason": {
     "description": "举报原因"
   },
@@ -1675,7 +1551,7 @@
   "@communityEmpty": {
     "description": "这里暂时没有公开卡片。"
   },
-  "communityAgent": "Connect an MCP agent",
+  "communityAgent": "Connect an AI assistant",
   "@communityAgent": {
     "description": "连接 MCP Agent"
   },
@@ -1691,11 +1567,11 @@
   "@communityPublish": {
     "description": "公开发布卡组"
   },
-  "communityName": "Public pseudonym",
+  "communityName": "Your public name",
   "@communityName": {
     "description": "公开笔名"
   },
-  "communityRights": "I have the rights to share this version under CC BY-SA 4.0 and allow the instance to store, display and distribute it.",
+  "communityRights": "I have the right to share these cards under CC BY-SA 4.0, and this server may store, show and distribute them.",
   "@communityRights": {
     "description": "我有权以 CC BY-SA 4.0 分享此版本，并允许本站存储、展示和分发。"
   },
@@ -1711,19 +1587,15 @@
   "@communityChanges": {
     "description": "修改说明"
   },
-  "communityStage": "Review what will be public",
-  "@communityStage": {
-    "description": "预览待发布快照"
-  },
-  "communityApprove": "Agree and publish this version",
+  "communityApprove": "Publish",
   "@communityApprove": {
     "description": "同意并发布此版本"
   },
-  "communityPending": "Awaiting your approval",
+  "communityPending": "Waiting for your OK",
   "@communityPending": {
     "description": "待我批准"
   },
-  "communityOmitted": "Omitted from publication",
+  "communityOmitted": "Some cards have pictures, sound or extra details. Those parts stay private.",
   "@communityOmitted": {
     "description": "已从公开版中省略"
   },
@@ -1739,11 +1611,7 @@
   "@communityPreview": {
     "description": "预览卡组"
   },
-  "communityAudience": "Public on this instance",
-  "@communityAudience": {
-    "description": "本实例公开"
-  },
-  "communityDestination": "Choose a writable workspace. Its members can see the copy.",
+  "communityDestination": "Add to which workspace?",
   "@communityDestination": {
     "description": "选择可写工作区。该工作区的成员可以看到副本。"
   },
@@ -1768,10 +1636,6 @@
         "type": "int"
       }
     }
-  },
-  "communityOwnHint": "Stop showing community decks and cards. Decks you added stay in your study list.",
-  "@communityOwnHint": {
-    "description": "Community feed, settings, and attribution"
   },
   "communityAttribution": "Community attribution",
   "@communityAttribution": {
@@ -1801,7 +1665,7 @@
   "@communityAttributionUnavailable": {
     "description": "Community feed, settings, and attribution"
   },
-  "communityFollowingEmpty": "You haven’t followed any community decks yet.",
+  "communityFollowingEmpty": "Decks you follow are listed here, and you’ll see when there’s a new version.",
   "@communityFollowingEmpty": {
     "description": "Community feed, settings, and attribution"
   },
@@ -1809,7 +1673,7 @@
   "@communityDeckUnavailable": {
     "description": "Community feed, settings, and attribution"
   },
-  "communityNoSource": "This deck has no cards in study, so there’s nothing to publish yet.",
+  "communityNoSource": "Every card in this deck is still a draft. Add cards to study first, then publish.",
   "@communityNoSource": {
     "description": "此卡组没有可公开的已发布卡片。"
   },
@@ -1870,7 +1734,7 @@
   "@searchDecks": {
     "description": "搜索卡组"
   },
-  "navigationMenu": "Navigation menu",
+  "navigationMenu": "More",
   "@navigationMenu": {
     "description": "导航菜单"
   },
@@ -1882,11 +1746,11 @@
   "@navProfile": {
     "description": "navProfile"
   },
-  "navUnavailable": "Community is unavailable for this connection.",
+  "navUnavailable": "This server has no community.",
   "@navUnavailable": {
-    "description": "navUnavailable"
+    "description": "服务器未开放社区时的说明"
   },
-  "settingsAccount": "Account",
+  "settingsAccount": "Account and data",
   "@settingsAccount": {
     "description": "settingsAccount"
   },
@@ -1906,21 +1770,9 @@
   "@cardTextLarger": {
     "description": "本机学习卡片字号设置"
   },
-  "settingsLearning": "Learning preferences",
-  "@settingsLearning": {
-    "description": "settingsLearning"
-  },
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
     "description": "settingsAppearance"
-  },
-  "settingsAbout": "About",
-  "@settingsAbout": {
-    "description": "settingsAbout"
-  },
-  "closeDeckPicker": "Close deck picker",
-  "@closeDeckPicker": {
-    "description": "closeDeckPicker"
   },
   "catalogAllLanguages": "All languages",
   "@catalogAllLanguages": {
@@ -1939,7 +1791,7 @@
       }
     }
   },
-  "catalogMatchingCards": "{count, plural, one{1 card practises {query}} other{{count} cards practise {query}}}",
+  "catalogMatchingCards": "{count, plural, one{1 card practices {query}} other{{count} cards practice {query}}}",
   "@catalogMatchingCards": {
     "description": "catalogMatchingCards",
     "placeholders": {
@@ -2067,7 +1919,7 @@
       }
     }
   },
-  "profileLibraryHint": "Review history and favorites",
+  "profileLibraryHint": "All your cards, saved ones and your history",
   "@profileLibraryHint": {
     "description": "界面文案 profileLibraryHint"
   },
@@ -2087,7 +1939,7 @@
       }
     }
   },
-  "studyPreviewJoinShort": "Join",
+  "studyPreviewJoinShort": "Add",
   "@studyPreviewJoinShort": {
     "description": "Visible label for the Study preview join dock action"
   },
@@ -2127,7 +1979,7 @@
   "@catalogUpdateHint": {
     "description": "卡组原地更新的确认提示"
   },
-  "catalogUpdateSummary": "Updated {updated}, added {added}, archived {archived}, kept {keptLocal} local.",
+  "catalogUpdateSummary": "Updated {updated}, added {added}, removed {archived}, kept {keptLocal} you edited.",
   "@catalogUpdateSummary": {
     "description": "原地更新结果计数",
     "placeholders": {
@@ -2161,7 +2013,7 @@
   "@communityUpdateAction": {
     "description": "communityUpdateAction"
   },
-  "communityDismissUpdate": "Dismiss version notice",
+  "communityDismissUpdate": "Hide this notice",
   "@communityDismissUpdate": {
     "description": "communityDismissUpdate"
   },
@@ -2238,10 +2090,6 @@
   "@previewShowPrompt": {
     "description": "社区目录及卡组预览 previewShowPrompt"
   },
-  "previewStartLearning": "Start learning",
-  "@previewStartLearning": {
-    "description": "社区目录及卡组预览 previewStartLearning"
-  },
   "previewViewAll": "{count, plural, =1{View 1 card} other{View all {count} cards}}",
   "@previewViewAll": {
     "description": "社区目录及卡组预览 previewViewAll",
@@ -2251,7 +2099,7 @@
       }
     }
   },
-  "previewSourceLicence": "Source & licence",
+  "previewSourceLicence": "Source & license",
   "@previewSourceLicence": {
     "description": "社区目录及卡组预览 previewSourceLicence"
   },
@@ -2271,7 +2119,7 @@
   "@previewRetryFollowing": {
     "description": "社区目录及卡组预览 previewRetryFollowing"
   },
-  "communityDiffTitle": "Card changes",
+  "communityDiffTitle": "What’s changing",
   "@communityDiffTitle": {
     "description": "界面文案 communityDiffTitle"
   },
@@ -2305,7 +2153,7 @@
       }
     }
   },
-  "communityDiffArchivedCount": "Archived: {count}",
+  "communityDiffArchivedCount": "Removed: {count}",
   "@communityDiffArchivedCount": {
     "description": "界面文案 communityDiffArchivedCount",
     "placeholders": {
@@ -2314,7 +2162,7 @@
       }
     }
   },
-  "communityDiffKeptCount": "Kept as is: {count}",
+  "communityDiffKeptCount": "Your edits kept: {count}",
   "@communityDiffKeptCount": {
     "description": "界面文案 communityDiffKeptCount",
     "placeholders": {
@@ -2340,11 +2188,11 @@
   "@communityDiffEdited": {
     "description": "界面文案 communityDiffEdited"
   },
-  "communityDiffArchived": "Archived · Leaves Study, review history is kept",
+  "communityDiffArchived": "Removed · Leaves Study, review history is kept",
   "@communityDiffArchived": {
     "description": "界面文案 communityDiffArchived"
   },
-  "communityDiffKept": "Kept as is · Your changes and review history are preserved",
+  "communityDiffKept": "Your version is kept, with its review history",
   "@communityDiffKept": {
     "description": "界面文案 communityDiffKept"
   },
@@ -2466,15 +2314,15 @@
   "@serverInfoRefreshUnknown": {
     "description": "界面文案 serverInfoRefreshUnknown"
   },
-  "listenMode": "Listen mode",
+  "listenMode": "Read cards aloud",
   "@listenMode": {
     "description": "界面文案 listenMode"
   },
-  "listenModeDescription": "Hear the front title when a card settles and the first example when you flip it.",
+  "listenModeDescription": "Says the front when a card opens, and the first example when you turn it over",
   "@listenModeDescription": {
     "description": "界面文案 listenModeDescription"
   },
-  "pronunciationRate": "Pronunciation speed",
+  "pronunciationRate": "Reading speed",
   "@pronunciationRate": {
     "description": "界面文案 pronunciationRate"
   },
@@ -2488,7 +2336,7 @@
   "@pronunciationEnableServer": {
     "description": "前往隐私页启用服务端发音的入口"
   },
-  "pronunciationRecipient": "Server speech sends the selected card text and language to ElevenLabs.",
+  "pronunciationRecipient": "The speech service is ElevenLabs.",
   "@pronunciationRecipient": {
     "description": "外部语音用途的接收方说明"
   },
@@ -2516,23 +2364,23 @@
       }
     }
   },
-  "byoAiTitle": "AI assistant",
+  "byoAiTitle": "Use your own AI",
   "@byoAiTitle": {
     "description": "AI 助手界面文案 byoAiTitle"
   },
-  "byoAiEnable": "Use my own AI provider",
+  "byoAiEnable": "Use my own AI service",
   "@byoAiEnable": {
     "description": "AI 助手界面文案 byoAiEnable"
   },
-  "byoAiSettingsHint": "Your phone connects directly to the OpenAI-compatible provider you configure. Save to apply changes.",
+  "byoAiSettingsHint": "Explanations and examples come from the AI service you choose. Your phone connects to it directly, and it bills you. Any service that speaks the OpenAI format works.",
   "@byoAiSettingsHint": {
     "description": "AI 助手界面文案 byoAiSettingsHint"
   },
-  "byoAiBase": "API base URL",
+  "byoAiBase": "Service address",
   "@byoAiBase": {
     "description": "AI 助手界面文案 byoAiBase"
   },
-  "byoAiKey": "API key",
+  "byoAiKey": "Key",
   "@byoAiKey": {
     "description": "AI 助手界面文案 byoAiKey"
   },
@@ -2540,31 +2388,31 @@
   "@byoAiKeySaved": {
     "description": "AI 助手界面文案 byoAiKeySaved"
   },
-  "byoAiModel": "Model ID",
+  "byoAiModel": "Model",
   "@byoAiModel": {
     "description": "AI 助手界面文案 byoAiModel"
   },
-  "byoAiDailyCap": "Daily request limit",
+  "byoAiDailyCap": "Most uses a day",
   "@byoAiDailyCap": {
     "description": "AI 助手界面文案 byoAiDailyCap"
   },
-  "byoAiCapHint": "1–200 requests per UTC day, including model fetches and connection tests.",
+  "byoAiCapHint": "From 1 to 200, so the bill stays in check. Choosing a model and testing count too.",
   "@byoAiCapHint": {
     "description": "AI 助手界面文案 byoAiCapHint"
   },
-  "byoAiFetchModels": "Fetch models",
+  "byoAiFetchModels": "Choose a model from the list",
   "@byoAiFetchModels": {
     "description": "AI 助手界面文案 byoAiFetchModels"
   },
-  "byoAiTest": "Test connection",
+  "byoAiTest": "Test the connection",
   "@byoAiTest": {
     "description": "AI 助手界面文案 byoAiTest"
   },
-  "byoAiSave": "Save settings",
+  "byoAiSave": "Save",
   "@byoAiSave": {
     "description": "AI 助手界面文案 byoAiSave"
   },
-  "byoAiWithdraw": "Withdraw consent",
+  "byoAiWithdraw": "Stop using it",
   "@byoAiWithdraw": {
     "description": "AI 助手界面文案 byoAiWithdraw"
   },
@@ -2588,7 +2436,7 @@
   "@byoAiAgree": {
     "description": "AI 助手界面文案 byoAiAgree"
   },
-  "byoAiInvalid": "Check the URL, API key, model ID, and daily limit. Use HTTPS. HTTP is available for localhost and supported local IP addresses.",
+  "byoAiInvalid": "Check the address, key, model and daily number. The address needs https, except for this device or your local network.",
   "@byoAiInvalid": {
     "description": "AI 助手界面文案 byoAiInvalid"
   },
@@ -2604,19 +2452,19 @@
   "@byoAiModelsUnavailable": {
     "description": "AI 助手界面文案 byoAiModelsUnavailable"
   },
-  "byoAiConnected": "Connection test passed.",
+  "byoAiConnected": "The connection works",
   "@byoAiConnected": {
     "description": "AI 助手界面文案 byoAiConnected"
   },
-  "byoAiSaved": "AI settings saved.",
+  "byoAiSaved": "Saved",
   "@byoAiSaved": {
     "description": "AI 助手界面文案 byoAiSaved"
   },
-  "byoAiWithdrawn": "Consent withdrawn. Your AI provider is turned off.",
+  "byoAiWithdrawn": "Your AI service is turned off",
   "@byoAiWithdrawn": {
     "description": "AI 助手界面文案 byoAiWithdrawn"
   },
-  "byoAiDeleted": "Key, settings, and consent deleted.",
+  "byoAiDeleted": "Deleted",
   "@byoAiDeleted": {
     "description": "AI 助手界面文案 byoAiDeleted"
   },
@@ -2813,7 +2661,7 @@
   "@authServiceUnavailable": {
     "description": "登录或注册时服务器繁忙或暂时不可用的提示"
   },
-  "communityHiddenBlocked": "Hidden decks and blocked authors",
+  "communityHiddenBlocked": "Hidden decks and authors",
   "@communityHiddenBlocked": {
     "description": "Community controls: settings entry for hidden decks and blocked authors"
   },
@@ -2845,31 +2693,31 @@
   "@communityLoadMore": {
     "description": "Community lists: load the next page"
   },
-  "communityDiscardProposal": "Discard",
+  "communityDiscardProposal": "Don’t publish",
   "@communityDiscardProposal": {
     "description": "Publish sheet: discard a pending proposal"
   },
-  "communityProposalDiscarded": "Proposal discarded.",
+  "communityProposalDiscarded": "Not published.",
   "@communityProposalDiscarded": {
     "description": "Publish sheet: proposal discarded notice"
   },
-  "communityUnpublish": "Unpublish",
+  "communityUnpublish": "Stop sharing",
   "@communityUnpublish": {
     "description": "Community: author removes a published deck"
   },
-  "communityUnpublishConfirm": "Remove this deck from the community catalog? New learners won’t be able to find or add it.",
+  "communityUnpublishConfirm": "People won’t be able to find or add this deck any more. Those who already added it keep their copy.",
   "@communityUnpublishConfirm": {
     "description": "Community: unpublish confirmation"
   },
-  "communityUnpublished": "Deck unpublished.",
+  "communityUnpublished": "This deck is no longer public.",
   "@communityUnpublished": {
     "description": "Community: unpublish done"
   },
-  "communityOwnerReports": "Reports on my published cards",
+  "communityOwnerReports": "Problems people reported",
   "@communityOwnerReports": {
     "description": "Community: open card reports on the author’s published decks"
   },
-  "communityOwnerReportsEmpty": "No open reports on your published cards.",
+  "communityOwnerReportsEmpty": "Nobody has reported a problem.",
   "@communityOwnerReportsEmpty": {
     "description": "Community: no open card reports"
   },
@@ -2889,19 +2737,19 @@
   "@contentDeleteCard": {
     "description": "Content editor: delete card action"
   },
-  "contentDeleteCardConfirm": "Delete this card permanently? This can’t be undone.",
+  "contentDeleteCardConfirm": "This deletes the card and its review progress for good.",
   "@contentDeleteCardConfirm": {
     "description": "Content editor: delete card confirmation"
   },
-  "contentCardDeleted": "Card deleted.",
+  "contentCardDeleted": "Card deleted",
   "@contentCardDeleted": {
     "description": "Content editor: card deleted notice"
   },
-  "usageTitle": "Usage this month",
+  "usageTitle": "This month’s usage",
   "@usageTitle": {
     "description": "Settings: plan usage screen title"
   },
-  "usagePeriod": "Period: {period}",
+  "usagePeriod": "{period}",
   "@usagePeriod": {
     "description": "Usage: billing period label",
     "placeholders": {
@@ -2910,15 +2758,15 @@
       }
     }
   },
-  "usageTtsChars": "Speech characters",
+  "usageTtsChars": "Characters turned into speech",
   "@usageTtsChars": {
     "description": "Usage: TTS characters metric"
   },
-  "usageMcpCalls": "Agent (MCP) calls",
+  "usageMcpCalls": "AI assistant actions",
   "@usageMcpCalls": {
     "description": "Usage: MCP calls metric"
   },
-  "usageCardWrites": "Card writes",
+  "usageCardWrites": "Cards added or changed",
   "@usageCardWrites": {
     "description": "Usage: card writes metric"
   },
@@ -2952,7 +2800,7 @@
       }
     }
   },
-  "usageUnavailable": "Usage isn’t available right now.",
+  "usageUnavailable": "Couldn’t load your usage.",
   "@usageUnavailable": {
     "description": "Usage: load failed"
   },
@@ -2960,15 +2808,11 @@
   "@contentChooseFile": {
     "description": "Button that opens the system file picker for a deck file to import."
   },
-  "contentFileChosen": "Ready to import. Import as drafts or add to study below.",
-  "@contentFileChosen": {
-    "description": "Subtitle under the chosen deck file name."
-  },
-  "contentClearFile": "Remove file and paste instead",
+  "contentClearFile": "Remove the file",
   "@contentClearFile": {
     "description": "Tooltip of the button that removes the chosen import file."
   },
-  "contentFileTooLarge": "This file is larger than {megabytes} MiB, so it can’t be imported.",
+  "contentFileTooLarge": "This file is larger than {megabytes} MB, so it can’t be imported.",
   "@contentFileTooLarge": {
     "description": "Shown when the chosen import file exceeds the size limit.",
     "placeholders": {
@@ -2985,11 +2829,11 @@
   "@contentFileUnreadable": {
     "description": "Shown when the chosen import file could not be read."
   },
-  "contentExportFile": "Export as file",
+  "contentExportFile": "Save as a file",
   "@contentExportFile": {
     "description": "Button that exports the open deck as a portable JSON file and opens the share sheet."
   },
-  "contentExported": "Deck file ready to share",
+  "contentExported": "The deck file is ready",
   "@contentExported": {
     "description": "Confirmation after the deck export file was handed to the share sheet."
   },
@@ -3050,11 +2894,11 @@
   "@activityUnavailable": {
     "description": "Shown when the activity request failed."
   },
-  "dailyNewTitle": "New cards per day",
+  "dailyNewTitle": "New cards a day",
   "@dailyNewTitle": {
     "description": "Heading of the daily new-card limit."
   },
-  "dailyNewHelp": "Only limits cards you haven’t seen before. Reviews are never held back, and the count restarts at midnight on this device.",
+  "dailyNewHelp": "Only limits cards you haven’t seen. Reviews are never held back. Starts again at midnight.",
   "@dailyNewHelp": {
     "description": "Explains the daily new-card limit."
   },
@@ -3079,15 +2923,11 @@
   "@feedEmptyAdjustLimit": {
     "description": "Button that opens the study schedule from an empty feed."
   },
-  "contentSaveDeck": "Save",
-  "@contentSaveDeck": {
-    "description": "Button that saves edited deck details."
-  },
   "contentDeleteDeck": "Delete deck",
   "@contentDeleteDeck": {
     "description": "Button that permanently deletes the open deck."
   },
-  "contentDeleteDeckConfirm": "Permanently delete “{title}” and all its cards? Review progress for these cards is deleted too. This can’t be undone.",
+  "contentDeleteDeckConfirm": "This deletes “{title}”, all its cards and their review progress for good.",
   "@contentDeleteDeckConfirm": {
     "description": "Confirmation before deleting a deck.",
     "placeholders": {
@@ -3096,7 +2936,7 @@
       }
     }
   },
-  "contentDeckDeleted": "Deck deleted.",
+  "contentDeckDeleted": "Deck deleted",
   "@contentDeckDeleted": {
     "description": "Shown after a deck was deleted."
   },
@@ -3104,7 +2944,7 @@
   "@contentPaste": {
     "description": "Button that opens the plain-text list importer."
   },
-  "contentPasteHint": "One card per line. Put a tab, “ :: ”, “ — ” or “ - ” between the front and the back, or use “Q:” and “A:” on separate lines.",
+  "contentPasteHint": "One card per line: the front, then a dash with a space on each side, then the back. A tab, :: or — works too, and so do Q: and A: on separate lines.",
   "@contentPasteHint": {
     "description": "Explains the accepted plain-text list formats."
   },
@@ -3204,7 +3044,7 @@
   "@studyNextDueTomorrow": {
     "description": "The next cards are due on the next study day."
   },
-  "studyPractice": "Keep practising",
+  "studyPractice": "Keep practicing",
   "@studyPractice": {
     "description": "Practises cards that are not due yet. Each answer still counts as a review."
   },
@@ -3212,7 +3052,7 @@
   "@studyPracticeHint": {
     "description": "Explains practice below the finished state."
   },
-  "practiceDone": "You’ve practised every card",
+  "practiceDone": "You’ve practiced every card",
   "@practiceDone": {
     "description": "Title when every card has been practised once."
   },
@@ -3267,7 +3107,7 @@
   "@catalogAdded": {
     "description": "Shown on the community button right after adding a deck, while it is being saved."
   },
-  "catalogSelect": "Select several decks",
+  "catalogSelect": "Pick several to add",
   "@catalogSelect": {
     "description": "Button that starts selecting decks to add together."
   },
@@ -3339,7 +3179,7 @@
   "@backupTitle": {
     "description": "Back up or move your cards."
   },
-  "backupHint": "Keep a copy, or take everything to another server",
+  "backupHint": "Keep a copy, or move to another server",
   "@backupHint": {
     "description": "Back up or move your cards."
   },
@@ -3494,7 +3334,7 @@
   "@contentFileEncoding": {
     "description": "Making and importing cards."
   },
-  "contentImportJson": "Paste a deck as JSON",
+  "contentImportJson": "Paste JSON instead",
   "@contentImportJson": {
     "description": "Making and importing cards."
   },
@@ -3510,7 +3350,7 @@
   "@contentTwoWayHint": {
     "description": "Making and importing cards."
   },
-  "contentSaveAnother": "Save and add another",
+  "contentSaveAnother": "Save and next",
   "@contentSaveAnother": {
     "description": "Making and importing cards."
   },
@@ -3529,5 +3369,835 @@
         "type": "int"
       }
     }
+  },
+  "sharedDecksTitle": "Shared decks",
+  "@sharedDecksTitle": {
+    "description": "我公开的卡组页面标题"
+  },
+  "sharedDecksPublic": "Everyone can find these",
+  "@sharedDecksPublic": {
+    "description": "已公开卡组分组标题"
+  },
+  "sharedDecksEmpty": "You haven’t shared a deck yet. When you do, others can find it and learn with it.",
+  "@sharedDecksEmpty": {
+    "description": "尚未公开卡组"
+  },
+  "publishIntro": "Anyone in the community will be able to find, study and copy this deck. Your own progress stays private.",
+  "@publishIntro": {
+    "description": "公开卡组的说明"
+  },
+  "publishDeck": "Deck",
+  "@publishDeck": {
+    "description": "选择要公开的卡组"
+  },
+  "publishDeckMissing": "Choose a deck first.",
+  "@publishDeckMissing": {
+    "description": "未选择卡组"
+  },
+  "publishNoDecks": "You don’t have a deck to publish yet. Create one in My content and add a few cards.",
+  "@publishNoDecks": {
+    "description": "没有可公开的卡组"
+  },
+  "publishAlreadyPublic": "Already public",
+  "@publishAlreadyPublic": {
+    "description": "卡组已公开的标记"
+  },
+  "publishTooMany": "A public deck can hold {limit} cards. This one has {count}, so the first {limit} will be published.",
+  "@publishTooMany": {
+    "description": "超过公开张数上限",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "publishDraftsStay": "{count, plural, one{{count} draft won’t be published.} other{{count} drafts won’t be published.}}",
+  "@publishDraftsStay": {
+    "description": "草稿不公开",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "publishUpdateTitle": "Update your public deck",
+  "@publishUpdateTitle": {
+    "description": "更新已公开卡组的页面标题"
+  },
+  "publishUpdateHint": "This deck is already public (version {version}). Publishing updates it, so there won’t be a second copy.",
+  "@publishUpdateHint": {
+    "description": "更新而不是重复公开",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "publishUpdateAction": "Update",
+  "@publishUpdateAction": {
+    "description": "确认更新公开卡组"
+  },
+  "publishNameHint": "Shown next to the deck. Nobody sees your account name or email.",
+  "@publishNameHint": {
+    "description": "公开名字说明"
+  },
+  "publishNameMissing": "Enter a public name.",
+  "@publishNameMissing": {
+    "description": "未填写公开名字"
+  },
+  "publishOrigin": "Where are these cards from?",
+  "@publishOrigin": {
+    "description": "卡片来源问题"
+  },
+  "publishOriginMine": "I wrote them myself",
+  "@publishOriginMine": {
+    "description": "卡片由本人编写"
+  },
+  "publishOriginOthers": "I used someone else’s material",
+  "@publishOriginOthers": {
+    "description": "卡片使用了他人内容"
+  },
+  "publishOriginOthersHint": "A textbook, a website or another deck, for example",
+  "@publishOriginOthersHint": {
+    "description": "他人内容举例"
+  },
+  "publishOriginMissing": "Pick one so people know where the cards come from.",
+  "@publishOriginMissing": {
+    "description": "未选择来源"
+  },
+  "publishSourcesHint": "A title, link or author",
+  "@publishSourcesHint": {
+    "description": "来源填写提示"
+  },
+  "publishSourcesMissing": "Add at least one source.",
+  "@publishSourcesMissing": {
+    "description": "未填写来源"
+  },
+  "publishOwnSource": "Written by {name}",
+  "@publishOwnSource": {
+    "description": "本人编写的来源说明",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishContinue": "Preview",
+  "@publishContinue": {
+    "description": "进入公开前的核对"
+  },
+  "publishReviewTitle": "Check before publishing",
+  "@publishReviewTitle": {
+    "description": "公开前核对页面标题"
+  },
+  "publishBy": "By {name}",
+  "@publishBy": {
+    "description": "公开作者",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishChangesLabel": "Changes",
+  "@publishChangesLabel": {
+    "description": "改动说明标签"
+  },
+  "publishLicence": "Others may copy and change them if they credit you and share the result the same way.",
+  "@publishLicence": {
+    "description": "CC BY-SA 的通俗说明"
+  },
+  "publishRightsMissing": "Tick this to publish.",
+  "@publishRightsMissing": {
+    "description": "未勾选授权"
+  },
+  "publishPreparedBy": "Prepared by {client}",
+  "@publishPreparedBy": {
+    "description": "提案来自外部客户端",
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDiscardTitle": "Don’t publish this deck?",
+  "@publishDiscardTitle": {
+    "description": "放弃提案的确认标题"
+  },
+  "publishDiscardMessage": "This prepared version is deleted. Your own deck stays as it is.",
+  "@publishDiscardMessage": {
+    "description": "放弃提案的确认说明"
+  },
+  "publishDoneTitle": "Your deck is public",
+  "@publishDoneTitle": {
+    "description": "公开成功"
+  },
+  "publishUpdatedTitle": "Your public deck is updated",
+  "@publishUpdatedTitle": {
+    "description": "更新成功"
+  },
+  "publishDoneHint": "Everyone can now find “{title}” in the community.",
+  "@publishDoneHint": {
+    "description": "公开成功说明",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "publishOpen": "See it in the community",
+  "@publishOpen": {
+    "description": "打开公开的卡组"
+  },
+  "publishRefused": "The server didn’t accept this deck. Check that the sources and name don’t contain private links or IDs, then try again.",
+  "@publishRefused": {
+    "description": "服务器拒绝公开"
+  },
+  "publishChanged": "The deck has just changed. Go back and preview it again.",
+  "@publishChanged": {
+    "description": "卡组版本已变化"
+  },
+  "doneAction": "Done",
+  "@doneAction": {
+    "description": "完成并关闭"
+  },
+  "unsavedTitle": "Discard your changes?",
+  "@unsavedTitle": {
+    "description": "离开未保存页面的确认标题"
+  },
+  "unsavedMessage": "If you leave now, what you entered is lost.",
+  "@unsavedMessage": {
+    "description": "离开未保存页面的确认说明"
+  },
+  "unsavedDiscard": "Discard",
+  "@unsavedDiscard": {
+    "description": "放弃未保存内容"
+  },
+  "unsavedKeep": "Keep editing",
+  "@unsavedKeep": {
+    "description": "返回继续编辑"
+  },
+  "profileSharedHint": "Publish a deck for everyone",
+  "@profileSharedHint": {
+    "description": "我的页面：公开的卡组说明"
+  },
+  "publishCredits": "People to credit (optional)",
+  "@publishCredits": {
+    "description": "Optional credits field when publishing a deck"
+  },
+  "publishChanges": "What changed (optional)",
+  "@publishChanges": {
+    "description": "Optional field describing what changed in a new public version"
+  },
+  "settingsStudy": "Study",
+  "@settingsStudy": {
+    "description": "Settings group for the study plan and reminders"
+  },
+  "settingsSound": "Sound",
+  "@settingsSound": {
+    "description": "Settings group for reading aloud and music"
+  },
+  "settingsCommunity": "Community",
+  "@settingsCommunity": {
+    "description": "Settings group for the community"
+  },
+  "settingsMore": "More",
+  "@settingsMore": {
+    "description": "Last settings group: advanced and about"
+  },
+  "settingsAdvancedHint": "AI keys, connected apps, server and troubleshooting",
+  "@settingsAdvancedHint": {
+    "description": "Hint under Advanced in settings"
+  },
+  "settingOn": "On",
+  "@settingOn": {
+    "description": "Current value of a setting that is on"
+  },
+  "settingOff": "Off",
+  "@settingOff": {
+    "description": "Current value of a setting that is off"
+  },
+  "learningControlsHint": "New cards, reviews and hidden cards",
+  "@learningControlsHint": {
+    "description": "Hint under Study plan in settings"
+  },
+  "studyPlanLimit": "{count} new a day",
+  "@studyPlanLimit": {
+    "description": "Current daily new-card limit shown in settings",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPlanNoLimit": "No daily limit",
+  "@studyPlanNoLimit": {
+    "description": "Shown in settings when there is no daily new-card limit"
+  },
+  "muteAllHint": "No music and no reading aloud",
+  "@muteAllHint": {
+    "description": "Hint under Mute everything"
+  },
+  "communityShow": "Show the community",
+  "@communityShow": {
+    "description": "Switch that shows community decks and cards"
+  },
+  "communityShowHint": "Turn this off to see only your own cards. Decks you added stay",
+  "@communityShowHint": {
+    "description": "Hint under Show the community"
+  },
+  "backgroundChange": "Choose another photo",
+  "@backgroundChange": {
+    "description": "Button that replaces the current background photo"
+  },
+  "accountHint": "Sign-in, devices and your data",
+  "@accountHint": {
+    "description": "Hint under Account in settings"
+  },
+  "accountSignIn": "Sign-in",
+  "@accountSignIn": {
+    "description": "Group on the account page"
+  },
+  "accountData": "Your data",
+  "@accountData": {
+    "description": "Group on the account page"
+  },
+  "backupSaveHint": "Puts all your decks and progress in one file",
+  "@backupSaveHint": {
+    "description": "Hint under Save a backup"
+  },
+  "backupRestoreHint": "Brings decks and progress back from a file",
+  "@backupRestoreHint": {
+    "description": "Hint under Restore a backup"
+  },
+  "privacyHint": "What is shared, and your choices",
+  "@privacyHint": {
+    "description": "Hint under Privacy in settings"
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that signs out on this device"
+  },
+  "signOutTitle": "{action}?",
+  "@signOutTitle": {
+    "description": "Title of the sign-out confirmation",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutMessage": "Your cards and progress are kept on the server. Sign in with your email and password to continue.",
+  "@signOutMessage": {
+    "description": "Sign-out confirmation text"
+  },
+  "leaveDemo": "Leave the demo",
+  "@leaveDemo": {
+    "description": "Leaves the built-in demo"
+  },
+  "disconnectServer": "Disconnect",
+  "@disconnectServer": {
+    "description": "Disconnects from a server without accounts"
+  },
+  "disconnectMessage": "Your cards and progress are kept on the server. Enter its address to connect again.",
+  "@disconnectMessage": {
+    "description": "Confirmation text when disconnecting from a server without accounts"
+  },
+  "changeServerTitle": "Use a different server?",
+  "@changeServerTitle": {
+    "description": "Title of the confirmation before changing server"
+  },
+  "changeServerAction": "Use a different server",
+  "@changeServerAction": {
+    "description": "Signs out and goes to the server address page"
+  },
+  "changeServerHint": "Signs you out first, then asks for the new address",
+  "@changeServerHint": {
+    "description": "Hint under Use a different server"
+  },
+  "advancedAi": "AI",
+  "@advancedAi": {
+    "description": "Group on the Advanced page"
+  },
+  "advancedTroubleshooting": "Troubleshooting",
+  "@advancedTroubleshooting": {
+    "description": "Group on the Advanced page"
+  },
+  "byoAiHint": "Explanations and examples with your own key",
+  "@byoAiHint": {
+    "description": "Hint under Use your own AI"
+  },
+  "mcpHint": "Let Claude or Codex make cards for you",
+  "@mcpHint": {
+    "description": "Hint under Connect an AI assistant"
+  },
+  "serverVersion": "Version {version}",
+  "@serverVersion": {
+    "description": "Software version of the server",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "usageHint": "The server may set a limit for each account. Counts start again every month.",
+  "@usageHint": {
+    "description": "Note under the usage list"
+  },
+  "retentionTitle": "How often to review",
+  "@retentionTitle": {
+    "description": "Section title above the target recall slider"
+  },
+  "hiddenHint": "You can hide a card from More while studying. Hidden cards show up here.",
+  "@hiddenHint": {
+    "description": "Note under the empty hidden-card list"
+  },
+  "resumeCardNamed": "Bring back: {title}",
+  "@resumeCardNamed": {
+    "description": "Accessible name of the button that brings a hidden card back",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notLinked": "Not connected",
+  "@notLinked": {
+    "description": "Shown for a sign-in provider that is not linked"
+  },
+  "exportHint": "Account details, study history and settings",
+  "@exportHint": {
+    "description": "Hint under Download my data"
+  },
+  "workspaceExportHint": "All decks and files in this workspace",
+  "@workspaceExportHint": {
+    "description": "Hint under Download the workspace’s cards"
+  },
+  "workspaceSection": "Workspace",
+  "@workspaceSection": {
+    "description": "Group on the account page"
+  },
+  "workspaceHint": "A workspace is where people share cards. If you study on your own, you can ignore these.",
+  "@workspaceHint": {
+    "description": "Note under the workspace group"
+  },
+  "workspaceSwitch": "Switch workspace",
+  "@workspaceSwitch": {
+    "description": "Opens the workspace chooser"
+  },
+  "leaveWorkspaceTitle": "Leave this workspace?",
+  "@leaveWorkspaceTitle": {
+    "description": "Confirmation title"
+  },
+  "leaveWorkspaceWarning": "Your progress in this workspace is deleted and can’t be restored. Shared cards stay for the other members.",
+  "@leaveWorkspaceWarning": {
+    "description": "Confirmation text before leaving a workspace"
+  },
+  "deleteWorkspaceTitle": "Delete this workspace?",
+  "@deleteWorkspaceTitle": {
+    "description": "Confirmation title"
+  },
+  "deleteWorkspaceWarning": "Every card and file in it is deleted for all members. This can’t be undone.",
+  "@deleteWorkspaceWarning": {
+    "description": "Confirmation text before deleting a workspace"
+  },
+  "closeAccountTitle": "Delete your account?",
+  "@closeAccountTitle": {
+    "description": "Confirmation title"
+  },
+  "closeAccountWarning": "Your account, your progress and the cards only you use are deleted from this server. This can’t be undone. Save a backup first if you want to keep them.",
+  "@closeAccountWarning": {
+    "description": "Confirmation text before deleting an account"
+  },
+  "closeAccountWorkspaces": "{count, plural, one{{count} workspace that only you use is deleted too.} other{{count} workspaces that only you use are deleted too.}}",
+  "@closeAccountWorkspaces": {
+    "description": "Extra line in the account deletion confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logoutEverywhereTitle": "Sign out everywhere?",
+  "@logoutEverywhereTitle": {
+    "description": "Confirmation title"
+  },
+  "profileSettingsHint": "Reminders, sound, look and account",
+  "@profileSettingsHint": {
+    "description": "Hint under Settings in My space"
+  },
+  "accessDevicesTitle": "Signed-in devices",
+  "@accessDevicesTitle": {
+    "description": "Page listing devices that are signed in"
+  },
+  "accessAppsTitle": "Connected apps and keys",
+  "@accessAppsTitle": {
+    "description": "Page listing AI assistants and API keys"
+  },
+  "accessAppsHint": "See or remove apps that can use your cards",
+  "@accessAppsHint": {
+    "description": "Hint under Connected apps and keys"
+  },
+  "accessAppsIntro": "These apps and keys can use your cards. Remove any you don’t recognize or no longer use.",
+  "@accessAppsIntro": {
+    "description": "Intro on the connected apps page"
+  },
+  "accessDevice": "Device",
+  "@accessDevice": {
+    "description": "Name of a signed-in device without a label"
+  },
+  "accessApp": "App",
+  "@accessApp": {
+    "description": "Name of a connected app without a label"
+  },
+  "accessSignOut": "Sign out",
+  "@accessSignOut": {
+    "description": "Signs one device out"
+  },
+  "accessSignOutTitle": "Sign this device out?",
+  "@accessSignOutTitle": {
+    "description": "Confirmation title"
+  },
+  "accessSignOutHint": "That device has to sign in again to continue.",
+  "@accessSignOutHint": {
+    "description": "Confirmation text"
+  },
+  "accessCurrentHint": "This is the device you are using. You’ll have to sign in again.",
+  "@accessCurrentHint": {
+    "description": "Confirmation text when signing out the current device"
+  },
+  "accessScope": "{scope, select, content_read{see your cards} content_write{add and change cards} feed_read{see what you study} feedback_write{record answers} media_read{see pictures and sound} media_write{add pictures and sound} tts_generate{make speech} community_publish{propose public decks} other{other actions}}",
+  "@accessScope": {
+    "description": "One permission of a connected app or key",
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Separator between items in a short list"
+  },
+  "passwordResetTitle": "Forgot password",
+  "@passwordResetTitle": {
+    "description": "Title of the password reset page before signing in"
+  },
+  "passwordChangeTitle": "Change password",
+  "@passwordChangeTitle": {
+    "description": "Section title"
+  },
+  "passwordChangeHint": "Afterwards every device, AI assistant and key has to sign in or connect again.",
+  "@passwordChangeHint": {
+    "description": "Note under Change password"
+  },
+  "passwordForgotTitle": "Reset it by email",
+  "@passwordForgotTitle": {
+    "description": "Section title"
+  },
+  "passwordForgotHint": "The code works for 30 minutes. Afterwards every device, AI assistant and key has to sign in or connect again.",
+  "@passwordForgotHint": {
+    "description": "Note under the reset section"
+  },
+  "passwordVerifyTitle": "Verify your email",
+  "@passwordVerifyTitle": {
+    "description": "Section title"
+  },
+  "privacyAgreements": "Policy and terms",
+  "@privacyAgreements": {
+    "description": "Group on the privacy page"
+  },
+  "privacyVersion": "Version {version}",
+  "@privacyVersion": {
+    "description": "Version of a policy",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyAgeQuestion": "Your age",
+  "@privacyAgeQuestion": {
+    "description": "Row that asks whether the person is an adult"
+  },
+  "privacyPurposes": "What may be shared with other services",
+  "@privacyPurposes": {
+    "description": "Group on the privacy page"
+  },
+  "privacyPurposeHint": "{kind, select, external_ai{Sends the card, your question and its language to an outside AI service} external_tts{Sends the text to read to an outside speech service} diagnostics{Sends technical details when something goes wrong, never your cards} research{Described in the privacy policy} other{You can only turn this off}}",
+  "@privacyPurposeHint": {
+    "description": "What a data-sharing choice sends",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyGateHint": "Before you start studying, confirm the points below.",
+  "@privacyGateHint": {
+    "description": "Shown when choices are required before studying"
+  },
+  "mcpIntro": "Once connected, an AI assistant can create, organize and change cards when you ask it to.",
+  "@mcpIntro": {
+    "description": "Intro on the MCP page"
+  },
+  "mcpStepConnect": "1. Add this address",
+  "@mcpStepConnect": {
+    "description": "First step on the MCP page"
+  },
+  "mcpStepSignIn": "2. Sign in from the browser",
+  "@mcpStepSignIn": {
+    "description": "Second step on the MCP page"
+  },
+  "mcpStepManage": "3. Check or remove it any time",
+  "@mcpStepManage": {
+    "description": "Third step on the MCP page"
+  },
+  "byoAiProvider": "AI service",
+  "@byoAiProvider": {
+    "description": "Group of fields for the AI service"
+  },
+  "byoAiBaseHint": "Often called the base URL in its documentation",
+  "@byoAiBaseHint": {
+    "description": "Helper text under the service address"
+  },
+  "byoAiKeyHint": "Create it on the service’s website. It stays on this device",
+  "@byoAiKeyHint": {
+    "description": "Helper text under the key"
+  },
+  "byoAiWithdrawHint": "Nothing more is sent to it. Your key is kept",
+  "@byoAiWithdrawHint": {
+    "description": "Hint under Stop using it"
+  },
+  "byoAiDeleteTitle": "Delete the key and settings?",
+  "@byoAiDeleteTitle": {
+    "description": "Confirmation title"
+  },
+  "byoAiDeleteMessage": "You’ll have to enter them again to use it.",
+  "@byoAiDeleteMessage": {
+    "description": "Confirmation text"
+  },
+  "privacyNoPolicy": "This server has no privacy policy, so outside AI and speech services stay off. Ask the person who runs it if you have questions.",
+  "@privacyNoPolicy": {
+    "description": "Shown when the server has no policy configured"
+  },
+  "saveAction": "Save",
+  "@saveAction": {
+    "description": "通用的保存按钮"
+  },
+  "publicNameUnset": "Not set yet",
+  "@publicNameUnset": {
+    "description": "分享卡组页里还没有公开名字"
+  },
+  "contentAdd": "Add a deck",
+  "@contentAdd": {
+    "description": "我的内容底部的主要按钮和选择面板标题"
+  },
+  "contentCreateHint": "Write the cards yourself",
+  "@contentCreateHint": {
+    "description": "新建卡组的说明"
+  },
+  "contentPasteShort": "One card on each line",
+  "@contentPasteShort": {
+    "description": "粘贴词表的说明"
+  },
+  "contentImportShort": "A spreadsheet, Anki or a Memoswish deck",
+  "@contentImportShort": {
+    "description": "导入文件的说明"
+  },
+  "contentStarterHint": "Add one and start right away",
+  "@contentStarterHint": {
+    "description": "现成卡组的说明"
+  },
+  "contentAgentShort": "With your own Claude or Codex",
+  "@contentAgentShort": {
+    "description": "AI 助手创建的说明"
+  },
+  "contentAgentSteps": "The steps the assistant uses",
+  "@contentAgentSteps": {
+    "description": "AI 助手命令一组的标题"
+  },
+  "contentCards": "Cards",
+  "@contentCards": {
+    "description": "卡组页卡片清单的标题"
+  },
+  "contentDeckEmpty": "This deck has no cards yet.",
+  "@contentDeckEmpty": {
+    "description": "空卡组的说明"
+  },
+  "contentCardsError": "The cards didn’t load.",
+  "@contentCardsError": {
+    "description": "卡组页读取卡片失败"
+  },
+  "contentPublishDeck": "Publish to the community",
+  "@contentPublishDeck": {
+    "description": "卡组菜单里公开卡组"
+  },
+  "contentDeckTitleMissing": "Give the deck a name.",
+  "@contentDeckTitleMissing": {
+    "description": "卡组名称留空的提示"
+  },
+  "contentEditCard": "Edit card",
+  "@contentEditCard": {
+    "description": "修改卡片页的标题"
+  },
+  "contentCard": "Card",
+  "@contentCard": {
+    "description": "只读卡片页的标题"
+  },
+  "contentFrontMissing": "Write the front first.",
+  "@contentFrontMissing": {
+    "description": "正面留空的提示"
+  },
+  "contentStudyCard": "Study this card",
+  "@contentStudyCard": {
+    "description": "卡片是否加入学习的开关"
+  },
+  "contentStudyCardOff": "Kept as a draft, so it won’t come up in Study",
+  "@contentStudyCardOff": {
+    "description": "关闭学习这张卡片时的说明"
+  },
+  "contentImportJsonField": "Deck JSON",
+  "@contentImportJsonField": {
+    "description": "粘贴 JSON 的输入框"
+  },
+  "contentPastePreview": "Your cards will look like this",
+  "@contentPastePreview": {
+    "description": "词表预览的标题"
+  },
+  "contentServerVersion": "The other version",
+  "@contentServerVersion": {
+    "description": "冲突时服务器上的内容"
+  },
+  "contentFormatError": "This isn’t a deck Memoswish can read. Check the file or the text.",
+  "@contentFormatError": {
+    "description": "导入内容无法解析"
+  },
+  "contentOriginHint": "Fill this in if you used someone else’s material",
+  "@contentOriginHint": {
+    "description": "来源与署名的说明"
+  },
+  "contentProvenanceHint": "One per line, starting with https://, up to 8",
+  "@contentProvenanceHint": {
+    "description": "来源链接的格式说明"
+  },
+  "contentReportSend": "Send",
+  "@contentReportSend": {
+    "description": "发送问题报告"
+  },
+  "contentReportsEmpty": "Nobody has reported a problem.",
+  "@contentReportsEmpty": {
+    "description": "没有问题报告"
+  },
+  "contentHistoryEmpty": "There are no earlier versions.",
+  "@contentHistoryEmpty": {
+    "description": "没有修改记录"
+  },
+  "mcpHelpEntryHint": "The address and the steps",
+  "@mcpHelpEntryHint": {
+    "description": "我的内容里前往连接说明的提示"
+  },
+  "deliveryEmpty": "Nothing has been sent yet.",
+  "@deliveryEmpty": {
+    "description": "上传记录为空"
+  },
+  "libraryAll": "All cards",
+  "@libraryAll": {
+    "description": "资料库的第一个标签"
+  },
+  "librarySaveError": "Not synced yet. It’ll try again when you’re online.",
+  "@librarySaveError": {
+    "description": "收藏同步失败"
+  },
+  "libraryNoMatch": "No cards match.",
+  "@libraryNoMatch": {
+    "description": "资料库搜索没有结果"
+  },
+  "librarySavedEmpty": "Tap Save while you study and the card shows up here.",
+  "@librarySavedEmpty": {
+    "description": "收藏为空"
+  },
+  "libraryHistoryEmpty": "Cards you’ve reviewed show up here.",
+  "@libraryHistoryEmpty": {
+    "description": "复习历史为空"
+  },
+  "catalogOwn": "Yours · Study",
+  "@catalogOwn": {
+    "description": "社区目录里自己公开的卡组"
+  },
+  "communityFindDecks": "Find decks",
+  "@communityFindDecks": {
+    "description": "关注为空时的按钮"
+  },
+  "communityHideHint": "You won’t see it in the community any more.",
+  "@communityHideHint": {
+    "description": "隐藏卡组的说明"
+  },
+  "communityBlockHint": "You won’t see any decks by this person.",
+  "@communityBlockHint": {
+    "description": "屏蔽作者的说明"
+  },
+  "communityHidden": "Hidden. You can undo this in Settings, under Hidden decks and authors.",
+  "@communityHidden": {
+    "description": "隐藏或屏蔽后的提示"
+  },
+  "communityReported": "Reported. Someone will look at it.",
+  "@communityReported": {
+    "description": "举报卡组后的提示"
+  },
+  "suspendCardHint": "Bring it back in Settings, under Hidden cards",
+  "@suspendCardHint": {
+    "description": "一直隐藏的说明"
+  },
+  "buryCardHint": "It comes back by itself",
+  "@buryCardHint": {
+    "description": "隐藏一天的说明"
+  },
+  "studyListHint": "Switch a deck off to leave it out of All decks.",
+  "@studyListHint": {
+    "description": "卡组选择器的说明"
+  },
+  "communityDeck": "Deck",
+  "@communityDeck": {
+    "description": "社区卡组页的标题"
+  },
+  "communitySwipe": "Swipe through single cards",
+  "@communitySwipe": {
+    "description": "社区页菜单：逐张浏览"
+  },
+  "emailExample": "name@example.com",
+  "@emailExample": {
+    "description": "邮箱输入框里的示例"
+  },
+  "contentPasteExample": "apple - manzana\nbread - pan",
+  "@contentPasteExample": {
+    "description": "词表输入框里的示例"
+  },
+  "contentDeckTitleExample": "For example: Kitchen words",
+  "@contentDeckTitleExample": {
+    "description": "卡组名称输入框里的示例"
+  },
+  "serverUrlHelp": "Ask the person who runs your server if you don’t know it",
+  "@serverUrlHelp": {
+    "description": "服务器地址框下方的说明"
+  },
+  "serverUrlInvalid": "That isn’t an address. It looks like learn.example.com.",
+  "@serverUrlInvalid": {
+    "description": "服务器地址格式不对"
+  },
+  "communityNeedsServer": "Sign in to a server to see the decks people share.",
+  "@communityNeedsServer": {
+    "description": "演示模式下社区页的说明"
+  },
+  "guestAfterSignIn": "After you sign in",
+  "@guestAfterSignIn": {
+    "description": "未登录时某项功能的说明"
+  },
+  "communityTurnedOff": "You turned the community off in Settings.",
+  "@communityTurnedOff": {
+    "description": "社区页在本人关闭社区后的说明"
   }
 }

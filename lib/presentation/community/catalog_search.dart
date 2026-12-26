@@ -54,7 +54,7 @@ class CatalogSearch {
   }
 
   TextSpan highlight(String text) {
-    const emphasis = TextStyle(fontWeight: FontWeight.bold, decoration: TextDecoration.underline);
+    const emphasis = TextStyle(fontWeight: FontWeight.w700, decoration: TextDecoration.underline);
     final spans = <TextSpan>[];
     var offset = 0;
     for (final match in _phrase.allMatches(text)) {

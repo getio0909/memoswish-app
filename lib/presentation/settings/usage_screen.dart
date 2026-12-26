@@ -3,12 +3,16 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../domain/domain.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 
 /// 单项计量的展示视图；`limit` 为 null 表示不限额。
@@ -58,7 +62,7 @@ class UsageScreen extends ConsumerWidget {
     return Scaffold(
       appBar: ReadingLayout.appBar(context, title: s.usageTitle),
       body: session == null || session.mode == ConnectionMode.demo || api == null
-          ? Padding(padding: const EdgeInsets.all(24), child: Text(s.usageUnavailable))
+          ? ScreenList(children: [Notice(message: s.usageUnavailable)])
           : UsagePanel(key: ObjectKey(session), load: api.fetchUsage),
     );
   }
@@ -110,41 +114,59 @@ class _UsagePanelState extends State<UsagePanel> {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final current = usage;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     String number(int value) => localizedNumber(context, value);
     return ScreenList(
-      padding: const EdgeInsets.all(16),
+      spacing: ReadingLayout.sectionGap,
       children: [
         if (busy) LinearProgressIndicator(semanticsLabel: s.loading),
-        if (failed) ...[
-          Semantics(liveRegion: true, child: Text(s.usageUnavailable)),
-          OutlinedButton(style: ReadingLayout.buttonStyle, onPressed: busy ? null : _load, child: Text(s.retry)),
-        ],
-        if (current?.period case final period?) Text(s.usagePeriod(period)),
-        for (final metric in current?.metrics ?? const <UsageMetricView>[])
-          ListTile(
-            key: ValueKey('usage-${metric.metric}'),
-            title: Text(usageMetricLabel(s, metric.metric)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  metric.limit == null
-                      ? s.usageNoLimit(number(metric.used))
-                      : s.usageOf(number(metric.used), number(metric.limit!)),
-                ),
-                if (metric.limit case final limit? when limit > 0)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: LinearProgressIndicator(
-                      value: ((metric.used + metric.held) / limit).clamp(0.0, 1.0).toDouble(),
-                      semanticsLabel: usageMetricLabel(s, metric.metric),
+        if (failed)
+          Notice(message: s.usageUnavailable, tone: NoticeTone.error, action: s.retry, onAction: busy ? null : _load),
+        if (current != null)
+          SectionCard.rows(
+            title: current.period == null ? null : s.usagePeriod(_month(context, current.period!)),
+            footnote: s.usageHint,
+            children: [
+              for (final metric in current.metrics)
+                RowLine(
+                  key: ValueKey('usage-${metric.metric}'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 6,
+                      children: [
+                        Text(usageMetricLabel(s, metric.metric), style: theme.textTheme.bodyLarge),
+                        if (metric.limit case final limit? when limit > 0)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              minHeight: 6,
+                              value: ((metric.used + metric.held) / limit).clamp(0.0, 1.0).toDouble(),
+                              semanticsLabel: usageMetricLabel(s, metric.metric),
+                            ),
+                          ),
+                        Text(
+                          metric.limit == null
+                              ? s.usageNoLimit(number(metric.used))
+                              : s.usageOf(number(metric.used), number(metric.limit!)),
+                          style: muted,
+                        ),
+                        if (metric.held > 0) Text(s.usageHeld(number(metric.held)), style: muted),
+                      ],
                     ),
                   ),
-                if (metric.held > 0) Text(s.usageHeld(number(metric.held))),
-              ],
-            ),
+                ),
+            ],
           ),
       ],
     );
+  }
+
+  /// 服务端给出 `2026-12`，显示成当地写法的年月；读不懂时原样显示。
+  String _month(BuildContext context, String period) {
+    final month = DateTime.tryParse('$period-01');
+    return month == null ? period : DateFormat.yMMMM(Localizations.localeOf(context).toLanguageTag()).format(month);
   }
 }

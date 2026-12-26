@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -41,6 +44,10 @@ final studyAccessProvider = Provider<StudyAccess>((ref) {
     return ref.watch(cachedStudyDeniedProvider) ? StudyAccess.unavailable : StudyAccess.confirmed;
   }
   final policy = ref.watch(publicPrivacyPolicyProvider(session.baseUrl));
+  // 政策没读到时，换新成功说明服务器又通了，再读一次。
+  ref.listen(sessionRenewalsProvider, (_, _) {
+    if (policy.hasError && !policy.isLoading) ref.invalidate(publicPrivacyPolicyProvider(session.baseUrl));
+  });
   if (policy.isLoading) return StudyAccess.checking;
   if (policy.hasError) {
     return policy.error is NetworkException ? StudyAccess.offline : StudyAccess.unavailable;
@@ -74,6 +81,16 @@ final publicPrivacyPolicyProvider = FutureProvider.autoDispose.family<PrivacyPol
   ref.onDispose(api.close);
   return api.privacyPolicy();
 }, retry: (count, error) => null);
+
+/// 登录期间服务器可能更新条款、可用地区或用途版本。内容没变时沿用手上那一份，页面不动。
+Future<bool> publicPolicyChanged(Ref ref, String url, PrivacyPolicy known) async {
+  final api = ref.read(apiFactoryProvider)(url);
+  try {
+    return jsonEncode((await api.privacyPolicy()).toJson()) != jsonEncode(known.toJson());
+  } finally {
+    api.close();
+  }
+}
 
 const _eligibilityKinds = {'notice', 'terms', 'age'};
 
@@ -113,8 +130,33 @@ class PrivacyController extends AsyncNotifier<PrivacyView> {
     if (session == null || session.isAccountOnly || session.mode == ConnectionMode.demo) {
       throw StateError('Workspace session required');
     }
+    ref.listen(sessionRenewalsProvider, (_, _) => unawaited(_recheck()));
     final policy = await ref.watch(publicPrivacyPolicyProvider(session.baseUrl).future);
     return _command(session, policy, (api) => api.privacyState());
+  }
+
+  /// 凭据就地换新后重读服务器证据，别的设备上的撤回才能及时生效。读到之前沿用现有结论，页面不闪动。
+  Future<void> _recheck() async {
+    final current = state;
+    final session = _session;
+    final view = current.asData?.value;
+    if (_saving || current.isLoading || session == null) return;
+    // 上次没读到时没有结论可沿用，从头再读。
+    if (view == null) return ref.invalidateSelf();
+    AsyncValue<PrivacyView>? next;
+    try {
+      final changed = await publicPolicyChanged(ref, session.baseUrl, view.policy);
+      if (!ref.mounted || !identical(session, _session) || !identical(state, current)) return;
+      if (changed) return ref.invalidate(publicPrivacyPolicyProvider(session.baseUrl));
+      next = AsyncData(await _command(session, view.policy, (api) => api.privacyState()));
+    } on NetworkException {
+      // 断网不改变结论，下次换新时再读。
+    } catch (error, stack) {
+      next = AsyncError(error, stack);
+    }
+    if (next != null && ref.mounted && !_saving && identical(session, _session) && identical(state, current)) {
+      state = next;
+    }
   }
 
   Future<PrivacyView> _command(

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/errors.dart';
 import '../../data/api/memoswish_api.dart';
 import '../../data/diagnostics/dio_diagnostic_transport.dart';
 import '../../domain/domain.dart';
@@ -64,11 +65,33 @@ class DiagnosticController extends Notifier<DiagnosticStatus> {
       resources.unregister(retire);
       unawaited(retire());
     });
+    ref.listen(sessionRenewalsProvider, (_, _) => unawaited(_recheck(epoch, api)));
     Future<void>.microtask(() => _load(epoch, api, reporter, policy));
     return const DiagnosticStatus(loading: true);
   }
 
   bool _current(Object epoch) => ref.mounted && identical(epoch, _epoch);
+
+  /// 凭据就地换新后核对政策和本人证据；有变化或读不到结论时从头授权，没有变化时采集照旧。
+  Future<void> _recheck(Object epoch, MemoswishApi api) async {
+    final before = state;
+    if (!_current(epoch) || before.loading) return;
+    try {
+      final known = before.policy;
+      if (!before.failed && known != null) {
+        // 自建服务器不经过隐私控制器，用途版本的变化要在这里发现。
+        if (await publicPolicyChanged(ref, api.baseUrl, known)) {
+          if (_current(epoch)) ref.invalidate(publicPrivacyPolicyProvider(api.baseUrl));
+          return;
+        }
+        if ((await api.privacyState()).revision == before.authority?.revision) return;
+      }
+    } on NetworkException {
+      return;
+    } catch (_) {}
+    if (_current(epoch) && identical(state, before)) ref.invalidateSelf();
+  }
+
   Future<void> _load(
     Object epoch,
     MemoswishApi api,

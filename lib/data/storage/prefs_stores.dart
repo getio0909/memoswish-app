@@ -15,6 +15,7 @@ import '../../domain/domain.dart';
 /// 持久化键名（集中管理，便于迁移）。
 abstract final class PrefsKeys {
   /// 会话。
+  static const serverInfo = 'ltk.server_info.v1';
   static const session = 'ltk.session.v1';
 
   /// 设置。

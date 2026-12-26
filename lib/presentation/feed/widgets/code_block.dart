@@ -325,7 +325,7 @@ class _ListBlockView extends StatelessWidget {
               children: [
                 Text(
                   block.ordered ? '${i + 1}. ' : '• ',
-                  style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 15),
+                  style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 15),
                 ),
                 Expanded(child: LiteMarkdown(block.items[i], fontSize: 15, textAlign: TextAlign.start)),
               ],
@@ -379,7 +379,7 @@ class _TableBlockView extends StatelessWidget {
                       child: Text(
                         c < block.header.length ? block.header[c] : '',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),

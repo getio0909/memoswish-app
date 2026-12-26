@@ -11,6 +11,7 @@ import '../../../domain/domain.dart';
 import '../../accessibility/motion.dart';
 import '../../community/community_common.dart';
 import '../../l10n/localization.dart';
+import '../../layout/app_sheet.dart';
 import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 
@@ -153,7 +154,7 @@ class CardCommunityCredit extends ConsumerWidget {
           sheetAnimationStyle: motionStyleOf(context),
           useSafeArea: true,
           isScrollControlled: true,
-          showDragHandle: true,
+          showDragHandle: false,
           builder: (context) => Consumer(
             builder: (context, ref, _) {
               if (ref.watch(accountScopeProvider) != scope) return const SizedBox.shrink();
@@ -188,6 +189,8 @@ class CardCommunityCredit extends ConsumerWidget {
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
+      // 文字贴着左下角，按钮的圆角不能裁到它。
+      clipBehavior: Clip.none,
       onPressed: open,
       child: Text(
         byline ?? s.communityCreditButton,
@@ -270,14 +273,9 @@ class _CreditSheetState extends ConsumerState<_CreditSheet> {
           final link = _shareLink(attribution);
           return ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
-              const Align(alignment: AlignmentDirectional.centerEnd, child: CloseButton()),
-              Semantics(
-                header: true,
-                child: Text(s.communityAttribution, style: Theme.of(context).textTheme.titleLarge),
-              ),
-              const SizedBox(height: 8),
+              SheetHeader(title: s.communityAttribution, inset: 20),
               if (snapshot.connectionState == ConnectionState.waiting)
                 LinearProgressIndicator(semanticsLabel: s.communityAttribution)
               else if (attribution == null)

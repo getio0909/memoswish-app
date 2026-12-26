@@ -15,6 +15,8 @@ import '../../ai/ai_providers.dart';
 import '../../ai/ai_settings_screen.dart';
 import '../../content/content_providers.dart';
 import '../../l10n/localization.dart';
+import '../../layout/app_sheet.dart';
+import '../../layout/labeled_field.dart';
 import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../../theme.dart';
@@ -27,8 +29,6 @@ Future<void> showDeepExplainDrawer(BuildContext context, LearnCard card, {Deck? 
     context: context,
     sheetAnimationStyle: motionStyleOf(context),
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (context) => DeepExplainDrawer(card: card, deck: deck, sentence: sentence),
   );
 }
@@ -204,24 +204,20 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
       final repository = ref.read(contentRepositoryProvider);
       final decks = await repository.decks();
       if (!mounted || !_current) return;
-      final deck = await showDialog<Deck>(
-        context: context,
+      final deck = await showAppSheet<Deck>(
+        context,
+        title: stringsOf(context).byoAiPrivateCopy,
         builder: (context) {
           final s = stringsOf(context);
-          return SimpleDialog(
-            title: Text(s.byoAiPrivateCopy),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(decks.isEmpty ? s.byoAiNoDeck : s.byoAiSaveNotice),
               ),
               for (final deck in decks)
-                ListTile(minTileHeight: 48, title: Text(deck.title), onTap: () => Navigator.pop(context, deck)),
-              TextButton(
-                style: ReadingLayout.buttonStyle,
-                onPressed: () => Navigator.pop(context),
-                child: Text(s.cancelAction),
-              ),
+                SheetRow(label: deck.title, icon: Icons.style_outlined, onTap: () => Navigator.pop(context, deck)),
             ],
           );
         },
@@ -279,37 +275,17 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
         heightFactor: 0.94,
         child: FocusTraversalGroup(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Align(alignment: AlignmentDirectional.centerEnd, child: CloseButton()),
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outline,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Icon(usesAi ? Icons.auto_awesome : Icons.subject, color: accent),
-                    const SizedBox(width: 8),
-                    Semantics(
-                      header: true,
-                      child: Text(switch (_action) {
-                        StudyAiAction.explain => usesAi ? s.deepExplainTitle : s.keyPointsTitle,
-                        StudyAiAction.moreExamples => s.byoAiExamples,
-                        StudyAiAction.checkSentence => s.byoAiCheck,
-                      }, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+                SheetHeader(
+                  title: switch (_action) {
+                    StudyAiAction.explain => usesAi ? s.deepExplainTitle : s.keyPointsTitle,
+                    StudyAiAction.moreExamples => s.byoAiExamples,
+                    StudyAiAction.checkSentence => s.byoAiCheck,
+                  },
+                  inset: 20,
                 ),
                 if (_demo) Text(stringsOf(context).demoModeBadge),
                 if (explanation?.provider == 'builtin-heuristic') ...[
@@ -317,15 +293,12 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   if (_serverFallback) Text(s.privacyHeuristicExternalFallback),
                 ],
                 const SizedBox(height: 16),
-                Text(card.front.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(card.front.title, style: Theme.of(context).textTheme.titleLarge),
                 if (card.front.subtitle != null && card.front.subtitle!.isNotEmpty)
                   Text(card.front.subtitle!, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 12),
                 if (card.back.title.isNotEmpty)
-                  Text(
-                    card.back.title,
-                    style: TextStyle(fontSize: 18, color: accent, fontWeight: FontWeight.w700),
-                  ),
+                  Text(card.back.title, style: ReadingLayout.sectionHeading.copyWith(color: accent)),
                 if (card.back.subtitle != null && card.back.subtitle!.isNotEmpty)
                   Text(card.back.subtitle!, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 for (final block in card.back.blocks) ...[
@@ -380,7 +353,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                             _askedQuestion!,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -451,7 +424,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                     icon: Icons.bolt,
                     title: stringsOf(context).explainSummary,
                     accent: accent,
-                    child: Text(explanation.summary, style: const TextStyle(fontSize: 15, height: 1.45)),
+                    child: Text(explanation.summary, style: ReadingLayout.explanation),
                   ),
                   const SizedBox(height: 12),
                   if (points != null && points.isNotEmpty) ...[
@@ -470,9 +443,9 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                                 children: [
                                   Text(
                                     '• ',
-                                    style: TextStyle(color: accent, fontWeight: FontWeight.bold),
+                                    style: TextStyle(color: accent, fontWeight: FontWeight.w700),
                                   ),
-                                  Expanded(child: Text(point, style: const TextStyle(height: 1.4))),
+                                  Expanded(child: Text(point, style: ReadingLayout.explanation)),
                                 ],
                               ),
                             ),
@@ -486,18 +459,11 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                       icon: Icons.lightbulb_outline,
                       title: stringsOf(context).explainAnalogy,
                       accent: Theme.of(context).colorScheme.secondary,
-                      child: Text(explanation.analogy, style: const TextStyle(height: 1.45)),
+                      child: Text(explanation.analogy, style: ReadingLayout.explanation),
                     ),
                   if (explanation.followUpQuestions.isNotEmpty) ...[
                     const SizedBox(height: 16),
-                    Text(
-                      stringsOf(context).explainFollowUps,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    Text(stringsOf(context).explainFollowUps, style: ReadingLayout.groupHeading(context)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -506,7 +472,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                         for (final q in explanation.followUpQuestions)
                           ActionChip(
                             avatar: Icon(Icons.chat_bubble_outline, size: 15, color: accent),
-                            label: Text(q, style: const TextStyle(fontSize: 12)),
+                            label: Text(q),
                             onPressed: () => _loadExplanation(question: q),
                           ),
                       ],
@@ -521,12 +487,13 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                         child: TextField(
                           key: const ValueKey('explain-question-field'),
                           controller: _questionController,
+                          keyboardType: TextInputType.text,
                           textInputAction: TextInputAction.send,
-                          decoration: InputDecoration(
-                            labelText: stringsOf(context).explainQuestionHint,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          ),
+                          // 问题写长了就往下长，不横着滚走。
+                          minLines: 1,
+                          // 横屏加键盘时只剩一条，框和发送按钮要同时看得见。
+                          maxLines: MediaQuery.sizeOf(context).height - bottomInset < 240 ? 1 : 4,
+                          decoration: InputDecoration(hintText: s.explainQuestionHint),
                           onSubmitted: (_) => _submitCustomQuestion(),
                         ),
                       ),
@@ -570,14 +537,17 @@ class _SentenceDialogState extends State<_SentenceDialog> {
     return AlertDialog(
       scrollable: true,
       title: Text(s.byoAiCheck),
-      content: TextField(
-        key: const ValueKey('byo-ai-sentence'),
-        decoration: InputDecoration(labelText: s.byoAiSentence),
-        maxLength: studyAiSentenceLimit,
-        minLines: 2,
-        maxLines: 4,
-        enableIMEPersonalizedLearning: false,
-        onChanged: (value) => setState(() => _sentence = value.trim()),
+      content: LabeledField(
+        label: s.byoAiSentence,
+        child: TextField(
+          key: const ValueKey('byo-ai-sentence'),
+          maxLength: studyAiSentenceLimit,
+          buildCounter: LabeledField.counter,
+          minLines: 2,
+          maxLines: 4,
+          enableIMEPersonalizedLearning: false,
+          onChanged: (value) => setState(() => _sentence = value.trim()),
+        ),
       ),
       actions: [
         TextButton(
@@ -609,8 +579,8 @@ class _SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
@@ -621,10 +591,7 @@ class _SectionCard extends StatelessWidget {
               Icon(icon, size: 16, color: accent),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent),
-                ),
+                child: Text(title, style: ReadingLayout.fieldLabel.copyWith(color: accent)),
               ),
             ],
           ),

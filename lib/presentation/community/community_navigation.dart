@@ -10,7 +10,7 @@ import 'catalog_screen.dart';
 import 'community_common.dart';
 import 'community_providers.dart';
 import 'deck_preview_screen.dart';
-import 'publish_sheet.dart';
+import 'shared_decks_screen.dart';
 
 Future<void> communityAction(
   BuildContext context,
@@ -32,7 +32,7 @@ Future<void> communityAction(
         await showAgentEndpoint(context, session);
       case CommunityAction.publish:
         if ({'owner', 'admin'}.contains(session.user?.role)) {
-          await openPublishSheet(context);
+          await openSharedDecks(context);
         } else {
           communityToast(context, s.communityUnavailable);
         }

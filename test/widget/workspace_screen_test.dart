@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/app.dart';
 import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/presentation/account/workspace_screen.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/setting_row.dart';
 import 'package:memoswish/presentation/providers.dart';
 
 import '../support/fakes.dart';
@@ -15,7 +17,38 @@ import '../support/session_fakes.dart';
 final testZh = lookupAppLocalizations(const Locale('zh'));
 
 void main() {
-  for (final count in [0, 1, 3]) {
+  testWidgets('the only workspace opens without asking', (tester) async {
+    final clock = FakeClock();
+    final network = SessionNetwork()
+      ..members = [const MembershipSummary(tenantId: 't0', name: 'Workspace 0', role: 'owner')]
+      ..select = (tenant) async => credential('selected', tenant: tenant);
+    final container = ProviderContainer(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(MemorySessionStore(session: opaque(clock))),
+        clockProvider.overrideWithValue(clock),
+        apiFactoryProvider.overrideWithValue(
+          (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
+              SessionApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.runAsync(container.read(sessionProvider.notifier).restore);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WorkspaceScreen()),
+      ),
+    );
+    // 选择经过真实的验证和存储链，交替推进界面和异步任务。
+    for (var i = 0; i < 50 && container.read(sessionProvider)?.workspaceCredentials == null; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    }
+    expect(container.read(sessionProvider)!.workspaceCredentials?.response.workspace?.tenantId, 't0');
+  });
+
+  for (final count in [0, 3]) {
     testWidgets('$count memberships stay account-only until explicit selection', (tester) async {
       final clock = FakeClock();
       final network = SessionNetwork()
@@ -51,7 +84,7 @@ void main() {
       if (count > 0) {
         network.select = (tenant) async => credential('selected', tenant: tenant);
         // 选择页的回调走完整验证和存储链；无需启动测试音频。
-        final tile = tester.widget<ListTile>(find.byKey(const ValueKey('workspace-t0')));
+        final tile = tester.widget<SettingRow>(find.byKey(const ValueKey('workspace-t0')));
         final installed = Completer<void>();
         final subscription = container.listen(sessionProvider, (_, next) {
           if (next?.workspaceCredentials != null && !installed.isCompleted) installed.complete();

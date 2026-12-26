@@ -1,6 +1,9 @@
-/// 私有内容入口；同一页面内切换编辑，整个私有树随会话替换而销毁。
+/// 私有内容入口：卡组清单、卡组、写卡片和几种导入方式。
+///
+/// 每一步是内层导航里的一页，逐页返回；数据放在外层，随会话替换一起销毁。
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -8,20 +11,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/errors.dart';
 import '../../core/json.dart';
 import '../../data/storage/deck_files.dart';
 import '../../domain/domain.dart';
 import '../../domain/repositories/content_repository.dart';
 import '../accessibility/motion.dart';
+import '../account/mcp_help_screen.dart';
+import '../community/community_providers.dart';
+import '../community/publish_screen.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
+import '../layout/confirm.dart';
 import '../layout/deck_labels.dart';
 import '../layout/file_target.dart';
+import '../layout/form_page.dart';
+import '../layout/labeled_field.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
+import '../layout/status_badge.dart';
 import '../providers.dart';
-import 'card_editor_controller.dart';
+import 'card_editor.dart';
 import 'content_providers.dart';
+import 'language_field.dart';
 
 class ContentScreen extends ConsumerStatefulWidget {
   const ContentScreen({super.key, this.initialCard, this.initialDeckId});
@@ -32,55 +47,77 @@ class ContentScreen extends ConsumerStatefulWidget {
 }
 
 class _ContentScreenState extends ConsumerState<ContentScreen> {
-  late final Object? originalSession;
+  late final Object? _originalSession = ref.read(sessionProvider);
+
   @override
   void initState() {
     super.initState();
-    originalSession = ref.read(sessionProvider);
+    _originalSession;
   }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final s = stringsOf(context);
-    if (!identical(session, originalSession) ||
+    if (!identical(session, _originalSession) ||
         session == null ||
         session.mode == ConnectionMode.demo ||
         !(session.serverInfo.contentLifecycle ?? false)) {
-      return Scaffold(
-        appBar: ReadingLayout.appBar(context, title: s.contentTitle),
-        body: Padding(padding: const EdgeInsets.all(24), child: Text(s.contentUnavailable)),
+      return FormPage(
+        title: s.contentTitle,
+        children: [Notice(message: s.contentUnavailable)],
       );
     }
+    final role = session.user?.role;
     return _Workspace(
       key: ObjectKey(session),
+      session: session,
       repository: ref.watch(contentRepositoryProvider),
       files: ref.watch(deckFileTransferProvider),
-      canEdit: session.user?.role != 'learner',
-      canDeleteDecks: session.serverInfo.supportsStudyInsights,
+      canEdit: role != 'learner',
+      canPublish: {'owner', 'admin'}.contains(role) && ref.watch(communityAccountProvider),
       initialCard: widget.initialCard,
       initialDeckId: widget.initialDeckId,
-      scopeIdentity: session,
+      // 社区页一直留在后台，原卡组删掉后让它重新核对哪些还能直接学。
+      onDeckDeleted: () => ref.invalidate(ownSourceDecksProvider),
     );
   }
+}
+
+/// 当前打开的一步；上一步由 [_WorkspaceState._steps] 决定。
+enum _Step {
+  home,
+  deck,
+  card,
+  create,
+  editDeck,
+  starter,
+  import,
+  paste,
+  agent;
+
+  /// 有输入的步骤：提交途中不能离开，没保存先询问。
+  bool get form => const {card, create, editDeck, import, paste}.contains(this);
 }
 
 class _Workspace extends StatefulWidget {
   const _Workspace({
     super.key,
+    required this.session,
     required this.repository,
     required this.files,
     required this.canEdit,
-    required this.canDeleteDecks,
-    required this.scopeIdentity,
+    required this.canPublish,
+    required this.onDeckDeleted,
     this.initialCard,
     this.initialDeckId,
   });
+  final Session session;
   final ContentRepository repository;
   final DeckFileTransfer files;
   final bool canEdit;
-  final bool canDeleteDecks;
-  final Object scopeIdentity;
+  final bool canPublish;
+  final VoidCallback onDeckDeleted;
   final LearnCard? initialCard;
   final String? initialDeckId;
   @override
@@ -88,15 +125,17 @@ class _Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<_Workspace> {
+  final _editor = GlobalKey<CardEditorPageState>();
+  final _navigator = GlobalKey<NavigatorState>();
   List<Deck> decks = [];
   List<LearnCard> cards = [];
   List<StarterDeck> starters = [];
-  Deck? deck;
-  Deck? deckConflict;
+  Deck? deck, deckConflict;
   LearnCard? selected;
-  String mode = 'home';
-  bool busy = false, failed = false, cardsHaveMore = false;
-  int offset = 0, _generation = 0, _deckVisit = 0;
+  late _Step _step = widget.initialCard == null ? _Step.home : _Step.card;
+  bool busy = false, cardsHaveMore = false, _loaded = false, _justImported = false, _missing = false;
+  Object? _error;
+  int offset = 0, _generation = 0, _visit = 0;
   final title = TextEditingController(),
       description = TextEditingController(),
       language = TextEditingController(),
@@ -109,83 +148,151 @@ class _WorkspaceState extends State<_Workspace> {
   bool twoWay = false;
   String? fileNotice;
   WordList wordList = (entries: const [], skipped: 0);
+
   @override
   void initState() {
     super.initState();
     selected = widget.initialCard;
-    if (selected != null) mode = 'card';
-    _load();
+    unawaited(_load());
   }
 
   @override
   void dispose() {
     _generation++;
-    title.dispose();
-    description.dispose();
-    language.dispose();
-    packText.dispose();
-    listText.dispose();
+    for (final field in [title, description, language, packText, listText]) {
+      field.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() operation) async {
-    if (busy) return;
+  /// 从学习里直接打开的卡片没有上一步，返回即离开。
+  List<_Step> get _steps => switch (_step) {
+    _Step.home => const [_Step.home],
+    _Step.card when deck == null => const [_Step.card],
+    _Step.card || _Step.editDeck => [_Step.home, _Step.deck, _step],
+    _ => [_Step.home, _step],
+  };
+
+  /// [replace] 用于换到另一页时的读取：不等前一页读完，前一页的结果不再影响这一页。
+  Future<void> _run(Future<void> Function() operation, {bool replace = false}) async {
+    if (busy && !replace) return;
     final generation = ++_generation;
     setState(() {
       busy = true;
-      failed = false;
+      _error = null;
     });
     try {
       await operation();
-    } catch (_) {
-      if (mounted && generation == _generation) setState(() => failed = true);
+    } catch (error) {
+      if (mounted && generation == _generation) _error = error;
     } finally {
       if (mounted && generation == _generation) setState(() => busy = false);
     }
   }
 
-  Future<void> _load() async {
-    await _run(() async {
-      final result = await widget.repository.decks();
-      if (!mounted) return;
-      setState(() => decks = result);
-      final initialDeck = result.where((deck) => deck.id == widget.initialDeckId).firstOrNull;
-      if (initialDeck != null && mode == 'home') await _readDeckCards(initialDeck, 0);
-    });
+  void _go(_Step step) => setState(() {
+    _step = step;
+    _error = null;
+    _missing = false;
+    fileNotice = null;
+    deckConflict = null;
+  });
+
+  bool get _dirty => switch (_step) {
+    _Step.card => _editor.currentState?.dirty ?? false,
+    _Step.create => title.text.trim().isNotEmpty || description.text.trim().isNotEmpty,
+    _Step.editDeck =>
+      title.text != deck!.title || description.text != deck!.description || language.text != deck!.language,
+    _Step.import => packText.text.trim().isNotEmpty,
+    _Step.paste => wordList.entries.isNotEmpty || listText.text.trim().isNotEmpty,
+    _ => false,
+  };
+
+  /// 返回只退一步；写了一半先询问，提交途中不离开。
+  Future<void> _leave() async {
+    if (busy && _step.form) return;
+    if (_dirty && !await confirmDiscard(context)) return;
+    if (!mounted) return;
+    if (_steps.length == 1) return Navigator.of(context).pop();
+    _up();
   }
 
-  Future<void> _openDeck(Deck value, {int start = 0}) {
-    if (start == 0) _deckVisit++;
-    return _run(() => _readDeckCards(value, start));
+  void _up() {
+    final steps = _steps;
+    if (_step == _Step.import || _step == _Step.paste) {
+      packText.clear();
+      importFile = null;
+      _clearList();
+    }
+    if (_step == _Step.deck) deck = null;
+    selected = null;
+    _go(steps[steps.length - 2]);
+    if (_step == _Step.home) unawaited(_load());
+  }
+
+  /// 系统手势已经退掉一页时，让状态跟上。
+  void _removed(Page<Object?> page) {
+    if (mounted && page.name == _step.name && _steps.length > 1) _up();
+  }
+
+  Future<void> _load() => _run(() async {
+    final result = await widget.repository.decks();
+    if (!mounted) return;
+    final first = !_loaded;
+    setState(() {
+      decks = result;
+      _loaded = true;
+    });
+    final initial = first ? result.where((deck) => deck.id == widget.initialDeckId).firstOrNull : null;
+    if (initial != null && _step == _Step.home) {
+      _showDeck(initial);
+      await _readCards(0);
+    }
+  });
+
+  /// 先打开卡组，再读卡片；读不到时留在卡组里重试。
+  void _showDeck(Deck value, {bool imported = false}) {
+    _visit++;
+    deck = value;
+    cards = [];
+    offset = 0;
+    cardsHaveMore = false;
+    _justImported = imported;
+    _go(_Step.deck);
+  }
+
+  void _openDeck(Deck value) {
+    if (busy) return;
+    _showDeck(value);
+    unawaited(_run(() => _readCards(0)));
   }
 
   /// 首页替换清单；后续页追加到已读卡片之后，与报告和历史清单的分页一致。
-  Future<void> _readDeckCards(Deck value, int start) async {
-    final result = await widget.repository.cards(value.id, offset: start);
-    if (mounted) {
-      setState(() {
-        deck = value;
-        cards = start == 0 ? result : [...cards, ...result.where((card) => !cards.any((seen) => seen.id == card.id))];
-        offset = start;
-        cardsHaveMore = result.length == 50;
-        mode = 'deck';
-      });
-    }
+  Future<void> _readCards(int start) async {
+    final target = deck!;
+    final result = await widget.repository.cards(target.id, offset: start);
+    if (!mounted || deck?.id != target.id) return;
+    setState(() {
+      cards = start == 0 ? result : [...cards, ...result.where((card) => !cards.any((seen) => seen.id == card.id))];
+      offset = start;
+      cardsHaveMore = result.length == 50;
+      _justImported = false;
+    });
   }
+
+  void _toast(String message) =>
+      ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(message)), tone: MessageTone.success);
 
   void _deleted(LearnCard card) {
     final loaded = cards.any((item) => item.id == card.id);
-    setState(() {
-      cards = cards.where((item) => item.id != card.id).toList();
-      // 服务端之后的卡片前移一位，下一页的起点随之后退，不跳过首张未读卡片。
-      if (loaded) offset -= 1;
-      selected = null;
-      // 从学习流直接打开的编辑器没有已读卡组，删除后回到卡组列表。
-      mode = deck == null ? 'home' : 'deck';
-    });
-    if (deck == null) _load();
-    ScaffoldMessenger.of(context)
-        .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentCardDeleted)), tone: MessageTone.success);
+    cards = cards.where((item) => item.id != card.id).toList();
+    // 服务端之后的卡片前移一位，下一页的起点随之后退，不跳过首张未读卡片。
+    if (loaded) offset -= 1;
+    selected = null;
+    // 从学习里直接打开的卡片没有已读卡组，删除后回到卡组列表。
+    _go(deck == null ? _Step.home : _Step.deck);
+    if (deck == null) unawaited(_load());
+    _toast(stringsOf(context).contentCardDeleted);
   }
 
   /// 保存过的卡片立即出现在清单里；新卡片排在最前。
@@ -195,34 +302,34 @@ class _WorkspaceState extends State<_Workspace> {
     setState(() => cards = known ? [for (final item in cards) item.id == card.id ? card : item] : [card, ...cards]);
   }
 
+  void _cardDone() {
+    if (deck == null) return Navigator.of(context).pop();
+    selected = null;
+    _go(_Step.deck);
+  }
+
   /// 删除前确认；卡片与复习进度随卡组一起移除。
   Future<void> _deleteDeck() async {
     final target = deck!;
-    final s = stringsOf(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      animationStyle: motionStyleOf(context),
-      builder: (dialog) => AlertDialog(
-        title: Text(s.contentDeleteDeck),
-        content: Text(s.contentDeleteDeckConfirm(target.title)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.contentDeleteDeck)),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (!await confirmAction(
+          context,
+          title: (s) => s.contentDeleteDeck,
+          message: (s) => s.contentDeleteDeckConfirm(shortDeckTitle(context, target.title)),
+          action: (s) => s.contentDeleteDeck,
+          actionKey: const ValueKey('delete-deck-confirm'),
+        ) ||
+        !mounted) {
+      return;
+    }
     await _run(() async {
       await widget.repository.deleteDeck(target);
       if (!mounted) return;
-      setState(() {
-        decks = decks.where((item) => item.id != target.id).toList();
-        deck = null;
-        cards = [];
-        mode = 'home';
-      });
-      ScaffoldMessenger.of(context)
-          .showMotionSnackBar(SnackBar(content: Text(s.contentDeckDeleted)), tone: MessageTone.success);
+      widget.onDeckDeleted();
+      decks = decks.where((item) => item.id != target.id).toList();
+      deck = null;
+      cards = [];
+      _go(_Step.home);
+      _toast(stringsOf(context).contentDeckDeleted);
     });
   }
 
@@ -235,12 +342,11 @@ class _WorkspaceState extends State<_Workspace> {
 
   /// 导入已成功，接下来的读取失败只允许重试卡片请求。
   Future<void> _showImported(Deck result) async {
-    setState(() {
-      deck = result;
-      importFile = null;
-      mode = 'import-result';
-    });
-    await _readDeckCards(result, 0);
+    packText.clear();
+    importFile = null;
+    _clearList();
+    _showDeck(result, imported: true);
+    await _readCards(0);
   }
 
   List<WordListEntry> get _listEntries => twoWay ? twoWayEntries(wordList.entries) : wordList.entries;
@@ -300,7 +406,7 @@ class _WorkspaceState extends State<_Workspace> {
           listFile = file;
           wordList = parsed;
           fileNotice = null;
-          mode = 'paste';
+          _step = _Step.paste;
         });
         return;
       }
@@ -322,10 +428,7 @@ class _WorkspaceState extends State<_Workspace> {
     final current = deck!;
     final pack = await widget.repository.exportPortable(current.id);
     final delivered = await widget.files.share(deckExportFileName(current.title), encodeDeckExport(pack.toJson()));
-    if (delivered && mounted) {
-      ScaffoldMessenger.of(context)
-          .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).contentExported)), tone: MessageTone.success);
-    }
+    if (delivered && mounted) _toast(stringsOf(context).contentExported);
   });
 
   /// 文件导入的重试身份绑定文件内容与发布选择；粘贴导入沿用原文本身份。
@@ -377,986 +480,615 @@ class _WorkspaceState extends State<_Workspace> {
     return widget.repository.importPack(ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish));
   }
 
-  void _back() {
-    setState(() {
-      selected = null;
-      mode = deck == null ? 'home' : 'deck';
-      deckConflict = null;
+  Future<void> _saveDeck() async {
+    if (title.text.trim().isEmpty) return setState(() => _missing = true);
+    final create = _step == _Step.create;
+    await _run(() async {
+      final result = create
+          ? await widget.repository.createDeck(title.text, description.text, language.text)
+          : await widget.repository.editDeck(
+              deck!,
+              DeckEdit(
+                // 缺少服务端版本时发送无效前置条件，禁止猜测版本覆盖内容。
+                expectedRevision: deck!.revision ?? 0,
+                title: title.text,
+                description: description.text,
+                language: language.text,
+              ),
+            );
+      if (!mounted) return;
+      if (create) return _showDeck(result);
+      // 修改卡组信息不影响已读卡片。
+      deck = result;
+      _go(_Step.deck);
+      _toast(stringsOf(context).contentSaved);
     });
+    if (!mounted || create || _error is! ApiException || (_error! as ApiException).statusCode != 409) return;
+    // 别处改过：取来对照，由本人决定用哪一份。
+    try {
+      final latest = (await widget.repository.decks()).where((item) => item.id == deck?.id).firstOrNull;
+      if (mounted && _step == _Step.editDeck) setState(() => deckConflict = latest);
+    } catch (_) {
+      // 对照读不到时仍显示冲突说明，可以再次保存。
+    }
   }
 
-  /// 一类操作一行，图标帮助扫读。
-  Widget _row(IconData icon, String label, VoidCallback action) =>
-      ListTile(leading: Icon(icon), title: Text(label), enabled: !busy, onTap: busy ? null : action);
+  void _fillDeckFields() {
+    title.text = deck!.title;
+    description.text = deck!.description;
+    language.text = deck!.language;
+  }
 
-  Widget _button(String label, VoidCallback? action) => FilledButton.tonal(
-    style: const ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-    ),
-    onPressed: busy ? null : action,
-    child: Text(label),
-  );
-
-  /// 加入学习是多数人要的结果，草稿放在后面。
-  Widget _importButtons(Future<void> Function(bool publish)? action) {
+  Future<void> _add() async {
     final s = stringsOf(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        FilledButton(
-          style: ReadingLayout.buttonStyle,
-          onPressed: busy || action == null ? null : () => _run(() => action(true)),
-          child: Text(s.contentImportPublish),
-        ),
-        _button(s.contentImportDraft, action == null ? null : () => _run(() => action(false))),
+    final chosen = await showChoiceSheet<_Step?>(
+      context,
+      title: s.contentAdd,
+      selected: null,
+      options: [
+        SheetOption(_Step.create, s.contentCreate, icon: Icons.add, hint: s.contentCreateHint),
+        SheetOption(_Step.paste, s.contentPaste, icon: Icons.content_paste, hint: s.contentPasteShort),
+        SheetOption(_Step.import, s.contentImport, icon: Icons.upload_file, hint: s.contentImportShort),
+        SheetOption(_Step.starter, s.contentStarter, icon: Icons.auto_stories_outlined, hint: s.contentStarterHint),
+        SheetOption(_Step.agent, s.contentAgent, icon: Icons.auto_awesome_outlined, hint: s.contentAgentShort),
       ],
+    );
+    if (!mounted || chosen == null) return;
+    switch (chosen.value!) {
+      case _Step.create || _Step.paste:
+        _newDeckFields();
+        _clearList();
+      case _Step.starter:
+        unawaited(_readStarters());
+      default:
+    }
+    _go(chosen.value!);
+  }
+
+  Future<void> _readStarters() => _run(() async {
+    final result = await widget.repository.starters();
+    if (mounted) setState(() => starters = result);
+  }, replace: true);
+
+  void _deckMenu() {
+    final s = stringsOf(context);
+    final current = deck!;
+    unawaited(
+      showActionSheet(
+        context,
+        title: shortDeckTitle(context, current.title),
+        actions: [
+          if (widget.canEdit)
+            SheetAction(
+              s.contentEditDeck,
+              () {
+                _fillDeckFields();
+                _go(_Step.editDeck);
+              },
+              key: const ValueKey('edit-deck'),
+              icon: Icons.edit_outlined,
+            ),
+          if (widget.canPublish)
+            SheetAction(
+              s.contentPublishDeck,
+              () => openPublishScreen(context, deckId: current.id),
+              key: const ValueKey('publish-deck-entry'),
+              icon: Icons.public,
+            ),
+          SheetAction(s.contentExportFile, _exportFile, key: const ValueKey('export-deck'), icon: Icons.ios_share),
+          if (widget.canEdit && widget.session.serverInfo.supportsStudyInsights)
+            SheetAction(
+              s.contentDeleteDeck,
+              _deleteDeck,
+              key: const ValueKey('delete-deck'),
+              icon: Icons.delete_outline,
+              danger: true,
+            ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = stringsOf(context);
-    if (mode == 'card') {
-      return Scaffold(
-        appBar: ReadingLayout.appBar(
-          context,
-          title: s.contentTitle,
-          leading: BackButton(onPressed: _back),
-        ),
-        body: CardEditorPanel(
-          key: ValueKey(selected?.id ?? 'new-${deck!.id}'),
-          repository: widget.repository,
-          deckId: selected?.deckId ?? deck!.id,
-          initial: selected,
-          canEdit: widget.canEdit,
-          onDeleted: _deleted,
-          onSaved: _saved,
-        ),
-      );
+    final steps = _steps;
+    // 内层页面交给自己的拦截器处理；外层只在第一步放行系统返回。
+    return PopScope<Object?>(
+      canPop: steps.length == 1 && !_step.form,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) unawaited(_leave());
+      },
+      child: Navigator(
+        key: _navigator,
+        onDidRemovePage: _removed,
+        pages: [
+          for (final step in steps)
+            _StepPage(
+              key: ValueKey((step, step == _Step.deck ? _visit : 0)),
+              name: step.name,
+              reduceMotion: reduceMotionOf(context),
+              child: PopScope<Object?>(
+                canPop: step == _step && !step.form,
+                onPopInvokedWithResult: (popped, _) {
+                  if (!popped) unawaited(_leave());
+                },
+                child: Builder(builder: (context) => _page(stringsOf(context), step)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget get _leading => BackButton(onPressed: busy && _step.form ? null : _leave);
+
+  Widget _page(AppLocalizations s, _Step step) => switch (step) {
+    _Step.home => _homePage(s),
+    _Step.deck => _deckPage(s),
+    _Step.card => CardEditorPage(
+      key: _editor,
+      repository: widget.repository,
+      deckId: selected?.deckId ?? deck!.id,
+      initial: selected,
+      canEdit: widget.canEdit,
+      onBack: _leave,
+      onDeleted: _deleted,
+      onSaved: _saved,
+      onDone: _cardDone,
+    ),
+    _Step.create || _Step.editDeck => _deckForm(s, create: step == _Step.create),
+    _Step.starter => _starterPage(s),
+    _Step.import => _importPage(s),
+    _Step.paste => _pastePage(s),
+    _Step.agent => _agentPage(s),
+  };
+
+  String? _formError(AppLocalizations s) => _error == null ? null : contentErrorText(s, _error!);
+
+  Widget _homePage(AppLocalizations s) => FormPage(
+    title: s.contentTitle,
+    leading: _leading,
+    busy: busy && _step == _Step.home,
+    primary: widget.canEdit
+        ? FilledButton.icon(
+            key: const ValueKey('add-deck'),
+            onPressed: _add,
+            icon: const Icon(Icons.add),
+            label: Text(s.contentAdd),
+          )
+        : null,
+    children: [
+      if (_error != null && _step == _Step.home)
+        Notice(message: contentErrorText(s, _error!), tone: NoticeTone.error, action: s.contentRetry, onAction: _load),
+      if (decks.isNotEmpty)
+        SectionCard.rows(
+          footnote: s.contentPrivate,
+          children: [
+            for (final item in decks)
+              SettingRow(
+                key: ValueKey(('deck', item.id)),
+                icon: Icons.style_outlined,
+                title: shortDeckTitle(context, item.title),
+                hint: [s.deckCardCount(item.cardCount), if (item.description.isNotEmpty) item.description].join(' · '),
+                hintLines: 2,
+                onTap: () => _openDeck(item),
+              ),
+          ],
+        )
+      else if (_loaded) ...[
+        const SizedBox(height: 24),
+        const Center(child: StatusBadge(Icons.style_outlined)),
+        Text(s.contentEmpty, style: ReadingLayout.description, textAlign: TextAlign.center),
+      ],
+    ],
+  );
+
+  Widget _deckPage(AppLocalizations s) {
+    final current = deck!;
+    final here = _step == _Step.deck;
+    final failed = here && _error != null && cards.isEmpty;
+    // 读取途中先按清单里的张数判断，避免按钮来回变。
+    final hasCards = cards.isNotEmpty || ((busy || failed) && current.cardCount > 0);
+    final study = FilledButton(
+      key: const ValueKey('deck-study'),
+      onPressed: () => Navigator.of(context).pop(current.id),
+      child: Text(s.contentStudy),
+    );
+    void addCard() {
+      selected = null;
+      _go(_Step.card);
     }
-    final children = <Widget>[
-      if (mode == 'home') Text(s.contentPrivate),
-      if (busy) const LinearProgressIndicator(),
-      if (failed && mode != 'import-result') ...[Text(s.contentError), _button(s.contentRetry, _load)],
-    ];
-    switch (mode) {
-      case 'home':
-        children.addAll([
-          if (decks.isEmpty)
-            Text(s.contentEmpty)
-          else
-            SectionCard(
-              children: [
-                for (final item in decks)
-                  ListTile(
-                    leading: const Icon(Icons.style_outlined),
-                    title: Text(item.title),
-                    subtitle: Text(
-                      [s.deckCardCount(item.cardCount), if (item.description.isNotEmpty) item.description].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: busy ? null : () => _openDeck(item),
-                  ),
-              ],
-            ),
-          if (widget.canEdit)
-            SectionCard(
-              children: [
-                _row(Icons.add, s.contentCreate, () {
-                  _newDeckFields();
-                  setState(() => mode = 'create');
-                }),
-                _row(
-                  Icons.auto_stories_outlined,
-                  s.contentStarter,
-                  () => _run(() async {
-                    final result = await widget.repository.starters();
-                    if (mounted) {
-                      setState(() {
-                        starters = result;
-                        mode = 'starter';
-                      });
-                    }
-                  }),
-                ),
-                _row(
-                  Icons.upload_file,
-                  s.contentImport,
-                  () => setState(() {
-                    mode = 'import';
-                    fileNotice = null;
-                  }),
-                ),
-                _row(Icons.content_paste, s.contentPaste, () {
-                  _newDeckFields();
-                  if (listFile != null) _clearList();
-                  setState(() => mode = 'paste');
-                }),
-                _row(Icons.hub_outlined, s.contentAgent, () => setState(() => mode = 'agent')),
-              ],
-            ),
-        ]);
-      case 'import-result':
-        children.addAll([
-          Text(deck!.title, style: Theme.of(context).textTheme.headlineSmall),
-          if (failed) ...[
-            Semantics(liveRegion: true, child: Text(s.contentImportedCardsError)),
-            _button(s.contentRetry, () => _openDeck(deck!)),
-          ],
-        ]);
-      case 'deck':
-        children.addAll([
-          Text(deck!.title, style: Theme.of(context).textTheme.headlineSmall),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: busy ? null : () => Navigator.of(context).pop(deck!.id),
-              child: Text(s.contentStudy),
-            ),
-          ),
-          if (widget.canEdit)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _button(
-                  s.contentAddCard,
-                  () => setState(() {
-                    selected = null;
-                    mode = 'card';
-                  }),
-                ),
-                _button(s.contentEditDeck, () {
-                  title.text = deck!.title;
-                  description.text = deck!.description;
-                  language.text = deck!.language;
-                  setState(() => mode = 'edit-deck');
-                }),
-              ],
-            ),
-          _button(s.contentExportFile, _exportFile),
-          if (cards.isNotEmpty)
-            SectionCard(
-              children: [
-                for (final item in cards)
-                  ListTile(
-                    title: Text(item.front.title),
-                    subtitle: Text(
-                      [
-                        if (!item.published) s.contentDraft,
-                        if (item.back.title.isNotEmpty) item.back.title else item.back.primaryText,
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: busy
-                        ? null
-                        : () => setState(() {
-                            selected = item;
-                            mode = 'card';
-                          }),
-                  ),
-              ],
-            ),
-          if (cardsHaveMore) _button(s.contentMore, () => _openDeck(deck!, start: offset + 50)),
-          if (widget.canEdit && widget.canDeleteDecks)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const ValueKey('delete-deck'),
-                style: ReadingLayout.buttonStyle,
-                onPressed: busy ? null : _deleteDeck,
-                child: Text(s.contentDeleteDeck),
-              ),
-            ),
-        ]);
-      case 'create':
-      case 'edit-deck':
-        children.addAll([
-          if (mode == 'edit-deck' && failed)
-            _button(
-              s.contentCheckCurrentDeck,
-              () => _run(() async {
-                final current = await widget.repository.decks();
-                for (final candidate in current) {
-                  if (candidate.id == deck!.id && mounted) {
-                    setState(() => deckConflict = candidate);
-                    break;
-                  }
-                }
-              }),
-            ),
-          if (mode == 'edit-deck' && deckConflict != null) ...[
-            Text(s.contentConflict),
-            SelectableText(
-              '${s.communityVersion(deckConflict!.revision ?? 0)}\n${deckConflict!.title}\n${deckConflict!.description}\n${deckConflict!.language}',
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _button(
-                  s.contentReload,
-                  () => setState(() {
-                    deck = deckConflict;
-                    deckConflict = null;
-                    failed = false;
-                    title.text = deck!.title;
-                    description.text = deck!.description;
-                    language.text = deck!.language;
-                  }),
-                ),
-                _button(
-                  s.contentReapply,
-                  () => setState(() {
-                    deck = deckConflict;
-                    deckConflict = null;
-                    failed = false;
-                  }),
-                ),
-              ],
-            ),
-          ],
-          TextField(
-            controller: title,
-            decoration: InputDecoration(labelText: s.contentDeckTitle),
-            maxLength: 200,
-          ),
-          TextField(
-            controller: description,
-            decoration: InputDecoration(labelText: s.contentDescription),
-            maxLines: 3,
-          ),
-          _LanguageField(controller: language),
-          _button(
-            mode == 'create' ? s.contentCreateAction : s.contentSaveDeck,
-            () => _run(() async {
-              final result = mode == 'create'
-                  ? await widget.repository.createDeck(title.text, description.text, language.text)
-                  : await widget.repository.editDeck(
-                      deck!,
-                      DeckEdit(
-                        // 缺少服务端版本时发送无效前置条件，禁止猜测版本覆盖内容。
-                        expectedRevision: deck!.revision ?? 0,
-                        title: title.text,
-                        description: description.text,
-                        language: language.text,
-                      ),
-                    );
-              if (mounted) {
-                setState(() {
-                  // 修改卡组信息不影响已读卡片，只有新卡组从空清单开始。
-                  if (mode == 'create') {
-                    cards = [];
-                    offset = 0;
-                    cardsHaveMore = false;
-                  }
-                  deck = result;
-                  mode = 'deck';
-                });
-              }
-            }),
-          ),
-        ]);
-      case 'starter':
-        children.addAll([
-          for (final item in starters)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.title),
-                    Text(item.description),
-                    Text('${item.attribution} · ${item.rights}'),
-                    _button(
-                      s.contentInstall,
-                      () => _run(() async {
-                        final result = await widget.repository.install(
-                          item.id,
-                          installKeys.putIfAbsent(item.id, () => const Uuid().v4()),
-                        );
-                        if (mounted) {
-                          Navigator.of(this.context).pop(result.id);
-                        }
-                      }),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ]);
-      case 'import':
-        final file = importFile;
-        children.addAll([
-          FileTarget(label: s.contentChooseFile, hint: s.contentImportHint, onTap: busy ? null : _pickFile),
-          if (fileNotice != null) Semantics(liveRegion: true, child: Text(fileNotice!)),
-          if (file != null)
-            ListTile(
-              key: const ValueKey('import-file'),
-              tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
-                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-              ),
-              leading: const Icon(Icons.description_outlined),
-              title: Text(file.name),
-              subtitle: Text(s.contentFileChosen),
-              trailing: IconButton(
-                tooltip: s.contentClearFile,
-                icon: const Icon(Icons.close),
-                onPressed: busy ? null : () => setState(() => importFile = null),
-              ),
+
+    return FormPage(
+      title: shortDeckTitle(context, current.title),
+      leading: _leading,
+      busy: busy && here,
+      actions: [
+        IconButton(
+          key: const ValueKey('deck-menu'),
+          tooltip: s.cardMoreActions,
+          onPressed: busy ? null : _deckMenu,
+          icon: const Icon(Icons.more_horiz),
+        ),
+      ],
+      primary: hasCards || !widget.canEdit
+          ? study
+          : FilledButton(key: const ValueKey('deck-add-card'), onPressed: addCard, child: Text(s.contentAddCard)),
+      secondary: hasCards && widget.canEdit
+          ? OutlinedButton(
+              key: const ValueKey('deck-add-card'),
+              onPressed: busy ? null : addCard,
+              child: Text(s.contentAddCard),
             )
-          else
-            ExpansionTile(
-              key: const ValueKey('import-json'),
-              title: Text(s.contentImportJson),
-              tilePadding: EdgeInsets.zero,
-              maintainState: true,
-              children: [
-                TextField(
-                  controller: packText,
-                  onChanged: (_) => setState(() {}),
-                  maxLines: 12,
-                  decoration: InputDecoration(labelText: s.contentImport),
-                ),
-              ],
-            ),
-          _importButtons(
-            file == null && packText.text.trim().isEmpty
-                ? null
-                : (publish) async {
-                    final result = await _importSource(publish);
-                    if (mounted) await _showImported(result);
+          : null,
+      children: [
+        if (current.description.isNotEmpty)
+          Text(
+            current.description,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        if (here && _error != null)
+          Notice(
+            message: failed
+                ? (_justImported ? s.contentImportedCardsError : s.contentCardsError)
+                : contentErrorText(s, _error!),
+            tone: NoticeTone.error,
+            action: failed ? s.contentRetry : null,
+            onAction: failed ? () => _run(() => _readCards(0)) : null,
+          ),
+        if (cards.isNotEmpty)
+          SectionCard.rows(
+            title: s.contentCards,
+            children: [
+              for (final item in cards)
+                SettingRow(
+                  key: ValueKey(('card', item.id)),
+                  title: item.front.title.isEmpty ? item.front.primaryText : item.front.title,
+                  hint: item.back.title.isNotEmpty ? item.back.title : item.back.primaryText,
+                  hintLines: 1,
+                  value: item.published ? null : s.contentDraft,
+                  onTap: () {
+                    if (busy) return;
+                    selected = item;
+                    _go(_Step.card);
                   },
+                ),
+            ],
+          )
+        else if (!busy && !failed)
+          Text(
+            s.contentDeckEmpty,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
           ),
-        ]);
-      case 'paste':
-        final entries = _listEntries, count = entries.length;
-        const limit = wordListMaxCards * wordListMaxDecks;
-        final ready = count > 0 && count <= limit && title.text.trim().isNotEmpty;
-        children.addAll([
-          if (listFile == null) Text(s.contentPasteHint),
-          TextField(
-            controller: title,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: s.contentDeckTitle),
-            maxLength: 200,
+        if (cardsHaveMore)
+          Center(
+            child: TextButton(
+              key: const ValueKey('cards-more'),
+              onPressed: busy ? null : () => _run(() => _readCards(offset + 50)),
+              child: Text(s.contentMore),
+            ),
           ),
-          _LanguageField(controller: language),
-          if (listFile case final file?)
-            ListTile(
-              key: const ValueKey('list-file'),
-              tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
-                side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ],
+    );
+  }
+
+  Widget _deckForm(AppLocalizations s, {required bool create}) => FormPage(
+    title: create ? s.contentCreate : s.contentEditDeck,
+    leading: _leading,
+    busy: busy,
+    error: deckConflict != null ? null : _formError(s),
+    primary: FilledButton(
+      key: const ValueKey('save-deck'),
+      onPressed: busy ? null : _saveDeck,
+      child: Text(create ? s.contentCreateAction : s.saveAction),
+    ),
+    children: [
+      if (deckConflict case final latest?) ...[
+        Notice(message: s.contentConflict, tone: NoticeTone.error),
+        ConflictCard(
+          title: s.contentServerVersion,
+          lines: [latest.title, latest.description, deckLanguageLabel(context, latest.language)],
+          onReload: () => setState(() {
+            deck = latest;
+            deckConflict = null;
+            _error = null;
+            _fillDeckFields();
+          }),
+          onReapply: () => setState(() {
+            deck = latest;
+            deckConflict = null;
+            _error = null;
+          }),
+        ),
+      ],
+      _titleField(s, autofocus: create),
+      LabeledField(
+        label: s.contentDescription,
+        child: TextField(key: const ValueKey('deck-description'), controller: description, minLines: 1, maxLines: 4),
+      ),
+      LanguageField(key: ValueKey(('language', deck?.revision, create)), controller: language),
+    ],
+  );
+
+  Widget _titleField(AppLocalizations s, {bool autofocus = false}) => LabeledField(
+    label: s.contentDeckTitle,
+    error: _missing && title.text.trim().isEmpty ? s.contentDeckTitleMissing : null,
+    child: TextField(
+      key: const ValueKey('deck-title'),
+      controller: title,
+      autofocus: autofocus,
+      textInputAction: TextInputAction.next,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(hintText: s.contentDeckTitleExample),
+      maxLength: 200,
+      buildCounter: LabeledField.counter,
+    ),
+  );
+
+  Widget _starterPage(AppLocalizations s) {
+    final theme = Theme.of(context);
+    final variant = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return FormPage(
+      title: s.contentStarter,
+      leading: _leading,
+      busy: busy,
+      children: [
+        if (_error != null)
+          Notice(
+            message: contentErrorText(s, _error!),
+            tone: NoticeTone.error,
+            action: starters.isEmpty ? s.contentRetry : null,
+            onAction: starters.isEmpty ? _readStarters : null,
+          ),
+        for (final item in starters)
+          SectionCard(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(shortDeckTitle(context, item.title), style: theme.textTheme.titleMedium),
+              Text(item.description),
+              Text('${item.attribution} · ${item.rights}', style: variant),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.tonal(
+                  key: ValueKey(('install', item.id)),
+                  onPressed: busy
+                      ? null
+                      : () => _run(() async {
+                          final result = await widget.repository.install(
+                            item.id,
+                            installKeys.putIfAbsent(item.id, () => const Uuid().v4()),
+                          );
+                          if (!mounted) return;
+                          // 等待期间已经走开的，不打断手头的事，只把新卡组补进列表。
+                          if (_step == _Step.starter) return Navigator.of(context).pop(result.id);
+                          final latest = await widget.repository.decks();
+                          if (mounted) setState(() => decks = latest);
+                        }),
+                  child: Text(s.contentInstall),
+                ),
               ),
-              leading: const Icon(Icons.description_outlined),
-              title: Text(file.name),
-              trailing: IconButton(
-                tooltip: s.contentClearFile,
-                icon: const Icon(Icons.close),
-                onPressed: busy ? null : () => setState(_clearList),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// 加入学习是多数人要的结果，草稿放在旁边。
+  Widget _importForm(
+    AppLocalizations s, {
+    required String title,
+    required Future<void> Function(bool publish)? action,
+    required List<Widget> children,
+  }) => FormPage(
+    title: title,
+    leading: _leading,
+    busy: busy,
+    error: _formError(s),
+    primary: FilledButton(
+      key: const ValueKey('import-study'),
+      onPressed: busy || action == null ? null : () => _run(() => action(true)),
+      child: Text(s.contentImportPublish),
+    ),
+    secondary: OutlinedButton(
+      key: const ValueKey('import-draft'),
+      onPressed: busy || action == null ? null : () => _run(() => action(false)),
+      child: Text(s.contentImportDraft),
+    ),
+    children: children,
+  );
+
+  /// 选中的文件，可以移除后重选。
+  Widget _fileRow(AppLocalizations s, String key, DeckFile file, VoidCallback clear) => SectionCard.rows(
+    children: [
+      SettingRow(
+        key: ValueKey(key),
+        icon: Icons.description_outlined,
+        title: file.name,
+        trailing: IconButton(
+          tooltip: s.contentClearFile,
+          icon: const Icon(Icons.close),
+          onPressed: busy ? null : clear,
+        ),
+      ),
+    ],
+  );
+
+  Widget _importPage(AppLocalizations s) {
+    final file = importFile;
+    return _importForm(
+      s,
+      title: s.contentImport,
+      action: file == null && packText.text.trim().isEmpty
+          ? null
+          : (publish) async {
+              final result = await _importSource(publish);
+              if (mounted) await _showImported(result);
+            },
+      children: [
+        FileTarget(label: s.contentChooseFile, hint: s.contentImportHint, onTap: busy ? null : _pickFile),
+        if (fileNotice case final message?) Notice(message: message, tone: NoticeTone.error),
+        if (file != null)
+          _fileRow(s, 'import-file', file, () => setState(() => importFile = null))
+        else
+          SectionCard.rows(
+            children: [
+              ExpansionTile(
+                key: const ValueKey('import-json'),
+                title: Text(s.contentImportJson),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                shape: const Border(),
+                collapsedShape: const Border(),
+                maintainState: true,
+                children: [
+                  LabeledField(
+                    label: s.contentImportJsonField,
+                    child: TextField(
+                      controller: packText,
+                      onChanged: (_) => setState(() {}),
+                      minLines: 6,
+                      maxLines: 12,
+                    ),
+                  ),
+                ],
               ),
-            )
-          else
-            TextField(
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _pastePage(AppLocalizations s) {
+    final entries = _listEntries, count = entries.length;
+    const limit = wordListMaxCards * wordListMaxDecks;
+    final ready = count > 0 && count <= limit && title.text.trim().isNotEmpty;
+    final variant = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return _importForm(
+      s,
+      title: listFile == null ? s.contentPaste : s.contentImport,
+      action: ready
+          ? (publish) async {
+              final result = await _importList(publish);
+              if (mounted) await _showImported(result);
+            }
+          : null,
+      children: [
+        if (listFile case final file?)
+          _fileRow(s, 'list-file', file, () => setState(_clearList))
+        else ...[
+          Text(s.contentPasteHint, style: variant),
+          LabeledField(
+            label: s.contentPasteField,
+            child: TextField(
               key: const ValueKey('word-list'),
               controller: listText,
               onChanged: (text) => setState(() => wordList = parseWordList(text)),
+              minLines: 5,
               maxLines: 12,
-              decoration: InputDecoration(labelText: s.contentPasteField, alignLabelWithHint: true),
-            ),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              [
-                s.contentPasteFound(count),
-                if (wordList.skipped > 0) s.contentPasteSkipped(wordList.skipped),
-                if (count > limit)
-                  s.contentPasteTooMany(limit)
-                else if (count > wordListMaxCards)
-                  s.contentPasteSplit((count / wordListMaxCards).ceil(), wordListMaxCards),
-              ].join(' '),
+              decoration: InputDecoration(hintText: s.contentPasteExample),
             ),
           ),
-          SwitchListTile(
-            key: const ValueKey('list-two-way'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(s.contentTwoWay),
-            subtitle: Text(s.contentTwoWayHint),
-            value: twoWay,
-            onChanged: busy ? null : (value) => setState(() => twoWay = value),
-          ),
-          for (final entry in entries.take(twoWay ? 6 : 5))
-            ListTile(
-              title: Text(entry.front, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(entry.back, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          _importButtons(
-            ready
-                ? (publish) async {
-                    final result = await _importList(publish);
-                    if (!mounted) return;
-                    _clearList();
-                    await _showImported(result);
-                  }
-                : null,
-          ),
-        ]);
-      case 'agent':
-        children.addAll([Text(s.contentAgentHint(s.brand)), SelectableText(s.contentAgentRecipe)]);
-    }
-    return Scaffold(
-      appBar: ReadingLayout.appBar(
-        context,
-        title: s.contentTitle,
-        leading: mode == 'home'
-            ? null
-            : BackButton(
-                onPressed: busy
-                    ? null
-                    : () {
-                        if (mode == 'deck' || mode == 'import-result') {
-                          setState(() {
-                            deck = null;
-                            mode = 'home';
-                          });
-                          _load();
-                        } else {
-                          _back();
-                        }
-                      },
-              ),
-      ),
-      body: SafeArea(
-        child: ScreenList(
-          // 每个页面各记滚动位置：看完或改完一张卡片后回到清单原处，重新打开卡组则从头开始。
-          key: PageStorageKey(('content', mode, deck?.id, selected?.id, mode == 'deck' ? _deckVisit : 0)),
-          padding: const EdgeInsets.all(20),
-          children: [
-            for (final child in children)
-              Padding(key: _itemKey(child), padding: const EdgeInsets.only(bottom: 16), child: child),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 外层间距沿用内容自己的标识，前面插入提示时保留展开与焦点。
-Key? _itemKey(Widget item) => item.key == null ? null : ValueKey(('item', item.key));
-
-/// 常见语言直接选择；其他语言填写代码。
-class _LanguageField extends StatefulWidget {
-  const _LanguageField({required this.controller});
-  final TextEditingController controller;
-  @override
-  State<_LanguageField> createState() => _LanguageFieldState();
-}
-
-class _LanguageFieldState extends State<_LanguageField> {
-  late bool other = !deckLanguages.containsKey(widget.controller.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final s = stringsOf(context);
-    return Column(
-      spacing: 12,
-      children: [
-        DropdownButtonFormField<String>(
-          key: const ValueKey('deck-language'),
-          isExpanded: true,
-          initialValue: other ? '' : widget.controller.text,
-          decoration: InputDecoration(labelText: s.contentLanguage),
-          items: [
-            for (final MapEntry(:key, :value) in deckLanguages.entries)
-              DropdownMenuItem(value: key, child: Text(value)),
-            DropdownMenuItem(value: '', child: Text(s.catalogOtherLanguage)),
-          ],
-          onChanged: (value) => setState(() {
-            other = value!.isEmpty;
-            if (!other) widget.controller.text = value;
-          }),
-        ),
-        if (other)
-          TextField(
-            controller: widget.controller,
-            decoration: InputDecoration(labelText: s.contentLanguageCode),
-            maxLength: 64,
-          ),
-      ],
-    );
-  }
-}
-
-enum _ContentNotice { saved, savedNext, reportSent }
-
-class CardEditorPanel extends StatefulWidget {
-  const CardEditorPanel({
-    super.key,
-    required this.repository,
-    required this.deckId,
-    required this.canEdit,
-    this.initial,
-    this.onDeleted,
-    this.onSaved,
-  });
-  final ContentRepository repository;
-  final String deckId;
-  final bool canEdit;
-  final LearnCard? initial;
-
-  /// 删除成功后由所在工作区移除卡片并返回卡组清单。
-  final ValueChanged<LearnCard>? onDeleted;
-
-  /// 每张保存成功的卡片，含双向学习时对调出的第二张。
-  final ValueChanged<LearnCard>? onSaved;
-  @override
-  State<CardEditorPanel> createState() => _CardEditorPanelState();
-}
-
-class _CardEditorPanelState extends State<CardEditorPanel> {
-  late CardEditorController editor;
-  final frontFocus = FocusNode();
-
-  /// 对调的卡片存好后关闭；存失败时保留，下次保存再试。
-  bool twoWay = false;
-  late final TextEditingController front, frontBody, back, backBody, sources, attribution, rights;
-  final reportText = TextEditingController();
-  List<ContentReport> reports = [];
-  List<CardRevision> history = [];
-  bool reportsHaveMore = false, historyHasMore = false;
-  String? resolving;
-  _ContentNotice? message;
-  bool busy = false;
-  Object? failure;
-  @override
-  void initState() {
-    super.initState();
-    editor = CardEditorController(widget.repository, deckId: widget.deckId, initial: widget.initial);
-    front = TextEditingController(text: editor.frontTitle);
-    frontBody = TextEditingController(text: editor.frontText);
-    back = TextEditingController(text: editor.backTitle);
-    backBody = TextEditingController(text: editor.backText);
-    final p = widget.initial?.content?.provenance;
-    sources = TextEditingController(text: p?.sources.join('\n'));
-    attribution = TextEditingController(text: p?.attribution);
-    rights = TextEditingController(text: p?.rights);
-  }
-
-  @override
-  void dispose() {
-    editor.dispose();
-    frontFocus.dispose();
-    for (final field in [front, frontBody, back, backBody, sources, attribution, rights, reportText]) {
-      field.dispose();
-    }
-    super.dispose();
-  }
-
-  void _sync() {
-    front.text = editor.frontTitle;
-    frontBody.text = editor.frontText;
-    back.text = editor.backTitle;
-    backBody.text = editor.backText;
-  }
-
-  List<String> get _sources => sources.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
-  Future<void> _run(Future<void> Function() work) async {
-    if (busy) return;
-    setState(() {
-      busy = true;
-      failure = null;
-      message = null;
-    });
-    try {
-      await work();
-    } catch (e) {
-      if (mounted) failure = e;
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> _save(bool publish, {bool another = false}) async {
-    await _run(() async {
-      editor.frontTitle = front.text;
-      editor.frontText = frontBody.text;
-      editor.backTitle = back.text;
-      editor.backText = backBody.text;
-      final old = editor.source?.content?.provenance;
-      final result = await editor.save(
-        publish: publish,
-        reportId: resolving,
-        provenance: ContentProvenance(
-          method: old?.method ?? (editor.source == null ? 'manual' : 'unknown'),
-          sources: _sources,
-          attribution: attribution.text,
-          rights: rights.text,
-          sourceId: old?.sourceId,
-          sourceIdIsDigest: old?.sourceIdIsDigest ?? false,
-          sourceRevision: old?.sourceRevision,
-          providerClaim: old?.providerClaim,
-          sourceGenerationClaim: old?.sourceGenerationClaim,
-          sourcePublicationClaim: old?.sourcePublicationClaim,
-        ),
-      );
-      if (!mounted) return;
-      if (result != null) {
-        resolving = null;
-        _sync();
-        widget.onSaved?.call(result);
-        if (twoWay) {
-          final reverse = await editor.saveReverse(publish: publish);
-          if (!mounted || reverse == null) return;
-          widget.onSaved?.call(reverse);
-          if (!another) twoWay = false;
-        }
-        message = another ? _ContentNotice.savedNext : _ContentNotice.saved;
-        if (another) _next();
-      }
-    });
-  }
-
-  /// 连续添加：换成空白卡片并回到正面，来源和双向选择沿用。
-  void _next() {
-    editor.dispose();
-    editor = CardEditorController(widget.repository, deckId: widget.deckId);
-    _sync();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) frontFocus.requestFocus();
-    });
-  }
-
-  /// 删除前确认；冲突时沿用保存冲突的最新版本对照，不自动重试删除。
-  Future<void> _delete(LearnCard card) async {
-    final s = stringsOf(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      animationStyle: motionStyleOf(context),
-      builder: (dialog) => AlertDialog(
-        title: Text(s.contentDeleteCard),
-        content: Text(s.contentDeleteCardConfirm),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.contentDeleteCard)),
         ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    var deleted = false;
-    await _run(() async {
-      final ok = await editor.delete(card);
-      if (mounted) deleted = ok;
-    });
-    if (deleted && mounted) widget.onDeleted?.call(card);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = stringsOf(context), c = editor.source;
-    final details = <Widget>[
-      Text(c?.content?.provenance.method.isNotEmpty == true ? c!.content!.provenance.method : s.contentUnknown),
-      Text(s.contentClaims),
-      if (c?.content?.observedGeneration != null) Text(s.contentServerGeneration(c!.content!.observedGeneration!)),
-      if (c?.content?.provenance.sourceGenerationClaim != null)
-        Text(s.contentImportedGeneration(c!.content!.provenance.sourceGenerationClaim!)),
-      TextField(
-        controller: sources,
-        readOnly: !widget.canEdit,
-        maxLines: 3,
-        decoration: InputDecoration(labelText: s.contentProvenance),
-      ),
-      TextField(
-        controller: attribution,
-        readOnly: !widget.canEdit,
-        decoration: InputDecoration(labelText: s.contentAttribution),
-      ),
-      TextField(
-        controller: rights,
-        readOnly: !widget.canEdit,
-        decoration: InputDecoration(labelText: s.contentRights),
-      ),
-    ];
-    final fields = <Widget>[
-      if (busy) const LinearProgressIndicator(),
-      if (message != null)
         Semantics(
           liveRegion: true,
-          child: Text(switch (message!) {
-            _ContentNotice.saved => s.contentSaved,
-            _ContentNotice.savedNext => s.contentSavedNext,
-            _ContentNotice.reportSent => s.contentReportSent,
-          }, key: const ValueKey('content-result')),
+          child: Text(
+            [
+              s.contentPasteFound(count),
+              if (wordList.skipped > 0) s.contentPasteSkipped(wordList.skipped),
+              if (count > limit)
+                s.contentPasteTooMany(limit)
+              else if (count > wordListMaxCards)
+                s.contentPasteSplit((count / wordListMaxCards).ceil(), wordListMaxCards),
+            ].join(' '),
+            style: variant,
+          ),
         ),
-      if (failure != null || editor.error != null)
-        Semantics(liveRegion: true, child: Text(editor.current == null ? s.contentError : s.contentConflict)),
-      if (editor.current case final current?) ...[
-        SelectableText(
-          '${s.communityVersion(current.revision)}\n${current.front.title}\n${current.front.primaryText}\n${current.back.title}\n${current.back.primaryText}',
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        if (entries.isNotEmpty)
+          SectionCard.rows(
+            title: s.contentPastePreview,
+            children: [
+              for (final entry in entries.take(twoWay ? 6 : 5))
+                SettingRow(title: entry.front, hint: entry.back, hintLines: 1),
+            ],
+          ),
+        _titleField(s),
+        LanguageField(controller: language),
+        SectionCard.rows(
           children: [
-            TextButton(
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-              ),
-              onPressed: busy
-                  ? null
-                  : () {
-                      setState(() {
-                        editor.reload();
-                        _sync();
-                        final p = editor.source?.content?.provenance;
-                        sources.text = p?.sources.join('\n') ?? '';
-                        attribution.text = p?.attribution ?? '';
-                        rights.text = p?.rights ?? '';
-                        resolving = null;
-                      });
-                    },
-              child: Text(s.contentReload),
-            ),
-            TextButton(
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-              ),
-              onPressed: busy ? null : () => setState(editor.reapply),
-              child: Text(s.contentReapply),
+            SettingSwitch(
+              key: const ValueKey('list-two-way'),
+              title: s.contentTwoWay,
+              hint: s.contentTwoWayHint,
+              value: twoWay,
+              onChanged: busy ? null : (value) => setState(() => twoWay = value),
             ),
           ],
         ),
       ],
-      if (c != null) Text('${c.published ? s.contentPublished : s.contentDraft} · ${s.communityVersion(c.revision)}'),
-      if (editor.rich) Text(s.contentRich),
-      for (final (field, label, body) in [
-        (front, s.contentFront, false),
-        (frontBody, s.contentFrontBody, true),
-        (back, s.contentBack, false),
-        (backBody, s.contentBackBody, true),
-      ])
-        TextField(
-          // 上方出现提示时位置会移动；按输入内容固定，才不会丢失焦点。
-          key: ObjectKey(field),
-          controller: field,
-          focusNode: field == front ? frontFocus : null,
-          readOnly: !widget.canEdit || (editor.rich && body),
-          textInputAction: body ? TextInputAction.newline : TextInputAction.next,
-          minLines: 1,
-          maxLines: body ? 5 : 2,
-          maxLength: body ? 8000 : 200,
-          // 快写满时才显示字数。
-          buildCounter: (_, {required currentLength, required isFocused, required maxLength}) =>
-              currentLength < maxLength! * 0.8 ? null : Text('$currentLength/$maxLength'),
-          decoration: InputDecoration(labelText: label),
-        ),
-      if (widget.canEdit && !editor.rich && (c == null || twoWay))
-        SwitchListTile(
-          key: const ValueKey('card-two-way'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(s.contentTwoWay),
-          subtitle: Text(s.contentTwoWayHint),
-          value: twoWay,
-          onChanged: busy ? null : (value) => setState(() => twoWay = value),
-        ),
-      if (resolving != null) Text('${s.contentCorrecting}: $resolving'),
-      if (widget.canEdit)
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              key: const ValueKey('save-publish'),
-              onPressed: busy ? null : () => _save(true),
-              child: Text(s.contentSavePublish),
-            ),
-            if (c == null)
-              FilledButton.tonal(
-                style: ReadingLayout.buttonStyle,
-                key: const ValueKey('save-another'),
-                onPressed: busy ? null : () => _save(true, another: true),
-                child: Text(s.contentSaveAnother),
-              ),
-            TextButton(
-              style: ReadingLayout.buttonStyle,
-              key: const ValueKey('save-draft'),
-              onPressed: busy ? null : () => _save(false),
-              child: Text(s.contentSaveDraft),
-            ),
-          ],
-        ),
-      if (widget.canEdit && c != null && c.published)
-        OutlinedButton(
-          style: const ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-          ),
-          onPressed: busy
-              ? null
-              : () => _run(() async {
-                  final result = await widget.repository.publish(c, false);
-                  if (mounted) {
-                    editor.source = result;
-                    message = _ContentNotice.saved;
-                  }
-                }),
-          child: Text(s.contentWithdraw),
-        ),
-      if (widget.canEdit && c != null && widget.onDeleted != null)
-        OutlinedButton(
-          key: const ValueKey('delete-card'),
-          style: const ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-          ),
-          onPressed: busy ? null : () => _delete(c),
-          child: Text(s.contentDeleteCard),
-        ),
-      ExpansionTile(
-        key: const ValueKey('card-details'),
-        title: Text(s.contentOrigin),
-        tilePadding: EdgeInsets.zero,
-        initiallyExpanded: !widget.canEdit,
-        maintainState: true,
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        children: [for (final item in details) Padding(padding: const EdgeInsets.only(bottom: 16), child: item)],
-      ),
-      if (c != null) ...[
-        TextField(
-          controller: reportText,
-          maxLines: 3,
-          decoration: InputDecoration(labelText: s.contentReportText),
-        ),
-        OutlinedButton(
-          style: const ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-          ),
-          onPressed: busy
-              ? null
-              : () => _run(() async {
-                  await widget.repository.report(c, reportText.text, _sources);
-                  if (mounted) {
-                    reportText.clear();
-                    message = _ContentNotice.reportSent;
-                  }
-                }),
-          child: Text(s.contentReport),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton(
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-              ),
-              onPressed: busy
-                  ? null
-                  : () => _run(() async {
-                      final result = await widget.repository.reports(c.id);
-                      if (mounted) {
-                        reports = result;
-                        reportsHaveMore = result.length == 50;
-                      }
-                    }),
-              child: Text(s.contentReports),
-            ),
-            if (widget.canEdit)
-              OutlinedButton(
-                style: const ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-                ),
-                onPressed: busy
-                    ? null
-                    : () => _run(() async {
-                        final result = await widget.repository.revisions(c.id);
-                        if (mounted) {
-                          history = result;
-                          historyHasMore = result.length == 50;
-                        }
-                      }),
-                child: Text(s.contentHistory),
-              ),
-          ],
-        ),
-        for (final report in reports)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${s.communityVersion(report.observedRevision)}: ${report.text}'),
-                  if (!report.evidenceAvailable) Text(s.contentEvidenceMissing),
-                  if (report.correctedRevision != null) Text('${s.contentCorrected} ${report.correctedRevision}'),
-                  if (widget.canEdit && report.correctedRevision == null)
-                    TextButton(
-                      style: const ButtonStyle(
-                        minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-                      ),
-                      onPressed: busy ? null : () => setState(() => resolving = report.id),
-                      child: Text(s.contentCorrect),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        if (reportsHaveMore)
-          TextButton(
-            style: const ButtonStyle(
-              minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-            ),
-            key: const ValueKey('reports-more'),
-            onPressed: busy
-                ? null
-                : () => _run(() async {
-                    final result = await widget.repository.reports(c.id, offset: reports.length);
-                    if (mounted) {
-                      reports = [...reports, ...result];
-                      reportsHaveMore = result.length == 50;
-                    }
-                  }),
-            child: Text(s.contentMore),
-          ),
-        for (final revision in history)
-          SelectableText(
-            '${s.communityVersion(revision.revision)}\n${revision.card.front.title}\n${revision.card.front.primaryText}\n${revision.card.back.title}\n${revision.card.back.primaryText}',
-          ),
-        if (historyHasMore)
-          TextButton(
-            style: const ButtonStyle(
-              minimumSize: WidgetStatePropertyAll(Size(ReadingLayout.touchTarget, ReadingLayout.touchTarget)),
-            ),
-            key: const ValueKey('history-more'),
-            onPressed: busy
-                ? null
-                : () => _run(() async {
-                    final result = await widget.repository.revisions(c.id, before: history.last.revision);
-                    if (mounted) {
-                      history = [...history, ...result];
-                      historyHasMore = result.length == 50;
-                    }
-                  }),
-            child: Text(s.contentMore),
-          ),
-      ],
-    ];
-    return SafeArea(
-      child: ScreenList(
-        padding: const EdgeInsets.all(20),
-        children: [
-          for (final field in fields)
-            Padding(key: _itemKey(field), padding: const EdgeInsets.only(bottom: 16), child: field),
-        ],
-      ),
     );
   }
+
+  Widget _agentPage(AppLocalizations s) => FormPage(
+    title: s.contentAgent,
+    leading: _leading,
+    children: [
+      Text(s.contentAgentHint(s.brand)),
+      if (widget.session.user != null)
+        SectionCard.rows(
+          children: [
+            SettingRow(
+              key: const ValueKey('content-mcp-help'),
+              icon: Icons.hub_outlined,
+              title: s.mcpHelpTitle,
+              hint: s.mcpHelpEntryHint,
+              onTap: () => openPage(context, McpHelpScreen(session: widget.session)),
+            ),
+          ],
+        ),
+      SectionCard.rows(
+        children: [
+          ExpansionTile(
+            key: const ValueKey('agent-steps'),
+            title: Text(s.contentAgentSteps),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            maintainState: true,
+            children: [SelectableText(s.contentAgentRecipe)],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// 内层导航的一页；内容变化时由外层重建，过渡与其他页面一致。
+class _StepPage extends Page<void> {
+  const _StepPage({super.key, super.name, required this.reduceMotion, required this.child});
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _StepRoute(this);
+}
+
+class _StepRoute extends PageRoute<void> with MaterialRouteTransitionMixin<void> {
+  _StepRoute(_StepPage page) : super(settings: page);
+
+  _StepPage get _page => settings as _StepPage;
+
+  @override
+  Widget buildContent(BuildContext context) => _page.child;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Duration get transitionDuration => _page.reduceMotion ? Duration.zero : super.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => _page.reduceMotion ? Duration.zero : super.reverseTransitionDuration;
 }

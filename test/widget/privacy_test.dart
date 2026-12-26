@@ -8,7 +8,9 @@ import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
+import 'package:memoswish/presentation/diagnostics/diagnostic_controller.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/setting_row.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/privacy/privacy_screen.dart';
 import 'package:memoswish/presentation/providers.dart';
@@ -151,6 +153,154 @@ Future<void> show(WidgetTester tester, ProviderContainer container, Widget child
 final testZh = lookupAppLocalizations(const Locale('zh'));
 
 void main() {
+  group('after the sign-in is renewed in place', () {
+    late PrivacyNetwork network;
+    late ProviderContainer container;
+    final seen = <StudyAccess>[];
+    setUp(() async {
+      network = PrivacyNetwork()..records = eligible();
+      container = containerFor(network);
+      addTearDown(container.dispose);
+      seen.clear();
+      container.listen(studyAccessProvider, (_, next) => seen.add(next));
+      await container.read(privacyControllerProvider.future);
+      await container.pump();
+      expect(container.read(studyAccessProvider), StudyAccess.confirmed);
+      seen.clear();
+    });
+
+    Future<void> renew() async {
+      container.read(sessionRenewalsProvider.notifier).renewed();
+      await container.pump();
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+    }
+
+    test('unchanged consent keeps study open without a loading state', () async {
+      final session = container.read(sessionProvider);
+      await renew();
+      expect(network.stateReads, 2);
+      expect(seen, isEmpty);
+      expect(container.read(sessionProvider), same(session));
+    });
+
+    test('consent withdrawn on another device closes study', () async {
+      network.records = PrivacyState(
+        revision: 4,
+        accountRecords: [
+          record('notice', 'n1', decision: false),
+          record('terms', 't1'),
+          record('age', 'n1', value: 'region-a'),
+        ],
+      );
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.decision);
+      expect(seen, isNot(contains(StudyAccess.checking)));
+    });
+
+    test('new terms on the server ask for consent again', () async {
+      network.deploymentPolicy = const PrivacyPolicy(
+        hosted: true,
+        noticeVersion: 'n1',
+        termsVersion: 't2',
+        allowedRegions: ['region-a'],
+      );
+      await renew();
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.decision);
+    });
+
+    test('a lost connection keeps the last answer and a refusal does not', () async {
+      network.stateFailure = const NetworkException('Offline');
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.confirmed);
+      network.stateFailure = const ApiException(statusCode: 403, code: 'forbidden', message: 'No');
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.unavailable);
+    });
+
+    test('a renewal reads again what could not be read before', () async {
+      network.stateFailure = const ApiException(statusCode: 503, code: 'unavailable', message: 'Down');
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.unavailable);
+      network.stateFailure = null;
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.confirmed);
+
+      network.policyFailure = const NetworkException('Offline');
+      container.invalidate(publicPrivacyPolicyProvider);
+      await renew();
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.offline);
+      network.policyFailure = null;
+      await renew();
+      await renew();
+      expect(container.read(studyAccessProvider), StudyAccess.confirmed);
+    });
+
+    test('diagnostics follow consent withdrawn on another device', () async {
+      network.deploymentPolicy = const PrivacyPolicy(
+        hosted: true,
+        noticeVersion: 'n1',
+        termsVersion: 't1',
+        allowedRegions: ['region-a'],
+        purposeVersions: {'diagnostics': 'd1'},
+      );
+      network.records = eligible(purposes: [record('diagnostics', 'd1')]);
+      container.invalidate(publicPrivacyPolicyProvider);
+      final status = container.listen(diagnosticControllerProvider, (_, _) {});
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await Future<void>.delayed(Duration.zero);
+          await container.pump();
+        }
+      }
+
+      await settle();
+      expect(status.read().granted, isTrue);
+      final granted = status.read();
+      await renew();
+      await settle();
+      expect(status.read(), same(granted));
+      network.records = PrivacyState(
+        revision: 4,
+        accountRecords: network.records.accountRecords,
+        purposeRecords: [record('diagnostics', 'd1', decision: false)],
+      );
+      await renew();
+      await settle();
+      expect(status.read().granted, isFalse);
+    });
+
+    test('a self-hosted server that changes what diagnostics collect asks again', () async {
+      PrivacyPolicy selfHosted(String version) => PrivacyPolicy(
+        noticeVersion: 'n1',
+        termsVersion: 't1',
+        allowedRegions: const ['region-a'],
+        purposeVersions: {'diagnostics': version},
+      );
+      network
+        ..deploymentPolicy = selfHosted('d1')
+        ..records = eligible(purposes: [record('diagnostics', 'd1')]);
+      container.invalidate(publicPrivacyPolicyProvider);
+      final status = container.listen(diagnosticControllerProvider, (_, _) {});
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await Future<void>.delayed(Duration.zero);
+          await container.pump();
+        }
+      }
+
+      await settle();
+      expect(status.read().granted, isTrue);
+      network.deploymentPolicy = selfHosted('d2');
+      await renew();
+      await settle();
+      expect(status.read().policy!.purposeVersions['diagnostics'], 'd2');
+      expect(status.read().granted, isFalse);
+    });
+  });
+
   test('missing, stale, denied and unsupported age evidence never opens hosted route', () {
     expect(const PrivacyView(policy, PrivacyState()).eligible, false);
     expect(PrivacyView(policy, eligible()).eligible, true);
@@ -223,15 +373,28 @@ void main() {
     expect(urls.single.toString(), policy.privacyUrl);
   });
   testWidgets('hosted gate keeps unknown users outside feed and preserves rights and demo exit', (tester) async {
-    final c = containerFor(PrivacyNetwork());
+    final network = PrivacyNetwork();
+    final c = containerFor(network);
     addTearDown(c.dispose);
     await show(tester, c, const PrivacyGate(child: Text('private feed')));
     await tester.pumpAndSettle();
     expect(find.text('private feed'), findsNothing);
-    expect(find.text(testZh.privacyRouteBlocked), findsOneWidget);
+    expect(find.textContaining(testZh.privacyRouteBlocked), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('privacy-account-rights')), 250);
     expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
     expect(find.byKey(const ValueKey('privacy-logout')), findsOneWidget);
+
+    // 保存失败后仍挡在这一页，账号与退出不能跟着消失。
+    network.failure = const NetworkException('offline');
+    final save = find.byKey(const ValueKey('privacy-age-save'));
+    await tester.scrollUntilVisible(save, -250);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(network.updates, isNotEmpty);
+    expect(c.read(studyAccessProvider), StudyAccess.offline);
+    expect(find.text('private feed'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('privacy-logout')), 250);
+    expect(find.byKey(const ValueKey('privacy-account-rights')), findsOneWidget);
   });
   testWidgets('non-hosted public policy does not start an account command or private state read', (tester) async {
     final network = PrivacyNetwork()..deploymentPolicy = const PrivacyPolicy();
@@ -321,8 +484,8 @@ void main() {
     final ai = find.byKey(const ValueKey('privacy-purpose-external_ai'));
     final tts = find.byKey(const ValueKey('privacy-purpose-external_tts'));
     await tester.scrollUntilVisible(tts, 250);
-    expect(tester.widget<SwitchListTile>(ai).value, true);
-    expect(tester.widget<SwitchListTile>(tts).value, false);
+    expect(tester.widget<SettingSwitch>(ai).value, true);
+    expect(tester.widget<SettingSwitch>(tts).value, false);
     await tester.ensureVisible(ai);
     await tester.tap(ai);
     await tester.pumpAndSettle();
@@ -393,7 +556,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('privacy-reload')));
       await tester.tap(find.byKey(const ValueKey('privacy-reload')));
       await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(ai).value, false);
+      expect(tester.widget<SettingSwitch>(ai).value, false);
     });
   }
   test('in-flight update serializes switching; A response cannot mutate B state', () async {

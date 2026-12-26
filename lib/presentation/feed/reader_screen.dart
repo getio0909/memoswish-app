@@ -62,6 +62,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final examples = !_plain && shellExamples(card.back).isNotEmpty;
     final toggle = SwitchListTile(
       title: Text(s.plainSource),
+      // 与下方正文同一左缘。
+      contentPadding: EdgeInsets.zero,
       value: _plain,
       onChanged: (value) => setState(() => _plain = value),
     );

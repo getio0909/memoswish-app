@@ -49,14 +49,14 @@ void main() {
       );
       await tester.pumpWidget(app(const Locale('en')));
       await tester.pumpAndSettle();
-      expect(find.text('Password and email verification'), findsOneWidget);
+      expect(find.text('Forgot password'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('password-email')), 'retained@example.invalid');
-      expect(find.bySemanticsLabel('Send verification email'), findsOneWidget);
+      expect(find.bySemanticsLabel('Send me a code'), findsOneWidget);
       await tester.pumpWidget(app(const Locale('zh')));
       await tester.pumpAndSettle();
-      expect(find.text('密码与邮箱验证'), findsOneWidget);
+      expect(find.text('忘记密码'), findsOneWidget);
       expect(find.text('retained@example.invalid'), findsOneWidget);
-      expect(find.bySemanticsLabel('发送验证邮件'), findsOneWidget);
+      expect(find.bySemanticsLabel('发送验证码'), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       semantics.dispose();
@@ -97,11 +97,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.enterText(find.byKey(const ValueKey('password-current')), 'password-sentinel');
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('password-verify-send')),
       150,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('password-verify-send')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('password-verify-send')));
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
@@ -113,20 +116,25 @@ void main() {
       150,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('password-verify-send')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('password-verify-send')));
     await tester.pumpAndSettle();
     expect(requests, [false, true]);
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('password-code')),
+      find.byKey(const ValueKey('password-verify-code')),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.enterText(find.byKey(const ValueKey('password-code')), 'token-sentinel');
+    await tester.enterText(find.byKey(const ValueKey('password-verify-code')), 'token-sentinel');
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('password-verify-confirm')),
       150,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('password-verify-confirm')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('password-verify-confirm')));
     await tester.pumpAndSettle();
     final notice = tester.widget<Text>(find.byKey(const ValueKey('password-notice')));

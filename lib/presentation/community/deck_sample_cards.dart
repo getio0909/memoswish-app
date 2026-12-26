@@ -90,15 +90,11 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
                 child: Text('${_index + 1} / $count', style: theme.textTheme.bodySmall),
               ),
               if (widget.onReport case final report?)
-                PopupMenuButton<int>(
-                  tooltip: s.cardMoreActions,
-                  enabled: widget.reportEnabled,
-                  style: ReadingLayout.buttonStyle,
-                  icon: const Icon(Icons.more_horiz),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: _index, height: ReadingLayout.touchTarget, child: Text(s.cardReportAction)),
-                  ],
-                  onSelected: report,
+                IconButton(
+                  key: const ValueKey('deck-sample-report'),
+                  tooltip: s.cardReportAction,
+                  onPressed: widget.reportEnabled ? () => report(_index) : null,
+                  icon: const Icon(Icons.flag_outlined, size: 20),
                 ),
             ],
           ),
@@ -127,10 +123,7 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
                     key: ValueKey((index, back)),
                     primary: false,
                     physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ReadingLayout.faceInset,
-                      vertical: ReadingLayout.gap,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset, vertical: 12),
                     child: PublicStudyFace(card: card, back: back),
                   );
                   return ExcludeSemantics(
@@ -171,6 +164,11 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
               const SizedBox(width: ReadingLayout.gap),
               StudyActionButton(label: s.nextCard, icon: Icons.arrow_forward, onPressed: next),
             ],
+          ),
+          Text(
+            s.previewPracticeOnly,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
           ),
         ],
       ),

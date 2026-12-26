@@ -6,7 +6,12 @@ import '../../data/ai/byo_ai_service.dart';
 import '../accessibility/motion.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
-import '../layout/reading_layout.dart';
+import '../layout/app_sheet.dart';
+import '../layout/confirm.dart';
+import '../layout/form_page.dart';
+import '../layout/labeled_field.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import 'ai_providers.dart';
 
 String byoAiError(AppLocalizations s, Object? error) => switch (error) {
@@ -23,13 +28,10 @@ class AiSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = stringsOf(context);
     final state = ref.watch(byoAiSettingsProvider);
-    return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.byoAiTitle),
-      body: state.when(
-        data: (initial) => _AiSettingsForm(initial: initial),
-        error: (_, _) => const _AiSettingsForm(initial: ByoAiSettings(), readFailed: true),
-        loading: () => const Center(child: CircularProgressIndicator()),
-      ),
+    return state.when(
+      data: (initial) => _AiSettingsForm(initial: initial),
+      error: (_, _) => const _AiSettingsForm(initial: ByoAiSettings(), readFailed: true),
+      loading: () => FormPage(title: s.byoAiTitle, busy: true, children: const []),
     );
   }
 }
@@ -65,7 +67,9 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
   late bool _enabled = widget.initial.enabled;
   String? _approvedOrigin;
   _SettingsAction? _busy;
-  _SettingsAction? _success;
+
+  /// 正在等用户回答，进度条先停下。
+  bool _asking = false;
   Object? _error;
 
   @override
@@ -102,59 +106,26 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
 
   Future<bool> _approve(ByoAiEndpoint endpoint) async {
     if (_approvedOrigin == endpoint.origin || (widget.initial.consented && _sameOrigin(endpoint))) return true;
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      sheetAnimationStyle: motionStyleOf(context),
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (context) {
-        final s = stringsOf(context);
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              spacing: 12,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(s.byoAiConsentTitle, style: Theme.of(context).textTheme.titleLarge),
-                ),
-                Text(endpoint.origin),
-                Text(s.byoAiConsentText),
-                if (endpoint.cleartext) Text(s.byoAiCleartextWarning),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    TextButton(
-                      style: ReadingLayout.buttonStyle,
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(s.cancelAction),
-                    ),
-                    FilledButton(
-                      style: ReadingLayout.buttonStyle,
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(s.byoAiAgree),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    setState(() => _asking = true);
+    final approved = await confirmAction(
+      context,
+      title: (s) => s.byoAiConsentTitle,
+      message: (s) =>
+          [endpoint.origin, s.byoAiConsentText, if (endpoint.cleartext) s.byoAiCleartextWarning].join('\n\n'),
+      action: (s) => s.byoAiAgree,
+      danger: false,
     );
-    if (result == true && mounted) _approvedOrigin = endpoint.origin;
-    return result == true;
+    if (mounted) {
+      setState(() => _asking = false);
+      if (approved) _approvedOrigin = endpoint.origin;
+    }
+    return approved;
   }
 
   Future<void> _perform(_SettingsAction action) async {
     if (_busy != null) return;
     setState(() {
       _busy = action;
-      _success = null;
       _error = null;
       _lastFailureWasModelList = false;
     });
@@ -195,8 +166,11 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
                 current: () => mounted,
               );
               if (!mounted) return;
+              setState(() => _asking = true);
               final selected = await _selectModel(models);
-              if (mounted && selected != null) _model.text = selected;
+              if (!mounted) return;
+              setState(() => _asking = false);
+              if (selected != null) _model.text = selected;
             case _SettingsAction.test:
               await service.testConnection(
                 endpoint,
@@ -215,7 +189,21 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
         _key.clear();
         ref.invalidate(byoAiSettingsProvider);
       }
-      setState(() => _success = action);
+      if (action != _SettingsAction.models) {
+        ScaffoldMessenger.of(context).showMotionSnackBar(
+          SnackBar(
+            content: LocalizedText(
+              (s) => switch (action) {
+                _SettingsAction.test => s.byoAiConnected,
+                _SettingsAction.delete => s.byoAiDeleted,
+                _SettingsAction.withdraw => s.byoAiWithdrawn,
+                _ => s.byoAiSaved,
+              },
+            ),
+          ),
+          tone: MessageTone.success,
+        );
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(() {
@@ -230,16 +218,23 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
     }
   }
 
-  Future<String?> _selectModel(List<String> models) => showDialog<String>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: Text(stringsOf(context).byoAiModel),
-      children: [
-        for (final model in models)
-          ListTile(minTileHeight: 48, title: Text(model), onTap: () => Navigator.pop(context, model)),
-      ],
-    ),
-  );
+  Future<String?> _selectModel(List<String> models) async => (await showChoiceSheet<String>(
+    context,
+    title: stringsOf(context).byoAiModel,
+    selected: _model.text.trim(),
+    options: [for (final model in models) SheetOption(model, model)],
+  ))?.value;
+
+  Future<void> _delete() async {
+    final confirmed = await confirmAction(
+      context,
+      title: (s) => s.byoAiDeleteTitle,
+      message: (s) => s.byoAiDeleteMessage,
+      action: (s) => s.byoAiDelete,
+      actionKey: const ValueKey('byo-ai-delete-confirm'),
+    );
+    if (confirmed && mounted) await _perform(_SettingsAction.delete);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,141 +242,126 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
     final theme = Theme.of(context);
     final idle = _busy == null;
     final editable = idle && !widget.readFailed;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final keyField = LabeledField(
+      label: s.byoAiKey,
+      helper: s.byoAiKeyHint,
+      child: IgnorePointer(
+        ignoring: !editable,
+        child: _keyGestures.buildGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          child: ListenableBuilder(
+            key: const ValueKey('byo-ai-key'),
+            listenable: _keyFocus,
+            builder: (context, child) => InputDecorator(
+              isEmpty: _key.text.isEmpty,
+              isFocused: _keyFocus.hasFocus,
+              decoration: InputDecoration(enabled: editable, hintText: widget.initial.hasKey ? s.byoAiKeySaved : null),
+              child: child,
+            ),
+            child: ExcludeFocus(
+              excluding: !editable,
+              child: _ApiKeyEditableText(
+                key: editableTextKey,
+                controller: _key,
+                focusNode: _keyFocus,
+                readOnly: !editable,
+                style: theme.textTheme.bodyLarge!,
+                cursorColor: theme.colorScheme.primary,
+                backgroundCursorColor: theme.colorScheme.onSurfaceVariant,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return FormPage(
+      title: s.byoAiTitle,
+      busy: !idle && !_asking,
+      error: _error == null && !widget.readFailed
+          ? null
+          : idle && _error != null && _canProbe && _lastFailureWasModelList
+          ? s.byoAiModelsUnavailable
+          : byoAiError(s, _error ?? ByoAiFailure.storage),
+      primary: FilledButton(
+        onPressed: editable ? () => _perform(_SettingsAction.save) : null,
+        child: Text(s.byoAiSave),
+      ),
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(s.byoAiEnable),
-          subtitle: Text(s.byoAiSettingsHint),
-          value: _enabled,
-          onChanged: editable ? (value) => setState(() => _enabled = value) : null,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('byo-ai-base'),
-          controller: _base,
-          enabled: editable,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(labelText: s.byoAiBase, border: const OutlineInputBorder()),
-          onChanged: (_) => setState(() => _approvedOrigin = null),
-        ),
-        const SizedBox(height: 12),
-        IgnorePointer(
-          ignoring: !editable,
-          child: _keyGestures.buildGestureDetector(
-            behavior: HitTestBehavior.translucent,
-            child: ListenableBuilder(
-              key: const ValueKey('byo-ai-key'),
-              listenable: _keyFocus,
-              builder: (context, child) => InputDecorator(
-                isEmpty: _key.text.isEmpty,
-                isFocused: _keyFocus.hasFocus,
-                decoration: InputDecoration(
-                  enabled: editable,
-                  label: ExcludeSemantics(child: Text(s.byoAiKey)),
-                  hintText: widget.initial.hasKey ? s.byoAiKeySaved : null,
-                  border: const OutlineInputBorder(),
-                ),
-                child: child,
-              ),
-              child: ExcludeFocus(
-                excluding: !editable,
-                child: Semantics(
-                  label: s.byoAiKey,
-                  child: _ApiKeyEditableText(
-                    key: editableTextKey,
-                    controller: _key,
-                    focusNode: _keyFocus,
-                    readOnly: !editable,
-                    style: theme.textTheme.bodyLarge!,
-                    cursorColor: theme.colorScheme.primary,
-                    backgroundCursorColor: theme.colorScheme.onSurfaceVariant,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('byo-ai-model'),
-          controller: _model,
-          enabled: editable,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(labelText: s.byoAiModel, border: const OutlineInputBorder()),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('byo-ai-cap'),
-          controller: _cap,
-          enabled: editable,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: s.byoAiDailyCap,
-            helperText: s.byoAiCapHint,
-            helperMaxLines: 3,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Text(s.byoAiSettingsHint),
+        SectionCard.rows(
           children: [
-            OutlinedButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: editable && _canProbe ? () => _perform(_SettingsAction.models) : null,
-              child: Text(s.byoAiFetchModels),
-            ),
-            OutlinedButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: editable && _canProbe ? () => _perform(_SettingsAction.test) : null,
-              child: Text(s.byoAiTest),
-            ),
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: editable ? () => _perform(_SettingsAction.save) : null,
-              child: Text(s.byoAiSave),
+            SettingSwitch(
+              icon: Icons.auto_awesome_outlined,
+              title: s.byoAiEnable,
+              value: _enabled,
+              onChanged: editable ? (value) => setState(() => _enabled = value) : null,
             ),
           ],
         ),
-        if (widget.initial.consented)
-          TextButton(
-            style: ReadingLayout.buttonStyle,
-            onPressed: idle ? () => _perform(_SettingsAction.withdraw) : null,
-            child: Text(s.byoAiWithdraw),
-          ),
-        if (widget.initial.hasKey || widget.readFailed)
-          TextButton(
-            style: ReadingLayout.buttonStyle,
-            onPressed: idle ? () => _perform(_SettingsAction.delete) : null,
-            child: Text(s.byoAiDelete),
-          ),
-        if (_busy != null) Semantics(liveRegion: true, child: Text(s.loading)),
-        if (_error != null || widget.readFailed)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _busy == null && _error != null && _canProbe && _lastFailureWasModelList
-                  ? s.byoAiModelsUnavailable
-                  : byoAiError(s, _error ?? ByoAiFailure.storage),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+        SectionCard(
+          title: s.byoAiProvider,
+          padding: const EdgeInsets.all(16),
+          spacing: 16,
+          children: [
+            LabeledField(
+              label: s.byoAiBase,
+              helper: s.byoAiBaseHint,
+              child: TextField(
+                key: const ValueKey('byo-ai-base'),
+                controller: _base,
+                enabled: editable,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                enableSuggestions: false,
+                onChanged: (_) => setState(() => _approvedOrigin = null),
+              ),
             ),
-          ),
-        if (_success case final action? when action != _SettingsAction.models)
-          Semantics(
-            liveRegion: true,
-            child: Text(switch (action) {
-              _SettingsAction.test => s.byoAiConnected,
-              _SettingsAction.delete => s.byoAiDeleted,
-              _SettingsAction.withdraw => s.byoAiWithdrawn,
-              _ => s.byoAiSaved,
-            }),
+            keyField,
+            LabeledField(
+              label: s.byoAiModel,
+              child: TextField(
+                key: const ValueKey('byo-ai-model'),
+                controller: _model,
+                enabled: editable,
+                autocorrect: false,
+                enableSuggestions: false,
+              ),
+            ),
+            OutlinedButton(
+              onPressed: editable && _canProbe ? () => _perform(_SettingsAction.models) : null,
+              child: Text(s.byoAiFetchModels),
+            ),
+            LabeledField(
+              label: s.byoAiDailyCap,
+              helper: s.byoAiCapHint,
+              child: TextField(
+                key: const ValueKey('byo-ai-cap'),
+                controller: _cap,
+                enabled: editable,
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            OutlinedButton(
+              onPressed: editable && _canProbe ? () => _perform(_SettingsAction.test) : null,
+              child: Text(s.byoAiTest),
+            ),
+          ],
+        ),
+        if (widget.initial.consented || widget.initial.hasKey || widget.readFailed)
+          SectionCard.rows(
+            children: [
+              if (widget.initial.consented)
+                SettingRow(
+                  title: s.byoAiWithdraw,
+                  hint: s.byoAiWithdrawHint,
+                  enabled: idle,
+                  trailing: const SizedBox.shrink(),
+                  onTap: () => _perform(_SettingsAction.withdraw),
+                ),
+              if (widget.initial.hasKey || widget.readFailed)
+                SettingRow(title: s.byoAiDelete, danger: true, enabled: idle, onTap: _delete),
+            ],
           ),
       ],
     );

@@ -375,7 +375,7 @@ void main() {
       expect(tester.widget<EditableText>(input).obscureText, isTrue);
       final fetch = find.widgetWithText(OutlinedButton, s.byoAiFetchModels);
       await tap(tester, fetch);
-      expect(find.text(s.byoAiCleartextWarning), findsOneWidget);
+      expect(find.textContaining(s.byoAiCleartextWarning), findsOneWidget);
       expect(calls, isEmpty);
       await tap(tester, find.text(s.byoAiAgree));
       await tap(tester, find.text('list-model'));
@@ -399,12 +399,16 @@ void main() {
       tester.testTextInput.enterText(key);
       await tap(tester, find.text(s.byoAiTest));
       expect(find.text(s.byoAiConsentTitle), findsOneWidget);
-      expect(find.text(s.byoAiCleartextWarning), findsNothing);
+      expect(find.textContaining(s.byoAiCleartextWarning), findsNothing);
       expect(calls, hasLength(3));
       await tap(tester, find.text(s.cancelAction));
       await tap(tester, find.text(s.byoAiWithdraw));
+      // 等提示条收起，再点它原来盖住的那一行。
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       expect((await service.settings()).consented, isFalse);
       await tap(tester, find.text(s.byoAiDelete));
+      await tap(tester, find.byKey(const ValueKey('byo-ai-delete-confirm')));
       expect(await vault.read(), isNull);
     });
 

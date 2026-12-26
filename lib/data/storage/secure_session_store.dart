@@ -81,7 +81,27 @@ class SecureSessionStore extends PrefsSessionStore {
     if (legacy != null && !await prefs.remove(PrefsKeys.session)) {
       throw StateError('Could not remove legacy session');
     }
-    _session = restored;
+    _session = restored == null ? null : _withLatestServerInfo(restored);
+  }
+
+  /// 登录时保存的服务器信息会一直沿用；服务器升级后，下次启动改用最近一次读到的版本，新功能不必重新登录才出现。
+  Session _withLatestServerInfo(Session session) {
+    if (session.mode != ConnectionMode.selfHosted) return session;
+    try {
+      final raw = prefs.getString(PrefsKeys.serverInfo);
+      if (raw == null) return session;
+      final saved = asJsonMap(jsonDecode(raw));
+      final info = saved.reqObject('info', ServerInfo.fromJson);
+      final known = session.serverInfo;
+      return saved['url'] == session.baseUrl &&
+              info.protocolMajor == known.protocolMajor &&
+              info.mode == known.mode &&
+              info.opaqueSessions == known.opaqueSessions
+          ? session.withServerInfo(info)
+          : session;
+    } catch (_) {
+      return session;
+    }
   }
 
   @override

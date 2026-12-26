@@ -264,7 +264,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).provenance, isA<Live<FeedPage>>());
     expect(find.text(testZh.offlineModeBadge), findsNothing);
-    expect(find.byTooltip('${testZh.startupSavedCard} · ${testZh.cachedAt(acquired)}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('study-status')), findsNothing);
   });
 
   testWidgets('HTTP error remains visible with cached data available and no fabricated decks', (tester) async {
@@ -697,10 +697,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(testZh.settings));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text(testZh.logout), 300);
-    await tester.ensureVisible(find.text(testZh.logout));
+    await tester.scrollUntilVisible(find.text(testZh.leaveDemo), 300);
+    await tester.ensureVisible(find.text(testZh.leaveDemo));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(testZh.logout));
+    await tester.tap(find.text(testZh.leaveDemo));
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();

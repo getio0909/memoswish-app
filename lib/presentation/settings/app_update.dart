@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config.dart';
 import '../l10n/localization.dart';
+import '../layout/reading_layout.dart';
+import '../layout/setting_row.dart';
 import '../privacy/privacy_controller.dart';
 import 'app_version.dart';
 import 'server_info_provider.dart';
@@ -37,12 +39,16 @@ class AppUpdateTile extends ConsumerWidget {
     final version = ref.watch(appUpdateProvider);
     if (version == null) return const SizedBox.shrink();
     final s = stringsOf(context);
-    return ListTile(
+    return SettingRow(
       key: const ValueKey('app-update'),
-      leading: Icon(Icons.system_update_outlined, color: Theme.of(context).colorScheme.primary),
-      title: Text(s.updateTitle(version)),
-      subtitle: Text(s.updateHint),
-      trailing: const Icon(Icons.open_in_new),
+      leading: Icon(
+        Icons.system_update_outlined,
+        size: ReadingLayout.actionIcon,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      title: s.updateTitle(version),
+      hint: s.updateHint,
+      external: true,
       onTap: () => ref.read(policyLauncherProvider)(Uri.parse(AppConfig.downloadPage)),
     );
   }

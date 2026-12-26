@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/presentation/diagnostics/diagnostic_control.dart';
 import 'package:memoswish/presentation/diagnostics/diagnostic_controller.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/setting_row.dart';
 
 import 'diagnostic_reporter_test.dart' show policy, authority;
 
@@ -39,10 +40,10 @@ void main() {
       expect(find.textContaining(strings.diagnosticDescription), findsOneWidget);
       final control = find.byKey(const ValueKey('diagnostic-consent'));
       expect(
-        tester.getSemantics(control).label,
-        '${strings.diagnosticTitle}\n${strings.diagnosticDescription}\n${strings.diagnosticPolicy}: d1',
+        tester.getSemantics(find.byType(SwitchListTile)).label,
+        '${strings.diagnosticTitle}\n${strings.diagnosticDescription}\n${strings.diagnosticPolicy('d1')}',
       );
-      expect(tester.widget<SwitchListTile>(control).value, true);
+      expect(tester.widget<SettingSwitch>(control).value, true);
       await tester.tap(control);
       expect(controller.selection, false);
       expect(container.read(diagnosticControllerProvider.notifier), same(controller));

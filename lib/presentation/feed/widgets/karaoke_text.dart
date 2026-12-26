@@ -163,7 +163,7 @@ class _KaraokeWord extends StatelessWidget {
         duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 120),
         style: TextStyle(
           fontSize: fontSize,
-          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w700,
           color: color,
           shadows: active ? [Shadow(color: accent.withValues(alpha: 0.6), blurRadius: 12)] : const [],
         ),

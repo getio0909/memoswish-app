@@ -167,7 +167,7 @@ diagnostics = "diagnostics-v1"
     await tester.pumpAndSettle();
     final screen = find.byType(SettingsScreen);
     expect(screen, findsOneWidget);
-    expect(find.descendant(of: screen, matching: find.text(testZh.settingsAbout)), findsOneWidget);
+    expect(find.descendant(of: screen, matching: find.text(testZh.settingsMore)), findsOneWidget);
     final control = find.byKey(const ValueKey('diagnostic-consent'));
     expect(control, findsNothing);
     final advanced = find.text(testZh.settingsAdvanced);
@@ -176,6 +176,7 @@ diagnostics = "diagnostics-v1"
     await tester.pumpAndSettle();
     await tester.ensureVisible(control);
     expect(control.hitTestable(), findsOneWidget);
+    final toggle = find.descendant(of: control, matching: find.byType(SwitchListTile));
     if (lateGrant) {
       // 屏障在真实异步区创建，确保服务端响应可在不绘帧时完成。
       await tester.runAsync(() async {
@@ -187,7 +188,7 @@ diagnostics = "diagnostics-v1"
     if (lateGrant) {
       await tester.runAsync(() => grantReadReached!.future.timeout(const Duration(seconds: 10)));
       await tester.pump();
-      expect(tester.widget<SwitchListTile>(control).onChanged, isNull);
+      expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
       await tester.runAsync(() async {
         final ready = Completer<void>();
         final subscription = container.listen(diagnosticControllerProvider, (_, next) {
@@ -232,8 +233,8 @@ diagnostics = "diagnostics-v1"
       // provider 已就绪，但上一帧仍禁用；旧测试的点击不会发出撤回请求。
       expect(container.read(diagnosticControllerProvider).granted, true);
       expect(container.read(diagnosticControllerProvider).loading, false);
-      expect(tester.widget<SwitchListTile>(control).value, false);
-      expect(tester.widget<SwitchListTile>(control).onChanged, isNull);
+      expect(tester.widget<SwitchListTile>(toggle).value, false);
+      expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
       await tester.runAsync(() => tester.tap(control));
       expect(withdrawals, 0);
       expect(container.read(diagnosticControllerProvider).granted, true);
@@ -241,13 +242,13 @@ diagnostics = "diagnostics-v1"
     }
     // 交互前刷新当前控件；provider 状态不等于已经绘制的 UI 状态。
     await tester.pump();
-    expect(tester.widget<SwitchListTile>(control).value, true);
-    expect(tester.widget<SwitchListTile>(control).onChanged, isNotNull);
+    expect(tester.widget<SwitchListTile>(toggle).value, true);
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNotNull);
     await tester.tap(control);
     expect(container.read(diagnosticControllerProvider).granted, true);
     expect(container.read(diagnosticControllerProvider).loading, true);
     await tester.pump();
-    expect(tester.widget<SwitchListTile>(control).onChanged, isNull);
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
     await until(
       tester,
       () =>

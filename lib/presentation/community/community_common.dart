@@ -13,6 +13,8 @@ import '../accessibility/motion.dart';
 import '../account/mcp_help_screen.dart';
 import '../content/content_screen.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
+import '../layout/confirm.dart';
 import '../providers.dart';
 import 'community_providers.dart';
 import 'fork_diff_screen.dart';
@@ -85,17 +87,12 @@ Future<_AddTarget?> _chooseAddTarget(BuildContext context, ProviderContainer con
   }
   final target = members.length == 1
       ? members.single
-      : await showDialog<MembershipSummary>(
-          context: context,
-          animationStyle: motionStyleOf(context),
-          builder: (ctx) => SimpleDialog(
-            title: Text(s.communityDestination),
-            children: [
-              for (final member in members)
-                SimpleDialogOption(onPressed: () => Navigator.pop(ctx, member), child: Text(member.name)),
-            ],
-          ),
-        );
+      : (await showChoiceSheet<MembershipSummary>(
+          context,
+          title: s.communityDestination,
+          selected: members.where((member) => member.tenantId == session.user?.tenantId).firstOrNull,
+          options: [for (final member in members) SheetOption(member, member.name)],
+        ))?.value;
   if (target == null || !context.mounted || !identical(session, container.read(sessionProvider))) return null;
   final switched = target.tenantId != session.user?.tenantId;
   if (switched) await sessions.selectWorkspace(target.tenantId);
@@ -269,21 +266,12 @@ Future<void> offerCommunityVersion(
     );
     accepted = previewToken != null;
   } else {
-    accepted = await showDialog<bool>(
-      context: context,
-      animationStyle: motionStyleOf(context),
-      builder: (dialog) => AlertDialog(
-        scrollable: true,
-        title: Text(s.catalogUpdateTo(title, command.publicVersion)),
-        content: Text(updateDeckId == null ? s.catalogUpdateCopyHint : s.catalogUpdateHint),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(updateDeckId == null ? s.catalogAddVersion : s.communityUpdateAction),
-          ),
-        ],
-      ),
+    accepted = await confirmAction(
+      context,
+      title: (s) => s.catalogUpdateTo(title, command.publicVersion),
+      message: (s) => updateDeckId == null ? s.catalogUpdateCopyHint : s.catalogUpdateHint,
+      action: (s) => updateDeckId == null ? s.catalogAddVersion : s.communityUpdateAction,
+      danger: false,
     );
   }
   if (accepted != true ||
@@ -326,20 +314,9 @@ Future<void> offerCommunityVersion(
 }
 
 /// 作者撤展前确认；只有明确确认才发送带期望版本的撤展命令。
-Future<bool> confirmCommunityUnpublish(BuildContext context) async {
-  final s = stringsOf(context);
-  return await showDialog<bool>(
-        context: context,
-        animationStyle: motionStyleOf(context),
-        builder: (dialog) => AlertDialog(
-          scrollable: true,
-          title: Text(s.communityUnpublish),
-          content: Text(s.communityUnpublishConfirm),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.cancelAction)),
-            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.communityUnpublish)),
-          ],
-        ),
-      ) ??
-      false;
-}
+Future<bool> confirmCommunityUnpublish(BuildContext context) => confirmAction(
+  context,
+  title: (s) => s.communityUnpublish,
+  message: (s) => s.communityUnpublishConfirm,
+  action: (s) => s.communityUnpublish,
+);

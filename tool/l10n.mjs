@@ -6,7 +6,9 @@ import { spawnSync } from 'node:child_process';
 
 const canonical = (value) => value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])])) : value;
-const placeholderNames = (message) => [...new Set([...message.replace(/'(?:''|[^'])*'/g, '').matchAll(/\{(\w+)(?:\}|,)/g)].map((match) => match[1]))].sort();
+// 紧跟在选择分支名后的单个词是文案，例如 delivered{Synced}；已声明的名称始终算占位符。
+const placeholderNames = (message, declared) => [...new Set([...message.replace(/'(?:''|[^'])*'/g, '').matchAll(/(\w?)\{(\w+)(?:\}|,)/g)]
+  .filter((match) => !match[1] || declared.includes(match[2])).map((match) => match[2]))].sort();
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export function validateNoLegacy(sources) {
@@ -31,7 +33,7 @@ export function validateCatalogs(zh, en) {
       if (typeof catalog[key] !== 'string' || !catalog[key].trim()) throw Error(`Empty translation: ${key}`);
       if (!catalog[`@${key}`]?.description) throw Error(`Missing metadata: ${key}`);
       const placeholders = Object.keys(catalog[`@${key}`].placeholders ?? {}).sort();
-      const used = placeholderNames(catalog[key]);
+      const used = placeholderNames(catalog[key], placeholders);
       if (JSON.stringify(placeholders) !== JSON.stringify(used)) throw Error(`Placeholder usage mismatch: ${key}`);
     }
     if (JSON.stringify(canonical(zh[`@${key}`].placeholders ?? {})) !== JSON.stringify(canonical(en[`@${key}`].placeholders ?? {}))) {

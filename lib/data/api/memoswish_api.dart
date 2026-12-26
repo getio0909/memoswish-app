@@ -3,6 +3,7 @@
 /// 封装服务端注册的 HTTP 端点。
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -72,8 +73,11 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 底层 API dio；独立资产通道由 close 一并关闭。
   Dio get dio => _dio;
 
+  final _closed = Completer<void>();
+
   /// 会话退役同时关闭 API 与独立资产连接，不能遗留旧 bearer 的下载通道。
   void close() {
+    if (!_closed.isCompleted) _closed.complete();
     _dio.close(force: true);
     _assetDio.close(force: true);
   }
@@ -85,6 +89,18 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
 
   /// 仅通知凭据所有者，不能在 HTTP 完成路径等待退役，避免排空死锁。
   void Function()? onUnauthorized;
+
+  /// 会话的访问令牌可能在使用中换新，每次请求都取当前值。
+  String? Function()? currentToken;
+
+  /// 令牌快到期时返回换新的过程，请求等它完成再发出；不需要等待时返回 null。
+  Future<void>? Function()? renewAccess;
+
+  /// 等待换新；会话在此期间退役时立即放弃，避免与退役互相等待。
+  Future<void> _renewed(Future<void> renewal) async {
+    await Future.any([renewal, _closed.future]);
+    if (_closed.isCompleted) throw const RequestException('Session closed');
+  }
 
   /// 请求边界可拒绝已退役或超过兼容截止的凭据，不等待自身排空。
   void Function()? beforeRequest;
@@ -161,6 +177,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   // 调用者逐次创建令牌；方法返回前取消该令牌以释放响应上游。
   Future<void> sendDiagnostic(DiagnosticReport report, CancelToken cancelToken) async {
     try {
+      if (renewAccess?.call() case final renewal?) await _renewed(renewal);
       beforeRequest?.call();
       beforeWorkspaceRequest?.call();
       final response = await _dio.postUri<ResponseBody>(
@@ -179,7 +196,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       await response.data?.stream.listen(null).cancel();
     } on DioException catch (error) {
       if (error.error is CredentialTransportException) throw const CredentialTransportException();
-      if (error.response?.statusCode == 401) onUnauthorized?.call();
+      if (_rejectsCurrentToken(error)) onUnauthorized?.call();
       throw const RequestException('Diagnostic delivery failed');
     } catch (_) {
       throw const RequestException('Diagnostic delivery failed');
@@ -217,7 +234,10 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   }
 
   /// 认证请求头。
-  Map<String, String> get authHeaders => _accessToken == null ? const {} : {'Authorization': 'Bearer $_accessToken'};
+  Map<String, String> get authHeaders {
+    final token = currentToken == null ? _accessToken : currentToken!();
+    return token == null ? const {} : {'Authorization': 'Bearer $token'};
+  }
 
   /// 相对引用保留部署 base path；协议相对地址和非 HTTP(S) 引用不能混入。
   Uri resolve(String pathOrUrl) {
@@ -409,6 +429,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     if (isOfflineDemo) {
       throw const ProtocolException('Lifecycle requires a live server');
     }
+    if (renewAccess?.call() case final renewal?) await _renewed(renewal);
     beforeRequest?.call();
     try {
       final response = await _dio.postUri<String>(
@@ -436,6 +457,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   Future<void> deleteDeck(String deckId) => _delete('/v1/decks/${Uri.encodeComponent(deckId)}');
 
   Future<int> _delete(String path) async {
+    if (renewAccess?.call() case final renewal?) await _renewed(renewal);
     _authorizeRequest(path);
     try {
       final response = await _dio.deleteUri<String>(
@@ -662,6 +684,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
 
   /// 流式有界下载；独立 HTTP 实例不会继承 API 的 Cookie、拦截器或默认认证头。
   Future<void> download(Uri url, String savePath, {int? expectedBytes}) async {
+    if (renewAccess?.call() case final renewal?) await _renewed(renewal);
     beforeRequest?.call();
     beforeWorkspaceRequest?.call();
     const ceiling = 64 * 1024 * 1024;
@@ -751,6 +774,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     CancelToken? cancelToken,
     Map<String, String>? headers,
   }) async {
+    if (renewAccess?.call() case final renewal?) await _renewed(renewal);
     _authorizeRequest(path);
     try {
       final res = await _dio.getUri<String>(
@@ -772,6 +796,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       _write('POST', path, body, headers: headers);
 
   Future<Object?> _write(String method, String path, JsonMap body, {Map<String, String>? headers}) async {
+    if (renewAccess?.call() case final renewal?) await _renewed(renewal);
     _authorizeRequest(path);
     try {
       final res = await _dio.requestUri<String>(
@@ -804,9 +829,13 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     return data;
   }
 
+  /// 换新前发出的请求才收到的 401 不说明当前令牌失效。
+  bool _rejectsCurrentToken(DioException e) =>
+      e.response?.statusCode == 401 && e.requestOptions.headers['Authorization'] == authHeaders['Authorization'];
+
   MemoswishException _mapError(DioException e) {
     if (e.error is CredentialTransportException) return const CredentialTransportException();
-    if (e.response?.statusCode == 401) onUnauthorized?.call();
+    if (_rejectsCurrentToken(e)) onUnauthorized?.call();
     final res = e.response;
     if (res == null) {
       return switch (e.type) {

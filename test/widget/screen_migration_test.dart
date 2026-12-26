@@ -17,6 +17,7 @@ import 'package:memoswish/presentation/ai/ai_providers.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
+import 'package:memoswish/presentation/content/card_editor.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/diagnostics/diagnostic_control.dart';
@@ -245,30 +246,30 @@ void main() {
                 final (page, target) = switch (screen) {
                   'connect' => (const ConnectScreen(), s.selectDemo),
                   'account' => (const AccountScreen(), s.closeAccount),
-                  'workspace' => (const WorkspaceScreen(), s.logout),
+                  'workspace' => (const WorkspaceScreen(), s.logoutEverywhere),
                   'password' => (const PasswordScreen(baseUrl: 'https://learn.example'), s.passwordReset),
                   'access' => (AccessScreen(session: session), s.accessNext),
-                  'privacy' => (const PrivacyScreen(), s.privacyDisconnect),
-                  'settings' => (const SettingsScreen(), s.logout),
+                  'privacy' => (const PrivacyScreen(), s.privacyPurpose('external_tts')),
+                  'settings' => (const SettingsScreen(), s.disconnectServer),
                   'diagnostics' => (
                     const Scaffold(body: ScreenList(children: [DiagnosticControl()])),
                     s.diagnosticNotice,
                   ),
                   'controls' => (Scaffold(body: LearningControlsPanel(api: controls)), s.hiddenMore),
-                  'library' => (const LibraryScreen(), s.deliveryHistory),
-                  'content' => (const ContentScreen(), s.contentCreate),
+                  'library' => (const LibraryScreen(), s.reviewHistory),
+                  'content' => (const ContentScreen(), s.contentAdd),
                   'content-create' => (const ContentScreen(), s.contentCreateAction),
                   'content-starter' => (const ContentScreen(), s.contentInstall),
                   'content-import' => (const ContentScreen(), s.contentImportPublish),
                   'content-agent' => (const ContentScreen(), s.contentAgentRecipe),
                   'content-deck' => (const ContentScreen(), s.contentStudy),
-                  'content-edit-deck' => (const ContentScreen(), s.contentSaveDeck),
-                  'editor' || 'reports' || 'history' => (
-                    Scaffold(
-                      body: CardEditorPanel(repository: repo, deckId: 'deck', initial: repo.latest, canEdit: true),
-                    ),
-                    s.contentHistory,
+                  'content-edit-deck' => (const ContentScreen(), s.saveAction),
+                  'editor' => (
+                    CardEditorPage(repository: repo, deckId: 'deck', initial: repo.latest, canEdit: true),
+                    s.saveAction,
                   ),
+                  'reports' => (CardReportsPage(repository: repo, card: repo.latest, canEdit: true), s.contentCorrect),
+                  'history' => (CardHistoryPage(repository: repo, card: repo.latest), s.communityVersion(1)),
                   'stats' => (const Scaffold(body: StatsAndStarredSheet()), s.starredLibraryTitle),
                   'explanation' => (Scaffold(body: DeepExplainDrawer(card: repo.latest)), s.explainAsk),
                   _ => (const FeedScreen(), s.settings),
@@ -295,29 +296,40 @@ void main() {
                 }
 
                 switch (screen) {
-                  case 'reports':
-                    await open(s.contentReports);
-                  case 'history':
-                    await open(s.contentHistory);
-                  case 'content-create':
-                    await open(s.contentCreate);
-                  case 'content-starter':
-                    await open(s.contentStarter);
-                  case 'content-import':
-                    await open(s.contentImport);
-                  case 'content-agent':
-                    await open(s.contentAgent);
+                  case 'content-create' || 'content-starter' || 'content-import' || 'content-agent':
+                    await tester.ensureVisible(find.byKey(const ValueKey('add-deck')));
+                    await tester.tap(find.byKey(const ValueKey('add-deck')));
+                    await tester.pumpAndSettle();
+                    final label = switch (screen) {
+                      'content-create' => s.contentCreate,
+                      'content-starter' => s.contentStarter,
+                      'content-import' => s.contentImport,
+                      _ => s.contentAgent,
+                    };
+                    await tester.ensureVisible(find.text(label));
+                    await tester.pumpAndSettle();
+                    await tester.tap(find.text(label));
+                    await tester.pumpAndSettle();
+                    if (screen == 'content-agent') {
+                      await tester.ensureVisible(find.text(s.contentAgentSteps));
+                      await tester.pumpAndSettle();
+                      await tester.tap(find.text(s.contentAgentSteps));
+                      await tester.pumpAndSettle();
+                    }
                   case 'content-deck':
                     await open(repo.deck.title);
                   case 'content-edit-deck':
                     await open(repo.deck.title);
-                    await open(s.contentEditDeck);
+                    await tester.tap(find.byKey(const ValueKey('deck-menu')));
+                    await tester.pumpAndSettle();
+                    await tester.ensureVisible(find.text(s.contentEditDeck));
+                    await tester.tap(find.text(s.contentEditDeck));
+                    await tester.pumpAndSettle();
                 }
                 if (screen == 'reports') {
-                  expect(find.text(s.contentEvidenceMissing), findsOneWidget);
+                  expect(find.textContaining(s.contentEvidenceMissing), findsOneWidget);
                   expect(find.text(s.contentCorrect), findsOneWidget);
                 }
-                if (screen == 'history') expect(find.textContaining('${s.communityVersion(1)}\n'), findsOneWidget);
                 if (screen == 'feed') {
                   await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
                   await tester.pumpAndSettle();
@@ -588,7 +600,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.text(label).hitTestable(), findsOneWidget);
           }
-          await _tapVisible(tester, find.text(s.controlsCancel));
+          await _tapVisible(tester, find.byType(CloseButton));
         }
         if (viaStats) {
           await _tapVisible(tester, find.byKey(const ValueKey('stats-starred-button')));
@@ -698,7 +710,7 @@ void main() {
         await tester.pumpAndSettle();
         final s = lookupAppLocalizations(Locale(language));
         final trigger = switch (command) {
-          'revoke' => find.text(s.accessRevoke),
+          'revoke' => find.text(s.accessSignOut),
           'leave' => find.byKey(const ValueKey('leave-workspace')),
           'delete' => find.byKey(const ValueKey('delete-workspace')),
           _ => find.byKey(const ValueKey('close-account')),
@@ -709,8 +721,12 @@ void main() {
           await tester.pumpAndSettle();
           final localized = lookupAppLocalizations(Locale(locale));
           final warning = command == 'revoke'
-              ? localized.accessConfirmHint
-              : tester.widget<Text>(find.textContaining(localized.lifecycleWarning)).data!;
+              ? localized.accessSignOutHint
+              : switch (command) {
+                  'leave' => localized.leaveWorkspaceWarning,
+                  'delete' => localized.deleteWorkspaceWarning,
+                  _ => localized.closeAccountWarning,
+                };
           await _readWarningEnd(tester, warning);
           final confirm = find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton));
           expect(confirm.hitTestable(), findsOneWidget);
@@ -789,8 +805,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(field, 'synthetic-retained-input');
         await tester.pumpAndSettle();
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
+        // 先经过密码框里的「显示密码」。
+        for (var i = 0; i < 2; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
         final reset = find.byKey(const ValueKey('password-reset-confirm'));
         expect(Focus.of(tester.element(find.descendant(of: reset, matching: find.byType(Text)))).hasPrimaryFocus, true);
         await tester.ensureVisible(reset);
@@ -802,14 +821,14 @@ void main() {
               '$locale reset rect: ${tester.getRect(reset)}; body: ${tester.getRect(find.byType(ScreenList))}; inset: ${MediaQuery.of(tester.element(find.byType(PasswordScreen))).viewInsets.bottom}',
         );
         expect(tester.getBottomRight(reset).dy, lessThanOrEqualTo(568 - 180));
-        expect(tester.widget<OutlinedButton>(reset).onPressed, isNotNull);
+        expect(tester.widget<FilledButton>(reset).onPressed, isNotNull);
         expect(find.bySemanticsLabel(lookupAppLocalizations(Locale(locale)).passwordReset), findsOneWidget);
         expect(tester.widget<TextField>(field).controller!.text, 'synthetic-retained-input');
         if (locale == 'en') {
-          final title = find.text(lookupAppLocalizations(const Locale('en')).passwordTitle);
-          final scroll = Scrollable.of(tester.element(title)).position;
+          final scroll = Scrollable.of(tester.element(reset)).position;
           expect(scroll.maxScrollExtent, greaterThan(0));
-          Focus.of(tester.element(title)).requestFocus();
+          scroll.jumpTo(0);
+          Focus.of(tester.element(find.descendant(of: reset, matching: find.byType(Text)))).requestFocus();
           await tester.pumpAndSettle();
           await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
           await tester.pumpAndSettle();

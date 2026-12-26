@@ -180,6 +180,25 @@ void main() {
     expect(vault.value, isNull);
     expect(prefs.containsKey(PrefsKeys.session), false);
   });
+  test('a restart picks up what an upgraded server offers, and only for the same server', () async {
+    final upgraded = ServerInfo.fromJson({
+      ...loadFixture('server-info.json'),
+      'features': ['published-decks-v1'],
+    });
+    for (final (url, applies) in [(session.baseUrl, true), ('https://other.example', false)]) {
+      SharedPreferences.setMockInitialValues({
+        PrefsKeys.serverInfo: jsonEncode({'url': url, 'info': upgraded.toJson()}),
+      });
+      final store = SecureSessionStore(
+        await SharedPreferences.getInstance(),
+        MemoryVault()
+          ..value = jsonEncode(session.toJson()..['server_info'] = (upgraded.toJson()..['features'] = <String>[])),
+      );
+      await store.initialize();
+      expect(store.loadSession()!.accessToken, 'private-jwt');
+      expect(store.loadSession()!.serverInfo.supportsPublishedDecks, applies);
+    }
+  });
 }
 
 class DeleteFaultVault extends MemoryVault {

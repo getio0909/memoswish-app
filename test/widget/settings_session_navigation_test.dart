@@ -97,6 +97,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SettingsScreen), findsOneWidget);
         final activationsBefore = privateActivations;
+        final entry = find.byKey(ValueKey(action == 'switch' ? 'advanced-settings' : 'manage-account'));
+        await tester.ensureVisible(entry);
+        await tester.pumpAndSettle();
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
         if (action == 'switch') {
           expect(find.textContaining(startUrl), findsOneWidget);
           expect(find.text(testZh.publicServer(testZh.appName)), app ? findsOneWidget : findsNothing);
@@ -109,7 +114,12 @@ void main() {
           }),
         );
         await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
         await tester.tap(target);
+        if (action != 'workspace') {
+          await tester.pumpAndSettle();
+          await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+        }
         // 持续驱动卸载和异步流关闭，以实际写入完成为边界而非动画帧数。
         while (!store.transitioned.isCompleted) {
           await tester.pump();
@@ -164,6 +174,8 @@ void main() {
           }
         }
         await tester.pumpWidget(const SizedBox.shrink());
+        // 已退役的工作区资源最后一次重试到期后不再安排。
+        await tester.pump(const Duration(seconds: 5));
       });
     }
   }

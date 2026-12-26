@@ -214,7 +214,9 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: const AppearanceBackground(
-        child: Scaffold(body: SingleChildScrollView(child: AppearanceSettings())),
+        child: Scaffold(
+          body: SingleChildScrollView(child: Column(children: [ThemeModeTile(), BackgroundOptions()])),
+        ),
       ),
     ),
   );
@@ -340,20 +342,18 @@ void main() {
     directory.deleteSync();
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(controls());
-    await tester.tap(find.byKey(const ValueKey('background-choice')));
-    await tester.pumpAndSettle();
-    await tester.runAsync(() => tester.tap(find.text('Ocean gradient').last));
+    await tester.runAsync(() => tester.tap(find.byKey(const ValueKey('background-ocean'))));
     await tester.pumpAndSettle();
     expect(container.read(appearanceProvider).background, 'ocean');
     expect(store.read()['background'], 'ocean');
-    expect(find.byTooltip('Choose an image'), findsOneWidget);
-    await tester.runAsync(() => tester.tap(find.byKey(const ValueKey('background-reset'))));
+    expect(tester.getSemantics(find.text('Ocean')), isSemantics(label: 'Ocean', isSelected: true, isButton: true));
+    await tester.runAsync(() => tester.tap(find.byKey(const ValueKey('background-default'))));
     await tester.pumpAndSettle();
     expect(container.read(appearanceProvider).background, 'default');
     await tester.pumpWidget(controls(locale: 'zh'));
     await tester.pumpAndSettle();
     expect(find.text('跟随系统'), findsOneWidget);
-    expect(find.byTooltip('选择图片'), findsOneWidget);
+    expect(find.text('用自己的照片'), findsOneWidget);
     semantics.dispose();
   });
 

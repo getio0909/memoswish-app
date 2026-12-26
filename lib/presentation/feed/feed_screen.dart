@@ -3,6 +3,7 @@ library;
 
 /// 信息流页面。
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -16,16 +17,17 @@ import '../accessibility/motion.dart';
 import '../account/profile_tab.dart';
 import '../ai/ai_providers.dart';
 import '../community/catalog_screen.dart';
+import '../community/community_closed.dart';
 import '../community/community_common.dart';
 import '../community/community_navigation.dart';
 import '../community/community_providers.dart';
 import '../community/preview_card.dart';
 import '../content/content_screen.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
 import '../layout/deck_labels.dart';
 import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
 import '../layout/status_badge.dart';
 import '../library/library_screen.dart';
 import '../privacy/local_recovery_access.dart';
@@ -232,8 +234,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       await showModalBottomSheet<void>(
         context: context,
         sheetAnimationStyle: motionStyleOf(context),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         isScrollControlled: true,
         useSafeArea: true,
         builder: (_) => DeckPicker(
@@ -327,7 +327,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         (state.provenance == null && state.error is NetworkException);
     final statusLabel = offline
         ? strings.offlineModeBadge
-        : cachedAt == null || !canRead
+        // 已经连上时，存在手机上的那张和刚取来的没有区别，不必提。
+        : cachedAt == null || !canRead || online
         ? null
         : strings.startupSavedCard;
     void retryStartup() {
@@ -809,6 +810,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     await showDeepExplainDrawer(context, item.card, deck: deck, sentence: sentence);
                   }
                 : null,
+            onEdit:
+                online &&
+                    session?.user?.role != 'learner' &&
+                    session?.mode != ConnectionMode.demo &&
+                    (session?.serverInfo.contentLifecycle ?? false)
+                ? () {
+                    if (controller.canInteract(logicalIndex, generation: viewportGeneration)) {
+                      unawaited(_openContent(card: item.card));
+                    }
+                  }
+                : null,
             onHide: () async {
               if (!controller.canInteract(logicalIndex, generation: viewportGeneration)) return;
               if (!online ||
@@ -822,30 +834,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 );
                 return;
               }
-              final action = await showDialog<String>(
-                context: context,
-                animationStyle: motionStyleOf(context),
-                builder: (context) => AlertDialog(
-                  scrollable: true,
-                  title: LocalizedText((s) => s.hideChoice),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, 'suspend'),
-                        child: LocalizedText((s) => s.suspendCard),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, 'bury'),
-                        child: LocalizedText((s) => s.buryCard),
-                      ),
-                    ],
+              final choice = await showChoiceSheet<String>(
+                context,
+                title: strings.hideChoice,
+                selected: null,
+                options: [
+                  SheetOption('bury', strings.buryCard, hint: strings.buryCardHint, icon: Icons.schedule),
+                  SheetOption(
+                    'suspend',
+                    strings.suspendCard,
+                    hint: strings.suspendCardHint,
+                    icon: Icons.visibility_off_outlined,
                   ),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(context), child: LocalizedText((s) => s.controlsCancel)),
-                  ],
-                ),
+                ],
               );
+              final action = choice?.value;
               if (action == null || !mounted || !controller.canInteract(logicalIndex, generation: viewportGeneration)) {
                 return;
               }
@@ -933,13 +936,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ],
               ),
             );
+            // 静音时没有可继续的声音。
+            final canResumeSound = current is MixedLearningItem && state.lifecycle is FeedPaused && !settings.muted;
             final feedbackWidgets = <Widget>[
               if (state.demoMode) Text(strings.demoModeBadge),
-              if (current is MixedLearningItem && state.lifecycle is FeedPaused && !state.audioInterrupted)
-                TextButton(onPressed: controller.resumeAudio, child: Text(strings.resumeAudio)),
+              if (canResumeSound && !state.audioInterrupted)
+                TextButton.icon(
+                  style: ReadingLayout.compactButtonStyle,
+                  onPressed: controller.resumeAudio,
+                  icon: const Icon(Icons.volume_up_outlined, size: 18),
+                  label: Text(strings.resumeAudio),
+                ),
               if (state.baseOffset > 0 && state.currentIndex == state.baseOffset) Text(strings.oldestHistory),
               if (state.provenance case Live<FeedPage>(persistenceFailure: Failed<void>()))
                 Wrap(
+                  alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(strings.snapshotSaveFailed),
@@ -950,6 +961,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   errorMessage != null &&
                   (state.lifecycle is! FeedEnd || state.audioInterrupted))
                 Wrap(
+                  alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(errorMessage),
@@ -1003,7 +1015,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       child: FocusTraversalGroup(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: feedbackWidgets),
+                          child: Column(children: feedbackWidgets),
                         ),
                       ),
                     ),
@@ -1023,7 +1035,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
                 (strings.communityDismissUpdate, Icons.close, updateNotice.onDismiss),
               ],
-              if (state.audioInterrupted || state.lifecycle is FeedPaused)
+              if (state.audioInterrupted || canResumeSound)
                 (strings.resumeAudio, Icons.volume_up_outlined, controller.resumeAudio)
               else if (state.provenance case Live<FeedPage>(persistenceFailure: Failed<void>()))
                 (strings.snapshotSaveFailed, Icons.refresh, controller.retry)
@@ -1076,14 +1088,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           : () => Navigator.of(context).push(
               motionPageRoute<void>(context, builder: (_) => LibraryScreen(onReaderOpened: controller.openReader)),
             ),
-      onContent: !online
-          ? null
-          : () => _openContent(
-              card: switch (state.entries.elementAtOrNull(state.currentIndex - state.baseOffset)) {
-                MixedLearningItem(:final learning) => learning.card,
-                _ => null,
-              },
-            ),
+      onContent: !online ? null : _openContent,
       onPublish: online && ref.watch(communityAccountProvider) && {'owner', 'admin'}.contains(session?.user?.role)
           ? () => _act(CommunityAction.publish)
           : null,
@@ -1117,11 +1122,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   _selectDestination(MainDestination.study);
                 },
               )
+            // 只在打开社区页时才查原因，学习页启动时不为它发请求。
+            else if (_destination == MainDestination.community)
+              const CommunityClosed()
             else
-              Scaffold(
-                appBar: ReadingLayout.appBar(context, title: strings.communityTitle),
-                body: ScreenList(children: [Text(strings.navUnavailable)]),
-              ),
+              const SizedBox.shrink(),
             profile,
           ],
         ),

@@ -55,7 +55,7 @@ void main() {
     fail = false;
     await tester.tap(find.text(s.retry));
     await tester.pumpAndSettle();
-    expect(find.text(s.usagePeriod('2026-12')), findsOneWidget);
+    expect(find.text(s.usagePeriod('December 2026')), findsOneWidget);
     expect(find.text(s.usageTtsChars), findsOneWidget);
     expect(find.text(s.usageOf('1,200', '5,000')), findsOneWidget);
     expect(find.text(s.usageHeld('30')), findsOneWidget);

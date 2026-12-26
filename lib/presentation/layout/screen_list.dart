@@ -14,14 +14,17 @@ class ScreenList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: spacing, children: children);
+    // 内容一直画到屏幕底边，留白算进滚动内容，不在手势条上方切出一道硬边。
+    final inset = EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom);
     return SafeArea(
+      bottom: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: ReadingLayout.maxWidth),
           child: FocusTraversalGroup(
             child: SingleChildScrollView(
-              padding: padding ?? ReadingLayout.padding(MediaQuery.sizeOf(context).width),
+              padding: (padding ?? ReadingLayout.padding(MediaQuery.sizeOf(context).width)).add(inset),
               child: compactTiles
                   ? ListTileTheme(data: ReadingLayout.compactListTiles(context), child: content)
                   : content,

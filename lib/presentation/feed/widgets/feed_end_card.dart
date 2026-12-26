@@ -81,7 +81,7 @@ class StudyFinished extends StatelessWidget {
             ].join(' · '),
             key: const ValueKey('study-today'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(color: colors.tertiary, fontWeight: FontWeight.w600),
+            style: theme.textTheme.bodyLarge?.copyWith(color: colors.tertiary, fontWeight: FontWeight.w700),
           ),
         if (next != null)
           Text(

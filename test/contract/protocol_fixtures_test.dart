@@ -142,6 +142,11 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as CommunitySubscriptionsPage).toJson(),
     schema: 'community-subscriptions-page',
   ),
+  'published-deck.json': (
+    parse: PublishedDeck.fromJson,
+    encode: (o) => (o as PublishedDeck).toJson(),
+    schema: 'published-deck',
+  ),
   'community-author-profile.json': (
     parse: CommunityAuthorProfile.fromJson,
     encode: (o) => (o as CommunityAuthorProfile).toJson(),
@@ -880,6 +885,7 @@ void main() {
         'mixed-feed-page.json',
         'anonymous-community-feed.json',
         'community-author-profile.json',
+        'published-deck.json',
         'community-subscriptions-page.json',
         'community-hidden-decks-page.json',
         'community-blocked-authors-page.json',
@@ -1111,9 +1117,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.40.0 single-user', () {
+    test('server-info.json is protocol 2.41.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.40.0');
+      expect(info.protocolVersion, '2.41.0');
       expect(info.supportsStudyInsights, isTrue);
       expect(info.supportsStudyList, isTrue);
       expect(info.protocolMajor, 2);

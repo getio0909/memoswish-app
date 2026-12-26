@@ -120,6 +120,9 @@ class ServerInfo {
 
   /// 可以读取和恢复每张卡片的学习进度，用于备份和搬家。
   bool get supportsStudyProgress => features.contains('study-progress-v1');
+
+  /// 可以列出本人公开的卡组，再次发布时更新原来的作品。
+  bool get supportsPublishedDecks => features.contains('published-decks-v1');
   bool get supportsLibrary => features.contains('personal-library-v1');
 
   /// 协议主版本号（解析失败返回 -1）。

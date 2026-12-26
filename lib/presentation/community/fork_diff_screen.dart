@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors.dart';
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
+import '../layout/form_page.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 import 'community_providers.dart';
 
@@ -72,74 +75,59 @@ class _CommunityForkDiffScreenState extends ConsumerState<CommunityForkDiffScree
     final summary = valid ? _summary : null;
     final error = _error;
     final stale = error is ApiException && error.statusCode == 409;
-    return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.communityDiffTitle),
-      body: ScreenList(
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.sizeOf(context).width < 600 ? ReadingLayout.faceInset : 24,
-          vertical: ReadingLayout.sectionGap,
-        ),
-        children: [
-          if (!valid)
-            Text(s.communityUnavailable)
-          else ...[
-            Semantics(header: true, child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge)),
-            if (summary != null) ...[
-              Text(s.communityDiffVersions(summary.fromVersion, widget.command.publicVersion)),
-              const SizedBox(height: ReadingLayout.gap),
-              Wrap(
-                spacing: ReadingLayout.sectionGap,
-                runSpacing: ReadingLayout.gap,
-                children: [
-                  Text(s.communityDiffAddedCount(summary.added)),
-                  Text(s.communityDiffEditedCount(summary.edited)),
-                  Text(s.communityDiffArchivedCount(summary.archived)),
-                  Text(s.communityDiffKeptCount(summary.keptLocal)),
-                  Text(s.communityDiffUnchangedCount(summary.unchanged)),
-                ],
-              ),
-              if (summary.legacyUntracked) ...[const SizedBox(height: ReadingLayout.gap), Text(s.communityDiffLegacy)],
-              for (final entry in _entries) _DiffCard(entry: entry),
+    return FormPage(
+      title: s.communityDiffTitle,
+      busy: valid && _loading,
+      secondary: OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(s.cancelAction)),
+      primary: FilledButton(
+        onPressed: summary == null || _loading || error != null
+            ? null
+            : () => Navigator.pop(context, summary.previewToken),
+        child: Text(s.communityUpdateAction),
+      ),
+      children: [
+        if (!valid)
+          Notice(message: s.communityUnavailable)
+        else ...[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: ReadingLayout.gap / 2,
+            children: [
+              Semantics(header: true, child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge)),
+              if (summary != null) Text(s.communityDiffVersions(summary.fromVersion, widget.command.publicVersion)),
             ],
-            if (_loading)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: ReadingLayout.gap),
-                child: Semantics(liveRegion: true, child: Text(s.communityDiffLoading)),
-              )
-            else if (error != null) ...[
-              Semantics(liveRegion: true, child: Text(stale ? s.communityDiffStale : localizedError(s, error))),
-              OutlinedButton(
-                style: ReadingLayout.buttonStyle,
-                onPressed: () => _loadMore(restart: stale),
-                child: Text(stale ? s.communityDiffRefresh : s.retryAction),
-              ),
-            ] else if (_next != null)
-              OutlinedButton(style: ReadingLayout.buttonStyle, onPressed: _loadMore, child: Text(s.communityDiffMore)),
+          ),
+          if (summary != null) ...[
+            SectionCard.rows(
+              children: [
+                for (final (label, count) in [
+                  (s.communityDiffAddedCount, summary.added),
+                  (s.communityDiffEditedCount, summary.edited),
+                  (s.communityDiffArchivedCount, summary.archived),
+                  (s.communityDiffKeptCount, summary.keptLocal),
+                  (s.communityDiffUnchangedCount, summary.unchanged),
+                ])
+                  if (count > 0) SettingRow(title: label(count)),
+              ],
+            ),
+            if (summary.legacyUntracked) Notice(message: s.communityDiffLegacy),
+            for (final entry in _entries) _DiffCard(entry: entry),
           ],
+          if (_loading)
+            Semantics(liveRegion: true, child: Text(s.communityDiffLoading))
+          else if (error != null)
+            Notice(
+              message: stale ? s.communityDiffStale : localizedError(s, error),
+              tone: NoticeTone.error,
+              action: stale ? s.communityDiffRefresh : s.retryAction,
+              onAction: () => _loadMore(restart: stale),
+            )
+          else if (_next != null)
+            Center(
+              child: TextButton(onPressed: _loadMore, child: Text(s.communityDiffMore)),
+            ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: OverflowBar(
-          alignment: MainAxisAlignment.end,
-          spacing: ReadingLayout.gap,
-          overflowSpacing: ReadingLayout.gap,
-          children: [
-            TextButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: () => Navigator.pop(context),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: summary == null || _loading || error != null
-                  ? null
-                  : () => Navigator.pop(context, summary.previewToken),
-              child: Text(s.communityUpdateAction),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -160,29 +148,25 @@ class _DiffCard extends StatelessWidget {
       CommunityDiffKind.keptLocal => s.communityDiffKept,
       CommunityDiffKind.unknown => s.communityDiffTitle,
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: ReadingLayout.sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Divider(),
-          if (entry.title case final title? when title.isNotEmpty)
-            Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
-          Text(label),
-          for (final change in entry.changes) ...[
-            const SizedBox(height: ReadingLayout.gap),
-            Text(switch (change.field) {
-              CommunityDiffFieldName.front => s.communityDiffFront,
-              CommunityDiffFieldName.back => s.communityDiffBack,
-              CommunityDiffFieldName.language => s.communityDiffLanguage,
-              CommunityDiffFieldName.tags => s.communityDiffTags,
-              CommunityDiffFieldName.unknown => s.communityDiffTitle,
-            }, style: theme.textTheme.titleSmall),
-            _ChangeSide(label: s.communityDiffBefore, excerpts: change.before),
-            _ChangeSide(label: s.communityDiffAfter, excerpts: change.after),
-          ],
+    return SectionCard(
+      padding: const EdgeInsets.all(ReadingLayout.sectionGap),
+      children: [
+        if (entry.title case final title? when title.isNotEmpty)
+          Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
+        Text(label),
+        for (final change in entry.changes) ...[
+          const SizedBox(height: ReadingLayout.gap),
+          Text(switch (change.field) {
+            CommunityDiffFieldName.front => s.communityDiffFront,
+            CommunityDiffFieldName.back => s.communityDiffBack,
+            CommunityDiffFieldName.language => s.communityDiffLanguage,
+            CommunityDiffFieldName.tags => s.communityDiffTags,
+            CommunityDiffFieldName.unknown => s.communityDiffTitle,
+          }, style: theme.textTheme.titleSmall),
+          _ChangeSide(label: s.communityDiffBefore, excerpts: change.before),
+          _ChangeSide(label: s.communityDiffAfter, excerpts: change.after),
         ],
-      ),
+      ],
     );
   }
 }
