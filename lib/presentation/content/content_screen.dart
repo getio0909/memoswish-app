@@ -78,6 +78,8 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       canPublish: {'owner', 'admin'}.contains(role) && ref.watch(communityAccountProvider),
       initialCard: widget.initialCard,
       initialDeckId: widget.initialDeckId,
+      // 社区页一直留在后台，原卡组删掉后让它重新核对哪些还能直接学。
+      onDeckDeleted: () => ref.invalidate(ownSourceDecksProvider),
     );
   }
 }
@@ -106,6 +108,7 @@ class _Workspace extends StatefulWidget {
     required this.files,
     required this.canEdit,
     required this.canPublish,
+    required this.onDeckDeleted,
     this.initialCard,
     this.initialDeckId,
   });
@@ -114,6 +117,7 @@ class _Workspace extends StatefulWidget {
   final DeckFileTransfer files;
   final bool canEdit;
   final bool canPublish;
+  final VoidCallback onDeckDeleted;
   final LearnCard? initialCard;
   final String? initialDeckId;
   @override
@@ -320,6 +324,7 @@ class _WorkspaceState extends State<_Workspace> {
     await _run(() async {
       await widget.repository.deleteDeck(target);
       if (!mounted) return;
+      widget.onDeckDeleted();
       decks = decks.where((item) => item.id != target.id).toList();
       deck = null;
       cards = [];

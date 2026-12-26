@@ -12,6 +12,7 @@ import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/data/storage/deck_files.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/repositories/content_repository.dart';
+import 'package:memoswish/presentation/community/community_providers.dart';
 import 'package:memoswish/presentation/content/card_editor.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
@@ -139,6 +140,7 @@ Future<AppLocalizations> _openContent(
   DeckFileTransfer files, {
   Locale locale = const Locale('en'),
   LearnCard? initialCard,
+  List<PublishedDeck> published = const [],
 }) async {
   final session = Session(
     mode: ConnectionMode.selfHosted,
@@ -151,6 +153,7 @@ Future<AppLocalizations> _openContent(
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
         contentRepositoryProvider.overrideWithValue(repository),
         deckFileTransferProvider.overrideWithValue(files),
+        publishedDecksProvider.overrideWith((ref) async => published),
       ],
       child: MaterialApp(
         locale: locale,
@@ -522,9 +525,21 @@ void main() {
     repository.listed = [
       Deck.fromJson({...repository.imported.toJson(), 'revision': 1}),
     ];
-    final strings = await _openContent(tester, repository, _Files());
+    final published = PublishedDeck(
+      sourceDeckId: repository.imported.id,
+      publicDeckId: 'public',
+      publicVersion: 1,
+      title: repository.imported.title,
+      cardCount: 1,
+      addedByCount: 0,
+      publishedAt: DateTime.utc(2026),
+    );
+    final strings = await _openContent(tester, repository, _Files(), published: [published]);
+    final own = ProviderScope.containerOf(tester.element(find.byType(ContentScreen)))
+        .listen(ownSourceDecksProvider, (_, _) {});
     await tester.tap(find.widgetWithText(ListTile, repository.imported.title));
     await tester.pumpAndSettle();
+    expect(own.read().value, {'public': repository.imported.id});
     await _menu(tester, 'deck-menu', 'edit-deck');
     await tester.enterText(fieldLabeled(strings.contentDeckTitle), 'Renamed');
     await _tap(tester, strings.saveAction);
@@ -542,6 +557,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('delete-deck-confirm')));
     await tester.pumpAndSettle();
     expect(repository.deckDeletes, [repository.imported.id]);
+    expect(own.read().value, isEmpty);
     expect(find.text(strings.contentDeckDeleted), findsOneWidget);
     expect(find.text('Renamed'), findsNothing);
   });
