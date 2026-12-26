@@ -96,6 +96,40 @@ void main() {
       }
     });
   }
+  testWidgets('an account without workspaces can be deleted so the email can register again', (tester) async {
+    final clock = FakeClock();
+    final network = SessionNetwork();
+    final container = ProviderContainer(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(MemorySessionStore(session: opaque(clock))),
+        clockProvider.overrideWithValue(clock),
+        apiFactoryProvider.overrideWithValue(
+          (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
+              SessionApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.runAsync(container.read(sessionProvider.notifier).restore);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: WorkspaceScreen()),
+      ),
+    );
+    await settleUntil(tester, () => find.byKey(const ValueKey('close-empty-account')).evaluate().isNotEmpty);
+    await tester.ensureVisible(find.byKey(const ValueKey('close-empty-account')));
+    await tester.tap(find.byKey(const ValueKey('close-empty-account')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(network.emptyAccountsClosed, 0, reason: 'nothing happens before the choice is confirmed');
+    await tester.tap(find.byKey(const ValueKey('close-empty-confirm')));
+    await settleUntil(tester, () => container.read(sessionProvider) == null);
+    expect(network.emptyAccountsClosed, 1);
+    expect(container.read(sessionProvider), isNull);
+    expect(container.read(sessionNoticeProvider), isNull);
+    // 账号已不存在，本机不再向服务器撤销它的登录。
+    expect(network.revocations, isEmpty);
+  });
   test('capability chooses opaque password and register flows, successful login clears busy state', () async {
     final network = SessionNetwork();
     final container = ProviderContainer(

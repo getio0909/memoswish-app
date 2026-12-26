@@ -1165,8 +1165,9 @@ class _StudyBackState extends State<_StudyBack> {
     final reading = Stack(
       children: [
         keyboardReading,
+        // 放在末尾，读屏先读答案，再读到底提示。
         PositionedDirectional(
-          top: 0,
+          bottom: 0,
           start: 0,
           child: ValueListenableBuilder(
             valueListenable: _announcement,

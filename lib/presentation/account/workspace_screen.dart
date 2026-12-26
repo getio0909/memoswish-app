@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
+import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
+import '../layout/confirm.dart';
 import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -59,6 +61,23 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     final result = await ref.read(sessionProvider.notifier).memberships();
     if (mounted) setState(() => _memberships = result);
   });
+
+  Future<void> _closeAccount() async {
+    final session = ref.read(sessionProvider);
+    final confirmed = await confirmAction(
+      context,
+      title: (s) => s.closeAccountTitle,
+      message: (s) => s.emptyAccountWarning,
+      action: (s) => s.closeAccount,
+      actionKey: const ValueKey('close-empty-confirm'),
+    );
+    if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await _perform(() async {
+      await ref.read(sessionProvider.notifier).closeEmptyAccount();
+      messenger.showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.eraseDone)));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +155,15 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                 trailing: const SizedBox.shrink(),
                 onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout(everywhere: true)),
               ),
+              if (memberships != null && memberships.isEmpty)
+                SettingRow(
+                  key: const ValueKey('close-empty-account'),
+                  icon: Icons.person_remove_outlined,
+                  title: s.closeAccount,
+                  enabled: !_busy,
+                  danger: true,
+                  onTap: _closeAccount,
+                ),
             ],
           ),
         ],

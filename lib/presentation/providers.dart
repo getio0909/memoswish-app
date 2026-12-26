@@ -1265,6 +1265,40 @@ class SessionController extends Notifier<Session?> {
     }
   }
 
+  /// 删除已经没有工作区的账号；服务端确认后本机不再保留这个账号的登录。
+  Future<void> closeEmptyAccount() => _enqueue(() async {
+    var current = state;
+    if (current == null || !current.isOpaque) throw StateError('Account session required');
+    await _renew(current);
+    current = state;
+    if (current == null) throw const ReauthenticationException('Account session expired');
+    final captured = current;
+    final snapshot = <_SessionOwner>{
+      ..._pendingRevocations,
+      ?_owner,
+    }.where((owner) => owner.session.isOpaque && _sameAccount(owner.session, captured)).toSet();
+    await _withApi(captured, captured.accountCredentials!.response.accessToken, (api) => api.closeEmptyAccount());
+    final draining = ref.read(sessionResourcesProvider).retire();
+    state = null;
+    _restoreSession = null;
+    for (final owner in snapshot) {
+      owner.revoked = true;
+      _pendingRevocations.remove(owner);
+      if (identical(_owner, owner)) _owner = null;
+    }
+    _notice(null);
+    try {
+      await draining;
+      await _persistPending();
+    } finally {
+      await _store.clearSession();
+    }
+  });
+
+  static bool _sameAccount(Session a, Session b) =>
+      AccountScope.canonicalServer(a.baseUrl) == AccountScope.canonicalServer(b.baseUrl) &&
+      a.accountCredentials!.response.account.userId == b.accountCredentials!.response.account.userId;
+
   /// 工作区选择与族旋转串行；返回值再次校验，保存后才激活私有范围。
   Future<void> selectWorkspace(String tenantId) => _enqueue(() => _selectWorkspace(tenantId));
 

@@ -1,6 +1,9 @@
 /// 所有完成都核验原会话所有权；退役不会把结果提交到新账户。
 library;
 
+import 'dart:convert';
+import 'dart:math';
+
 import '../../core/errors.dart';
 import '../../core/json.dart';
 import '../../domain/domain.dart';
@@ -16,6 +19,65 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   final bool supportsProgress;
   bool _retired = false;
   final Set<Future<void>> _pending = {};
+
+  /// 没收到回复的新建请求，值是当时要新建的内容。
+  final Set<String> _unconfirmed = {};
+
+  /// 回复丢失时服务器可能已经建好。再次提交同样的内容时先找已有的那一份，不再多建。
+  Future<T> _createOnce<T>(String key, Future<T?> Function() find, Future<T> Function() create) async {
+    if (_unconfirmed.contains(key)) {
+      final existing = await find();
+      if (existing != null) {
+        _unconfirmed.remove(key);
+        return existing;
+      }
+    }
+    try {
+      final value = await create();
+      _unconfirmed.remove(key);
+      return value;
+    } on NetworkException {
+      _unconfirmed.add(key);
+      rethrow;
+    }
+  }
+
+  Future<Deck?> _emptyDeck(String title, String description, String language) async => (await api.decks())
+      .where(
+        (deck) =>
+            deck.cardCount == 0 &&
+            deck.title.trim() == title.trim() &&
+            deck.description.trim() == description.trim() &&
+            deck.language.trim() == language.trim(),
+      )
+      .firstOrNull;
+
+  Future<LearnCard?> _sameCard(CardSave command) async {
+    final draft = command.card;
+    final deck = (await api.decks()).where((deck) => deck.id == draft.deckId).firstOrNull;
+    if (deck == null) return null;
+    final front = jsonEncode(draft.front.toJson()), back = jsonEncode(draft.back.toJson());
+    final tags = draft.tags.toSet();
+    LearnCard? newest;
+    // 新卡片排在最后，只看末尾几张；以前写过的同样内容排在前面，取最后一张。
+    for (var offset = max(0, deck.cardCount - 20); ;) {
+      final page = await api.contentCards(deck.id, offset: offset);
+      if (page.isEmpty) return newest;
+      for (final card in page) {
+        final publication = card.content?.publication;
+        if (card.revision == 1 &&
+            jsonEncode(card.front.toJson()) == front &&
+            jsonEncode(card.back.toJson()) == back &&
+            (publication == null || (publication == 'published') == command.publish) &&
+            card.tags.length == tags.length &&
+            tags.containsAll(card.tags)) {
+          newest = card;
+        }
+      }
+      offset += page.length;
+    }
+  }
+
   Future<T> _run<T>(Future<T> Function() operation, {bool mutation = false}) async {
     if (_retired || api.isOfflineDemo) {
       throw const RequestException('Authoring session is unavailable');
@@ -51,8 +113,14 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   @override
   Future<List<Deck>> decks() => _run(api.decks);
   @override
-  Future<Deck> createDeck(String title, String description, String language) =>
-      _run(() => api.createContentDeck(title, description, language), mutation: true);
+  Future<Deck> createDeck(String title, String description, String language) => _run(
+    () => _createOnce(
+      jsonEncode([title, description, language]),
+      () => _emptyDeck(title, description, language),
+      () => api.createContentDeck(title, description, language),
+    ),
+    mutation: true,
+  );
   @override
   Future<Deck> editDeck(Deck deck, DeckEdit edit) => _run(() => api.editContentDeck(deck.id, edit), mutation: true);
   @override
@@ -63,7 +131,12 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   @override
   Future<LearnCard> card(String id) => _run(() => api.card(id));
   @override
-  Future<LearnCard> save(CardSave command) => _run(() => api.saveContentCard(command), mutation: true);
+  Future<LearnCard> save(CardSave command) => _run(
+    () => command.card.id != null
+        ? api.saveContentCard(command)
+        : _createOnce(jsonEncode(command.toJson()), () => _sameCard(command), () => api.saveContentCard(command)),
+    mutation: true,
+  );
   @override
   Future<LearnCard> publish(LearnCard card, bool publish) => _run(
     () => api.publishContentCard(card.id, PublicationCommand(expectedRevision: card.revision, publish: publish)),

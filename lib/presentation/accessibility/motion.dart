@@ -27,15 +27,18 @@ enum MessageTone { info, success, error }
 
 extension MotionSnackBar on ScaffoldMessengerState {
   /// 所有短通知都从这里显示，外观由主题统一，可用手势划走。
+  /// [above] 是底部要让开的高度，例如学习页的卡片按钮。
   /// 新的直接换掉旧的，不排队，看到的总是刚才那一步的结果。
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showMotionSnackBar(
     SnackBar snackBar, {
     MessageTone tone = MessageTone.info,
+    double above = 0,
   }) => (this..clearSnackBars()).showSnackBar(
     SnackBar(
       key: snackBar.key,
       content: _MessageContent(tone: tone, child: snackBar.content),
-      behavior: snackBar.behavior,
+      behavior: above == 0 ? snackBar.behavior : SnackBarBehavior.floating,
+      margin: above == 0 ? null : EdgeInsets.fromLTRB(15, 5, 15, 10 + above),
       action: snackBar.action,
       duration: snackBar.duration,
       persist: snackBar.persist,

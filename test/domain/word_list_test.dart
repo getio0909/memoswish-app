@@ -86,6 +86,37 @@ void main() {
     expect(list.skipped, 1);
   });
 
+  test('lists without a standard separator split where the language changes or at a colon', () {
+    for (final (line, front, back) in [
+      ('apple 苹果', 'apple', '苹果'),
+      ('take off 起飞；脱下', 'take off', '起飞；脱下'),
+      ('banana: 香蕉', 'banana', '香蕉'),
+      ('cherry, 樱桃', 'cherry', '樱桃'),
+      ('date=枣', 'date', '枣'),
+      ('fig：无花果', 'fig', '无花果'),
+      ('grape-葡萄', 'grape', '葡萄'),
+      ('abandon v. 放弃', 'abandon', 'v. 放弃'),
+      ('record n. & v. 记录', 'record', 'n. & v. 记录'),
+      ('苹果 apple', '苹果', 'apple'),
+      ('食べる to eat', '食べる', 'to eat'),
+      ('capital of France: Paris', 'capital of France', 'Paris'),
+      ('hola = hello', 'hola', 'hello'),
+    ]) {
+      final list = parseWordList(line);
+      expect(list.entries, [(front: front, back: back)], reason: line);
+      expect(list.skipped, 0, reason: line);
+    }
+    for (final line in ['apple', 'AA制', '苹果', 'https://example.com', '12:30', 'Hello, how are you?']) {
+      final list = parseWordList(line);
+      expect(list.entries, isEmpty, reason: line);
+      expect(list.skipped, 1, reason: line);
+    }
+    final mixed = parseWordList('Unit 1 水果\napple - 苹果\npear - 梨');
+    expect(mixed.entries.map((entry) => entry.front), ['apple', 'pear']);
+    expect(mixed.skipped, 1);
+    expect(parseWordList('apple 苹果\npear - 梨\nplum 李子').entries.map((e) => e.front), ['apple', 'pear', 'plum']);
+  });
+
   test('lines without a back are counted instead of imported', () {
     final list = parseWordList('Chapter 1\nterm ::\n:: meaning\nwell-known');
     expect(list.entries, isEmpty);

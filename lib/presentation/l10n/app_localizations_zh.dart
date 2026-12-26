@@ -384,7 +384,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eraseDone => '账号已删除';
 
   @override
-  String get accountError => '没有成功。请重试；如果还不行，重新登录后再试。最后一种登录方式不能断开。';
+  String get accountError => '没有成功。请重试；如果还不行，退出并重新登录后再试。';
 
   @override
   String get exportSaved => '文件已保存。想另存一份，可以用系统分享。';
@@ -393,7 +393,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceTitle => '选择工作区';
 
   @override
-  String get noWorkspaces => '此账号暂无工作区，可刷新列表或退出后使用其他账号。';
+  String get noWorkspaces => '这个账号已经没有可以学习的工作区。可以删除账号后用同一个邮箱重新注册，也可以退出后换一个账号。';
 
   @override
   String get logoutEverywhere => '退出所有设备';
@@ -494,10 +494,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get legacyServer => '此服务器的旧登录兼容期已结束，请升级服务器后继续';
 
   @override
-  String get reauthentication => '请重新登录，已验证的离线资料会保留';
+  String get reauthentication => '请重新登录。保存在这台设备上的卡片和作答都还在。';
 
   @override
-  String get revocationUnconfirmed => '本机已退出，尚未确认服务器撤销；请重新连接后再试';
+  String get revocationUnconfirmed => '本机已退出，但服务器还没有确认。联网后重新登录并退出一次，就能确认。';
 
   @override
   String get localeEn => 'English';
@@ -537,6 +537,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get passwordAccepted => '如果这个邮箱可以使用，几分钟内会收到验证码。重新发送后，旧的验证码会失效。';
+
+  @override
+  String get passwordResetAccepted => '如果这个邮箱以前验证过，几分钟内会收到验证码。重新发送后，旧的验证码会失效。一直没有收到，说明它没有验证过，请联系管理服务器的人重设密码。';
 
   @override
   String get passwordVerified => '邮箱已验证，可以用来重设密码。';
@@ -2101,14 +2104,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contentPaste => '粘贴词表';
 
   @override
-  String get contentPasteHint => '每行一张卡片，先写正面，再写背面，中间用 - 隔开，两边各空一格。也认得制表符、:: 和 —，或用 Q: 和 A: 分两行写。';
+  String get contentPasteHint =>
+      '每行一张卡片，先正面后背面。中间用短横线、冒号或制表符隔开；两种文字之间只空一格也可以，例如「apple - 苹果」或「apple 苹果」。也可以用 Q: 和 A: 分行书写。';
 
   @override
   String get contentPasteField => '词表';
 
   @override
   String contentPasteFound(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '识别到 $count 张卡片', zero: '还没有识别到卡片');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '识别到 $count 张卡片。', zero: '还没有识别到卡片。');
     return '$_temp0';
   }
 
@@ -2753,7 +2757,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passwordForgotTitle => '用邮件重设密码';
 
   @override
-  String get passwordForgotHint => '验证码 30 分钟内有效。重设后，所有设备、AI 助手和密钥都要重新登录或连接。';
+  String get passwordForgotHint => '只有以前验证过的邮箱才会收到验证码，30 分钟内有效。重设后，所有设备、AI 助手和密钥都要重新登录或连接。';
 
   @override
   String get passwordVerifyTitle => '验证邮箱';
@@ -2981,4 +2985,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityTurnedOff => '你在设置里关闭了社区。';
+
+  @override
+  String get emptyAccountWarning => '你的登录信息会从这台服务器删除，之后可以用同一个邮箱重新注册。';
+
+  @override
+  String get unlinkError => '没有成功。请重试；如果还不行，重新登录后再试。最后一种登录方式不能断开。';
+
+  @override
+  String get closeSharedError => '还有其他人在用这个工作区。请先删除工作区，再删除账号。';
+
+  @override
+  String get leaveOwnerError => '工作区需要有所有者，所以你不能退出这个工作区，但可以删除它。';
+
+  @override
+  String get contentGone => '它已经被删除，可能是在另一台设备上删的。先复制还需要的内容，再返回。';
 }

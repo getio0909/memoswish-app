@@ -223,7 +223,7 @@ void main() {
       expect(auth.probed, [expected]);
       final container = ProviderScope.containerOf(tester.element(find.byType(ConnectScreen)));
       expect(container.read(sessionProvider), isNull);
-      expect(find.byKey(const ValueKey('privacy-policy-link')), findsOneWidget);
+      expect(find.byKey(const ValueKey('privacy-policy-link')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('start-learning-button')));
       await tester.pumpAndSettle();
       final s = container.read(sessionProvider);

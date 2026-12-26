@@ -27,6 +27,10 @@ class FormApi extends MemoswishApi {
   }
 
   @override
+  Future<PasswordRequestAccepted> requestPasswordReset(PasswordEmailRequest request) async =>
+      const PasswordRequestAccepted(accepted: true);
+
+  @override
   Future<void> verifyPasswordEmail(PasswordChallengeRequest request) async =>
       throw const ApiException(statusCode: 401, code: 'invalid', message: 'token-sentinel');
 }
@@ -61,6 +65,62 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  testWidgets('a server that cannot send email never asks for a code before signing in', (tester) async {
+    ServerInfo info(String protocol, List<String> features) =>
+        ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': protocol, 'features': features});
+    for (final (server, form) in [
+      (info('2.42.0', const []), false),
+      (info('2.42.0', const ['password-email-v1']), true),
+      (info('2.41.0', const []), true),
+    ]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            sessionStoreProvider.overrideWithValue(MemorySessionStore()),
+            clockProvider.overrideWithValue(FakeClock()),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: PasswordScreen(baseUrl: 'https://learn.invalid', sendsEmail: server.sendsPasswordEmail),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('password-reset-send')), form ? findsOneWidget : findsNothing);
+      expect(find.textContaining('can’t send email'), form ? findsNothing : findsOneWidget);
+    }
+  });
+
+  testWidgets('asking for a reset code says that only a verified email gets one', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(MemorySessionStore()),
+          clockProvider.overrideWithValue(FakeClock()),
+          apiFactoryProvider.overrideWithValue(
+            (_, {accessToken, mode = ConnectionMode.selfHosted}) => FormApi([], Completer<void>()),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PasswordScreen(baseUrl: 'https://learn.invalid', sendsEmail: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Only an email you verified earlier gets a code'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('password-email')), 'learner@example.invalid');
+    await tester.tap(find.byKey(const ValueKey('password-reset-send')));
+    await tester.pumpAndSettle();
+    final notice = tester.widget<Text>(find.byKey(const ValueKey('password-notice'))).data!;
+    expect(notice, contains('If nothing comes, it was never verified'));
   });
 
   testWidgets('password form handles loading, explicit resend, expiry and large text without leaking credentials', (

@@ -1,3 +1,4 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 
@@ -27,6 +28,15 @@ Session opaque(FakeClock clock, {String account = 'a', bool workspace = false, b
   );
 }
 
+/// 会话命令跨真实异步区执行，交替推进界面和任务，直到 [done]。
+Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 60 && !done(); i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+  }
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
 class SessionNetwork {
   final rotations = <String>[];
   final revocations = <(String?, bool)>[];
@@ -34,6 +44,7 @@ class SessionNetwork {
   Future<SessionResponse> Function(String)? select;
   Object? revocationError;
   List<MembershipSummary> members = const [];
+  int emptyAccountsClosed = 0;
   int logins = 0;
   int registrations = 0;
 }
@@ -60,6 +71,12 @@ class SessionApi extends MemoswishApi {
 
   @override
   Future<List<MembershipSummary>> memberships() async => network.members;
+  @override
+  Future<int> closeEmptyAccount() async {
+    network.emptyAccountsClosed++;
+    return 204;
+  }
+
   @override
   Future<ServerInfo> serverInfo() async =>
       ServerInfo.fromJson({...opaque(FakeClock()).serverInfo.toJson(), 'registration_open': true});

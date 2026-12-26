@@ -1117,9 +1117,10 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.41.0 single-user', () {
+    test('server-info.json is protocol 2.42.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.41.0');
+      expect(info.protocolVersion, '2.42.0');
+      expect(info.sendsPasswordEmail, isFalse);
       expect(info.supportsStudyInsights, isTrue);
       expect(info.supportsStudyList, isTrue);
       expect(info.protocolMajor, 2);

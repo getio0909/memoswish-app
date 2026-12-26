@@ -93,7 +93,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
-  testWidgets('loading interruption composes with background and excludes paused dwell and loop completion', (
+  testWidgets('loading interruption composes with background and excludes hidden dwell and loop completion', (
     tester,
   ) async {
     final clock = FakeClock();
@@ -159,13 +159,14 @@ void main() {
     expect(container.read(feedControllerProvider).lifecycle, isA<FeedPaused>());
     expect(players.players['tts']!.isPlaying, isFalse);
     clock.advance(const Duration(seconds: 5));
-    expect(controller.tracker.currentDwellMs(), 0);
+    // 声音被打断时卡片仍在眼前，停留照常计时。
+    expect(controller.tracker.currentDwellMs(), 5000);
     audio.source.add(AudioSessionEvent.interruptionEnded);
     await tester.pump();
     clock.advance(const Duration(seconds: 2));
     players.players['tts']!.complete();
     await tester.pump();
-    expect(controller.tracker.currentDwellMs(), 2000);
+    expect(controller.tracker.currentDwellMs(), 7000);
     expect(controller.mixer.loopCount, 0);
     pages.jumpToPage(2);
     await tester.pump();
@@ -173,7 +174,7 @@ void main() {
       for (final batch in feedback.batches) ...batch.events,
       for (final item in container.read(feedbackUploaderProvider).pending) item.event,
     ];
-    expect(events.map((event) => event.dwellTimeMs), [1000, 2000]);
+    expect(events.map((event) => event.dwellTimeMs), [31000, 7000]);
     expect(events.map((event) => event.loopCount), [0, 0]);
     controller.stop();
     await tester.pumpWidget(const SizedBox.shrink());

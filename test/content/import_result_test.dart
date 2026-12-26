@@ -457,7 +457,7 @@ void main() {
     await tester.enterText(fieldLabeled(strings.contentDeckTitle), 'Kitchen words');
     await tester.enterText(find.byKey(const ValueKey('word-list')), 'whisk :: 打蛋器\nladle - 汤勺\nno back here');
     await tester.pumpAndSettle();
-    expect(find.text('2 cards found 1 line has no back and will be skipped.'), findsOneWidget);
+    expect(find.text('2 cards found. 1 line has no back and will be skipped.'), findsOneWidget);
     await _tap(tester, strings.contentImportPublish);
     expect(find.text(strings.networkError), findsOneWidget);
 
@@ -470,6 +470,28 @@ void main() {
     expect((content.deck.title, content.deck.language, requests.last.publish), ('Kitchen words', 'en-US', true));
     expect(content.cards.map((card) => (card.front.title, card.back.title)), [('whisk', '打蛋器'), ('ladle', '汤勺')]);
     expect(find.text(repository.imported.title), findsOneWidget);
+  });
+
+  testWidgets('a word list without a name goes to the name box instead of leaving a gray button', (tester) async {
+    final repository = _ImportRepository();
+    final strings = await _openContent(tester, repository, _Files());
+    await _add(tester, strings.contentPaste);
+    await tester.enterText(
+      find.byKey(const ValueKey('word-list')),
+      [for (var i = 0; i < 12; i++) 'front $i - back $i'].join('\n'),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, strings.contentImportPublish);
+    await tester.pumpAndSettle();
+    expect(repository.packRequests, isEmpty);
+    final message = find.text(strings.contentDeckTitleMissing);
+    expect(message, findsOneWidget);
+    expect(message.hitTestable(), findsOneWidget);
+    tester.testTextInput.enterText('Kitchen words');
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+    await _tap(tester, strings.contentImportPublish);
+    expect(repository.packRequests.single.pack.content.deck.title, 'Kitchen words');
   });
 
   testWidgets('a spreadsheet file becomes a deck that can be studied both ways', (tester) async {
@@ -486,7 +508,7 @@ void main() {
 
     await _tap(tester, strings.contentChooseFile);
     expect(find.text('Spanish.csv'), findsOneWidget);
-    expect(find.text('2 cards found 1 line has no back and will be skipped.'), findsOneWidget);
+    expect(find.text('2 cards found. 1 line has no back and will be skipped.'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('list-two-way')));
     await tester.tap(find.byKey(const ValueKey('list-two-way')));
     await tester.pumpAndSettle();

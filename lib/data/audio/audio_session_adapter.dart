@@ -121,7 +121,8 @@ class PlatformAudioSession implements AudioSessionPort {
   }
 
   @override
-  Future<void> deactivate() async {
+  Future<void> deactivate({int? epoch}) async {
+    if (epoch != null && epoch != _epoch) return;
     await _cancelListeners();
     _causes.clear();
     _granted = false;

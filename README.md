@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml/badge.svg)](https://github.com/getio0909/memoswish-app/actions/workflows/mobile.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/`. For the full public source, see [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Use the Issues and Discussions links below for feedback and [SECURITY.md](SECURITY.md) for private vulnerability reports. Until the single public-upstream cutover, code changes land through the single writable upstream rather than direct pull requests on the public repositories. [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) in this repository publish the signed Android APK (current release `v1.5.0`).
+> **Read-only mirror:** This repository is a read-only mirror of `apps/mobile/`. For the full public source, see [**getio0909/memoswish**](https://github.com/getio0909/memoswish). Use the Issues and Discussions links below for feedback and [SECURITY.md](SECURITY.md) for private vulnerability reports. Until the single public-upstream cutover, code changes land through the single writable upstream rather than direct pull requests on the public repositories. [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) in this repository publish the signed Android APK (current release `v1.5.1`).
 
 Website and docs: <https://getio0909.github.io/memoswish-website/>
 
@@ -12,7 +12,7 @@ The Flutter client for Memoswish, a single Apache-2.0 open-source swipe-based mi
 
 ## Downloads
 
-The current Android release is `1.5.0`, a single signed APK named `memoswish-1.5.0-community.apk` (`com.memoswish.app`, Tier 1). Official packages are distributed only through [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) (no Google Play, F-Droid, App Store, or other app-store distribution). See the [website download guide](https://getio0909.github.io/memoswish-website/download/) for verification and the [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for installation and build instructions.
+The current Android release is `1.5.1`, a single signed APK named `memoswish-1.5.1-community.apk` (`com.memoswish.app`, Tier 1). Official packages are distributed only through [GitHub Releases](https://github.com/getio0909/memoswish-app/releases) (no Google Play, F-Droid, App Store, or other app-store distribution). See the [website download guide](https://getio0909.github.io/memoswish-website/download/) for verification and the [Android guide](https://getio0909.github.io/memoswish-website/docs/android/) for installation and build instructions.
 
 ## Requirements
 

@@ -294,7 +294,8 @@ void main() {
         audio.setBackground(false);
         await Future<void>.delayed(Duration.zero);
         expect(audio.canResume(2), isTrue);
-        expect(grants, [true, false]);
+        // 每张卡的请求各自报告一次结果，第二张仍被占用时也要通知。
+        expect(grants, [true, true, false]);
         expect(failures, isEmpty);
       });
     }

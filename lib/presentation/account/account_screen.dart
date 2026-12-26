@@ -5,6 +5,7 @@ import '../../core/errors.dart';
 import '../../domain/entities/account_lifecycle.dart';
 import '../../domain/entities/server.dart';
 import '../../domain/entities/session.dart';
+import '../../engine/auth/account_actions.dart';
 import '../../engine/auth/social_login.dart';
 import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
@@ -19,6 +20,9 @@ import '../providers.dart';
 import 'access_screen.dart';
 import 'password_screen.dart';
 
+/// 账户操作失败时要说明的原因。
+enum _AccountFailure { explicit, unlink, owner, shared, other }
+
 /// 账户操作独立于刷流生命周期，保持服务端的成员和租户删除语义。
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -28,7 +32,13 @@ class AccountScreen extends ConsumerStatefulWidget {
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
   List<LinkedIdentity>? _identities;
-  bool? _explicitCommand;
+  _AccountFailure? _failure;
+
+  /// 这个账号加入的工作区数量；读到之前为 null。
+  int? _workspaces;
+
+  /// 还有别人在用自己拥有的工作区，要先删除它才能删除账号。
+  bool _shared = false;
   bool _busy = false;
   bool _confirming = false;
   bool _linking = false;
@@ -46,20 +56,32 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final identities = session!.serverInfo.oidcProviders.isEmpty
         ? <LinkedIdentity>[]
         : await ref.read(accountRepositoryProvider).identities();
-    if (mounted && identical(ref.read(sessionProvider), session)) setState(() => _identities = identities);
+    if (!mounted || !identical(ref.read(sessionProvider), session)) return;
+    setState(() => _identities = identities);
+    if (!session.isOpaque) return;
+    final memberships = await ref.read(sessionProvider.notifier).memberships();
+    if (mounted) setState(() => _workspaces = memberships.length);
   }
 
-  Future<void> _perform(Future<void> Function() work) async {
+  Future<void> _perform(Future<void> Function() work, {_AccountFailure failure = _AccountFailure.other}) async {
     if (_busy || !mounted) return;
     setState(() {
       _busy = true;
-      _explicitCommand = null;
+      _failure = null;
     });
     try {
       await work();
     } catch (error) {
       if (mounted) {
-        setState(() => _explicitCommand = error is ApiException && error.code == 'use_explicit_command');
+        final code = error is ApiException ? error.code : null;
+        setState(
+          () => _failure = switch (failure) {
+            _ when code == 'use_explicit_command' => _AccountFailure.explicit,
+            _AccountFailure.owner when code != 'conflict' => _AccountFailure.other,
+            _AccountFailure.other when code == 'conflict' && _shared => _AccountFailure.shared,
+            _ => failure,
+          },
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -129,8 +151,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _lifecycle(String command) async {
     final session = ref.read(sessionProvider);
     final actions = ref.read(accountActionsProvider);
+    final sessions = ref.read(sessionProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    Future<AccountErasureResult> close(PersonalAccountExport preview, List<String> exclusive) async {
+      try {
+        return await actions.closeAccount(
+          CloseAccountRequest(confirmedUserId: preview.account.userId, confirmedExclusiveWorkspaces: exclusive),
+        );
+      } on ApiException catch (error) {
+        _shared = error.code == 'conflict' && preview.workspaces.length > exclusive.length;
+        rethrow;
+      }
+    }
+
     await _perform(() async {
       PersonalAccountExport? preview;
       if (command == 'close') preview = await actions.closurePreview();
@@ -168,9 +202,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (mounted) setState(() => _confirming = false);
       if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;
       final result = switch (command) {
-        'close' => await actions.closeAccount(
-          CloseAccountRequest(confirmedUserId: preview!.account.userId, confirmedExclusiveWorkspaces: exclusive),
-        ),
+        'close' => await close(preview!, exclusive),
         'delete' => await actions.deleteWorkspace(WorkspaceConfirmation(confirmedTenantId: tenant)),
         _ => await actions.leave(WorkspaceConfirmation(confirmedTenantId: tenant)),
       };
@@ -185,7 +217,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ),
       );
       navigator.popUntil((route) => route.isFirst);
-    });
+      if (command == 'close' || !session.isOpaque) return;
+      // 离开或删除工作区不会撤销账号的登录；这里一并退出，不给学习者留下“尚未撤销”的错误。
+      try {
+        await sessions.logout();
+      } catch (_) {
+        // 断网时由会话保留待撤销记录并说明。
+      }
+    }, failure: command == 'leave' ? _AccountFailure.owner : _AccountFailure.other);
   }
 
   Future<void> _export(Future<void> Function() save) => _perform(() async {
@@ -242,7 +281,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             () => _perform(() async {
               await ref.read(accountRepositoryProvider).unlink(identity.provider);
               await _load();
-            }),
+            }, failure: _AccountFailure.unlink),
           ),
         ),
       if (supported)
@@ -270,6 +309,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final theme = Theme.of(context);
     final info = session.serverInfo;
     final account = session.accountCredentials?.response.account;
+    final owner = session.user?.role == 'owner';
     final multi = info.mode != DeploymentMode.singleUser;
     final linked = _linkedAccounts(session, supported);
     final signIn = [
@@ -332,9 +372,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   TextButton(onPressed: () => ref.read(socialLoginProvider).cancel(), child: Text(s.cancelAction)),
               ],
             ),
-          if (_explicitCommand != null)
+          if (_failure case final failure?)
             Notice(
-              message: _explicitCommand! ? s.explicitCommand : s.accountError,
+              message: switch (failure) {
+                _AccountFailure.explicit => s.explicitCommand,
+                _AccountFailure.unlink => s.unlinkError,
+                _AccountFailure.owner => s.leaveOwnerError,
+                _AccountFailure.shared => s.closeSharedError,
+                _AccountFailure.other => s.accountError,
+              },
               tone: NoticeTone.error,
               action: _identities == null && !_busy ? s.retry : null,
               onAction: () => _perform(_load),
@@ -365,7 +411,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
             ],
           ),
-          if (multi && (session.isOpaque || info.supportsLifecycle))
+          // 只有自己的一个工作区时，切换没有去处，退出必然失败，删除后账号就不能再用；这时只提供删除账号。
+          if (multi &&
+              (session.isOpaque
+                  ? _workspaces != null && !(_workspaces == 1 && owner && !_shared)
+                  : info.supportsLifecycle))
             SectionCard.rows(
               title: s.workspaceSection,
               footnote: s.workspaceHint,
@@ -387,7 +437,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     danger: true,
                     onTap: () => _lifecycle('leave'),
                   ),
-                  if (session.user?.role == 'owner')
+                  if (owner)
                     SettingRow(
                       key: const ValueKey('delete-workspace'),
                       icon: Icons.folder_delete_outlined,

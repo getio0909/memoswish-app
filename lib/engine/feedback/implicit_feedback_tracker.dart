@@ -30,6 +30,8 @@ class _Exposure {
   bool muted = false;
   bool recallFailed = false;
 
+  bool get answered => flipped || recallFailed;
+
   /// 接着撤回的那次作答继续，保留当时已经发生的操作和停留时间。
   void resume(ImplicitFeedback answer) {
     shownAt = answer.shownAt;
@@ -58,6 +60,9 @@ class ImplicitFeedbackTracker {
 
   /// 当前曝光的卡片 ID。
   String? get currentCardId => _current?.cardId;
+
+  /// 本次曝光是否已看过答案或做过标记。
+  bool get answerSeen => _current?.answered ?? false;
 
   /// 当前曝光的 slot。
   int? get currentSlot => _current?.slot;
@@ -161,14 +166,15 @@ class ImplicitFeedbackTracker {
     }
     final dwell = currentDwellMs();
     _current = null;
-    if (dwell == 0) return null;
+    // 没有停留的卡片不算看过；已经看了答案的作答不能因为没有计时而丢失。
+    if (dwell == 0 && !c.answered) return null;
     return ImplicitFeedback(
       eventId: _newEventId(),
       cardId: c.cardId,
       deliveryId: c.deliveryId,
       slot: c.slot,
       shownAt: c.shownAt,
-      dwellTimeMs: dwell,
+      dwellTimeMs: dwell == 0 ? 1 : dwell,
       loopCount: c.loopCount,
       swipeVelocity: velocity.abs(),
       swipeDirection: direction,

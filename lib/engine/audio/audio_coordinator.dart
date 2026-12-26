@@ -23,6 +23,7 @@ class AudioCoordinator {
   Future<void> _pending = Future.value();
   bool _configured = false;
   bool _intent = false;
+  bool _needed = true;
   int? _cardGeneration;
   int? _playbackGeneration;
   bool _granted = false;
@@ -42,6 +43,10 @@ class AudioCoordinator {
 
   bool get blocked => _blocked ?? true;
   Set<PlaybackBlocker> get blockers => Set.unmodifiable(_blockers);
+
+  /// 是否有原因不能播放；没有声音要播放时，等待用户恢复声音不妨碍学习。
+  bool get obstructed =>
+      _needed ? _blockers.isNotEmpty : _blockers.any((blocker) => blocker != PlaybackBlocker.explicitResume);
   AudioAdmissionState get state => _state;
 
   /// 吸附立即撤销上一张卡的播放所有权，已持有的焦点可供当前卡复用。
@@ -50,6 +55,17 @@ class AudioCoordinator {
     _cardGeneration = generation;
     _playbackGeneration = null;
     _intent = true;
+    _reconcile();
+  }
+
+  /// 当前卡没有声音或已静音时不占用系统音频，学习者正在听的音乐不受影响。
+  void setNeeded(bool needed) {
+    if (_state == AudioAdmissionState.retired || needed == _needed) return;
+    _needed = needed;
+    if (!needed) {
+      _releaseRequired = _releaseRequired || _acceptUpdates;
+      _endEpoch();
+    }
     _reconcile();
   }
 
@@ -181,13 +197,16 @@ class AudioCoordinator {
   void _reconcile() {
     if (_blockers.contains(PlaybackBlocker.retired)) return;
     _revision++;
-    if (!_intent || _blockers.isNotEmpty) {
+    if (!_intent || obstructed) {
       _state = !_intent
           ? AudioAdmissionState.idle
           : _blockers.contains(PlaybackBlocker.focus)
           ? AudioAdmissionState.interrupted
           : AudioAdmissionState.blocked;
       _notify(true);
+    } else if (_needed && !_granted) {
+      // 正在等焦点：不沿用之前的放行或阻塞，得到结果后再通知。
+      _blocked = null;
     }
     _dirty = true;
     if (_running) return;
@@ -218,13 +237,13 @@ class AudioCoordinator {
           continue;
         }
         // 瞬时中断保留焦点请求，提前 abandon 会丢失 Android 的 gain 回调。
-        if (_blockers.isNotEmpty) {
+        if (obstructed) {
           _state = _blockers.contains(PlaybackBlocker.focus)
               ? AudioAdmissionState.interrupted
               : AudioAdmissionState.blocked;
           continue;
         }
-        if (_granted) {
+        if (_granted || !_needed) {
           _state = AudioAdmissionState.active;
           _notify(false);
           continue;
@@ -238,7 +257,7 @@ class AudioCoordinator {
         _acceptUpdates = true;
         final snapshot = await _session.activate();
         _onUpdate(snapshot);
-        if (_state == AudioAdmissionState.retired || _releaseRequired || !_intent) continue;
+        if (_state == AudioAdmissionState.retired || _releaseRequired || !_intent || !_needed) continue;
         if (!snapshot.granted && !_granted) {
           fail(StateError('Audio focus denied'));
           continue;

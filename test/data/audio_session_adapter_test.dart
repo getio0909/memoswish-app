@@ -120,6 +120,20 @@ void main() {
       expect(audio.blocked, isFalse);
     });
   }
+  test('a finished pronunciation cannot give back the sound the next card has already taken', () async {
+    final backend = _AndroidBackend();
+    final session = PlatformAudioSession(backend: backend, isAndroid: true);
+    await session.configure();
+    final pronunciation = await session.activate();
+    final card = await session.activate();
+    final abandons = backend.abandons;
+    await session.deactivate(epoch: pronunciation.epoch);
+    expect(backend.abandons, abandons);
+    await session.deactivate(epoch: card.epoch);
+    expect(backend.abandons, abandons + 1);
+    await backend.close();
+  });
+
   test('platform interruption mapping preserves transient and permanent semantics', () {
     for (final android in [false, true]) {
       for (final type in [AudioInterruptionType.pause, AudioInterruptionType.duck]) {

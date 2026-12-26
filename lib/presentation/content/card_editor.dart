@@ -24,7 +24,8 @@ import 'card_editor_controller.dart';
 /// 出错时说清楚能做什么；服务端原文不给学习者看。
 String contentErrorText(AppLocalizations s, Object error) => switch (error) {
   ApiException(statusCode: 409) => s.contentConflict,
-  ApiException(statusCode: 400 || 403 || 404 || 422) => s.contentError,
+  ApiException(statusCode: 404) => s.contentGone,
+  ApiException(statusCode: 400 || 403 || 422) => s.contentError,
   NetworkException() || ApiException(isUnauthorized: true) => localizedError(s, error),
   FormatException() || ProtocolException() => s.contentFormatError,
   _ => s.contentError,

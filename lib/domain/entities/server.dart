@@ -118,6 +118,12 @@ class ServerInfo {
   bool get supportsPasswordLifecycle =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 15;
 
+  /// 服务器能否发送找回密码的邮件；协议 2.42 之前的服务器没有说明。
+  bool? get sendsPasswordEmail =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 42
+      ? features.contains('password-email-v1')
+      : null;
+
   /// 可以读取和恢复每张卡片的学习进度，用于备份和搬家。
   bool get supportsStudyProgress => features.contains('study-progress-v1');
 

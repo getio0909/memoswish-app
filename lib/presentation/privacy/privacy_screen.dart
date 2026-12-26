@@ -53,18 +53,21 @@ class _PolicyLinksState extends ConsumerState<PolicyLinks> {
         spacing: 24,
         alignment: widget.alignment,
         children: [
-          TextButton(
-            key: const ValueKey('privacy-policy-link'),
-            style: widget.style,
-            onPressed: () => open(widget.policy.privacyUrl),
-            child: Text(stringsOf(context).privacyPolicy),
-          ),
-          TextButton(
-            key: const ValueKey('privacy-terms-link'),
-            style: widget.style,
-            onPressed: () => open(widget.policy.termsUrl),
-            child: Text(stringsOf(context).privacyTerms),
-          ),
+          // 自托管服务器可以不提供这些页面。
+          if (widget.policy.privacyUrl.isNotEmpty)
+            TextButton(
+              key: const ValueKey('privacy-policy-link'),
+              style: widget.style,
+              onPressed: () => open(widget.policy.privacyUrl),
+              child: Text(stringsOf(context).privacyPolicy),
+            ),
+          if (widget.policy.termsUrl.isNotEmpty)
+            TextButton(
+              key: const ValueKey('privacy-terms-link'),
+              style: widget.style,
+              onPressed: () => open(widget.policy.termsUrl),
+              child: Text(stringsOf(context).privacyTerms),
+            ),
         ],
       ),
       if (failed) Text(stringsOf(context).privacyLinkFailed, key: const ValueKey('privacy-link-error')),
