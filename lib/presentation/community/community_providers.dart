@@ -13,6 +13,7 @@ import '../../data/cache/asset_disk_cache.dart';
 import '../../data/storage/prefs_stores.dart';
 import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
+import '../content/content_providers.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 import '../settings/server_info_provider.dart';
@@ -305,4 +306,15 @@ final publishedDecksProvider = FutureProvider.autoDispose<List<PublishedDeck>?>(
   ref.watch(communityRevisionProvider);
   if (ref.watch(currentServerInfoProvider)?.supportsPublishedDecks != true) return null;
   return ref.watch(communityRepositoryProvider).published();
+}, retry: (_, _) => null);
+
+/// 自己公开的作品对应的原卡组，用来直接打开学习。原卡组删掉后不再出现，照常可以加入。
+final ownSourceDecksProvider = FutureProvider.autoDispose<Map<String, String>>((ref) async {
+  final published = await ref.watch(publishedDecksProvider.future);
+  if (published == null || published.isEmpty) return const {};
+  final existing = {for (final deck in await ref.watch(contentRepositoryProvider).decks()) deck.id};
+  return {
+    for (final deck in published)
+      if (existing.contains(deck.sourceDeckId)) deck.publicDeckId: deck.sourceDeckId,
+  };
 }, retry: (_, _) => null);

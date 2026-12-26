@@ -399,9 +399,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     final failed = lookup?.hasError == true;
     final updateDeckId = update && ref.watch(communityForkUpdatesProvider) ? copy?.deckId : null;
     // 已经加入的，或原本就是自己的卡组，直接去学。
-    final mine = guest || !fromCatalog
-        ? null
-        : ref.watch(publishedDecksProvider).value?.where((deck) => deck.publicDeckId == id).firstOrNull?.sourceDeckId;
+    final mine = guest || !fromCatalog ? null : ref.watch(ownSourceDecksProvider).value?[id];
     final studyDeckId =
         mine ??
         (update || !fromCatalog

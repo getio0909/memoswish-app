@@ -408,6 +408,17 @@ class _Sessions extends SessionController {
   }
 }
 
+class _OwnContent extends Fake implements ContentRepository {
+  _OwnContent(this.mine);
+  final List<Deck> mine;
+  int reads = 0;
+  @override
+  Future<List<Deck>> decks() async {
+    reads++;
+    return mine;
+  }
+}
+
 final _deck = Deck.fromJson({...loadFixture('deck.json'), 'revision': 2});
 
 class _Feed extends FakeFeedRepository {
@@ -4219,6 +4230,26 @@ void main() {
       expect(repo.calls.where((call) => call != 'get'), [
         'approve:${proposal.receipt.proposalId}:${proposal.receipt.snapshotDigest.value}',
       ]);
+    });
+
+    testWidgets('the button on my own deck opens the original and makes no copy', (tester) async {
+      useListedDecks();
+      repo.publishedDecks = [published()];
+      final opened = <String>[];
+      await show(tester, CommunityCatalogScreen(onContinue: opened.add), content: _OwnContent([_deck]));
+      await tapVisible(tester, find.text('Yours · Study').first);
+      expect(opened, [_deck.id]);
+      expect(repo.calls.where((call) => call.startsWith('fork')), isEmpty);
+    });
+
+    testWidgets('after the original is deleted, my public deck can be added again', (tester) async {
+      useListedDecks();
+      repo.publishedDecks = [published()];
+      final content = _OwnContent([]);
+      await show(tester, CommunityCatalogScreen(onContinue: (_) {}), content: content);
+      expect(content.reads, isPositive);
+      expect(find.text('Yours · Study'), findsNothing);
+      expect(find.text('Add to study'), findsWidgets);
     });
 
     testWidgets('declining a prepared version asks once and removes it', (tester) async {

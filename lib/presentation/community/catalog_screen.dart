@@ -448,11 +448,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
     }
     final subs = _guest ? null : ref.watch(subscriptionsProvider);
     // 自己公开的卡组直接打开原来那一份学习，不再提示加入。
-    final mine = {
-      if (!_guest)
-        for (final deck in ref.watch(publishedDecksProvider).value ?? const <PublishedDeck>[])
-          deck.publicDeckId: deck.sourceDeckId,
-    };
+    final mine = _guest ? const <String, String>{} : ref.watch(ownSourceDecksProvider).value ?? const {};
     final receipts = _guest ? const <String, CommunityCopy>{} : ref.watch(communityCopiesProvider);
     final picked = _guest ? null : ref.watch(catalogSelectionProvider);
     if (picked == null) _pickNote = null;
@@ -708,11 +704,12 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                 : failed
                 ? s.retry
                 : (update ? s.catalogUpdate : (canContinue ? s.catalogContinue : s.catalogJoin)),
-            onPrimary:
-                picked != null ||
-                    saving ||
-                    added ||
-                    (lookup?.isLoading == true && lookup?.hasValue != true && copy == null)
+            onPrimary: own != null && resume != null
+                ? (picked != null ? null : () => resume(own))
+                : picked != null ||
+                      saving ||
+                      added ||
+                      (lookup?.isLoading == true && lookup?.hasValue != true && copy == null)
                 ? null
                 : failed
                 ? () => ref.invalidate(currentCommunityForkProvider((publicDeckId: id, deckId: null)))
