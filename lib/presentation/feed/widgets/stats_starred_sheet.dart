@@ -6,10 +6,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors.dart';
 import '../../../domain/domain.dart';
 import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
+import '../../layout/app_sheet.dart';
 import '../../layout/metric_tile.dart';
+import '../../layout/notice.dart';
 import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../feed_controller.dart';
@@ -116,39 +119,22 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
   Widget build(BuildContext context) {
     if (!identical(_session, ref.watch(sessionProvider))) return const SizedBox.shrink();
     final stats = _stats;
+    final s = stringsOf(context);
+    // 断网时三处都读不到，只说一次。
+    final offline = _statsError is NetworkException;
     return FractionallySizedBox(
       heightFactor: 0.94,
       child: FocusTraversalGroup(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.outline,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(stringsOf(context).learningStatsTitle, style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                  ),
-                  const CloseButton(),
-                ],
-              ),
+              SheetHeader(title: stringsOf(context).learningStatsTitle, inset: 20),
               const SizedBox(height: 8),
               // 学习节奏最常看，放在数字汇总之前。
               if (ref.watch(sessionProvider) case final session?
-                  when session.mode != ConnectionMode.demo && session.serverInfo.supportsStudyInsights) ...[
+                  when !offline && session.mode != ConnectionMode.demo && session.serverInfo.supportsStudyInsights) ...[
                 StudyActivitySection(deckId: widget.deckId),
                 const SizedBox(height: 16),
               ],
@@ -157,38 +143,51 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                   padding: EdgeInsets.symmetric(vertical: 28),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (_statsError != null) ...[
-                Text(stringsOf(context).statsLoadFailed),
-                Text(localizedError(stringsOf(context), _statsError!), key: const ValueKey('stats-error')),
-                TextButton(onPressed: _loadStats, child: Text(stringsOf(context).retry)),
-              ] else if (stats != null) ...[
+              else if (_statsError case final error?)
+                Notice(
+                  messageKey: const ValueKey('stats-error'),
+                  title: s.statsLoadFailed,
+                  message: localizedError(s, error),
+                  tone: NoticeTone.error,
+                  action: s.retry,
+                  onAction: () {
+                    unawaited(_loadStats());
+                    if (offline) unawaited(_loadStarred());
+                  },
+                )
+              else if (stats != null) ...[
                 if (_statsDemo) Text(stringsOf(context).demoModeBadge),
                 _StatsGrid(stats: stats),
               ],
               if (_starredDemo) Text(stringsOf(context).demoModeBadge),
               if (_pendingIds.isNotEmpty)
                 Text('${stringsOf(context).pendingFavorites} (${localizedNumber(context, _pendingIds.length)})'),
-              for (final id in _missingIds)
-                ListTile(title: Text(id), subtitle: Text(stringsOf(context).pendingFavorites)),
               if (_starredLoading) const Center(child: CircularProgressIndicator()),
-              if (_starredError != null) ...[
-                Text(stringsOf(context).starredLoadFailed),
-                Text(localizedError(stringsOf(context), _starredError!), key: const ValueKey('starred-error')),
-                TextButton(onPressed: _loadStarred, child: Text(stringsOf(context).retry)),
-              ],
-              const SizedBox(height: 24),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(Icons.favorite, size: 18, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${stringsOf(context).starredLibraryTitle} (${localizedNumber(context, _starred.length)})',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              if (!offline || _starred.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    // 没读到时不写数目，免得像是一张也没收藏。
+                    _starredLoading || _starredError != null
+                        ? s.starredLibraryTitle
+                        : '${s.starredLibraryTitle} (${localizedNumber(context, _starred.length)})',
+                    style: ReadingLayout.groupHeading(context),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                ),
+                const SizedBox(height: ReadingLayout.gap),
+              ],
+              if (_starredError case final error? when !offline) ...[
+                Notice(
+                  messageKey: const ValueKey('starred-error'),
+                  title: s.starredLoadFailed,
+                  message: localizedError(s, error),
+                  tone: NoticeTone.error,
+                  action: s.retry,
+                  onAction: _loadStarred,
+                ),
+                const SizedBox(height: ReadingLayout.gap),
+              ],
               if (!_starredLoading && _starredError == null && _starred.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),

@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
-import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 import 'access_screen.dart';
 import 'password_screen.dart';
 
-/// 账户根认证不创建工作区缓存，必须显式选择服务端当前成员关系。
+/// 账户根认证不创建工作区缓存，只进入服务端当前确认的成员关系；有多个时由本人选择。
 class WorkspaceScreen extends ConsumerStatefulWidget {
   const WorkspaceScreen({super.key});
   @override
@@ -25,12 +27,11 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => _perform(() async {
-        final memberships = await ref.read(sessionProvider.notifier).memberships();
-        if (mounted) setState(() => _memberships = memberships);
-      }),
-    );
+    Future.microtask(() async {
+      await _reload();
+      // 只有一个工作区时没有可选的，直接进入。
+      if (mounted && _error == null && _memberships?.length == 1) await _select(_memberships!.single);
+    });
   }
 
   Future<void> _perform(Future<void> Function() action) async {
@@ -51,6 +52,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     }
   }
 
+  Future<void> _select(MembershipSummary member) =>
+      _perform(() => ref.read(sessionProvider.notifier).selectWorkspace(member.tenantId));
+
   Future<void> _reload() => _perform(() async {
     final result = await ref.read(sessionProvider.notifier).memberships();
     if (mounted) setState(() => _memberships = result);
@@ -58,96 +62,81 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = stringsOf(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final s = stringsOf(context);
     final session = ref.watch(sessionProvider);
-    final secondary = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final memberships = _memberships;
+    final info = session?.serverInfo;
     return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: strings.workspaceTitle),
+      appBar: ReadingLayout.appBar(context, title: s.workspaceTitle),
       body: ScreenList(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        spacing: ReadingLayout.sectionGap,
         children: [
-          // 先给出要做的事和可选工作区；账户维护与注销放在下方，不与主要操作争夺注意力。
-          Text(strings.workspaceIntro, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: 16),
-          if (_busy) ...[const LinearProgressIndicator(), const SizedBox(height: 12)],
-          if (_error != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(12)),
-              child: Text(localizedError(strings, _error!), style: TextStyle(color: colors.onErrorContainer)),
+          if (_busy) const LinearProgressIndicator(),
+          if (_error != null)
+            Notice(
+              message: localizedError(s, _error!),
+              tone: NoticeTone.error,
+              action: s.retryAction,
+              onAction: _busy ? null : _reload,
             ),
-            const SizedBox(height: 8),
-            // 仅在失败后提供重试，避免常驻的“重试”让新用户以为出错。
-            OutlinedButton(onPressed: _busy ? null : _reload, child: Text(strings.retryAction)),
-            const SizedBox(height: 12),
-          ],
-          if (_memberships?.isEmpty ?? false) ...[
-            Text(strings.noWorkspaces),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: _busy ? null : _reload, child: Text(strings.retryAction)),
-          ],
-          for (final member in _memberships ?? <MembershipSummary>[])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Card.outlined(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  key: ValueKey('workspace-${member.tenantId}'),
-                  leading: const Icon(Icons.school_outlined),
-                  title: Text(member.name, style: theme.textTheme.titleMedium),
-                  subtitle: Text(strings.accountRole(member.role)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _busy
-                      ? null
-                      : () => _perform(() => ref.read(sessionProvider.notifier).selectWorkspace(member.tenantId)),
-                ),
+          // 先给出要做的事和可选工作区；账号维护放在下方，不与主要操作争夺注意力。
+          if (memberships != null && memberships.isEmpty)
+            Notice(message: s.noWorkspaces, action: s.retryAction, onAction: _busy ? null : _reload)
+          else ...[
+            Text(s.workspaceIntro, style: Theme.of(context).textTheme.bodyLarge),
+            if (memberships != null)
+              SectionCard.rows(
+                children: [
+                  for (final member in memberships)
+                    SettingRow(
+                      key: ValueKey('workspace-${member.tenantId}'),
+                      icon: Icons.school_outlined,
+                      title: member.name,
+                      hint: s.accountRole(member.role),
+                      enabled: !_busy,
+                      onTap: () => _select(member),
+                    ),
+                ],
               ),
-            ),
-          const SizedBox(height: 32),
-          Text(strings.workspaceAccountSection, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 4),
-          if (session case final session? when session.isOpaque && session.serverInfo.supportsAccessInventory)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.admin_panel_settings_outlined),
-              title: Text(strings.accessTitle),
-              onTap: () =>
-                  Navigator.of(context)
-                      .push(motionPageRoute<void>(context, builder: (_) => AccessScreen(session: session))),
-            ),
-          if (session case final session? when session.isOpaque && session.serverInfo.supportsPasswordLifecycle)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.password_outlined),
-              title: Text(strings.passwordTitle),
-              onTap: () => Navigator.of(context).push(
-                motionPageRoute<void>(
-                  context,
-                  builder: (_) => PasswordScreen(
-                    baseUrl: session.baseUrl,
-                    session: session,
-                    email: session.accountCredentials!.response.account.email,
+          ],
+          SectionCard.rows(
+            title: s.workspaceAccountSection,
+            children: [
+              if (session != null && session.isOpaque && info!.supportsAccessInventory)
+                SettingRow(
+                  icon: Icons.devices_outlined,
+                  title: s.accessDevicesTitle,
+                  onTap: () => openPage(context, AccessScreen(session: session)),
+                ),
+              if (session != null && session.isOpaque && info!.supportsPasswordLifecycle)
+                SettingRow(
+                  icon: Icons.password_outlined,
+                  title: s.passwordTitle,
+                  onTap: () => openPage(
+                    context,
+                    PasswordScreen(
+                      baseUrl: session.baseUrl,
+                      session: session,
+                      email: session.accountCredentials!.response.account.email,
+                    ),
                   ),
                 ),
+              SettingRow(
+                icon: Icons.logout,
+                title: s.signOut,
+                enabled: !_busy,
+                trailing: const SizedBox.shrink(),
+                onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout()),
               ),
-            ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.logout),
-            title: Text(strings.logout),
-            enabled: !_busy,
-            onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout()),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.devices_other_outlined),
-            title: Text(strings.logoutEverywhere),
-            subtitle: Text(strings.logoutScope, style: secondary),
-            enabled: !_busy,
-            onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout(everywhere: true)),
+              SettingRow(
+                icon: Icons.phonelink_erase_outlined,
+                title: s.logoutEverywhere,
+                hint: s.logoutScope,
+                enabled: !_busy,
+                trailing: const SizedBox.shrink(),
+                onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout(everywhere: true)),
+              ),
+            ],
           ),
         ],
       ),

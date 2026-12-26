@@ -19,6 +19,13 @@ class BackgroundSelection extends InheritedWidget {
   bool updateShouldNotify(BackgroundSelection oldWidget) => custom != oldWidget.custom;
 }
 
+/// 内置背景的颜色；设置页的色样用同一份。
+const backgroundColors = {
+  'rose': [Color(0xFFC44A71), Color(0xFF35234D)],
+  'ocean': [Color(0xFF007D92), Color(0xFF183563)],
+  'forest': [Color(0xFF237C60), Color(0xFF237C60)],
+};
+
 class AppearanceBackground extends ConsumerWidget {
   const AppearanceBackground({super.key, required this.child});
   final Widget child;
@@ -27,12 +34,7 @@ class AppearanceBackground extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
     final scheme = Theme.of(context).colorScheme;
-    final colors = switch (appearance.background) {
-      'rose' => const [Color(0xFFC44A71), Color(0xFF35234D)],
-      'ocean' => const [Color(0xFF007D92), Color(0xFF183563)],
-      'forest' => const [Color(0xFF237C60), Color(0xFF237C60)],
-      _ => [scheme.surface, scheme.surface],
-    };
+    final colors = backgroundColors[appearance.background] ?? [scheme.surface, scheme.surface];
     Widget background = DecoratedBox(
       decoration: BoxDecoration(gradient: LinearGradient(colors: colors)),
     );

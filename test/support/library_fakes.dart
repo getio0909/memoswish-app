@@ -53,12 +53,16 @@ class LibraryFake implements LibraryRepository {
   Object? writeFailure;
   LearnerCardControl? control;
   int reads = 0;
+  String? nextCursor;
+  final queries = <LibraryQuery>[];
   final commands = <FavoriteCommand>[];
   @override
   Future<LibraryPage> library(LibraryQuery q) async {
     reads++;
+    queries.add(q);
     if (failure != null) throw failure!;
     return LibraryPage(
+      nextCursor: nextCursor,
       items: [
         LibraryEntry(
           card: testCard('card'),

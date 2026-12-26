@@ -10,6 +10,8 @@ import 'package:intl/intl.dart';
 
 import '../../../domain/domain.dart';
 import '../../l10n/localization.dart';
+import '../../layout/notice.dart';
+import '../../layout/reading_layout.dart';
 import '../../layout/section_card.dart';
 import '../../providers.dart';
 
@@ -62,22 +64,15 @@ class _StudyActivitySectionState extends ConsumerState<StudyActivitySection> {
     final s = stringsOf(context);
     final colors = Theme.of(context).colorScheme;
     final activity = _activity;
-    final caption = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
+    final caption = ReadingLayout.metadata.copyWith(color: colors.onSurfaceVariant);
     return Column(
       key: const ValueKey('study-activity'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(s.activityTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        ),
+        Semantics(header: true, child: Text(s.activityTitle, style: ReadingLayout.groupHeading(context))),
         const SizedBox(height: 8),
         if (_failed) ...[
-          Text(s.activityUnavailable),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: _load, child: Text(s.retry)),
-          ),
+          Notice(message: s.activityUnavailable, tone: NoticeTone.error, action: s.retry, onAction: _load),
         ] else if (activity == null)
           const Center(child: CircularProgressIndicator())
         else ...[
@@ -92,7 +87,7 @@ class _StudyActivitySectionState extends ConsumerState<StudyActivitySection> {
                   Expanded(
                     child: Text(
                       s.activityStreak(activity.streakDays),
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: colors.secondary),
+                      style: ReadingLayout.sectionHeading.copyWith(color: colors.secondary),
                     ),
                   ),
                 ],
@@ -124,7 +119,7 @@ class _DayBars extends StatelessWidget {
     final s = stringsOf(context);
     final colors = Theme.of(context).colorScheme;
     final highest = days.fold(1, (highest, day) => max(highest, day.count));
-    final label = TextStyle(fontSize: 11, color: colors.onSurfaceVariant);
+    final label = ReadingLayout.metadata.copyWith(color: colors.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(

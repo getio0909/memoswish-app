@@ -11,19 +11,21 @@ import 'package:memoswish/presentation/settings/learning_controls_screen.dart';
 class ControlsApi extends MemoswishApi {
   ControlsApi() : super(baseUrl: 'https://learn.invalid');
   int revision = 0;
-  bool fail = false;
+  bool fail = false, offline = false;
   final mutations = <RetentionCommand>[];
   final actions = <CardControlCommand>[];
   final cursors = <String?>[];
   int? newCardsPerDay, newCardsToday;
   Completer<void>? gate, pageGate;
   @override
-  Future<LearnerPreferences> learnerPreferences() async => LearnerPreferences(
-    revision: revision,
-    effectiveRetention: 0.9,
-    newCardsPerDay: newCardsPerDay,
-    newCardsToday: newCardsToday,
-  );
+  Future<LearnerPreferences> learnerPreferences() async => offline
+      ? throw const NetworkException('Offline')
+      : LearnerPreferences(
+          revision: revision,
+          effectiveRetention: 0.9,
+          newCardsPerDay: newCardsPerDay,
+          newCardsToday: newCardsToday,
+        );
   @override
   Future<HiddenCardsPage> hiddenCards({String? after}) async {
     cursors.add(after);
@@ -68,13 +70,6 @@ Widget app(ControlsApi api, {Locale locale = const Locale('en'), double scale = 
       ),
     );
 
-/// 重新加载在页面末尾，先滚动到可见。
-Future<void> tapReload(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Reload'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Reload'));
-}
-
 void main() {
   test('learning controls require the integrated 2.22 protocol minor', () {
     for (final version in ['2.18.0', '2.21.0', '2.22.0', '2.23.0', '3.0.0']) {
@@ -98,19 +93,21 @@ void main() {
   });
 
   testWidgets('a reload that started before a resume finished does not bring the card back', (tester) async {
-    final api = ControlsApi();
+    final api = ControlsApi()..newCardsToday = 0;
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Resume learning'));
+    await tester.ensureVisible(find.text('Bring back'));
     await tester.pumpAndSettle();
     final saving = api.gate = Completer();
-    await tester.tap(find.text('Resume learning'));
+    await tester.tap(find.text('Bring back'));
     await tester.pump();
+    api.gate = null;
     final loading = api.pageGate = Completer();
-    await tester.ensureVisible(find.text('Reload'));
+    // 改每日上限会重新读取，此时恢复还没有完成。
+    await tester.ensureVisible(find.byKey(const ValueKey('daily-new-10')));
     await tester.pump();
-    await tester.tap(find.text('Reload'));
+    await tester.tap(find.byKey(const ValueKey('daily-new-10')));
     await tester.pump();
     expect(api.cursors, hasLength(2));
     saving.complete();
@@ -118,7 +115,7 @@ void main() {
     loading.complete();
     await tester.pumpAndSettle();
     expect(find.text('hidden-first'), findsNothing);
-    expect(find.text('Resume learning'), findsNothing);
+    expect(find.text('Bring back'), findsNothing);
   });
 
   testWidgets('labelled controls, paging and resume remain accessible at 200 percent in narrow view', (tester) async {
@@ -135,18 +132,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byType(Slider), 150, scrollable: find.byType(Scrollable).first);
     expect(find.byType(Slider), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Load more hidden cards'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Load more hidden cards'));
+    await tester.scrollUntilVisible(find.text('Show more'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Show more'));
     await tester.pumpAndSettle();
     expect(api.cursors, [null, 'hidden-first']);
-    await tester.scrollUntilVisible(find.text('Resume learning').last, 100, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Resume learning').last);
+    await tester.scrollUntilVisible(find.text('Bring back').last, 100, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Bring back').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Resume learning').last);
+    await tester.tap(find.text('Bring back').last);
     await tester.pumpAndSettle();
     expect(api.actions.single.action, 'resume');
     expect(api.actions.single.expectedRevision, 3);
@@ -163,20 +156,23 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    expect(find.text('New cards per day'), findsNothing);
+    expect(find.text('New cards a day'), findsNothing);
+    Future<void> reopen() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(app(api));
+      await tester.pumpAndSettle();
+    }
 
     // 从未设置过上限时也要能开启。
     api.newCardsToday = 0;
-    await tapReload(tester);
-    await tester.pumpAndSettle();
+    await reopen();
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-none'))).selected, isTrue);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-10'))).onSelected, isNotNull);
 
     api
       ..newCardsPerDay = 12
       ..newCardsToday = 3;
-    await tapReload(tester);
-    await tester.pumpAndSettle();
+    await reopen();
     expect(find.text('3 new cards today'), findsOneWidget);
     expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('daily-new-12'))).selected, isTrue);
 
@@ -200,31 +196,43 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Save target recall'));
-    await tester.tap(find.text('Save target recall'));
+    await tester.drag(find.byType(Slider), const Offset(-120, 0));
     await tester.pump();
     expect(api.mutations.length, 1);
-    expect(find.text('Saving, please wait'), findsOneWidget);
+    expect(api.mutations.single.desiredRetention, lessThan(0.9));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     api.gate!.complete();
     await tester.pumpAndSettle();
-    expect(
-      find.text('We couldn’t confirm that your change was saved. Reload to see the current settings.'),
-      findsOneWidget,
-    );
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNull);
+    expect(find.text('Couldn’t confirm that this was saved. Load it again before changing it.'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing);
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
     expect(api.mutations.length, 1);
-    await tester.ensureVisible(find.text('Reload'));
-    await tapReload(tester);
+    await tester.tap(find.text('Load again'));
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save target recall')).onPressed, isNotNull);
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(slider.onChanged, isNotNull);
+    expect(slider.value, 0.9);
+  });
+  testWidgets('a plan that cannot be read says so and does not claim there are no hidden cards', (tester) async {
+    final api = ControlsApi()..offline = true;
+    addTearDown(api.close);
+    await tester.pumpWidget(app(api));
+    await tester.pumpAndSettle();
+    expect(find.text('Can’t reach the server. Check your connection and try again.'), findsOneWidget);
+    expect(find.textContaining('saved'), findsNothing);
+    expect(find.text('No hidden cards'), findsNothing);
+    api.offline = false;
+    await tester.tap(find.text('Load again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('hidden-first'), findsOneWidget);
   });
   testWidgets('late completion after scope panel disposal cannot publish success', (tester) async {
     final api = ControlsApi()..gate = Completer<void>();
     addTearDown(api.close);
     await tester.pumpWidget(app(api));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Save target recall'));
-    await tester.tap(find.text('Save target recall'));
+    await tester.drag(find.byType(Slider), const Offset(-120, 0));
     await tester.pump();
     await tester.pumpWidget(const MaterialApp(home: Text('Other account')));
     api.gate!.complete();

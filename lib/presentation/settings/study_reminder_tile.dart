@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/ports/study_reminder.dart';
 import '../l10n/localization.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 
 /// 每日提醒开关；打开后点这一行改时间。只在支持的平台显示。
@@ -82,20 +83,20 @@ class _StudyReminderTileState extends ConsumerState<StudyReminderTile> with Widg
     final time = minutes == null ? null : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
     return Column(
       children: [
-        SwitchListTile(
+        SettingSwitch(
           key: const ValueKey('study-reminder'),
-          secondary: const Icon(Icons.notifications_outlined),
-          title: Text(s.reminderTitle),
-          subtitle: Text(minutes != null && !state.allowed ? s.reminderBlocked : s.reminderHint),
+          icon: Icons.notifications_outlined,
+          title: s.reminderTitle,
+          hint: minutes != null && !state.allowed ? s.reminderBlocked : s.reminderHint,
           value: minutes != null,
           onChanged: _busy ? null : (on) => _toggle(reminder, on),
         ),
         if (minutes != null)
-          ListTile(
+          SettingRow(
             key: const ValueKey('study-reminder-time'),
-            leading: const Icon(Icons.schedule_outlined),
-            title: Text(s.reminderTime),
-            trailing: Text(time!, style: Theme.of(context).textTheme.bodyLarge),
+            icon: Icons.schedule_outlined,
+            title: s.reminderTime,
+            value: time,
             onTap: _busy ? null : () => _pickTime(reminder, minutes),
           ),
       ],

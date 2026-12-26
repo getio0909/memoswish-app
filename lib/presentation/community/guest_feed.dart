@@ -18,6 +18,7 @@ import '../layout/main_navigation.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 import '../settings/app_version.dart';
 import 'card_report_sheet.dart';
@@ -416,16 +417,18 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SectionCard(
+                  SectionCard.rows(
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.publish),
-                        title: Text(s.communityPublish),
+                      SettingRow(
+                        icon: Icons.public,
+                        title: s.communityPublish,
+                        hint: s.guestAfterSignIn,
                         onTap: () => _connect(CommunityAction.publish),
                       ),
-                      ListTile(
-                        leading: const Icon(Icons.hub_outlined),
-                        title: Text(s.communityAgent),
+                      SettingRow(
+                        icon: Icons.hub_outlined,
+                        title: s.communityAgent,
+                        hint: s.guestAfterSignIn,
                         onTap: () => _connect(CommunityAction.agent),
                       ),
                       InterfaceLanguageTile(

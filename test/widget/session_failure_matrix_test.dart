@@ -413,6 +413,10 @@ class MatrixApi extends MemoswishApi {
   final MatrixWorld world;
   String get bearer => authHeaders['Authorization']!.substring('Bearer '.length);
 
+  // 就地换新前先确认服务器可达，这一步不碰凭据。
+  @override
+  Future<ServerInfo> serverInfo() async => opaque(FakeClock()).serverInfo;
+
   @override
   Future<SessionResponse> rotateSession(String refreshToken) async {
     world.rotations.add(refreshToken);

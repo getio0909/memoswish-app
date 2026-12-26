@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/presentation/account/access_screen.dart';
-import 'package:memoswish/presentation/account/account_screen.dart';
+import 'package:memoswish/presentation/account/mcp_help_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/providers.dart';
 
@@ -57,13 +57,12 @@ void main() {
             locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const AccountScreen(),
+            home: McpHelpScreen(session: session),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(s.mcpHelpTitle));
-      await tester.pumpAndSettle();
+      expect(find.text(s.mcpHelpTitle), findsOneWidget);
       expect(find.text(ready ? s.mcpConsentHint : s.mcpUnconfirmed), findsOneWidget);
       expect(find.text(s.mcpCommunityPublishHelp), findsOneWidget);
       for (final item in [
@@ -79,19 +78,17 @@ void main() {
         expect(copied, item.$2);
       }
       if (ready) {
-        await tester.ensureVisible(find.text(s.accessGrants));
-        await tester.tap(find.text(s.accessGrants));
+        await tester.ensureVisible(find.text(s.accessAppsTitle).last);
         await tester.pumpAndSettle();
-        expect(
-          tester.widget<DropdownButton<AccessKind>>(find.byType(DropdownButton<AccessKind>)).value,
-          AccessKind.grants,
-        );
+        await tester.tap(find.text(s.accessAppsTitle).last);
+        await tester.pumpAndSettle();
+        expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, s.accessGrants)).selected, isTrue);
         expect(find.byType(AccessScreen), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
       } else {
         expect(find.text(s.mcpNoInventory), findsOneWidget);
-        expect(find.text(s.accessGrants), findsNothing);
+        expect(find.text(s.accessAppsTitle), findsNothing);
       }
       await container.read(sessionProvider.notifier).connect(opaque(clock, account: 'changed'));
       await tester.pumpAndSettle();

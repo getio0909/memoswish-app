@@ -21,17 +21,19 @@ enum ConnectionMode {
 /// 已建立的服务端连接会话。
 class Session {
   /// 构造会话。
-  const Session({
+  Session({
     required this.mode,
     required this.baseUrl,
     required this.serverInfo,
     String? accessToken,
     DateTime? expiresAt,
     UserProfile? user,
-    this.accountCredentials,
-    this.workspaceCredentials,
+    SessionCredential? accountCredentials,
+    SessionCredential? workspaceCredentials,
     this.rotationPending = false,
-  }) : _legacyAccessToken = accessToken,
+  }) : _accountCredentials = accountCredentials,
+       _workspaceCredentials = workspaceCredentials,
+       _legacyAccessToken = accessToken,
        _legacyExpiresAt = expiresAt,
        _legacyUser = user;
 
@@ -93,12 +95,26 @@ class Session {
   final UserProfile? _legacyUser;
   UserProfile? get user => activeCredentials?.response.workspace ?? _legacyUser;
 
-  final SessionCredential? accountCredentials;
-  final SessionCredential? workspaceCredentials;
+  SessionCredential? _accountCredentials;
+  SessionCredential? _workspaceCredentials;
+  SessionCredential? get accountCredentials => _accountCredentials;
+  SessionCredential? get workspaceCredentials => _workspaceCredentials;
   final bool rotationPending;
   SessionCredential? get activeCredentials => workspaceCredentials ?? accountCredentials;
   bool get isOpaque => accountCredentials != null;
   bool get isAccountOnly => isOpaque && workspaceCredentials == null;
+
+  /// 同一账户、同一工作区的凭据到期续签后就地换上；会话身份不变，打开的页面和正在写的内容都保留。
+  void renew(SessionCredential next) {
+    final workspace = next.response.workspace;
+    final current = workspace == null ? _accountCredentials : _workspaceCredentials;
+    if (current == null || !current.sameHolder(next)) throw const FormatException('Rotated profile mismatch');
+    if (workspace == null) {
+      _accountCredentials = next;
+    } else {
+      _workspaceCredentials = next;
+    }
+  }
 
   Session withCredentials({
     SessionCredential? root,
@@ -112,6 +128,19 @@ class Session {
     accountCredentials: root ?? accountCredentials,
     workspaceCredentials: accountOnly ? null : workspace ?? workspaceCredentials,
     rotationPending: pending,
+  );
+
+  /// 服务器升级后沿用同一登录，只换成最近读到的服务器信息。
+  Session withServerInfo(ServerInfo info) => Session(
+    mode: mode,
+    baseUrl: baseUrl,
+    serverInfo: info,
+    accessToken: accessToken,
+    expiresAt: expiresAt,
+    user: user,
+    accountCredentials: accountCredentials,
+    workspaceCredentials: workspaceCredentials,
+    rotationPending: rotationPending,
   );
 
   /// 令牌是否已过期。
@@ -166,6 +195,15 @@ class SessionCredential {
   final SessionResponse response;
   final DateTime expiresAt;
   bool expired(DateTime now) => !now.isBefore(expiresAt);
+
+  /// 剩余时间不足一成时该换新，最多提前一分钟。
+  bool nearExpiry(DateTime now) => expired(now.add(Duration(seconds: (response.expiresIn ~/ 10).clamp(0, 60))));
+
+  /// 是否属于同一登录、同一账户和同一工作区。
+  bool sameHolder(SessionCredential other) =>
+      response.account.userId == other.response.account.userId &&
+      response.sessionId == other.response.sessionId &&
+      response.workspace?.tenantId == other.response.workspace?.tenantId;
   JsonMap toJson() => {'response': response.toJson(), 'expires_at': formatRfc3339(expiresAt)};
   @override
   String toString() => 'SessionCredential([REDACTED])';

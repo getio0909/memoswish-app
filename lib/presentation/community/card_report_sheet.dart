@@ -5,6 +5,9 @@ import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
+import '../layout/confirm.dart';
+import '../layout/labeled_field.dart';
 import '../layout/reading_layout.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
@@ -27,30 +30,14 @@ Map<String, String> cardReportReasonLabels(AppLocalizations s) => {
 };
 final _control = RegExp(r'[\x00-\x1f\x7f-\x9f]');
 
-Future<bool> confirmGuestCardReport(BuildContext context) async {
-  final s = stringsOf(context);
-  return await showDialog<bool>(
-        context: context,
-        animationStyle: motionStyleOf(context),
-        builder: (dialog) => AlertDialog(
-          scrollable: true,
-          title: Text(s.cardReportAction),
-          content: Text(s.cardReportSignIn),
-          actions: [
-            TextButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: () => Navigator.pop(dialog),
-              child: Text(s.cancelAction),
-            ),
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(s.login),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+Future<bool> confirmGuestCardReport(BuildContext context) {
+  return confirmAction(
+    context,
+    title: (s) => s.cardReportAction,
+    message: (s) => s.cardReportSignIn,
+    action: (s) => s.login,
+    danger: false,
+  );
 }
 
 Future<void> openCardReport(BuildContext context, WidgetRef ref, CommunityCardTarget target) async {
@@ -67,7 +54,7 @@ Future<void> openCardReport(BuildContext context, WidgetRef ref, CommunityCardTa
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
-    showDragHandle: true,
+    showDragHandle: false,
     sheetAnimationStyle: motionStyleOf(context),
     builder: (sheet) => _CardReportForm(target: target, scope: scope),
   );
@@ -136,25 +123,16 @@ class _CardReportFormState extends ConsumerState<_CardReportForm> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(s.cardReportAction, style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                  ),
-                  const CloseButton(style: ReadingLayout.buttonStyle),
-                ],
-              ),
+              SheetHeader(title: s.cardReportAction, inset: 20),
               if (allowed) ...[
                 Wrap(
                   spacing: ReadingLayout.gap,
+                  runSpacing: 4,
                   children: [
                     for (final entry in reasons.entries)
                       ChoiceChip(
@@ -169,20 +147,24 @@ class _CardReportFormState extends ConsumerState<_CardReportForm> {
                   ],
                 ),
                 const SizedBox(height: ReadingLayout.gap),
-                TextField(
-                  enabled: !_sending,
-                  maxLength: _noteLimit,
-                  decoration: InputDecoration(
-                    labelText: s.cardReportNote,
-                    helperText: s.cardReportNotePrivacy,
-                    helperMaxLines: 3,
-                    errorText: _validNote ? null : s.cardReportInvalidNote,
-                    errorMaxLines: 3,
+                LabeledField(
+                  label: s.cardReportNote,
+                  helper: s.cardReportNotePrivacy,
+                  error: _validNote ? null : s.cardReportInvalidNote,
+                  child: TextField(
+                    enabled: !_sending,
+                    minLines: 2,
+                    maxLines: 5,
+                    maxLength: _noteLimit,
+                    buildCounter: LabeledField.counter,
+                    keyboardType: TextInputType.text,
+                    textInputAction: TextInputAction.done,
+                    // 服务端只收一段文字，粘贴来的换行改成空格。
+                    onChanged: (value) => setState(() => _note = value.replaceAll(RegExp(r'\s+'), ' ')),
                   ),
-                  onChanged: (value) => setState(() => _note = value),
                 ),
-                if (_error case final error?) Semantics(liveRegion: true, child: Text(error)),
-                const SizedBox(height: ReadingLayout.gap),
+                if (_error case final error?) Semantics(liveRegion: true, child: FieldNote(error, error: true)),
+                const SizedBox(height: 16),
                 FilledButton(
                   style: ReadingLayout.buttonStyle,
                   onPressed: _reason != null && _validNote && !_sending ? _send : null,

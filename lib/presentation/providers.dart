@@ -126,6 +126,14 @@ class SessionNotice extends Notifier<MemoswishException?> {
   void set(MemoswishException? value) => state = value;
 }
 
+/// 每次就地换新凭据后加一；按凭据截止安排的事据此重排。
+class SessionRenewals extends Notifier<int> {
+  @override
+  int build() => 0;
+  void renewed() => state++;
+}
+
+final sessionRenewalsProvider = NotifierProvider<SessionRenewals, int>(SessionRenewals.new);
 final sessionNoticeProvider = NotifierProvider<SessionNotice, MemoswishException?>(SessionNotice.new);
 final sessionRestorationProvider = FutureProvider<void>((ref) async {
   ref.read(sessionProvider);
@@ -148,6 +156,8 @@ final apiProvider = Provider<MemoswishApi?>((ref) {
   final sessions = ref.read(sessionProvider.notifier);
   final clock = ref.read(clockProvider);
   final cutoff = ref.read(legacyCutoffProvider);
+  api.currentToken = () => session.accessToken;
+  api.renewAccess = () => sessions.freshAccess(session);
   api.onUnauthorized = () {
     unawaited(sessions.authenticationFailed(session).catchError((Object _) {}));
   };
@@ -805,6 +815,7 @@ class SessionController extends Notifier<Session?> {
 
   /// 清单和撤销与刷新、切换共用 FIFO，旧页面不能把命令交给新账户。
   Future<AccessPage> accessPage(Session captured, AccessKind kind, {String? after}) => _enqueue(() async {
+    await _renew(captured);
     _requireAccessOwner(captured);
     return _withApi(
       captured,
@@ -820,6 +831,7 @@ class SessionController extends Notifier<Session?> {
   }
 
   Future<void> revokeAccess(Session captured, AccessKind kind, AccessSummary target) => _enqueue(() async {
+    await _renew(captured);
     _requireAccessOwner(captured);
     if (kind == AccessKind.sessions && target.id == captured.accountCredentials!.response.sessionId) {
       // 现有注销持久保存待撤销责任；丢响应也退役本地资源，不重放密码或全域操作。
@@ -834,6 +846,7 @@ class SessionController extends Notifier<Session?> {
   });
 
   Future<PasswordStatus> passwordStatus(Session captured) => _enqueue(() async {
+    await _renew(captured);
     if (!identical(state, captured) || !captured.isOpaque) {
       throw const ReauthenticationException('Original account session required');
     }
@@ -855,7 +868,7 @@ class SessionController extends Notifier<Session?> {
     if (!identical(state, captured) || !captured.isOpaque) {
       throw const ReauthenticationException('Original account session required');
     }
-    if (captured.accountCredentials!.expired(_clock.nowUtc())) await _refresh(renewRoot: true);
+    await _renew(captured);
     final current = state;
     if (current == null || !_sameFamily(current, captured)) {
       throw const ReauthenticationException('Account session expired');
@@ -905,7 +918,14 @@ class SessionController extends Notifier<Session?> {
         final snapshot = accountWide
             ? <_SessionOwner>{..._pendingRevocations, ?_owner}.where(covered).toSet()
             : <_SessionOwner>{};
-        final result = await operation();
+        await _renew(captured);
+        _runningAccountCommand = true;
+        final T result;
+        try {
+          result = await operation();
+        } finally {
+          _runningAccountCommand = false;
+        }
         for (final owner in snapshot) {
           owner.revoked = true;
           _pendingRevocations.remove(owner);
@@ -987,7 +1007,13 @@ class SessionController extends Notifier<Session?> {
   Future<void> authenticationFailed(Session captured) {
     if (!ref.mounted) return Future.value();
     if (!identical(state, captured) && !identical(_refreshSource, captured)) return Future.value();
-    if (captured.isOpaque) return refreshSession(expected: captured);
+    if (captured.isOpaque) {
+      final rejected = captured.accessToken;
+      // 同一令牌的多个 401 只换新一次。
+      return _enqueue(() async {
+        if (rejected == captured.accessToken) await _renew(captured, force: true);
+      });
+    }
     return _enqueue(() async {
       if (!ref.mounted || !identical(state, captured)) return;
       await _logout(reason: const ReauthenticationException('Session expired'));
@@ -997,6 +1023,101 @@ class SessionController extends Notifier<Session?> {
   /// 全部续签触发入队；旧请求只可作用于其捕获的会话世代。
   Future<void> refreshSession({Session? expected, bool restoring = false, bool renewRoot = false}) =>
       _enqueue(() => _refresh(expected: expected, restoring: restoring, renewRoot: renewRoot));
+
+  Future<void>? _renewal;
+  bool _runningAccountCommand = false;
+
+  /// 访问令牌快到期时先换新再发请求。账户命令自己占着队列，开始前已经换过，不在这里等待。
+  Future<void>? freshAccess(Session captured) {
+    if (!captured.isOpaque || _runningAccountCommand || !identical(state, captured)) return null;
+    if (!captured.activeCredentials!.nearExpiry(_clock.nowUtc())) return null;
+    return _renewal ??= _enqueue(() => _renew(captured)).whenComplete(() => _renewal = null);
+  }
+
+  /// 用户在高级设置里主动续签；页面留在原处。
+  Future<void> renewNow() {
+    final captured = state;
+    if (captured == null || !captured.isOpaque) return refreshSession();
+    return _enqueue(() => _renew(captured, force: true));
+  }
+
+  /// 就地换新快到期的凭据：会话对象、打开的页面和正在写的内容都不动。
+  ///
+  /// 先确认服务器可达，离线时凭据原样保留。旋转本身的规则不变：先落盘未决标记，结果不明时不重发，按失效处理。
+  Future<void> _renew(Session current, {bool force = false}) async {
+    final owner = _owner;
+    if (!ref.mounted || !identical(state, current) || !identical(owner?.session, current)) return;
+    final now = _clock.nowUtc();
+    final due = [
+      if (current.workspaceCredentials case final workspace? when force || workspace.nearExpiry(now)) workspace,
+      if (current.accountCredentials case final root?
+          when root.nearExpiry(now) || (force && current.workspaceCredentials == null))
+        root,
+    ];
+    if (due.isEmpty) return;
+    await _withApi(current, null, (api) => api.serverInfo());
+    if (!ref.mounted || !identical(state, current)) return;
+    final store = ref.read(sessionStoreProvider);
+    var renewed = false;
+    try {
+      await store.saveSession(current.withCredentials(pending: true));
+      for (final credential in due) {
+        current.renew(await _rotate(current, credential));
+      }
+      await store.saveSession(current);
+      renewed = true;
+      if (ref.mounted) ref.read(sessionRenewalsProvider.notifier).renewed();
+    } catch (error) {
+      if (error is ApiException && error.isUnauthorized && ref.mounted && identical(state, current)) {
+        // 工作区资格或登录已失效：交给完整续签，恢复账户根或要求重新登录。
+        renewed = true;
+        return await _refresh(expected: current);
+      }
+      if (ref.mounted) _notice(const ReauthenticationException('Credential renewal failed; sign in again'));
+      rethrow;
+    } finally {
+      if (!renewed) await _abandon(owner!, retired: false);
+    }
+  }
+
+  /// 单次旋转；结果不明的凭据留在 [_uncertainRotations]，不再使用。
+  Future<SessionCredential> _rotate(Session current, SessionCredential credential) async {
+    final api = _apiFactory(current.baseUrl);
+    try {
+      _uncertainRotations.add(credential);
+      final response = await api.rotateSession(credential.response.refreshToken);
+      final next = SessionCredential.issue(response, _clock.nowUtc());
+      if (!credential.sameHolder(next)) throw const ProtocolException('Rotated profile mismatch');
+      _uncertainRotations.remove(credential);
+      return next;
+    } finally {
+      api.close();
+    }
+  }
+
+  /// 凭据作废后的收尾：保留撤销责任，关闭私有资源，清除本机凭据。
+  Future<void> _abandon(_SessionOwner owner, {required bool retired}) async {
+    final resources = ref.read(sessionResourcesProvider);
+    _retain(owner);
+    try {
+      await _persistPending();
+    } finally {
+      // 撤销记录写不下去时也要关闭：旋转结果不明的凭据不能再被用来请求。
+      if (retired) {
+        await resources.retireAccount();
+      } else {
+        final draining = resources.retire();
+        state = null;
+        await draining;
+      }
+    }
+    try {
+      await _store.clearSession();
+    } catch (_) {
+      if (ref.mounted) _notice(const SessionStorageException('Secure session cleanup failed'));
+      rethrow;
+    }
+  }
 
   Future<void> _refresh({Session? expected, bool restoring = false, bool renewRoot = false}) async {
     final current = expected ?? state;
@@ -1038,27 +1159,13 @@ class SessionController extends Notifier<Session?> {
         var root = current.accountCredentials!;
         var workspace = current.workspaceCredentials;
         Future<SessionCredential> rotate(SessionCredential credential) async {
-          final api = _apiFactory(current.baseUrl);
-          try {
-            _uncertainRotations.add(credential);
-            final response = await api.rotateSession(credential.response.refreshToken);
-            final next = SessionCredential.issue(response, _clock.nowUtc());
-            if (response.account.userId != credential.response.account.userId ||
-                response.sessionId != credential.response.sessionId ||
-                response.workspace?.tenantId != credential.response.workspace?.tenantId) {
-              throw const ProtocolException('Rotated profile mismatch');
-            }
-            _uncertainRotations.remove(credential);
-            final partial = current.withCredentials(
-              root: credential.response.workspace == null ? next : root,
-              workspace: credential.response.workspace == null ? workspace : next,
-              accountOnly: workspace == null,
-            );
-            owner.session = partial;
-            return next;
-          } finally {
-            api.close();
-          }
+          final next = await _rotate(current, credential);
+          owner.session = current.withCredentials(
+            root: credential.response.workspace == null ? next : root,
+            workspace: credential.response.workspace == null ? workspace : next,
+            accountOnly: workspace == null,
+          );
+          return next;
         }
 
         if (workspace != null) {
@@ -1108,27 +1215,7 @@ class SessionController extends Notifier<Session?> {
       rethrow;
     } finally {
       try {
-        if (!installed) {
-          _retain(owner);
-          try {
-            await _persistPending();
-          } finally {
-            if (retired) await resources.retireAccount();
-          }
-          if (!retired) {
-            final draining = resources.retire();
-            state = null;
-            await draining;
-          }
-          try {
-            await store.clearSession();
-          } catch (_) {
-            if (ref.mounted) {
-              _notice(const SessionStorageException('Secure session cleanup failed'));
-            }
-            rethrow;
-          }
-        }
+        if (!installed) await _abandon(owner, retired: retired);
       } finally {
         _refreshSource = null;
         if (ref.mounted) ref.read(sessionBusyProvider.notifier).set(false);
@@ -1163,10 +1250,8 @@ class SessionController extends Notifier<Session?> {
   Future<List<MembershipSummary>> _memberships() async {
     var current = state;
     if (current == null || !current.isOpaque) throw StateError('Account session required');
-    if (current.accountCredentials!.expired(_clock.nowUtc())) {
-      await _refresh();
-      current = state;
-    }
+    await _renew(current);
+    current = state;
     if (current == null) throw const ReauthenticationException('Account session expired');
     final captured = current;
     try {
@@ -1185,9 +1270,7 @@ class SessionController extends Notifier<Session?> {
 
   Future<void> _selectWorkspace(String tenantId) async {
     final original = state;
-    if (original != null && original.isOpaque && original.accountCredentials!.expired(_clock.nowUtc())) {
-      await _refresh(expected: original, renewRoot: true);
-    }
+    if (original != null && original.isOpaque) await _renew(original);
     final current = state;
     if (current == null || !current.isOpaque) return Future.error(StateError('Account session required'));
     final owner = _owner!;
@@ -1236,7 +1319,7 @@ class SessionController extends Notifier<Session?> {
   Future<void> chooseWorkspace() => _enqueue(() async {
     final current = state;
     if (current == null || !current.isOpaque) return;
-    if (current.accountCredentials!.expired(_clock.nowUtc())) await _refresh(renewRoot: true);
+    await _renew(current);
     final fresh = state;
     if (fresh != null && fresh.isOpaque) {
       final owner = _SessionOwner(fresh.withCredentials(accountOnly: true));

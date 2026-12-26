@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
+import '../../layout/app_sheet.dart';
 import '../../layout/reading_layout.dart';
 
 class CommunityUpdateBanner extends StatelessWidget {
@@ -20,29 +20,35 @@ class CommunityUpdateBanner extends StatelessWidget {
 
   Widget _buildCompact(BuildContext context) {
     final s = stringsOf(context);
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       liveRegion: true,
-      child: PopupMenuButton<VoidCallback>(
-        popUpAnimationStyle: motionStyleOf(context),
+      child: IconButton(
         style: ReadingLayout.buttonStyle.copyWith(
-          backgroundColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.primaryContainer),
-          foregroundColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.onPrimaryContainer),
+          backgroundColor: WidgetStatePropertyAll(colors.primaryContainer),
+          foregroundColor: WidgetStatePropertyAll(colors.onPrimaryContainer),
         ),
         tooltip: s.catalogDeckAction(s.communityNew, title),
         icon: const Icon(Icons.system_update_alt),
-        onSelected: (action) => action(),
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            key: const ValueKey('community-source-update'),
-            value: onUpdate,
-            child: Text(s.catalogDeckAction(s.communityUpdateAction, title)),
-          ),
-          PopupMenuItem(
-            key: const ValueKey('dismiss-community-update'),
-            value: onDismiss,
-            child: Text(s.communityDismissUpdate),
-          ),
-        ],
+        onPressed: () => showActionSheet(
+          context,
+          title: title,
+          actions: [
+            SheetAction(
+              s.communityUpdateAction,
+              onUpdate,
+              key: const ValueKey('community-source-update'),
+              icon: Icons.system_update_alt,
+              hint: s.communityNew,
+            ),
+            SheetAction(
+              s.communityDismissUpdate,
+              onDismiss,
+              key: const ValueKey('dismiss-community-update'),
+              icon: Icons.close,
+            ),
+          ],
+        ),
       ),
     );
   }

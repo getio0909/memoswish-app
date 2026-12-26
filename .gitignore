@@ -24,3 +24,6 @@ android/local.properties
 android/key.properties
 ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
+
+# 截图测试失败时留下的对比图
+test/**/failures/

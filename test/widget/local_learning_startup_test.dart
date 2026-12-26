@@ -366,7 +366,7 @@ void main() {
     expect(queued.event.dwellTimeMs, 1000);
   });
 
-  testWidgets('cached card keeps its reading back during startup handoff and restores its provenance on the front', (
+  testWidgets('cached card keeps its reading back during startup handoff and drops its saved mark once online', (
     tester,
   ) async {
     final fixture = StartupFixture();
@@ -406,7 +406,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('front pip').hitTestable(), findsOneWidget);
     expect(header.hitTestable(), findsOneWidget);
-    expect(find.byTooltip(details), findsOneWidget);
+    // 已经连上，存在手机上的那张和刚取来的没有区别，不再标出。
+    expect(find.byTooltip(details), findsNothing);
+    expect(status, findsNothing);
 
     await tester.tap(flip);
     await tester.pumpAndSettle();
@@ -974,7 +976,7 @@ void main() {
       expect(find.text(en.suspendCard), findsOneWidget);
       expect(find.text(en.buryCard), findsOneWidget);
       expect(fixture.controls, isEmpty);
-      await tester.tap(find.text(en.controlsCancel));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
       fixture.livePage.complete(duplicate ? fixture.live : page('live-session', ['node', 'git']));

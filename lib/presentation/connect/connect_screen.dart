@@ -13,6 +13,7 @@ import '../account/password_screen.dart';
 import '../brand_mark.dart';
 import '../community/community_providers.dart';
 import '../l10n/localization.dart';
+import '../layout/labeled_field.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../privacy/privacy_screen.dart';
@@ -32,14 +33,13 @@ class ConnectScreen extends ConsumerStatefulWidget {
 
 /// 表单统一的左右边距与纵向节奏，所有控件与输入框边缘对齐。
 const double _formInset = 24;
-const double _fieldGap = 12;
+const double _fieldGap = 16;
 const double _sectionGap = 24;
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _enterCustomUrl = false;
   bool _policyAccepted = false;
   bool _adultDeclared = false;
-  bool _showPassword = false;
 
   /// 首次提交后才显示字段错误，避免用户刚开始输入就看到红字。
   bool _attempted = false;
@@ -51,6 +51,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _autofillPending = false;
   String? _adultRegion;
   late final TextEditingController _url;
+  bool _badUrl = false;
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _displayName = TextEditingController();
@@ -59,6 +60,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   void initState() {
     super.initState();
     _url = TextEditingController(text: ref.read(sessionStoreProvider).lastServerUrl());
+  }
+
+  /// 明显不是地址的内容不发请求，直接在框下说明。
+  void _probe() {
+    final text = _url.text.trim();
+    setState(() => _badUrl = text.isEmpty || text.contains(RegExp(r'\s')));
+    if (!_badUrl) ref.read(connectControllerProvider.notifier).probe(text);
   }
 
   @override
@@ -147,6 +155,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _ => localizedError(strings, error),
     };
     final showForm = state.needsLogin && state.policyReady;
+    // 输入地址时，连不上的原因写在地址框下面；登录失效等说明仍单独成段。
+    final typingServer = state.pendingInfo == null && !usePublic;
+    final serverError = _badUrl
+        ? strings.serverUrlInvalid
+        : typingServer && !state.busy && state.error != null
+        ? errorText
+        : null;
     // 与服务端规则一致：邮箱含 @，注册密码至少 8 个字符、显示名称非空。
     final emailError = _attempted && !RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(_email.text.trim())
         ? strings.emailInvalid
@@ -205,18 +220,27 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   const SizedBox(height: _fieldGap),
                   OutlinedButton(onPressed: () => _chooseServer(custom: true), child: Text(strings.useOwnServer)),
                 ] else if (chooser) ...[
-                  TextField(
-                    key: const ValueKey('server-url-field'),
-                    controller: _url,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: InputDecoration(labelText: strings.serverUrl, hintText: strings.serverUrlHint),
-                    onSubmitted: controller.probe,
+                  LabeledField(
+                    label: strings.serverUrl,
+                    helper: strings.serverUrlHelp,
+                    error: serverError,
+                    child: TextField(
+                      key: const ValueKey('server-url-field'),
+                      controller: _url,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      decoration: InputDecoration(hintText: strings.serverUrlHint),
+                      textInputAction: TextInputAction.go,
+                      onChanged: (_) {
+                        if (_badUrl) setState(() => _badUrl = false);
+                      },
+                      onSubmitted: (_) => _probe(),
+                    ),
                   ),
                   const SizedBox(height: _fieldGap),
                   FilledButton(
                     key: const ValueKey('connect-button'),
-                    onPressed: state.busy ? null : () => controller.probe(_url.text),
+                    onPressed: state.busy ? null : _probe,
                     child: Text(state.busy ? strings.connecting : strings.connect),
                   ),
                   if (publicUrl != null) TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
@@ -300,50 +324,49 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextField(
-                          key: const ValueKey('email-field'),
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          autofillHints: const [AutofillHints.email],
-                          onChanged: (_) {
-                            if (_attempted) setState(() {});
-                          },
-                          decoration: InputDecoration(labelText: strings.email, errorText: emailError),
-                        ),
-                        const SizedBox(height: _fieldGap),
-                        TextField(
-                          key: const ValueKey('password-field'),
-                          controller: _password,
-                          obscureText: !_showPassword,
-                          textInputAction: state.isRegister ? TextInputAction.next : TextInputAction.done,
-                          autofillHints: [state.isRegister ? AutofillHints.newPassword : AutofillHints.password],
-                          onChanged: (_) {
-                            if (_attempted) setState(() {});
-                          },
-                          decoration: InputDecoration(
-                            labelText: strings.password,
-                            helperText: state.isRegister ? strings.passwordRule : null,
-                            errorText: passwordError,
-                            suffixIcon: IconButton(
-                              tooltip: _showPassword ? strings.hidePassword : strings.showPassword,
-                              icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                              onPressed: () => setState(() => _showPassword = !_showPassword),
-                            ),
-                          ),
-                        ),
-                        if (state.isRegister) ...[
-                          const SizedBox(height: _fieldGap),
-                          TextField(
-                            key: const ValueKey('display-name-field'),
-                            controller: _displayName,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [AutofillHints.name],
+                        LabeledField(
+                          label: strings.email,
+                          error: emailError,
+                          child: TextField(
+                            key: const ValueKey('email-field'),
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
+                            autofillHints: const [AutofillHints.email],
                             onChanged: (_) {
                               if (_attempted) setState(() {});
                             },
-                            decoration: InputDecoration(labelText: strings.displayName, errorText: nameError),
+                            decoration: InputDecoration(hintText: strings.emailExample),
+                          ),
+                        ),
+                        const SizedBox(height: _fieldGap),
+                        PasswordField(
+                          fieldKey: const ValueKey('password-field'),
+                          label: strings.password,
+                          controller: _password,
+                          isNew: state.isRegister,
+                          textInputAction: state.isRegister ? TextInputAction.next : TextInputAction.done,
+                          helper: state.isRegister ? strings.passwordRule : null,
+                          error: passwordError,
+                          onChanged: (_) {
+                            if (_attempted) setState(() {});
+                          },
+                        ),
+                        if (state.isRegister) ...[
+                          const SizedBox(height: _fieldGap),
+                          LabeledField(
+                            label: strings.displayName,
+                            error: nameError,
+                            child: TextField(
+                              key: const ValueKey('display-name-field'),
+                              controller: _displayName,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [AutofillHints.name],
+                              onChanged: (_) {
+                                if (_attempted) setState(() {});
+                              },
+                            ),
                           ),
                         ],
                       ],
@@ -369,32 +392,31 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     ),
                     if (onlyRegion == null) ...[
                       const SizedBox(height: _fieldGap),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: strings.regionLabel,
-                          contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                        ),
-                        // 标签始终上浮，未选择时由下拉的提示文字说明要做什么。
-                        isEmpty: false,
-                        child: DropdownButtonHideUnderline(
-                          child: MotionDropdown<String>(
-                            key: const ValueKey('registration-region'),
-                            itemHeight: null,
-                            isExpanded: true,
-                            value: eligibleRegion,
-                            hint: Text(
-                              strings.privacyRegion,
-                              style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                      LabeledField(
+                        label: strings.regionLabel,
+                        child: InputDecorator(
+                          decoration: const InputDecoration(contentPadding: EdgeInsets.fromLTRB(12, 4, 4, 4)),
+                          isEmpty: false,
+                          child: DropdownButtonHideUnderline(
+                            child: MotionDropdown<String>(
+                              key: const ValueKey('registration-region'),
+                              itemHeight: null,
+                              isExpanded: true,
+                              value: eligibleRegion,
+                              hint: Text(
+                                strings.privacyRegion,
+                                style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                              items: [
+                                for (final region in policy.allowedRegions)
+                                  DropdownMenuItem(
+                                    value: region,
+                                    // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
+                                    child: Text(region, style: theme.textTheme.bodyLarge),
+                                  ),
+                              ],
+                              onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
                             ),
-                            items: [
-                              for (final region in policy.allowedRegions)
-                                DropdownMenuItem(
-                                  value: region,
-                                  // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
-                                  child: Text(region, style: theme.textTheme.bodyLarge),
-                                ),
-                            ],
-                            onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
                           ),
                         ),
                       ),
@@ -485,7 +507,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     ),
                   ],
                 ],
-                if (!showForm && errorText != null) ...[const SizedBox(height: _fieldGap), errorBanner(errorText)],
+                if (!showForm && errorText != null && serverError == null) ...[
+                  const SizedBox(height: _fieldGap),
+                  errorBanner(errorText),
+                ],
                 const SizedBox(height: _sectionGap),
                 if (widget.onBrowse != null)
                   TextButton(onPressed: state.busy ? null : widget.onBrowse, child: Text(strings.communityTitle)),
@@ -525,14 +550,17 @@ class _Header extends StatelessWidget {
         SizedBox(height: compact ? 8 : 32),
         Center(child: BrandMark(size: compact ? 56 : 88)),
         SizedBox(height: compact ? 8 : 16),
-        Text(
-          strings.appName,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: compact ? 28 : 40,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            color: colors.onSurface,
+        // 名称不折成两截：大字号放不下时整体缩小。
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            strings.appName,
+            style: TextStyle(
+              fontSize: compact ? 28 : 40,
+              height: 1.15,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -564,17 +592,32 @@ class _ServerRow extends StatelessWidget {
         color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
       ),
-      child: Row(
+      // 字号放大后一行放不下时，“更换”移到下一行，地址保持完整。
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(Icons.dns_outlined, size: 20, color: colors.onSurfaceVariant),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Tooltip(
-              message: tooltip,
-              child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(Icons.dns_outlined, size: 20, color: colors.onSurfaceVariant),
+                Flexible(
+                  child: Tooltip(
+                    message: tooltip,
+                    child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ],
             ),
           ),
-          TextButton(onPressed: onChange, child: Text(changeLabel)),
+          TextButton(
+            style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.only(right: 12))),
+            onPressed: onChange,
+            child: Text(changeLabel),
+          ),
         ],
       ),
     );

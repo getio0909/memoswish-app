@@ -35,6 +35,7 @@ import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
+import 'package:memoswish/presentation/settings/advanced_screen.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:memoswish/presentation/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +44,7 @@ import '../support/appearance.dart';
 import '../support/card_finders.dart';
 import '../support/fakes.dart';
 import '../support/session_fakes.dart';
+import '../support/theme.dart';
 
 class _Catalog extends Fake implements CommunityRepository {
   _Catalog({this.withUpdate = false, this.longDetail = false});
@@ -437,9 +439,10 @@ Future<ProviderContainer> _feed(
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: theme.copyWith(
-            textTheme: theme.textTheme.apply(fontFamily: useSolidGlyphs ? 'Ahem' : 'Card Golden SC'),
-          ),
+          // Ahem 不含汉字，另备一款把汉字都画成实心方块的测试字体，否则回退到真实字体又会采到笔画边缘。
+          theme: useSolidGlyphs
+              ? withFont(theme, 'Ahem', fallback: const ['Solid CJK'])
+              : withFont(theme, 'Card Golden SC'),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale), disableAnimations: disableAnimations),
@@ -602,12 +605,12 @@ void _expectBackChrome(WidgetTester tester, AppLocalizations s, Rect frontHeader
   final color = tester.widget<Container>(find.byKey(const ValueKey('study-action-dock'))).color;
   final scheme = Theme.of(tester.element(find.byType(CardActionBar).hitTestable())).colorScheme;
   expect(color, scheme.surface);
-  expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).backgroundColor, scheme.surfaceContainer);
+  expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).backgroundColor, scheme.surface);
 }
 
 void main() {
   setUpAll(() async {
-    for (final (family, name) in [('Card Golden SC', 'sans'), ('monospace', 'mono')]) {
+    for (final (family, name) in [('Card Golden SC', 'sans'), ('monospace', 'mono'), ('Solid CJK', 'solid-cjk')]) {
       final loader = FontLoader(family)
         ..addFont(File('test/support/fonts/$name.otf').readAsBytes().then(ByteData.sublistView));
       await loader.load();
@@ -633,9 +636,9 @@ void main() {
         }),
       );
       final navigator = Navigator.of(tester.element(find.byType(FeedScreen)));
-      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const AdvancedScreen())));
       await tester.pumpAndSettle();
-      final server = find.textContaining('memoswishd');
+      final server = find.byKey(const ValueKey('server-info'));
       await tester.ensureVisible(server);
       await tester.pumpAndSettle();
       expect(server.hitTestable(), findsOneWidget);
@@ -689,6 +692,8 @@ void main() {
     await activate(deck);
     await close(find.byType(TextField));
     await activate(profile);
+    await tester.ensureVisible(find.text('资料库'));
+    await tester.pumpAndSettle();
     await activate(find.text('资料库').hitTestable());
     await close(find.byType(LibraryScreen));
     await activate(find.widgetWithText(NavigationDestination, '学习'));
@@ -698,6 +703,8 @@ void main() {
     await tester.ensureVisible(find.text('设置'));
     await activate(find.text('设置').hitTestable());
     await close(find.byType(SettingsScreen));
+    await tester.ensureVisible(find.byKey(const ValueKey('content-entry')));
+    await tester.pumpAndSettle();
     await activate(find.byKey(const ValueKey('content-entry')).hitTestable());
     final content = find.byType(ContentScreen);
     expect(content, findsOneWidget);
@@ -985,7 +992,7 @@ void main() {
             final row = find.byKey(const ValueKey('deck-option-deck'));
             expect(find.descendant(of: row, matching: find.text(displayedDeckName)), findsOneWidget);
             expect(find.bySemanticsLabel(RegExp(RegExp.escape(deckName))), findsOneWidget);
-            await tester.tap(find.byTooltip(s.closeDeckPicker));
+            await tester.tap(find.byKey(const ValueKey('deck-picker-close')));
             await tester.pumpAndSettle();
             await tester.tap(find.widgetWithText(NavigationDestination, s.communityTitle));
             await capture('catalog');
@@ -1077,10 +1084,9 @@ void main() {
               expect(prompt.hitTestable(), findsOneWidget);
               expect(tester.getRect(prompt).bottom, lessThanOrEqualTo(tester.getRect(sample).bottom));
               final flip = find.byKey(const ValueKey('deck-sample-flip'));
-              final primary = find.widgetWithText(
-                FilledButton,
-                english ? s.previewStartLearning : s.communityUpdateAction,
-              );
+              await tester.ensureVisible(flip);
+              await tester.pumpAndSettle();
+              final primary = find.widgetWithText(FilledButton, english ? s.catalogJoin : s.communityUpdateAction);
               final secondary = find.widgetWithText(OutlinedButton, s.previewViewAll(26));
               for (final target in [flip, primary, secondary]) {
                 expect(target.hitTestable(), findsOneWidget);
@@ -1088,7 +1094,8 @@ void main() {
                 expect(tester.getRect(target).bottom, lessThanOrEqualTo(776));
               }
               expect(tester.getRect(primary).top - tester.getRect(flip).bottom, greaterThanOrEqualTo(8));
-              expect(tester.getRect(secondary).top - tester.getRect(primary).bottom, greaterThanOrEqualTo(8));
+              // 两个按钮并排，放不下时上下叠放；怎么摆都隔开 8。
+              expect(tester.getRect(secondary).inflate(4).overlaps(tester.getRect(primary).inflate(3.9)), isFalse);
             }
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
@@ -1113,7 +1120,8 @@ void main() {
             await capture('catalog-search');
             final clear = tester.getRect(find.byTooltip(s.catalogClearSearch));
             expect(clear.shortestSide, greaterThanOrEqualTo(48));
-            expect(clear.left - tester.getRect(searchField).right, greaterThanOrEqualTo(8));
+            // 清除在搜索框里面，不再另占一列。
+            expect(clear.right, lessThanOrEqualTo(tester.getRect(searchField).right));
             await tester.tap(find.byTooltip(s.catalogClearSearch));
             await tester.pumpAndSettle();
             await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
@@ -1121,9 +1129,10 @@ void main() {
             await capture('profile');
             final libraryEntry = tester.getRect(find.widgetWithText(ListTile, s.libraryTitle));
             final contentEntry = tester.getRect(find.byKey(const ValueKey('content-entry')));
-            expect(libraryEntry.shortestSide, greaterThanOrEqualTo(48));
-            expect(contentEntry.shortestSide, greaterThanOrEqualTo(48));
-            expect(contentEntry.top - libraryEntry.bottom, greaterThanOrEqualTo(8));
+            // 同组的行首尾相接，由分隔线区分；每行至少 52，点按不会落到相邻的行。
+            expect(libraryEntry.height, greaterThanOrEqualTo(52));
+            expect(contentEntry.height, greaterThanOrEqualTo(52));
+            expect(libraryEntry.overlaps(contentEntry), isFalse);
             expect(find.text(s.publicServer(s.appName)), findsOneWidget);
             expect(find.textContaining('https://example.com'), findsNothing);
             await tester.ensureVisible(find.text(s.settings));
@@ -1138,15 +1147,18 @@ void main() {
               await tester.binding.handlePopRoute();
               await tester.pumpAndSettle();
               // 回到开头再截图，避免对比度采样落在屏幕边缘的半行文字上。
-              await tester.ensureVisible(find.byKey(const ValueKey('manage-account')));
+              await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
               await tester.pumpAndSettle();
             }
             await capture('settings');
+            await tester.ensureVisible(find.byKey(const ValueKey('manage-account')));
+            await tester.pumpAndSettle();
             final manageAccount = tester.getRect(find.byKey(const ValueKey('manage-account')));
             final privacySettings = tester.getRect(find.byKey(const ValueKey('privacy-settings')));
             expect(manageAccount.shortestSide, greaterThanOrEqualTo(48));
             expect(privacySettings.shortestSide, greaterThanOrEqualTo(48));
-            expect(privacySettings.top - manageAccount.bottom, greaterThanOrEqualTo(8));
+            // 分组里的行相接，每行自己就有足够的触达高度。
+            expect(privacySettings.top, greaterThanOrEqualTo(manageAccount.bottom));
             if (width == 360) {
               final textSize = find.byKey(const ValueKey('card-text-size'));
               await tester.ensureVisible(textSize);
@@ -1157,31 +1169,28 @@ void main() {
               for (final label in [s.cardTextSmaller, s.cardTextStandard, s.cardTextLarger]) {
                 final target = tester.getRect(find.widgetWithText(ListTile, label).hitTestable());
                 expect(target.shortestSide, greaterThanOrEqualTo(48));
-                if (previous != null) expect(target.top - previous.bottom, greaterThanOrEqualTo(8));
+                if (previous != null) expect(target.top, greaterThanOrEqualTo(previous.bottom));
                 previous = target;
               }
               await tester.binding.handlePopRoute();
               await tester.pumpAndSettle();
             }
-            final url = find.textContaining('https://example.com');
-            final settingsScroll = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable));
-            await tester.scrollUntilVisible(url, 180, scrollable: settingsScroll.first);
-            expect(url.hitTestable(), findsOneWidget);
-            final advanced = find.text(s.settingsAdvanced);
-            await tester.scrollUntilVisible(advanced, 144, scrollable: settingsScroll.first);
             expect(find.byKey(const ValueKey('diagnostic-consent')), findsNothing);
+            expect(find.textContaining('https://example.com'), findsNothing);
+            final settingsScroll = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable));
+            final advanced = find.byKey(const ValueKey('advanced-settings'));
+            await tester.scrollUntilVisible(advanced, 144, scrollable: settingsScroll.first);
+            await tester.pumpAndSettle();
             await tester.tap(advanced.hitTestable());
             await tester.pumpAndSettle();
-            expect(find.text(s.deploymentMode), findsOneWidget);
             expect(find.byKey(const ValueKey('diagnostic-consent')), findsOneWidget);
-            final advancedHeader = find.widgetWithText(ListTile, s.settingsAdvanced);
-            final debugHud = find.widgetWithText(SwitchListTile, s.debugHud);
-            final deploymentMode = find.widgetWithText(ListTile, s.deploymentMode);
-            for (final row in [debugHud, deploymentMode]) {
-              expect(tester.getRect(row).top - tester.getRect(advancedHeader).bottom, greaterThanOrEqualTo(8));
-            }
-            await tester.ensureVisible(find.byKey(const ValueKey('background-reset')));
-            if (width == 360) await capture('advanced', golden: false);
+            if (width == 360) await capture('advanced');
+            final server = find.textContaining('https://example.com');
+            await tester.ensureVisible(server);
+            await tester.pumpAndSettle();
+            expect(server.hitTestable(), findsOneWidget);
+            await tester.tap(find.byType(BackButton));
+            await tester.pumpAndSettle();
             await tester.tap(find.byType(BackButton));
             await tester.pumpAndSettle();
             await tester.tap(find.widgetWithText(NavigationDestination, s.navStudy));
@@ -1653,10 +1662,10 @@ void main() {
 
     await _tabTo(tester, find.widgetWithText(TextButton, s.cardMore));
     await _tabTo(tester, find.widgetWithText(ListTile, s.selectDeck));
-    expect(find.byTooltip(s.closeDeckPicker), findsOneWidget);
+    expect(find.byKey(const ValueKey('deck-picker-close')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byTooltip(s.closeDeckPicker), findsNothing);
+    expect(find.byKey(const ValueKey('deck-picker-close')), findsNothing);
 
     await _tabTo(tester, find.widgetWithText(TextButton, s.cardMore));
     await _tabTo(tester, find.widgetWithText(ListTile, s.debugHud));
@@ -1707,7 +1716,7 @@ void main() {
     }
     activate(chooseDeck);
     await tester.pumpAndSettle();
-    expect(find.byTooltip(s.closeDeckPicker), findsOneWidget);
+    expect(find.byKey(const ValueKey('deck-picker-close')), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('study-back')).hitTestable(), findsOneWidget);
@@ -2126,7 +2135,14 @@ void main() {
         expect(updateMenu, findsNothing);
         await tester.tap(find.byTooltip('更多操作'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('显示顶部栏'));
+        final showTopBar = find.text(lookupAppLocalizations(const Locale('zh')).showStudyTopBar);
+        await tester.scrollUntilVisible(
+          showTopBar,
+          80,
+          scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(showTopBar);
         await tester.pumpAndSettle();
         expect(updateMenu.hitTestable(), findsOneWidget);
         expect(tester.getSemantics(updateMenu).getSemanticsData().tooltip, '有新版本：$shortDeckName');

@@ -46,7 +46,7 @@ class SwipeHint extends StatelessWidget {
                   child: Text(
                     label,
                     maxLines: 1,
-                    style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w600, color: foreground),
+                    style: TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w700, color: foreground),
                   ),
                 ),
               ),

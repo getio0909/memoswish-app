@@ -9,9 +9,11 @@ import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../feed/feed_controller.dart';
 import '../l10n/localization.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 
 bool supportsLearningControls(Session? session) {
@@ -19,6 +21,13 @@ bool supportsLearningControls(Session? session) {
   final parts = session.serverInfo.protocolVersion.split('.');
   return parts.length >= 2 && parts[0] == '2' && (int.tryParse(parts[1]) ?? 0) >= 22;
 }
+
+/// 设置首页显示当前计划；离开计划页后重新读取。
+final learnerPreferencesProvider = FutureProvider.autoDispose<LearnerPreferences?>(
+  (ref) async =>
+      supportsLearningControls(ref.watch(sessionProvider)) ? await ref.watch(apiProvider)?.learnerPreferences() : null,
+  retry: (_, _) => null,
+);
 
 /// 今天的新卡是否已达到本人设置的上限；空信息流据此说明原因。
 final dailyNewCardLimitReachedProvider = FutureProvider.autoDispose<bool>((ref) async {
@@ -49,14 +58,14 @@ class _LearningControlsScreenState extends ConsumerState<LearningControlsScreen>
     if (!identical(session, original) || !supportsLearningControls(session) || offline) {
       return Scaffold(
         appBar: ReadingLayout.appBar(context, title: s.learningControls),
-        body: Padding(padding: const EdgeInsets.all(24), child: Text(s.controlsUnavailable)),
+        body: ScreenList(children: [Notice(message: s.controlsUnavailable)]),
       );
     }
     final api = ref.watch(apiProvider);
     return Scaffold(
       appBar: ReadingLayout.appBar(context, title: s.learningControls),
       body: api == null
-          ? Text(s.controlsUnavailable)
+          ? ScreenList(children: [Notice(message: s.controlsUnavailable)])
           : LearningControlsPanel(
               key: ObjectKey(session),
               api: api,
@@ -83,7 +92,10 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
   List<LearnerCardControl> hidden = [];
   String? after;
   double value = 0.9;
-  bool busy = false, failed = false, saved = false;
+  bool busy = false, failed = false;
+
+  /// 读取失败的原因；保存结果不明时为空。
+  Object? loadError;
   final resuming = <String>{};
 
   /// 读取期间恢复的卡片；较早的响应里可能还有它们。
@@ -107,7 +119,6 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
     setState(() {
       busy = true;
       failed = false;
-      saved = false;
     });
     try {
       final p = await widget.api.learnerPreferences();
@@ -120,10 +131,11 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
         hidden = [if (more) ...hidden, ...items];
         after = page.nextAfter;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted && own == generation) {
         setState(() {
           failed = true;
+          loadError = error;
         });
       }
     } finally {
@@ -140,7 +152,6 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
     setState(() {
       busy = true;
       failed = false;
-      saved = false;
     });
     try {
       await run();
@@ -148,14 +159,14 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
       widget.onSaved?.call();
       await _load();
       if (mounted && !failed) {
-        setState(() {
-          saved = true;
-        });
+        ScaffoldMessenger.of(context)
+            .showMotionSnackBar(SnackBar(content: Text(stringsOf(context).controlsSaved)), tone: MessageTone.success);
       }
     } catch (_) {
       if (mounted && own == generation) {
         setState(() {
           failed = true;
+          loadError = null;
           busy = false;
         });
       }
@@ -205,112 +216,122 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
     final p = preferences;
     final theme = Theme.of(context);
     final help = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    const inset = EdgeInsets.all(16);
-    return ScreenList(
-      padding: const EdgeInsets.all(16),
-      spacing: ReadingLayout.gap,
+    final locked = busy || failed;
+    return Column(
       children: [
-        if (busy) ...[const LinearProgressIndicator(), Text(s.controlsSaving)],
-        if (failed) Semantics(liveRegion: true, child: Text(s.controlsUnsaved)),
-        if (saved) Semantics(liveRegion: true, child: Text(s.controlsSaved)),
-        // 旧服务端不返回今日新卡数，也就不支持每日上限。
-        if (p case LearnerPreferences(:final newCardsToday?, :final newCardsPerDay))
-          SectionCard(
-            title: s.dailyNewTitle,
-            padding: inset,
-            spacing: 12,
+        SizedBox(
+          height: 3,
+          child: busy ? LinearProgressIndicator(minHeight: 3, semanticsLabel: s.controlsSaving) : null,
+        ),
+        Expanded(
+          child: ScreenList(
+            spacing: ReadingLayout.sectionGap,
             children: [
-              Text(s.dailyNewHelp, style: help),
-              Wrap(
-                spacing: ReadingLayout.gap,
-                children: [
-                  for (final limit in <int?>{null, 5, 10, 20, 50, newCardsPerDay})
-                    ChoiceChip(
-                      key: ValueKey('daily-new-${limit ?? 'none'}'),
-                      label: Text(limit == null ? s.dailyNewNoLimit : localizedNumber(context, limit)),
-                      selected: limit == newCardsPerDay,
-                      // 当前选项保持可用外观，再次点按不会重复提交。
-                      onSelected: busy || failed
+              if (failed)
+                Notice(
+                  message: switch (loadError) {
+                    final error? => localizedError(s, error),
+                    null => s.controlsUnsaved,
+                  },
+                  tone: NoticeTone.error,
+                  action: s.controlsReload,
+                  onAction: _load,
+                ),
+              // 旧服务端不返回今日新卡数，也就不支持每日上限。
+              if (p case LearnerPreferences(:final newCardsToday?, :final newCardsPerDay))
+                SectionCard(
+                  title: s.dailyNewTitle,
+                  footnote: s.dailyNewHelp,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  spacing: 4,
+                  children: [
+                    Wrap(
+                      spacing: ReadingLayout.gap,
+                      runSpacing: 4,
+                      children: [
+                        for (final limit in <int?>{null, 5, 10, 20, 50, newCardsPerDay})
+                          ChoiceChip(
+                            key: ValueKey('daily-new-${limit ?? 'none'}'),
+                            label: Text(limit == null ? s.dailyNewNoLimit : localizedNumber(context, limit)),
+                            selected: limit == newCardsPerDay,
+                            showCheckmark: false,
+                            // 当前选项保持可用外观，再次点按不会重复提交。
+                            onSelected: locked
+                                ? null
+                                : (_) {
+                                    if (limit != newCardsPerDay) _setDailyLimit(p, limit);
+                                  },
+                          ),
+                      ],
+                    ),
+                    Text(s.dailyNewToday(newCardsToday), style: help),
+                  ],
+                ),
+              if (p != null)
+                SectionCard(
+                  title: s.retentionTitle,
+                  footnote: s.retentionHelp,
+                  padding: EdgeInsets.zero,
+                  spacing: 0,
+                  children: [
+                    SettingSlider(
+                      sliderKey: const ValueKey('retention'),
+                      title: s.retentionLabel,
+                      value: value,
+                      min: 0.5,
+                      max: 0.99,
+                      divisions: 49,
+                      format: s.hitRate,
+                      onChanged: locked ? null : (v) => setState(() => value = v),
+                      // 松手就保存，与其他设置一致。
+                      onChangeEnd: locked
                           ? null
-                          : (_) {
-                              if (limit != newCardsPerDay) _setDailyLimit(p, limit);
+                          : (v) {
+                              if ((v - p.effectiveRetention).abs() >= 0.005) _setRetention(p, v);
                             },
                     ),
-                ],
-              ),
-              Text(s.dailyNewToday(newCardsToday)),
+                    if (p.desiredRetention != null)
+                      SettingRow(
+                        key: const ValueKey('retention-default'),
+                        title: s.controlsDefault,
+                        enabled: !locked,
+                        trailing: const SizedBox.shrink(),
+                        onTap: () => _setRetention(p, null),
+                      ),
+                  ],
+                ),
+              // 没读到时不说「没有隐藏的卡片」。
+              if (p != null || !failed)
+                SectionCard.rows(
+                  title: s.hiddenCards,
+                  footnote: hidden.isEmpty ? s.hiddenHint : null,
+                  children: [
+                    if (hidden.isEmpty) SettingRow(title: busy ? s.loading : s.hiddenEmpty, enabled: false),
+                    for (final control in hidden)
+                      SettingRow(
+                        title: control.cardTitle ?? control.cardId,
+                        hint: control.suspended ? s.hiddenSuspended : s.hiddenBuried,
+                        action: Tooltip(
+                          message: s.resumeCardNamed(control.cardTitle ?? control.cardId),
+                          child: OutlinedButton(
+                            style: ReadingLayout.compactButtonStyle,
+                            onPressed: locked || resuming.contains(control.cardId) ? null : () => _resume(control),
+                            child: Text(s.resumeCard),
+                          ),
+                        ),
+                      ),
+                    if (after != null)
+                      SettingRow(
+                        title: s.hiddenMore,
+                        enabled: !locked,
+                        trailing: const SizedBox.shrink(),
+                        onTap: () => _load(more: true),
+                      ),
+                  ],
+                ),
             ],
           ),
-        SectionCard(
-          title: s.retentionLabel,
-          padding: inset,
-          spacing: 12,
-          children: [
-            Text(s.retentionHelp, style: help),
-            if (p != null) ...[
-              Row(
-                spacing: ReadingLayout.gap,
-                children: [
-                  Text(s.hitRate(value), style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.primary)),
-                  Expanded(
-                    child: Semantics(
-                      label: s.retentionLabel,
-                      child: Slider(
-                        value: value.clamp(0.5, 0.99),
-                        min: 0.5,
-                        max: 0.99,
-                        divisions: 49,
-                        label: s.hitRate(value),
-                        semanticFormatterCallback: s.hitRate,
-                        onChanged: busy || failed
-                            ? null
-                            : (v) => setState(() {
-                                value = v;
-                                saved = false;
-                              }),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              FilledButton(
-                onPressed: busy || failed ? null : () => _setRetention(p, value),
-                child: Text(s.controlsSave),
-              ),
-              TextButton(
-                onPressed: busy || failed ? null : () => _setRetention(p, null),
-                child: Text(s.controlsDefault),
-              ),
-            ],
-          ],
         ),
-        SectionCard(
-          title: s.hiddenCards,
-          padding: inset,
-          spacing: 12,
-          children: [
-            if (hidden.isEmpty && !busy) Text(s.hiddenEmpty, style: help),
-            for (final control in hidden)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SelectableText(control.cardTitle ?? control.cardId, style: theme.textTheme.titleMedium),
-                  Text(control.suspended ? s.hiddenSuspended : s.hiddenBuried, style: help),
-                  const SizedBox(height: ReadingLayout.gap),
-                  Tooltip(
-                    message: control.cardTitle ?? control.cardId,
-                    child: OutlinedButton(
-                      onPressed: busy || failed || resuming.contains(control.cardId) ? null : () => _resume(control),
-                      child: Text(s.resumeCard),
-                    ),
-                  ),
-                ],
-              ),
-            if (after != null)
-              OutlinedButton(onPressed: busy || failed ? null : () => _load(more: true), child: Text(s.hiddenMore)),
-          ],
-        ),
-        TextButton.icon(onPressed: busy ? null : _load, icon: const Icon(Icons.refresh), label: Text(s.controlsReload)),
       ],
     );
   }

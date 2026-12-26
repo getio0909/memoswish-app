@@ -72,11 +72,7 @@ class FeedHeader extends StatelessWidget {
                           key: const ValueKey('study-left'),
                           maxLines: 1,
                           semanticsLabel: s.studyLeftLabel(left),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                          style: ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       ),
                     const Icon(Icons.expand_more),
@@ -100,7 +96,7 @@ class FeedHeader extends StatelessWidget {
                 key: const ValueKey('feed-overflow'),
                 style: ReadingLayout.buttonStyle,
                 tooltip: s.navigationMenu,
-                icon: Icon(Icons.more_vert, semanticLabel: s.navigationMenu),
+                icon: Icon(Icons.more_horiz, semanticLabel: s.navigationMenu),
                 onSelected: (callback) => callback(),
                 itemBuilder: (_) => [
                   for (final (label, icon, action, key) in menu)

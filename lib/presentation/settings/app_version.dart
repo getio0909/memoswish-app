@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/localization.dart';
+import '../layout/setting_row.dart';
 
 /// Android 返回 versionName 与 versionCode；其他平台或通道不可用时为空。
 final appVersionProvider = FutureProvider<String?>((ref) async {
@@ -26,19 +27,17 @@ final appVersionProvider = FutureProvider<String?>((ref) async {
 
 /// 版本行；版本未知时不显示。
 class AppVersionTile extends ConsumerWidget {
-  const AppVersionTile({super.key, this.contentPadding});
-  final EdgeInsetsGeometry? contentPadding;
+  const AppVersionTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
     if (version == null) return const SizedBox.shrink();
-    return ListTile(
+    return SettingRow(
       key: const ValueKey('app-version'),
-      contentPadding: contentPadding,
-      leading: const Icon(Icons.info_outline),
-      title: Text(stringsOf(context).appVersionTitle),
-      subtitle: Text(version),
+      icon: Icons.info_outline,
+      title: stringsOf(context).appVersionTitle,
+      value: version,
     );
   }
 }

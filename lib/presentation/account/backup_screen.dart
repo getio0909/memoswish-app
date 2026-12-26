@@ -5,8 +5,11 @@ import 'package:intl/intl.dart';
 import '../../engine/backup/study_backup.dart';
 import '../content/content_providers.dart';
 import '../l10n/localization.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 
 /// 把全部卡组和学习进度存成一个文件，或从文件恢复。
@@ -85,38 +88,53 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       child: Scaffold(
         appBar: ReadingLayout.appBar(context, title: s.backupTitle),
         body: ScreenList(
-          padding: const EdgeInsets.all(16),
+          spacing: ReadingLayout.sectionGap,
           children: [
-            Text(s.backupIntro),
-            if (!progress) ...[const SizedBox(height: 12), Text(s.backupNoProgress)],
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const ValueKey('backup-save'),
-              onPressed: _busy ? null : _save,
-              icon: const Icon(Icons.save_alt),
-              label: Text(s.backupSave),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const ValueKey('backup-restore'),
-              onPressed: _busy ? null : _restore,
-              icon: const Icon(Icons.settings_backup_restore),
-              label: Text(s.backupRestore),
-            ),
-            if (_busy) ...[
-              const SizedBox(height: 16),
-              LinearProgressIndicator(value: step == null || step.total == 0 ? null : step.done / step.total),
-              if (step != null) ...[
-                const SizedBox(height: 8),
-                Text(s.backupStep(step.done + 1, step.total, step.deck)),
+            Text(s.backupIntro, style: Theme.of(context).textTheme.bodyMedium),
+            if (!progress) Notice(message: s.backupNoProgress, tone: NoticeTone.warning),
+            SectionCard.rows(
+              footnote: s.backupStays,
+              children: [
+                SettingRow(
+                  key: const ValueKey('backup-save'),
+                  icon: Icons.save_alt,
+                  title: s.backupSave,
+                  hint: s.backupSaveHint,
+                  enabled: !_busy,
+                  trailing: const SizedBox.shrink(),
+                  onTap: _save,
+                ),
+                SettingRow(
+                  key: const ValueKey('backup-restore'),
+                  icon: Icons.settings_backup_restore,
+                  title: s.backupRestore,
+                  hint: s.backupRestoreHint,
+                  enabled: !_busy,
+                  trailing: const SizedBox.shrink(),
+                  onTap: _restore,
+                ),
               ],
-            ],
-            for (final line in _result) ...[
-              const SizedBox(height: 16),
-              Semantics(liveRegion: true, child: Text(line, key: const ValueKey('backup-result'))),
-            ],
-            const SizedBox(height: 24),
-            Text(s.backupStays, style: Theme.of(context).textTheme.bodySmall),
+            ),
+            if (_busy)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: ReadingLayout.gap,
+                children: [
+                  LinearProgressIndicator(value: step == null || step.total == 0 ? null : step.done / step.total),
+                  if (step != null) Text(s.backupStep(step.done + 1, step.total, step.deck)),
+                ],
+              ),
+            if (_result.isNotEmpty)
+              Semantics(
+                liveRegion: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: ReadingLayout.gap,
+                  children: [
+                    for (final line in _result) Notice(message: line, messageKey: const ValueKey('backup-result')),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

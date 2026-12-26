@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../accessibility/motion.dart';
 import '../appearance/appearance_controller.dart';
 import '../l10n/localization.dart';
-import '../layout/reading_layout.dart';
+import '../layout/app_sheet.dart';
+import '../layout/setting_row.dart';
 
 class CardTextSizeTile extends ConsumerWidget {
   const CardTextSizeTile({super.key});
@@ -18,39 +19,15 @@ class CardTextSizeTile extends ConsumerWidget {
       CardTextSize.standard => s.cardTextStandard,
       CardTextSize.larger => s.cardTextLarger,
     };
-    return ListTile(
+    return SettingChoice<CardTextSize>(
       key: const ValueKey('card-text-size'),
-      leading: const Icon(Icons.format_size),
-      title: Text(s.cardTextSize),
-      subtitle: Text(label(current)),
-      onTap: () async {
-        final selected = await showDialog<CardTextSize>(
-          context: context,
-          animationStyle: motionStyleOf(context),
-          builder: (dialog) => AlertDialog(
-            scrollable: true,
-            title: Text(s.cardTextSize, style: ReadingLayout.sectionHeading),
-            contentPadding: const EdgeInsets.symmetric(vertical: ReadingLayout.gap),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: ReadingLayout.gap,
-              children: [
-                for (final size in CardTextSize.values)
-                  ListTile(
-                    title: Text(label(size)),
-                    selected: size == current,
-                    minTileHeight: ReadingLayout.touchTarget,
-                    trailing: size == current ? const Icon(Icons.check) : null,
-                    onTap: () => Navigator.pop(dialog, size),
-                  ),
-              ],
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.cancelAction))],
-          ),
-        );
-        if (!context.mounted || selected == null || selected == current) return;
+      icon: Icons.format_size,
+      title: s.cardTextSize,
+      value: current,
+      options: [for (final size in CardTextSize.values) SheetOption(size, label(size))],
+      onChanged: (size) async {
         try {
-          await ref.read(appearanceProvider.notifier).setCardTextSize(selected);
+          await ref.read(appearanceProvider.notifier).setCardTextSize(size);
         } catch (_) {
           if (context.mounted) {
             ScaffoldMessenger.of(context)

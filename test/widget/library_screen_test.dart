@@ -7,6 +7,7 @@ import 'package:memoswish/engine/feedback/feedback_uploader.dart';
 import 'package:memoswish/engine/library/library_coordinator.dart';
 import 'package:memoswish/presentation/feed/reader_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/l10n/app_localizations_en.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
 import 'package:memoswish/presentation/providers.dart';
 
@@ -79,6 +80,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(repo.reads, 1);
+        await tester.ensureVisible(find.text('front card'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('front card'));
         await tester.pumpAndSettle();
         expect(find.byType(ReaderScreen), findsOneWidget);
@@ -87,14 +90,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(readers, 0);
         expect(find.textContaining(language == 'zh' ? '已隐藏，需手动恢复' : 'Hidden until you bring it back'), findsOneWidget);
-        expect(find.byIcon(Icons.star_border), findsOneWidget);
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
         expect(tester.takeException(), isNull);
-        Focus.of(tester.element(find.byIcon(Icons.star_border))).requestFocus();
+        await tester.ensureVisible(find.byIcon(Icons.favorite_border));
+        await tester.pumpAndSettle();
+        Focus.of(tester.element(find.byIcon(Icons.favorite_border))).requestFocus();
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
         expect(favorites.values['card']!.starred, true);
-        expect(find.byIcon(Icons.star), findsOneWidget);
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
         await tester.pumpAndSettle();
         expect(favorites.values['card']!.starred, false);
@@ -102,7 +107,10 @@ void main() {
         expect(feedback.batches, isEmpty);
         expect(uploader.pendingCount, 0);
 
-        await tester.tap(find.text(language == 'zh' ? '复习历史' : 'Review history'));
+        final history = find.text(language == 'zh' ? '复习历史' : 'History');
+        await tester.ensureVisible(history);
+        await tester.pumpAndSettle();
+        await tester.tap(history);
         await tester.pumpAndSettle();
         expect(find.textContaining(language == 'zh' ? '送达太晚，未计入' : 'Arrived too late, not counted'), findsOneWidget);
         expect(find.textContaining(language == 'zh' ? '已隐藏，需手动恢复' : 'Hidden until you bring it back'), findsOneWidget);
@@ -133,5 +141,42 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(repo.reads, 0);
+  });
+  testWidgets('a new search never reuses the page mark of the old one', (tester) async {
+    final repo = LibraryFake()..nextCursor = 'page-2';
+    final sessions = MemorySessionStore()
+      ..session = Session(
+        mode: ConnectionMode.selfHosted,
+        baseUrl: 'http://local.example',
+        serverInfo: ServerInfo.fromJson({
+          ...loadFixture('server-info.json'),
+          'features': ['personal-library-v1'],
+        }),
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(sessions),
+          libraryRepositoryProvider.overrideWithValue(repo),
+          feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LibraryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final more = find.text(AppLocalizationsEn().libraryNext);
+    expect(more, findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'ho');
+    await tester.pump();
+    expect(more, findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect((repo.queries.last.query, repo.queries.last.cursor), ('ho', null));
+    expect(more, findsOneWidget);
   });
 }

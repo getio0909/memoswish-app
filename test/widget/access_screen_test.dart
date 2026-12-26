@@ -75,7 +75,7 @@ void main() {
                   data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
                   child: child!,
                 ),
-                home: AccessScreen(session: session),
+                home: AccessScreen(session: session, initialKind: AccessKind.grants),
               );
             },
           ),
@@ -83,11 +83,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(calls, [null]);
-      await tester.scrollUntilVisible(find.text('Revoke access'), 100, scrollable: find.byType(Scrollable).first);
-      expect(find.bySemanticsLabel('Revoke access'), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
-      expect(find.text('Scopes: content:read'), findsOneWidget);
-      expect(find.text('Some requested permissions are no longer granted by your current role.'), findsOneWidget);
+      final remove = find.widgetWithText(OutlinedButton, 'Remove');
+      await tester.scrollUntilVisible(remove, 100, scrollable: find.byType(Scrollable).first);
+      expect(find.bySemanticsLabel('Remove'), findsOneWidget);
+      expect(find.textContaining('Has access'), findsOneWidget);
+      expect(find.textContaining('Can: see your cards'), findsOneWidget);
+      expect(find.textContaining('content:read'), findsNothing);
+      expect(find.textContaining('Some of these no longer apply to your role'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Next page'), 100, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Next page'));
       await tester.pumpAndSettle();
@@ -97,7 +99,7 @@ void main() {
       await container.read(sessionProvider.notifier).connect(opaque(clock, account: 'b'));
       await tester.pumpAndSettle();
       expect(find.text('Device'), findsNothing);
-      expect(find.text('Your session changed. Reopen this page from your account.'), findsOneWidget);
+      expect(find.text('Your sign-in has changed. Go back and open this page again.'), findsOneWidget);
       await expectLater(
         container.read(sessionProvider.notifier).accessPage(session, AccessKind.sessions),
         throwsA(anything),

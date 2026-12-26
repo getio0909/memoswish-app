@@ -125,9 +125,9 @@ void main() {
               return Scaffold(
                 body: Column(
                   children: [
-                    Text(s.retainedCards(0)),
-                    Text(s.retainedCards(1)),
-                    Text(s.retainedCards(1000)),
+                    Text(s.previewTryCards(0)),
+                    Text(s.previewTryCards(1)),
+                    Text(s.previewTryCards(1000)),
                     Text(s.cachedAt(DateTime(2026, 11, 11))),
                     Text(s.hitRate(0.5)),
                     Text(s.inlineImage("{literal} 'quote'")),
@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('50%'), findsOneWidget);
       expect(find.textContaining("{literal} 'quote'"), findsOneWidget);
-      expect(find.textContaining(locale == 'en' ? 'One retained card' : '保留 1 张卡片'), findsOneWidget);
+      expect(find.textContaining(locale == 'en' ? 'Try 1 card' : '试学 1 张'), findsOneWidget);
       expect(find.textContaining('2026'), findsOneWidget);
       expect(find.text(locale == 'en' ? 'Close' : '关闭'), findsOneWidget);
     }
@@ -160,7 +160,7 @@ void main() {
   test('typed errors use current language without changing machine semantics', () {
     const error = NetworkException('Private transport diagnostic');
     expect(localizedError(lookupAppLocalizations(const Locale('zh')), error), contains('无法连接'));
-    expect(localizedError(lookupAppLocalizations(const Locale('en')), error), contains('Cannot connect'));
+    expect(localizedError(lookupAppLocalizations(const Locale('en')), error), contains('Can’t reach'));
     expect(localizedError(lookupAppLocalizations(const Locale('en')), error), isNot(contains('Private')));
   });
   testWidgets('locale rebuild preserves reader, playback and exposure; retirement removes private reader', (

@@ -1201,6 +1201,45 @@ final class CommunitySubscriptionsPage {
   };
 }
 
+/// 本人公开的一个卡组，对应到工作区里的来源卡组。
+final class PublishedDeck {
+  const PublishedDeck({
+    required this.sourceDeckId,
+    required this.publicDeckId,
+    required this.publicVersion,
+    required this.title,
+    required this.cardCount,
+    required this.addedByCount,
+    required this.publishedAt,
+  });
+  final String sourceDeckId;
+  final String publicDeckId;
+  final int publicVersion;
+  final String title;
+  final int cardCount;
+  final int addedByCount;
+  final DateTime publishedAt;
+
+  factory PublishedDeck.fromJson(JsonMap json) => PublishedDeck(
+    sourceDeckId: json.reqString('source_deck_id'),
+    publicDeckId: json.reqString('public_deck_id'),
+    publicVersion: _unsigned(json, 'public_version', max: 0xffffffff),
+    title: json.reqString('title'),
+    cardCount: _unsigned(json, 'card_count', max: 0xffffffff),
+    addedByCount: _unsigned(json, 'added_by_count'),
+    publishedAt: json.reqDateTime('published_at'),
+  );
+  JsonMap toJson() => {
+    'source_deck_id': sourceDeckId,
+    'public_deck_id': publicDeckId,
+    'public_version': publicVersion,
+    'title': title,
+    'card_count': cardCount,
+    'added_by_count': addedByCount,
+    'published_at': formatRfc3339(publishedAt),
+  };
+}
+
 final class CommunityAuthorProfile {
   const CommunityAuthorProfile({this.author});
   final PublicAuthor? author;

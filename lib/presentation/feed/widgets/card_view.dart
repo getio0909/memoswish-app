@@ -33,7 +33,7 @@ import 'undo_answer_button.dart';
 enum _CardScroll { front, back, actions }
 
 TextStyle _studyContextTitleStyle(bool command) =>
-    TextStyle(fontFamily: command ? 'monospace' : null, fontSize: 20, height: 1.2, fontWeight: FontWeight.w600);
+    TextStyle(fontFamily: command ? 'monospace' : null, fontSize: 20, height: 1.2, fontWeight: FontWeight.w700);
 
 double _studyHeaderHeight(
   BuildContext context,
@@ -130,6 +130,7 @@ class LearnCardView extends ConsumerStatefulWidget {
     this.onNext,
     this.hasNextPage,
     this.onHide,
+    this.onEdit,
     this.canInteract,
     this.positionStream,
     this.compact = false,
@@ -193,6 +194,9 @@ class LearnCardView extends ConsumerStatefulWidget {
   final VoidCallback? onNext;
   final bool? hasNextPage;
   final VoidCallback? onHide;
+
+  /// 从学习里直接修改这张卡片。
+  final VoidCallback? onEdit;
   final VoidCallback? onReportCard;
   final bool Function()? canInteract;
 
@@ -362,6 +366,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
             () => _invoke(widget.onToggleTopBar),
           ),
       ],
+      onEditCard: widget.onEdit == null ? null : () => _invoke(widget.onEdit),
       onReportCard: widget.onReportCard == null ? null : () => _invoke(widget.onReportCard),
       muted: widget.muted,
       onMute: () => _invoke(widget.onToggleMute),
@@ -740,7 +745,7 @@ class _FaceView extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         child: Text(
                           reason,
-                          style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w600, color: accent),
+                          style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w700, color: accent),
                         ),
                       ),
                     ),

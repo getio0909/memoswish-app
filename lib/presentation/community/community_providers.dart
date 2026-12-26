@@ -15,6 +15,7 @@ import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
+import '../settings/server_info_provider.dart';
 
 final communityAccountProvider = Provider<bool>((ref) {
   final session = ref.watch(sessionProvider);
@@ -297,4 +298,11 @@ final ownCommunityAuthorProvider = FutureProvider.autoDispose<String?>((ref) asy
 final publicSourceProvider = FutureProvider.autoDispose.family<PublicDeckDetail, String>((ref, id) {
   ref.watch(communityRevisionProvider);
   return ref.watch(communityRepositoryProvider).detail(id);
+}, retry: (_, _) => null);
+
+/// 已公开的卡组；旧服务端不能列出时为空。
+final publishedDecksProvider = FutureProvider.autoDispose<List<PublishedDeck>?>((ref) async {
+  ref.watch(communityRevisionProvider);
+  if (ref.watch(currentServerInfoProvider)?.supportsPublishedDecks != true) return null;
+  return ref.watch(communityRepositoryProvider).published();
 }, retry: (_, _) => null);

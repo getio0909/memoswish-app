@@ -158,6 +158,10 @@ class CommunityRepository {
       asJsonList(await _api._get('v1/community/proposals'))
           .map((v) => CommunityProposalPreview.fromJson(asJsonMap(v)))
           .toList();
+
+  /// 本人公开、目前仍可见的卡组；仅在服务端声明 `published-decks-v1` 时可用。
+  Future<List<PublishedDeck>> published() async =>
+      asJsonList(await _api._get('v1/community/published')).map((v) => PublishedDeck.fromJson(asJsonMap(v))).toList();
   Future<CommunityProposalPreview> propose(CommunityProposalRequest request) async =>
       CommunityProposalPreview.fromJson(asJsonMap(await _api._post('v1/community/proposals', request.toJson())));
   Future<PublicDeckDetail> approve(CommunityApproval approval) async =>

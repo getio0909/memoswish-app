@@ -14,7 +14,7 @@ import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
-import 'package:memoswish/presentation/settings/settings_screen.dart';
+import 'package:memoswish/presentation/settings/advanced_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/appearance.dart';
@@ -79,9 +79,9 @@ void main() {
 
     Future<void> showAbout() async {
       final navigator = Navigator.of(tester.element(find.byType(FeedScreen)));
-      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const AdvancedScreen())));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(s.settingsAbout));
+      await tester.ensureVisible(find.byKey(const ValueKey('server-info')));
       await tester.pumpAndSettle();
     }
 
@@ -117,7 +117,7 @@ void main() {
     expect(find.textContaining(s.serverProtocol('2.27.0')), findsOneWidget);
     expect(container.read(sessionProvider), same(stored));
     expect(tester.state(find.byType(FeedScreen, skipOffstage: false)), same(study));
-    final context = tester.element(find.byType(SettingsScreen));
+    final context = tester.element(find.byType(AdvancedScreen));
     final updated = s.serverInfoLastRefreshed(localizedDateTime(context, clock.nowUtc()));
     offline = true;
     clock.advance(const Duration(minutes: 30));

@@ -16,7 +16,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupPolicyUnavailable => 'Couldn’t check the current policy';
 
   @override
-  String get privacyTitle => 'Privacy and data use';
+  String get privacyTitle => 'Privacy';
 
   @override
   String get privacyPolicy => 'Privacy policy';
@@ -32,45 +32,44 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cannot load the current policy. Connect and retry. No privacy choices have been submitted.';
 
   @override
-  String get privacyLinkFailed => 'Cannot open the policy link. Check the operator address or browser and retry.';
+  String get privacyLinkFailed => 'Couldn’t open this page. Try again later.';
 
   @override
-  String get privacyUnsupported => 'This server has no privacy settings. Contact the operator for its policy.';
+  String get privacyUnsupported => 'This server has no privacy settings. Ask the person who runs it about its policy.';
 
   @override
-  String get privacyNoticeChoice => 'I have read the current privacy notice';
+  String get privacyNoticeChoice => 'I’ve read the privacy policy';
 
   @override
-  String get privacyTermsChoice => 'I accept the current terms of service';
+  String get privacyTermsChoice => 'I accept the terms of service';
 
   @override
   String get privacyAge => 'Age and region';
 
   @override
-  String get privacyRegion => 'Choose your region';
+  String get privacyRegion => 'Your region';
 
   @override
-  String get privacyOtherRegion => 'Other or unknown region';
+  String get privacyOtherRegion => 'Another region, or not sure';
 
   @override
-  String get privacyAdult => 'I declare that I meet the age of majority in my region';
+  String get privacyAdult => 'I’m an adult where I live';
 
   @override
-  String get privacyUnderage => 'I am underage';
+  String get privacyUnderage => 'I’m under age';
 
   @override
-  String get privacyUnknownAge => 'Age unknown or withheld';
+  String get privacyUnknownAge => 'I’d rather not say';
 
   @override
-  String get privacyAgeHint =>
-      'Age is self-declared for routing only. Unknown age, underage users and unsupported regions cannot enter hosted learning or external transfers.';
+  String get privacyAgeHint => 'You fill this in yourself. It only decides whether you can study here.';
 
   @override
   String get privacyAgeSave => 'Save age and region';
 
   @override
   String get privacyRouteBlocked =>
-      'These choices cannot enter hosted learning. You can use the offline demo or sign in to manage privacy, export or delete data.';
+      'With these answers you can’t study on this server. You can still try the demo, or download and delete your data.';
 
   @override
   String get registrationPolicyChanged =>
@@ -81,27 +80,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyTransfer =>
-      'External AI may receive card content, questions and language. External speech may receive text to read. Review recipients, regions and retention in the operator policy, then choose each purpose separately. Purpose consent applies to your current workspace. Notice, terms and age records belong to your account.';
+      'You can turn each one off at any time. Nothing new is sent after that, but what was already sent can’t be called back. These choices apply to this workspace. The privacy policy says who receives the data, where, and for how long.';
 
   @override
-  String get privacyWithdrawal =>
-      'Turn off a switch to withdraw consent. Once confirmed, the server blocks new admissions. Admitted transfers may already have started and cannot be recalled. Invalid results are withheld. Billing and cleanup evidence may remain. Historical content and backups follow the operator retention and restoration policy.';
+  String get privacySaveFailed => 'Couldn’t load or save your choices. Try again to see what’s saved.';
 
   @override
-  String get privacySaveFailed =>
-      'Cannot confirm privacy state or save results. Reload the server state before choosing. Conflicts and offline state never count as consent.';
+  String get privacyOldPurpose =>
+      'You agreed to an older policy. Turn this off and on again to agree to the current one.';
 
   @override
-  String get privacyOldPurpose => 'Consent for an older policy. Withdraw and choose again under the current policy.';
+  String get privacyRefresh => 'Try again';
 
   @override
-  String get privacyRefresh => 'Reload policy and state';
-
-  @override
-  String get privacyRights => 'Manage account, export or delete data';
-
-  @override
-  String get privacyDisconnect => 'Disconnect';
+  String get privacyRights => 'Manage your account, or download and delete your data';
 
   @override
   String get privacyHeuristic =>
@@ -118,10 +110,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oldestHistory => 'Start of retained history';
 
   @override
-  String get resumeAudio => 'Resume audio';
+  String get resumeAudio => 'Resume sound';
 
   @override
-  String get audioInterrupted => 'Audio paused. Select Resume audio to continue.';
+  String get audioInterrupted => 'Sound is paused.';
 
   @override
   String get appName => 'Memoswish';
@@ -133,10 +125,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get slogan => 'Learn as you scroll';
 
   @override
-  String get serverUrl => 'Server URL';
+  String get serverUrl => 'Server address';
 
   @override
-  String get serverUrlHint => 'learn.example.com (HTTPS) or 127.0.0.1:8787 (HTTP)';
+  String get serverUrlHint => 'learn.example.com';
 
   @override
   String get connect => 'Connect';
@@ -151,13 +143,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login => 'Sign in';
 
   @override
-  String get register => 'Register';
+  String get register => 'Create account';
 
   @override
   String get switchToRegister => 'Create an account';
 
   @override
-  String get switchToLogin => 'Already registered? Sign in';
+  String get switchToLogin => 'I have an account';
 
   @override
   String get displayName => 'Your name';
@@ -178,7 +170,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flip => 'Flip';
 
   @override
-  String get favorite => 'Favorite';
+  String get favorite => 'Save card';
 
   @override
   String get mute => 'Mute';
@@ -229,16 +221,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyDecks => 'No decks';
 
   @override
-  String get pendingFavorites => 'Favorites awaiting sync';
+  String get pendingFavorites => 'Saved cards waiting to sync';
 
   @override
-  String get statsLoadFailed => 'Cannot load learning statistics';
+  String get statsLoadFailed => 'Couldn’t load your study stats';
 
   @override
-  String get starredLoadFailed => 'Couldn’t load favorites';
+  String get starredLoadFailed => 'Couldn’t load your saved cards';
 
   @override
-  String get learningStatsTitle => 'Study statistics and favorites';
+  String get learningStatsTitle => 'Study stats';
 
   @override
   String get statsTotalCards => 'Total cards';
@@ -250,7 +242,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsDueCards => 'Due';
 
   @override
-  String get statsStarredCards => 'Favorites';
+  String get statsStarredCards => 'Saved';
 
   @override
   String get statsRetrievability => 'Average recall';
@@ -259,10 +251,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsExposures => 'Times shown';
 
   @override
-  String get starredLibraryTitle => 'Favorites';
+  String get starredLibraryTitle => 'Saved';
 
   @override
-  String get emptyStarredCards => 'Double-tap a card to add it to favorites';
+  String get emptyStarredCards => 'Double-tap a card, or tap Save, and it shows up here';
 
   @override
   String get deepExplainTitle => 'AI explanation';
@@ -280,7 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get explainFollowUps => 'Ask a follow-up';
 
   @override
-  String get explainQuestionHint => 'Ask a question about examples or common mistakes';
+  String get explainQuestionHint => 'Ask about this card';
 
   @override
   String get explainAsk => 'Ask';
@@ -289,37 +281,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get explainLoading => 'Generating explanation…';
 
   @override
-  String get debugHud => 'Live debug HUD';
+  String get debugHud => 'Show debug overlay';
 
   @override
   String get server => 'Server';
 
   @override
-  String get deploymentMode => 'Server type';
+  String get singleUser => 'Personal, no sign-in';
 
   @override
-  String get singleUser => 'Personal (no sign-in)';
+  String get multiTenant => 'For several people';
 
   @override
-  String get multiTenant => 'Multiple users';
+  String get muteAll => 'Mute everything';
 
   @override
-  String get account => 'Account';
+  String get bgmVolume => 'Background music';
 
   @override
-  String get muteAll => 'Mute audio (BGM and speech)';
+  String get pendingFeedback => 'Answers waiting to upload';
 
   @override
-  String get bgmVolume => 'Background music volume';
-
-  @override
-  String get logout => 'Disconnect / Sign out';
-
-  @override
-  String get pendingFeedback => 'Pending learning events';
-
-  @override
-  String get prefetchHitRate => 'Prefetch hit rate';
+  String get prefetchHitRate => 'Cards loaded in advance';
 
   @override
   String get languageLabel => 'Language';
@@ -328,10 +311,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localeZh => '中文';
 
   @override
-  String get refreshToken => 'Renew sign-in';
+  String get refreshToken => 'Check my sign-in';
 
   @override
-  String get tokenRefreshed => 'Sign-in renewed';
+  String get tokenRefreshed => 'You’re signed in';
 
   @override
   String get quotaExceededNotice => 'Plan quota reached. Check usage or upgrade.';
@@ -349,22 +332,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteWorkspace => 'Delete workspace';
 
   @override
-  String get closeAccount => 'Close account';
+  String get closeAccount => 'Delete account';
 
   @override
-  String get workspaceExport => 'Export workspace materials';
-
-  @override
-  String get lifecycleWarning =>
-      'Leaving removes your workspace learning data and preserves shared materials. Deleting a workspace removes shared materials for every member. Closing an account removes personal data across this server and deletes the confirmed exclusive workspaces listed below. Local cleanup covers data with verified ownership.';
+  String get workspaceExport => 'Download the workspace’s cards';
 
   @override
   String get explicitCommand =>
-      'This account has multiple workspaces. Choose Leave workspace, Delete workspace or Close account explicitly.';
+      'Your account is in more than one workspace. Choose Leave workspace, Delete workspace or Delete account.';
 
   @override
-  String get legacyLifecycle =>
-      'This server uses legacy account deletion rules. Upgrade for separate workspace and account actions.';
+  String get legacyLifecycle => 'This server is older and uses its earlier rules for deleting accounts.';
 
   @override
   String get secureUnavailable =>
@@ -385,54 +363,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelAction => 'Cancel';
 
   @override
-  String get socialError => 'Login cancelled or validation failed. Please start again.';
+  String get socialError => 'Sign-in was canceled or didn’t go through. Please start again.';
 
   @override
-  String get accountTitle => 'Manage account';
+  String get accountTitle => 'Account';
 
   @override
-  String get identitiesTitle => 'Linked identities';
+  String get identitiesTitle => 'Other ways to sign in';
 
   @override
-  String get noIdentities => 'No linked identities';
+  String get linkAction => 'Connect';
 
   @override
-  String linkAction(String name) {
-    return 'Link $name';
-  }
-
-  @override
-  String get unlinkAction => 'Unlink';
+  String get unlinkAction => 'Disconnect';
 
   @override
   String get recentAuth =>
       'Linking and unlinking require interactive login within five minutes. If refused, sign out and sign in again; refreshing the token does not renew this permission.';
 
   @override
-  String get exportAction => 'Save and share complete account export';
-
-  @override
-  String get eraseAction => 'Permanently erase account';
+  String get exportAction => 'Download my data';
 
   @override
   String get eraseWarning =>
-      'This cannot be undone. Owners erase the entire workspace and all members; other members erase their own account and learning data. Credentials are revoked and asset cleanup may continue in the background. Local caches will also be cleared.';
+      'This can’t be undone. If you own the workspace, the whole workspace and its members are deleted too. Otherwise only your account and study history are.';
 
   @override
-  String get eraseConfirm => 'Confirm permanent erasure';
+  String get erasePending => 'Account deleted. The server is still removing the remaining files.';
 
   @override
-  String get erasePending => 'Account revoked. External cleanup continues in the background.';
-
-  @override
-  String get eraseDone => 'Account erased';
+  String get eraseDone => 'Account deleted';
 
   @override
   String get accountError =>
-      'Operation failed. Retry, or sign in again if linking/unlinking was refused. The last login method cannot be removed.';
+      'That didn’t work. Try again, or sign in again first. The last way to sign in can’t be disconnected.';
 
   @override
-  String get exportSaved => 'Complete export saved in app documents. Use system sharing to save a copy.';
+  String get exportSaved => 'File saved. Use Share to keep another copy.';
 
   @override
   String get workspaceTitle => 'Choose a workspace';
@@ -441,11 +408,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noWorkspaces => 'This account has no workspaces. Refresh the list or sign in with another account.';
 
   @override
-  String get logoutEverywhere => 'Sign out all App sessions on this server';
+  String get logoutEverywhere => 'Sign out everywhere';
 
   @override
   String get logoutScope =>
-      'Covers this account’s App sessions on this server. API tokens and MCP grants remain active.';
+      'Every device using this account has to sign in again. Connected AI assistants and keys keep working.';
 
   @override
   String get readFullContent => 'Read full content';
@@ -466,7 +433,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCard => 'Hide card';
 
   @override
-  String get unfavorite => 'Remove favorite';
+  String get unfavorite => 'Remove from saved';
 
   @override
   String get unmute => 'Unmute';
@@ -483,7 +450,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mathFallback => 'Formula unavailable. Showing source.';
 
   @override
-  String get plainSource => 'Plain source';
+  String get plainSource => 'Without formatting';
 
   @override
   String get renderFallback => 'This content is too long to format, so it’s shown as plain text';
@@ -491,11 +458,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String privacyPurpose(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'external_ai': 'External AI parsing (optional)',
-      'external_tts': 'External speech synthesis (optional)',
-      'diagnostics': 'Diagnostics (optional)',
-      'research': 'Research (optional)',
-      'other': 'Unknown purpose (withdrawal only)',
+      'external_ai': 'AI explanations',
+      'external_tts': 'More natural voices',
+      'diagnostics': 'Error reports',
+      'research': 'Research',
+      'other': 'Other use',
     });
     return '$_temp0';
   }
@@ -505,22 +472,7 @@ class AppLocalizationsEn extends AppLocalizations {
     final intl.DateFormat acquiredAtDateFormat = intl.DateFormat.yMd(localeName);
     final String acquiredAtString = acquiredAtDateFormat.format(acquiredAt);
 
-    return 'Cached on $acquiredAtString';
-  }
-
-  @override
-  String retainedCards(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString retained cards',
-      one: 'One retained card',
-      zero: 'No retained cards',
-    );
-    return '$_temp0';
+    return 'Saved $acquiredAtString';
   }
 
   @override
@@ -532,7 +484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get networkError => 'Cannot connect. Check the server address and network.';
+  String get networkError => 'Can’t reach the server. Check your connection and try again.';
 
   @override
   String get genericError => 'Something went wrong. Please retry.';
@@ -564,119 +516,115 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localeEn => 'English';
 
   @override
-  String get passwordTitle => 'Password and email verification';
+  String get passwordTitle => 'Password and email';
 
   @override
-  String get passwordEmail => 'Sign-in email';
+  String get passwordEmail => 'Email';
 
   @override
   String get passwordCurrent => 'Current password';
 
   @override
-  String get passwordNext => 'New password (at least 8 characters)';
+  String get passwordNext => 'New password';
 
   @override
-  String get passwordCode => 'One-time code from email';
+  String get passwordCode => 'Code from the email';
 
   @override
-  String get passwordVerify => 'Send verification email';
+  String get passwordVerify => 'Send me a code';
 
   @override
-  String get passwordResend => 'Resend verification email';
+  String get passwordResend => 'Send a new code';
 
   @override
   String get passwordConfirm => 'Verify email';
 
   @override
-  String get passwordRequestReset => 'Send password reset email';
+  String get passwordRequestReset => 'Email me a reset code';
 
   @override
-  String get passwordReset => 'Reset password';
+  String get passwordReset => 'Set new password';
 
   @override
-  String get passwordChange => 'Change password and revoke all access';
+  String get passwordChange => 'Change password';
 
   @override
   String get passwordAccepted =>
-      'If eligible, an email will be sent to the sign-in address. Codes expire in 30 minutes; resending replaces the old code. Retry if no email arrives.';
+      'If this email can be used, a code arrives within a few minutes. Asking again cancels the earlier code.';
 
   @override
-  String get passwordVerified => 'Email verified and available for password recovery.';
+  String get passwordVerified => 'Your email is verified and can reset your password.';
 
   @override
-  String get passwordResetDone => 'Password reset. Previous App, API and OAuth access is revoked. Return to sign in.';
+  String get passwordResetDone => 'Password updated. Sign in with the new one.';
 
   @override
   String get passwordError =>
-      'Could not complete the operation. Check the password or code and its expiry. If a password change lost its connection, sign in with the new password; do not replay automatically.';
+      'That didn’t work. Check the password or code; the code may have expired. If the connection dropped while you changed it, try the new password first.';
 
   @override
-  String get passwordNoPassword => 'This account has no enabled local password.';
+  String get passwordNoPassword => 'This account has no password.';
 
   @override
-  String get passwordNoMail =>
-      'Email recovery is not enabled on this deployment. You can change the existing password; contact the local operator for recovery.';
-
-  @override
-  String get passwordUnverified => 'The sign-in email is unverified and cannot recover the account.';
+  String get passwordNoMail => 'This server can’t send email. If you forget your password, ask the person who runs it.';
 
   @override
   String get passwordHint =>
-      'Legacy email addresses are unverified. Prove the current password and enter the emailed code first. Changing or resetting a password revokes all App, API and OAuth access and requires sign-in again.';
+      'Only a verified email can reset your password. Enter your current password, then the code we send.';
 
   @override
-  String get diagnosticTitle => 'Send error diagnostics (optional)';
+  String get diagnosticTitle => 'Send error reports';
 
   @override
   String get diagnosticDescription =>
-      'Off by default and linked to your account in this workspace. Sends only build version, platform, error category and module categories, without exception text, learning content or raw stack traces. Reports expire after 7 days. See the server policy for cleanup, backups and recipients.';
+      'Sends only the app version, platform and type of error, never your cards. Reports are linked to your account and deleted after 7 days.';
 
   @override
-  String get diagnosticUnavailable =>
-      'Diagnostics are not authorized. First complete this server’s current notice, terms, and adult region eligibility records.';
+  String get diagnosticUnavailable => 'To turn this on, first confirm the policy, your age and region in Privacy.';
 
   @override
-  String get diagnosticFailed => 'Diagnostic authorization could not be verified. Collection is off.';
+  String get diagnosticFailed => 'Couldn’t confirm this just now, so it is off.';
 
   @override
-  String get diagnosticPolicy => 'Diagnostic purpose version';
+  String diagnosticPolicy(String version) {
+    return 'Policy version $version';
+  }
 
   @override
-  String get diagnosticNotice => 'View the server privacy policy and recipients';
+  String get diagnosticNotice => 'Privacy policy';
 
   @override
-  String get diagnosticWithdraw => 'Withdraw previous diagnostic consent';
+  String get diagnosticWithdraw => 'Withdraw my earlier consent';
 
   @override
-  String get diagnosticRetry => 'Retry verification or withdrawal';
+  String get diagnosticRetry => 'Try again';
 
   @override
   String get contentTitle => 'My content';
 
   @override
-  String get contentUnavailable =>
-      'You need a newer server to create and edit cards. Demo content can’t be saved to a workspace.';
+  String get contentUnavailable => 'You need a newer server to write cards. Demo content can’t be saved.';
 
   @override
-  String get contentCreate => 'Create deck';
+  String get contentCreate => 'New deck';
 
   @override
-  String get contentStarter => 'Choose a starter deck';
+  String get contentStarter => 'Pick a ready-made deck';
 
   @override
-  String get contentImport => 'Import a deck';
+  String get contentImport => 'Import a file';
 
   @override
-  String get contentAgent => 'Create with an AI agent';
+  String get contentAgent => 'Let an AI assistant make it';
 
   @override
-  String get contentAddCard => 'Add card';
+  String get contentAddCard => 'Add a card';
 
   @override
-  String get contentDeckTitle => 'Deck name';
+  String get contentDeckTitle => 'Name';
 
   @override
-  String get contentDescription => 'Description';
+  String get contentDescription => 'Description (optional)';
 
   @override
   String get contentLanguage => 'Language';
@@ -691,40 +639,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentMore => 'Load more';
 
   @override
-  String get contentCheckCurrentDeck => 'Compare with the server’s version';
-
-  @override
   String get contentEditDeck => 'Edit deck details';
 
   @override
-  String get contentEmpty => 'No cards to study yet. Choose a starter deck, import one, or create your first card.';
+  String get contentEmpty => 'No decks yet. Write a few cards, import a word list or pick a ready-made deck.';
 
   @override
-  String get contentPrivate =>
-      'Only this workspace can see this content. Cards appear in your study feed once you add them to study.';
+  String get contentPrivate => 'Nobody else sees a deck until you publish it.';
 
   @override
-  String get contentStudy => 'Start studying';
+  String get contentStudy => 'Study';
 
   @override
   String get contentInstall => 'Add and study';
 
   @override
   String get contentImportHint =>
-      'CSV or text from a spreadsheet, an Anki .apkg file, or a .json deck file. Up to 4 MiB for lists, 10 MiB for .apkg and 12 MiB for .json. Trying again won’t import cards twice.';
+      'CSV or text from a spreadsheet, an Anki .apkg or a .json deck. Up to 4 MB for spreadsheets and text, 10 MB for Anki and 12 MB for .json.';
 
   @override
-  String get contentImportDraft => 'Import as drafts';
+  String get contentImportDraft => 'Keep as drafts';
 
   @override
-  String get contentImportPublish => 'Import and add to study';
+  String get contentImportPublish => 'Add to study';
 
   @override
-  String get contentImportedCardsError => 'Deck imported. Could not load cards.';
+  String get contentImportedCardsError => 'The deck was imported, but its cards didn’t load.';
 
   @override
   String contentAgentHint(String brand) {
-    return 'Follow these steps in an AI agent that’s already connected to $brand over MCP. This screen doesn’t connect an agent, and the steps contain no passwords or keys.';
+    return 'First connect the assistant to $brand, then tell it which deck you want.';
   }
 
   @override
@@ -743,83 +687,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentDraft => 'Draft';
 
   @override
-  String get contentPublished => 'In study';
-
-  @override
-  String get contentUnknown => 'Unknown origin';
-
-  @override
-  String get contentSaveDraft => 'Save draft';
-
-  @override
-  String get contentSavePublish => 'Save and add to study';
-
-  @override
-  String get contentWithdraw => 'Remove from study';
-
-  @override
   String get contentSaved => 'Saved';
 
   @override
   String get contentConflict =>
-      'This was changed somewhere else, and your input is still here. Compare the server’s version, then reload it or apply your changes to it.';
+      'This was also changed somewhere else. What you typed is still here. Look at the other version, then choose which one to keep.';
 
   @override
-  String get contentReload => 'Load the server’s version';
+  String get contentReload => 'Use the other version';
 
   @override
-  String get contentReapply => 'Apply my changes to this version';
+  String get contentReapply => 'Keep mine';
 
   @override
   String get contentRich =>
-      'This card contains rich content. Only titles can be edited here; original blocks are preserved.';
+      'This card has pictures, code or other content. You can change its titles here, and the rest stays as it is.';
 
   @override
   String get contentOrigin => 'Source and credit';
 
   @override
-  String get contentClaims =>
-      'Sources, rights and references are what the author entered and haven’t been verified. AI-generated content doesn’t come with a license.';
+  String get contentClaims => 'The author entered this. Nobody has checked it.';
 
   @override
-  String get contentProvenance => 'Source links (HTTPS, one per line, up to 8)';
+  String get contentProvenance => 'Source links';
 
   @override
-  String get contentAttribution => 'Attribution';
+  String get contentAttribution => 'Who made it';
 
   @override
-  String get contentRights => 'Rights statement';
+  String get contentRights => 'License or permission';
 
   @override
-  String get contentReport => 'Report a content issue';
+  String get contentReport => 'Report a problem';
 
   @override
-  String get contentReportText => 'Issue description (up to 2048 UTF-8 bytes)';
+  String get contentReportText => 'What’s wrong?';
 
   @override
-  String get contentReportSent => 'Report saved for the version you were viewing.';
+  String get contentReportSent => 'The problem was recorded.';
 
   @override
-  String get contentReports => 'View reports';
+  String get contentReports => 'Reported problems';
 
   @override
-  String get contentHistory => 'View change history';
+  String get contentHistory => 'Earlier versions';
 
   @override
-  String get contentEvidenceMissing => 'No source details were kept for this earlier version';
+  String get contentEvidenceMissing => 'That version wasn’t kept';
 
   @override
   String get contentCorrected => 'Fixed in version';
 
   @override
-  String get contentCorrect => 'Edit to correct this report';
+  String get contentCorrect => 'Fix it';
 
   @override
-  String get contentCorrecting => 'Saving will also resolve report';
+  String get contentCorrecting => 'Saving also marks the reported problem as fixed.';
 
   @override
-  String get contentError =>
-      'That didn’t work. Check your connection, permissions or input and try again. Nothing on the server is overwritten automatically.';
+  String get contentError => 'That didn’t work. Check what you entered and try again.';
 
   @override
   String get contentAgentRecipe =>
@@ -836,108 +763,94 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get accessTitle => 'Manage access';
+  String get accessHint => 'If you see a device you don’t recognize, sign it out and change your password.';
 
   @override
-  String get accessHint =>
-      'Review this account’s sessions, API tokens and Agent grants. Revoke only the selected access.';
+  String get accessTokens => 'API keys';
 
   @override
-  String get accessSessions => 'Sessions';
+  String get accessGrants => 'AI assistants';
 
   @override
-  String get accessTokens => 'API tokens';
+  String get accessActive => 'Has access';
 
   @override
-  String get accessGrants => 'Agent grants';
-
-  @override
-  String get accessActive => 'Active';
-
-  @override
-  String get accessRevoked => 'Revoked';
+  String get accessRevoked => 'Removed';
 
   @override
   String get accessExpired => 'Expired';
 
   @override
-  String get accessInactive => 'Inactive';
+  String get accessInactive => 'Not in use';
 
   @override
-  String get accessUnknown => 'Unknown status';
+  String get accessUnknown => 'Status unknown';
 
   @override
-  String get accessCurrent => 'Current session';
+  String get accessCurrent => 'This device';
 
   @override
-  String get accessEmpty => 'No access records in this category';
+  String get accessEmpty => 'Nothing here yet';
 
   @override
-  String get accessRevoke => 'Revoke access';
+  String get accessRevoke => 'Remove';
 
   @override
-  String get accessConfirm => 'Revoke selected access?';
+  String get accessConfirm => 'Remove this access?';
 
   @override
-  String get accessConfirmHint =>
-      'This access will no longer work or refresh. Revoking the current session signs you out.';
+  String get accessConfirmHint => 'It can no longer use your cards. You can connect it again later.';
 
   @override
-  String get accessError => 'Could not load or revoke access. Refresh to check its current status.';
+  String get accessError => 'Couldn’t load or update this. Try again.';
 
   @override
-  String get accessChanged => 'Your session changed. Reopen this page from your account.';
+  String get accessChanged => 'Your sign-in has changed. Go back and open this page again.';
 
   @override
   String get accessNext => 'Next page';
 
   @override
-  String get accessRefresh => 'Refresh list';
+  String get accessRefresh => 'Refresh';
 
   @override
   String accessExpiry(String date) {
-    return 'Expires: $date';
+    return 'Until $date';
   }
 
   @override
   String accessAuthTime(String date) {
-    return 'Signed in: $date';
+    return 'Signed in $date';
   }
 
   @override
-  String accessTenant(String tenant) {
-    return 'Workspace: $tenant';
-  }
-
-  @override
-  String get accessScopesLimited => 'Some requested permissions are no longer granted by your current role.';
+  String get accessScopesLimited => 'Some of these no longer apply to your role';
 
   @override
   String accessScopes(String scopes) {
-    return 'Scopes: $scopes';
+    return 'Can: $scopes';
   }
 
   @override
   String get libraryTitle => 'Library';
 
   @override
-  String get reviewHistory => 'Review history';
+  String get reviewHistory => 'History';
 
   @override
-  String get deliveryHistory => 'Sync log';
+  String get deliveryHistory => 'Upload history';
 
   @override
-  String get librarySearch => 'Search titles, tags and text';
+  String get librarySearch => 'Search your cards';
 
   @override
-  String get libraryUnsupported => 'This server does not support the library. Learning feedback can still sync.';
+  String get libraryUnsupported => 'This server doesn’t have the library yet. Studying still works.';
 
   @override
-  String get librarySyncError =>
-      'Sync could not finish. Saved work is retained; favorite conflicts need reconciliation.';
+  String get librarySyncError => 'That didn’t load. Check your connection and try again.';
 
   @override
-  String get libraryEmpty => 'No records';
+  String get libraryEmpty => 'No cards yet. Write a few, or add a deck from the community.';
 
   @override
   String get libraryNext => 'Load more';
@@ -972,35 +885,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get learningControls => 'Study schedule';
+  String get learningControls => 'Study plan';
 
   @override
-  String get retentionLabel => 'Target recall';
+  String get retentionLabel => 'How much to remember';
 
   @override
   String get retentionHelp =>
-      'The share of cards you want to still remember when they come up for review. Higher means more frequent reviews. Changes apply from now on and don’t alter your history.';
+      'Higher means more reviews and fewer forgotten cards. Lower means less to do each day. Applies from now on.';
 
   @override
-  String get controlsUnavailable => 'Study schedule is unavailable, and changes aren’t saved. Reconnect and try again.';
+  String get controlsUnavailable => 'Connect to your server to change the study plan.';
 
   @override
-  String get controlsUnsaved => 'We couldn’t confirm that your change was saved. Reload to see the current settings.';
+  String get controlsUnsaved => 'Couldn’t confirm that this was saved. Load it again before changing it.';
 
   @override
-  String get controlsSaved => 'Saved. This applies to the cards that come next';
+  String get controlsSaved => 'Saved';
 
   @override
   String get controlsSaving => 'Saving, please wait';
 
   @override
-  String get controlsReload => 'Reload';
+  String get controlsReload => 'Load again';
 
   @override
-  String get controlsSave => 'Save target recall';
-
-  @override
-  String get controlsDefault => 'Use the server default';
+  String get controlsDefault => 'Use the recommended setting';
 
   @override
   String get hiddenCards => 'Hidden cards';
@@ -1015,7 +925,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buryCard => 'Hide for 24 hours';
 
   @override
-  String get resumeCard => 'Resume learning';
+  String get resumeCard => 'Bring back';
 
   @override
   String get hiddenSuspended => 'Hidden until you bring it back';
@@ -1024,13 +934,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hiddenBuried => 'Hidden for 24 hours';
 
   @override
-  String get hiddenMore => 'Load more hidden cards';
+  String get hiddenMore => 'Show more';
 
   @override
   String get hideChoice => 'Hide this card';
-
-  @override
-  String get controlsCancel => 'Cancel';
 
   @override
   String hudAudio(String lifecycle, double duck, double bgm) {
@@ -1068,7 +975,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String serverProtocol(String version) {
-    return 'Protocol $version';
+    return 'protocol $version';
   }
 
   @override
@@ -1101,40 +1008,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customBackground => 'Background';
 
   @override
-  String get backgroundDefault => 'Theme default';
+  String get backgroundDefault => 'Plain';
 
   @override
-  String get backgroundRose => 'Rose gradient';
+  String get backgroundRose => 'Rose';
 
   @override
-  String get backgroundOcean => 'Ocean gradient';
+  String get backgroundOcean => 'Ocean';
 
   @override
-  String get backgroundForest => 'Forest green';
+  String get backgroundForest => 'Forest';
 
   @override
-  String get backgroundImage => 'Device image';
+  String get backgroundImage => 'My photo';
 
   @override
-  String get backgroundPick => 'Choose an image';
+  String get backgroundPick => 'Use my own photo';
 
   @override
   String get backgroundLocalOnly =>
-      'Saved only on this device. Removed when you reset the background, sign out or switch profiles.';
+      'Your photo stays on this device. It is removed when you pick another background, sign out or switch accounts.';
 
   @override
-  String get backgroundDim => 'Extra dimming';
+  String get backgroundDim => 'Darken';
 
   @override
   String get backgroundBlur => 'Blur';
-
-  @override
-  String backgroundBlurValue(int value) {
-    return '$value blur units';
-  }
-
-  @override
-  String get backgroundReset => 'Reset background';
 
   @override
   String get appearanceError => 'Could not update appearance. Try again.';
@@ -1156,28 +1055,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get disconnectToSwitch => 'Sign out and change server';
+  String get mcpHelpTitle => 'Connect an AI assistant (MCP)';
 
   @override
-  String get mcpHelpTitle => 'AI agents (MCP)';
-
-  @override
-  String get mcpEndpoint => 'MCP server URL';
+  String get mcpEndpoint => 'Server address';
 
   @override
   String get mcpClientHelp =>
-      'For a server reachable from the Claude cloud, add this URL as a custom connector in Claude Desktop or use the Claude Code command below. In other clients, select Streamable HTTP and OAuth. If prompted for a client ID, use the one registered by your server operator.';
+      'In Claude, add it as a custom connector, or run a command above. In other apps, choose Streamable HTTP and OAuth. If asked for a client ID, get it from the person who runs the server. The server must be reachable from the internet.';
 
   @override
-  String get mcpWorkspaceId => 'Current workspace ID';
+  String get mcpWorkspaceId => 'Workspace ID';
 
   @override
   String get mcpConsentHint =>
-      'Sign in with your account password in the browser. Paste this workspace ID into the login form. Check the workspace and permissions before approving. The agent stays in that workspace if you switch workspaces in the app.';
+      'Sign in with your account password, paste the workspace ID into the form, and check the permissions before you agree. Switching workspace in the app later doesn’t move the assistant.';
 
   @override
   String get mcpUnconfirmed =>
-      'This server has not advertised workspace selection for MCP. Ask the operator whether MCP OAuth is enabled. On older servers, check the default workspace shown before approving.';
+      'This server doesn’t say whether you can choose a workspace. Check the one shown before you agree, or ask the person who runs it.';
 
   @override
   String get mcpClaude => 'Claude Code (Claude account connector)';
@@ -1186,18 +1082,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mcpCli => 'Codex CLI (shell)';
 
   @override
-  String get communitySavePseudonym => 'Save public pseudonym';
-
-  @override
   String get mcpCommunityPublishHelp =>
-      'To propose a community deck, the assistant needs explicit community:publish consent. Save your public pseudonym in the publishing screen. Review each proposal in the app or at its browser confirmation link before publishing.';
+      'To prepare a public deck, the assistant needs your separate consent and the public name you set in Shared decks. The deck then waits there until you publish it.';
 
   @override
-  String get mcpGrantHelp => 'Open Agent grants to review connected clients and revoke their access.';
+  String get mcpGrantHelp => 'See the assistants you connected';
 
   @override
-  String get mcpNoInventory =>
-      'This session cannot manage agent grants in the app. Use client-side OAuth revocation if available, or ask your server operator for help.';
+  String get mcpNoInventory => 'Disconnect in the assistant’s own app, or ask the person who runs the server.';
 
   @override
   String mcpCopy(String label) {
@@ -1212,9 +1104,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communitySignIn => 'Sign in or register';
-
-  @override
-  String get communityOwn => 'Hide the community';
 
   @override
   String get communityAdded => 'Added to your learning';
@@ -1247,7 +1136,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardReportUnclear => 'Unclear';
 
   @override
-  String get cardReportLicence => 'Licence or attribution problem';
+  String get cardReportLicence => 'License or credit problem';
 
   @override
   String get cardReportCopyright => 'Copyright';
@@ -1289,10 +1178,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardReportSignIn => 'Sign in to send a report about this card.';
 
   @override
-  String get communityReport => 'Report this version';
+  String get communityReport => 'Report this deck';
 
   @override
-  String get communityReason => 'Reason for reporting';
+  String get communityReason => 'What’s wrong with it?';
 
   @override
   String get communityDone => 'Saved';
@@ -1304,7 +1193,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityEmpty => 'No public cards here yet.';
 
   @override
-  String get communityAgent => 'Connect an MCP agent';
+  String get communityAgent => 'Connect an AI assistant';
 
   @override
   String get communityCopy => 'Copy link';
@@ -1316,11 +1205,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPublish => 'Publish a deck';
 
   @override
-  String get communityName => 'Public pseudonym';
+  String get communityName => 'Your public name';
 
   @override
   String get communityRights =>
-      'I have the rights to share this version under CC BY-SA 4.0 and allow the instance to store, display and distribute it.';
+      'I have the right to share these cards under CC BY-SA 4.0, and this server may store, show and distribute them.';
 
   @override
   String get communityCredits => 'Contributors and credits';
@@ -1332,16 +1221,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityChanges => 'Modifications';
 
   @override
-  String get communityStage => 'Review what will be public';
+  String get communityApprove => 'Publish';
 
   @override
-  String get communityApprove => 'Agree and publish this version';
+  String get communityPending => 'Waiting for your OK';
 
   @override
-  String get communityPending => 'Awaiting your approval';
-
-  @override
-  String get communityOmitted => 'Omitted from publication';
+  String get communityOmitted => 'Some cards have pictures, sound or extra details. Those parts stay private.';
 
   @override
   String get communityLanguage => 'Language';
@@ -1353,10 +1239,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPreview => 'Preview deck';
 
   @override
-  String get communityAudience => 'Public on this instance';
-
-  @override
-  String get communityDestination => 'Choose a writable workspace. Its members can see the copy.';
+  String get communityDestination => 'Add to which workspace?';
 
   @override
   String get communityNoWorkspace => 'No writable workspace is available.';
@@ -1370,9 +1253,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String communityVersion(int version) {
     return 'Version $version';
   }
-
-  @override
-  String get communityOwnHint => 'Stop showing community decks and cards. Decks you added stay in your study list.';
 
   @override
   String get communityAttribution => 'Community attribution';
@@ -1396,13 +1276,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityAttributionUnavailable => 'The full attribution is currently unavailable.';
 
   @override
-  String get communityFollowingEmpty => 'You haven’t followed any community decks yet.';
+  String get communityFollowingEmpty => 'Decks you follow are listed here, and you’ll see when there’s a new version.';
 
   @override
   String get communityDeckUnavailable => 'This deck is no longer available in the community.';
 
   @override
-  String get communityNoSource => 'This deck has no cards in study, so there’s nothing to publish yet.';
+  String get communityNoSource => 'Every card in this deck is still a draft. Add cards to study first, then publish.';
 
   @override
   String get cardMoreActions => 'More actions';
@@ -1446,7 +1326,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchDecks => 'Search decks';
 
   @override
-  String get navigationMenu => 'Navigation menu';
+  String get navigationMenu => 'More';
 
   @override
   String get navStudy => 'Study';
@@ -1455,10 +1335,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navProfile => 'My space';
 
   @override
-  String get navUnavailable => 'Community is unavailable for this connection.';
+  String get navUnavailable => 'This server has no community.';
 
   @override
-  String get settingsAccount => 'Account';
+  String get settingsAccount => 'Account and data';
 
   @override
   String get cardTextSize => 'Card text size';
@@ -1473,16 +1353,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardTextLarger => 'Larger';
 
   @override
-  String get settingsLearning => 'Learning preferences';
-
-  @override
   String get settingsAppearance => 'Appearance';
-
-  @override
-  String get settingsAbout => 'About';
-
-  @override
-  String get closeDeckPicker => 'Close deck picker';
 
   @override
   String get catalogAllLanguages => 'All languages';
@@ -1500,8 +1371,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cards practise $query',
-      one: '1 card practises $query',
+      other: '$count cards practice $query',
+      one: '1 card practices $query',
     );
     return '$_temp0';
   }
@@ -1585,7 +1456,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profileLibraryHint => 'Review history and favorites';
+  String get profileLibraryHint => 'All your cards, saved ones and your history';
 
   @override
   String get profileContentHint => 'Create and edit decks';
@@ -1596,7 +1467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get studyPreviewJoinShort => 'Join';
+  String get studyPreviewJoinShort => 'Add';
 
   @override
   String get studyPreviewContinue => 'Resume';
@@ -1625,7 +1496,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String catalogUpdateSummary(int updated, int added, int archived, int keptLocal) {
-    return 'Updated $updated, added $added, archived $archived, kept $keptLocal local.';
+    return 'Updated $updated, added $added, removed $archived, kept $keptLocal you edited.';
   }
 
   @override
@@ -1641,7 +1512,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityUpdateAction => 'Update';
 
   @override
-  String get communityDismissUpdate => 'Dismiss version notice';
+  String get communityDismissUpdate => 'Hide this notice';
 
   @override
   String catalogDeckAction(String action, String deck) {
@@ -1691,9 +1562,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewShowPrompt => 'Show prompt';
 
   @override
-  String get previewStartLearning => 'Start learning';
-
-  @override
   String previewViewAll(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1705,7 +1573,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get previewSourceLicence => 'Source & licence';
+  String get previewSourceLicence => 'Source & license';
 
   @override
   String get previewDeckDescription => 'Deck description';
@@ -1720,7 +1588,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewRetryFollowing => 'Retry loading follows';
 
   @override
-  String get communityDiffTitle => 'Card changes';
+  String get communityDiffTitle => 'What’s changing';
 
   @override
   String communityDiffVersions(int from, int to) {
@@ -1739,12 +1607,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityDiffArchivedCount(int count) {
-    return 'Archived: $count';
+    return 'Removed: $count';
   }
 
   @override
   String communityDiffKeptCount(int count) {
-    return 'Kept as is: $count';
+    return 'Your edits kept: $count';
   }
 
   @override
@@ -1759,10 +1627,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityDiffEdited => 'Edited · Review history is kept';
 
   @override
-  String get communityDiffArchived => 'Archived · Leaves Study, review history is kept';
+  String get communityDiffArchived => 'Removed · Leaves Study, review history is kept';
 
   @override
-  String get communityDiffKept => 'Kept as is · Your changes and review history are preserved';
+  String get communityDiffKept => 'Your version is kept, with its review history';
 
   @override
   String get communityDiffLegacy =>
@@ -1843,14 +1711,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverInfoRefreshUnknown => 'Saved server info · Refresh time unavailable';
 
   @override
-  String get listenMode => 'Listen mode';
+  String get listenMode => 'Read cards aloud';
 
   @override
-  String get listenModeDescription =>
-      'Hear the front title when a card settles and the first example when you flip it.';
+  String get listenModeDescription => 'Says the front when a card opens, and the first example when you turn it over';
 
   @override
-  String get pronunciationRate => 'Pronunciation speed';
+  String get pronunciationRate => 'Reading speed';
 
   @override
   String pronunciationSpeak(String text) {
@@ -1869,7 +1736,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronunciationEnableServer => 'Enable server speech';
 
   @override
-  String get pronunciationRecipient => 'Server speech sends the selected card text and language to ElevenLabs.';
+  String get pronunciationRecipient => 'The speech service is ElevenLabs.';
 
   @override
   String get pronunciationSettings => 'Text-to-speech settings';
@@ -1878,44 +1745,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronunciationUnavailable => 'Pronunciation is unavailable right now.';
 
   @override
-  String get byoAiTitle => 'AI assistant';
+  String get byoAiTitle => 'Use your own AI';
 
   @override
-  String get byoAiEnable => 'Use my own AI provider';
+  String get byoAiEnable => 'Use my own AI service';
 
   @override
   String get byoAiSettingsHint =>
-      'Your phone connects directly to the OpenAI-compatible provider you configure. Save to apply changes.';
+      'Explanations and examples come from the AI service you choose. Your phone connects to it directly, and it bills you. Any service that speaks the OpenAI format works.';
 
   @override
-  String get byoAiBase => 'API base URL';
+  String get byoAiBase => 'Service address';
 
   @override
-  String get byoAiKey => 'API key';
+  String get byoAiKey => 'Key';
 
   @override
   String get byoAiKeySaved => 'Saved. Leave blank to keep it';
 
   @override
-  String get byoAiModel => 'Model ID';
+  String get byoAiModel => 'Model';
 
   @override
-  String get byoAiDailyCap => 'Daily request limit';
+  String get byoAiDailyCap => 'Most uses a day';
 
   @override
-  String get byoAiCapHint => '1–200 requests per UTC day, including model fetches and connection tests.';
+  String get byoAiCapHint => 'From 1 to 200, so the bill stays in check. Choosing a model and testing count too.';
 
   @override
-  String get byoAiFetchModels => 'Fetch models';
+  String get byoAiFetchModels => 'Choose a model from the list';
 
   @override
-  String get byoAiTest => 'Test connection';
+  String get byoAiTest => 'Test the connection';
 
   @override
-  String get byoAiSave => 'Save settings';
+  String get byoAiSave => 'Save';
 
   @override
-  String get byoAiWithdraw => 'Withdraw consent';
+  String get byoAiWithdraw => 'Stop using it';
 
   @override
   String get byoAiDelete => 'Delete key and settings';
@@ -1936,7 +1803,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get byoAiInvalid =>
-      'Check the URL, API key, model ID, and daily limit. Use HTTPS. HTTP is available for localhost and supported local IP addresses.';
+      'Check the address, key, model and daily number. The address needs https, except for this device or your local network.';
 
   @override
   String get byoAiLimitReached => 'The daily AI request limit has been reached.';
@@ -1948,16 +1815,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get byoAiModelsUnavailable => 'Couldn’t fetch models. Enter a model ID manually and test the connection.';
 
   @override
-  String get byoAiConnected => 'Connection test passed.';
+  String get byoAiConnected => 'The connection works';
 
   @override
-  String get byoAiSaved => 'AI settings saved.';
+  String get byoAiSaved => 'Saved';
 
   @override
-  String get byoAiWithdrawn => 'Consent withdrawn. Your AI provider is turned off.';
+  String get byoAiWithdrawn => 'Your AI service is turned off';
 
   @override
-  String get byoAiDeleted => 'Key, settings, and consent deleted.';
+  String get byoAiDeleted => 'Deleted';
 
   @override
   String get byoAiExplain => 'Explain this card';
@@ -2106,7 +1973,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authServiceUnavailable => 'The server is busy or temporarily unavailable. Try again in a moment.';
 
   @override
-  String get communityHiddenBlocked => 'Hidden decks and blocked authors';
+  String get communityHiddenBlocked => 'Hidden decks and authors';
 
   @override
   String get communityHiddenDecks => 'Hidden decks';
@@ -2130,26 +1997,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityLoadMore => 'Load more';
 
   @override
-  String get communityDiscardProposal => 'Discard';
+  String get communityDiscardProposal => 'Don’t publish';
 
   @override
-  String get communityProposalDiscarded => 'Proposal discarded.';
+  String get communityProposalDiscarded => 'Not published.';
 
   @override
-  String get communityUnpublish => 'Unpublish';
+  String get communityUnpublish => 'Stop sharing';
 
   @override
   String get communityUnpublishConfirm =>
-      'Remove this deck from the community catalog? New learners won’t be able to find or add it.';
+      'People won’t be able to find or add this deck any more. Those who already added it keep their copy.';
 
   @override
-  String get communityUnpublished => 'Deck unpublished.';
+  String get communityUnpublished => 'This deck is no longer public.';
 
   @override
-  String get communityOwnerReports => 'Reports on my published cards';
+  String get communityOwnerReports => 'Problems people reported';
 
   @override
-  String get communityOwnerReportsEmpty => 'No open reports on your published cards.';
+  String get communityOwnerReportsEmpty => 'Nobody has reported a problem.';
 
   @override
   String communityReportedCard(int position, int version) {
@@ -2160,27 +2027,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentDeleteCard => 'Delete card';
 
   @override
-  String get contentDeleteCardConfirm => 'Delete this card permanently? This can’t be undone.';
+  String get contentDeleteCardConfirm => 'This deletes the card and its review progress for good.';
 
   @override
-  String get contentCardDeleted => 'Card deleted.';
+  String get contentCardDeleted => 'Card deleted';
 
   @override
-  String get usageTitle => 'Usage this month';
+  String get usageTitle => 'This month’s usage';
 
   @override
   String usagePeriod(String period) {
-    return 'Period: $period';
+    return '$period';
   }
 
   @override
-  String get usageTtsChars => 'Speech characters';
+  String get usageTtsChars => 'Characters turned into speech';
 
   @override
-  String get usageMcpCalls => 'Agent (MCP) calls';
+  String get usageMcpCalls => 'AI assistant actions';
 
   @override
-  String get usageCardWrites => 'Card writes';
+  String get usageCardWrites => 'Cards added or changed';
 
   @override
   String usageOf(String used, String limit) {
@@ -2198,20 +2065,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get usageUnavailable => 'Usage isn’t available right now.';
+  String get usageUnavailable => 'Couldn’t load your usage.';
 
   @override
   String get contentChooseFile => 'Choose file';
 
   @override
-  String get contentFileChosen => 'Ready to import. Import as drafts or add to study below.';
-
-  @override
-  String get contentClearFile => 'Remove file and paste instead';
+  String get contentClearFile => 'Remove the file';
 
   @override
   String contentFileTooLarge(int megabytes) {
-    return 'This file is larger than $megabytes MiB, so it can’t be imported.';
+    return 'This file is larger than $megabytes MB, so it can’t be imported.';
   }
 
   @override
@@ -2221,10 +2085,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentFileUnreadable => 'The file couldn’t be read. Try choosing it again.';
 
   @override
-  String get contentExportFile => 'Export as file';
+  String get contentExportFile => 'Save as a file';
 
   @override
-  String get contentExported => 'Deck file ready to share';
+  String get contentExported => 'The deck file is ready';
 
   @override
   String get explainStillPreparing => 'The full explanation is still being prepared. This is a quick summary for now.';
@@ -2271,11 +2135,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityUnavailable => 'Couldn’t load study activity';
 
   @override
-  String get dailyNewTitle => 'New cards per day';
+  String get dailyNewTitle => 'New cards a day';
 
   @override
   String get dailyNewHelp =>
-      'Only limits cards you haven’t seen before. Reviews are never held back, and the count restarts at midnight on this device.';
+      'Only limits cards you haven’t seen. Reviews are never held back. Starts again at midnight.';
 
   @override
   String get dailyNewNoLimit => 'No limit';
@@ -2298,25 +2162,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedEmptyAdjustLimit => 'Change the daily limit';
 
   @override
-  String get contentSaveDeck => 'Save';
-
-  @override
   String get contentDeleteDeck => 'Delete deck';
 
   @override
   String contentDeleteDeckConfirm(String title) {
-    return 'Permanently delete “$title” and all its cards? Review progress for these cards is deleted too. This can’t be undone.';
+    return 'This deletes “$title”, all its cards and their review progress for good.';
   }
 
   @override
-  String get contentDeckDeleted => 'Deck deleted.';
+  String get contentDeckDeleted => 'Deck deleted';
 
   @override
   String get contentPaste => 'Paste a word list';
 
   @override
   String get contentPasteHint =>
-      'One card per line. Put a tab, “ :: ”, “ — ” or “ - ” between the front and the back, or use “Q:” and “A:” on separate lines.';
+      'One card per line: the front, then a dash with a space on each side, then the back. A tab, :: or — works too, and so do Q: and A: on separate lines.';
 
   @override
   String get contentPasteField => 'Word list';
@@ -2395,13 +2256,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyNextDueTomorrow => 'Next review: tomorrow';
 
   @override
-  String get studyPractice => 'Keep practising';
+  String get studyPractice => 'Keep practicing';
 
   @override
   String get studyPracticeHint => 'Practice covers cards that aren’t due yet, and your answers still count.';
 
   @override
-  String get practiceDone => 'You’ve practised every card';
+  String get practiceDone => 'You’ve practiced every card';
 
   @override
   String get practiceBack => 'Back to study';
@@ -2449,7 +2310,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogAdded => 'Added';
 
   @override
-  String get catalogSelect => 'Select several decks';
+  String get catalogSelect => 'Pick several to add';
 
   @override
   String get catalogPick => 'Select';
@@ -2505,7 +2366,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupTitle => 'Back up or move';
 
   @override
-  String get backupHint => 'Keep a copy, or take everything to another server';
+  String get backupHint => 'Keep a copy, or move to another server';
 
   @override
   String get backupIntro =>
@@ -2621,7 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The text in this file can’t be read. In your spreadsheet app, save it as “CSV UTF-8” and choose it again.';
 
   @override
-  String get contentImportJson => 'Paste a deck as JSON';
+  String get contentImportJson => 'Paste JSON instead';
 
   @override
   String get contentLanguageCode => 'Language code, such as en-US';
@@ -2633,7 +2494,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentTwoWayHint => 'Adds a second card that shows the back first.';
 
   @override
-  String get contentSaveAnother => 'Save and add another';
+  String get contentSaveAnother => 'Save and next';
 
   @override
   String get contentSavedNext => 'Saved. Here’s the next card.';
@@ -2642,4 +2503,637 @@ class AppLocalizationsEn extends AppLocalizations {
   String contentPasteSplit(int decks, int count) {
     return 'They’ll be split into $decks decks of up to $count cards.';
   }
+
+  @override
+  String get sharedDecksTitle => 'Shared decks';
+
+  @override
+  String get sharedDecksPublic => 'Everyone can find these';
+
+  @override
+  String get sharedDecksEmpty => 'You haven’t shared a deck yet. When you do, others can find it and learn with it.';
+
+  @override
+  String get publishIntro =>
+      'Anyone in the community will be able to find, study and copy this deck. Your own progress stays private.';
+
+  @override
+  String get publishDeck => 'Deck';
+
+  @override
+  String get publishDeckMissing => 'Choose a deck first.';
+
+  @override
+  String get publishNoDecks => 'You don’t have a deck to publish yet. Create one in My content and add a few cards.';
+
+  @override
+  String get publishAlreadyPublic => 'Already public';
+
+  @override
+  String publishTooMany(int limit, int count) {
+    return 'A public deck can hold $limit cards. This one has $count, so the first $limit will be published.';
+  }
+
+  @override
+  String publishDraftsStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count drafts won’t be published.',
+      one: '$count draft won’t be published.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get publishUpdateTitle => 'Update your public deck';
+
+  @override
+  String publishUpdateHint(int version) {
+    return 'This deck is already public (version $version). Publishing updates it, so there won’t be a second copy.';
+  }
+
+  @override
+  String get publishUpdateAction => 'Update';
+
+  @override
+  String get publishNameHint => 'Shown next to the deck. Nobody sees your account name or email.';
+
+  @override
+  String get publishNameMissing => 'Enter a public name.';
+
+  @override
+  String get publishOrigin => 'Where are these cards from?';
+
+  @override
+  String get publishOriginMine => 'I wrote them myself';
+
+  @override
+  String get publishOriginOthers => 'I used someone else’s material';
+
+  @override
+  String get publishOriginOthersHint => 'A textbook, a website or another deck, for example';
+
+  @override
+  String get publishOriginMissing => 'Pick one so people know where the cards come from.';
+
+  @override
+  String get publishSourcesHint => 'A title, link or author';
+
+  @override
+  String get publishSourcesMissing => 'Add at least one source.';
+
+  @override
+  String publishOwnSource(String name) {
+    return 'Written by $name';
+  }
+
+  @override
+  String get publishContinue => 'Preview';
+
+  @override
+  String get publishReviewTitle => 'Check before publishing';
+
+  @override
+  String publishBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get publishChangesLabel => 'Changes';
+
+  @override
+  String get publishLicence => 'Others may copy and change them if they credit you and share the result the same way.';
+
+  @override
+  String get publishRightsMissing => 'Tick this to publish.';
+
+  @override
+  String publishPreparedBy(String client) {
+    return 'Prepared by $client';
+  }
+
+  @override
+  String get publishDiscardTitle => 'Don’t publish this deck?';
+
+  @override
+  String get publishDiscardMessage => 'This prepared version is deleted. Your own deck stays as it is.';
+
+  @override
+  String get publishDoneTitle => 'Your deck is public';
+
+  @override
+  String get publishUpdatedTitle => 'Your public deck is updated';
+
+  @override
+  String publishDoneHint(String title) {
+    return 'Everyone can now find “$title” in the community.';
+  }
+
+  @override
+  String get publishOpen => 'See it in the community';
+
+  @override
+  String get publishRefused =>
+      'The server didn’t accept this deck. Check that the sources and name don’t contain private links or IDs, then try again.';
+
+  @override
+  String get publishChanged => 'The deck has just changed. Go back and preview it again.';
+
+  @override
+  String get doneAction => 'Done';
+
+  @override
+  String get unsavedTitle => 'Discard your changes?';
+
+  @override
+  String get unsavedMessage => 'If you leave now, what you entered is lost.';
+
+  @override
+  String get unsavedDiscard => 'Discard';
+
+  @override
+  String get unsavedKeep => 'Keep editing';
+
+  @override
+  String get profileSharedHint => 'Publish a deck for everyone';
+
+  @override
+  String get publishCredits => 'People to credit (optional)';
+
+  @override
+  String get publishChanges => 'What changed (optional)';
+
+  @override
+  String get settingsStudy => 'Study';
+
+  @override
+  String get settingsSound => 'Sound';
+
+  @override
+  String get settingsCommunity => 'Community';
+
+  @override
+  String get settingsMore => 'More';
+
+  @override
+  String get settingsAdvancedHint => 'AI keys, connected apps, server and troubleshooting';
+
+  @override
+  String get settingOn => 'On';
+
+  @override
+  String get settingOff => 'Off';
+
+  @override
+  String get learningControlsHint => 'New cards, reviews and hidden cards';
+
+  @override
+  String studyPlanLimit(int count) {
+    return '$count new a day';
+  }
+
+  @override
+  String get studyPlanNoLimit => 'No daily limit';
+
+  @override
+  String get muteAllHint => 'No music and no reading aloud';
+
+  @override
+  String get communityShow => 'Show the community';
+
+  @override
+  String get communityShowHint => 'Turn this off to see only your own cards. Decks you added stay';
+
+  @override
+  String get backgroundChange => 'Choose another photo';
+
+  @override
+  String get accountHint => 'Sign-in, devices and your data';
+
+  @override
+  String get accountSignIn => 'Sign-in';
+
+  @override
+  String get accountData => 'Your data';
+
+  @override
+  String get backupSaveHint => 'Puts all your decks and progress in one file';
+
+  @override
+  String get backupRestoreHint => 'Brings decks and progress back from a file';
+
+  @override
+  String get privacyHint => 'What is shared, and your choices';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String signOutTitle(String action) {
+    return '$action?';
+  }
+
+  @override
+  String get signOutMessage =>
+      'Your cards and progress are kept on the server. Sign in with your email and password to continue.';
+
+  @override
+  String get leaveDemo => 'Leave the demo';
+
+  @override
+  String get disconnectServer => 'Disconnect';
+
+  @override
+  String get disconnectMessage => 'Your cards and progress are kept on the server. Enter its address to connect again.';
+
+  @override
+  String get changeServerTitle => 'Use a different server?';
+
+  @override
+  String get changeServerAction => 'Use a different server';
+
+  @override
+  String get changeServerHint => 'Signs you out first, then asks for the new address';
+
+  @override
+  String get advancedAi => 'AI';
+
+  @override
+  String get advancedTroubleshooting => 'Troubleshooting';
+
+  @override
+  String get byoAiHint => 'Explanations and examples with your own key';
+
+  @override
+  String get mcpHint => 'Let Claude or Codex make cards for you';
+
+  @override
+  String serverVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get usageHint => 'The server may set a limit for each account. Counts start again every month.';
+
+  @override
+  String get retentionTitle => 'How often to review';
+
+  @override
+  String get hiddenHint => 'You can hide a card from More while studying. Hidden cards show up here.';
+
+  @override
+  String resumeCardNamed(String title) {
+    return 'Bring back: $title';
+  }
+
+  @override
+  String get notLinked => 'Not connected';
+
+  @override
+  String get exportHint => 'Account details, study history and settings';
+
+  @override
+  String get workspaceExportHint => 'All decks and files in this workspace';
+
+  @override
+  String get workspaceSection => 'Workspace';
+
+  @override
+  String get workspaceHint =>
+      'A workspace is where people share cards. If you study on your own, you can ignore these.';
+
+  @override
+  String get workspaceSwitch => 'Switch workspace';
+
+  @override
+  String get leaveWorkspaceTitle => 'Leave this workspace?';
+
+  @override
+  String get leaveWorkspaceWarning =>
+      'Your progress in this workspace is deleted and can’t be restored. Shared cards stay for the other members.';
+
+  @override
+  String get deleteWorkspaceTitle => 'Delete this workspace?';
+
+  @override
+  String get deleteWorkspaceWarning => 'Every card and file in it is deleted for all members. This can’t be undone.';
+
+  @override
+  String get closeAccountTitle => 'Delete your account?';
+
+  @override
+  String get closeAccountWarning =>
+      'Your account, your progress and the cards only you use are deleted from this server. This can’t be undone. Save a backup first if you want to keep them.';
+
+  @override
+  String closeAccountWorkspaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workspaces that only you use are deleted too.',
+      one: '$count workspace that only you use is deleted too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logoutEverywhereTitle => 'Sign out everywhere?';
+
+  @override
+  String get profileSettingsHint => 'Reminders, sound, look and account';
+
+  @override
+  String get accessDevicesTitle => 'Signed-in devices';
+
+  @override
+  String get accessAppsTitle => 'Connected apps and keys';
+
+  @override
+  String get accessAppsHint => 'See or remove apps that can use your cards';
+
+  @override
+  String get accessAppsIntro =>
+      'These apps and keys can use your cards. Remove any you don’t recognize or no longer use.';
+
+  @override
+  String get accessDevice => 'Device';
+
+  @override
+  String get accessApp => 'App';
+
+  @override
+  String get accessSignOut => 'Sign out';
+
+  @override
+  String get accessSignOutTitle => 'Sign this device out?';
+
+  @override
+  String get accessSignOutHint => 'That device has to sign in again to continue.';
+
+  @override
+  String get accessCurrentHint => 'This is the device you are using. You’ll have to sign in again.';
+
+  @override
+  String accessScope(String scope) {
+    String _temp0 = intl.Intl.selectLogic(scope, {
+      'content_read': 'see your cards',
+      'content_write': 'add and change cards',
+      'feed_read': 'see what you study',
+      'feedback_write': 'record answers',
+      'media_read': 'see pictures and sound',
+      'media_write': 'add pictures and sound',
+      'tts_generate': 'make speech',
+      'community_publish': 'propose public decks',
+      'other': 'other actions',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get listSeparator => ', ';
+
+  @override
+  String get passwordResetTitle => 'Forgot password';
+
+  @override
+  String get passwordChangeTitle => 'Change password';
+
+  @override
+  String get passwordChangeHint => 'Afterwards every device, AI assistant and key has to sign in or connect again.';
+
+  @override
+  String get passwordForgotTitle => 'Reset it by email';
+
+  @override
+  String get passwordForgotHint =>
+      'The code works for 30 minutes. Afterwards every device, AI assistant and key has to sign in or connect again.';
+
+  @override
+  String get passwordVerifyTitle => 'Verify your email';
+
+  @override
+  String get privacyAgreements => 'Policy and terms';
+
+  @override
+  String privacyVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get privacyAgeQuestion => 'Your age';
+
+  @override
+  String get privacyPurposes => 'What may be shared with other services';
+
+  @override
+  String privacyPurposeHint(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'external_ai': 'Sends the card, your question and its language to an outside AI service',
+      'external_tts': 'Sends the text to read to an outside speech service',
+      'diagnostics': 'Sends technical details when something goes wrong, never your cards',
+      'research': 'Described in the privacy policy',
+      'other': 'You can only turn this off',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get privacyGateHint => 'Before you start studying, confirm the points below.';
+
+  @override
+  String get mcpIntro => 'Once connected, an AI assistant can create, organize and change cards when you ask it to.';
+
+  @override
+  String get mcpStepConnect => '1. Add this address';
+
+  @override
+  String get mcpStepSignIn => '2. Sign in from the browser';
+
+  @override
+  String get mcpStepManage => '3. Check or remove it any time';
+
+  @override
+  String get byoAiProvider => 'AI service';
+
+  @override
+  String get byoAiBaseHint => 'Often called the base URL in its documentation';
+
+  @override
+  String get byoAiKeyHint => 'Create it on the service’s website. It stays on this device';
+
+  @override
+  String get byoAiWithdrawHint => 'Nothing more is sent to it. Your key is kept';
+
+  @override
+  String get byoAiDeleteTitle => 'Delete the key and settings?';
+
+  @override
+  String get byoAiDeleteMessage => 'You’ll have to enter them again to use it.';
+
+  @override
+  String get privacyNoPolicy =>
+      'This server has no privacy policy, so outside AI and speech services stay off. Ask the person who runs it if you have questions.';
+
+  @override
+  String get saveAction => 'Save';
+
+  @override
+  String get publicNameUnset => 'Not set yet';
+
+  @override
+  String get contentAdd => 'Add a deck';
+
+  @override
+  String get contentCreateHint => 'Write the cards yourself';
+
+  @override
+  String get contentPasteShort => 'One card on each line';
+
+  @override
+  String get contentImportShort => 'A spreadsheet, Anki or a Memoswish deck';
+
+  @override
+  String get contentStarterHint => 'Add one and start right away';
+
+  @override
+  String get contentAgentShort => 'With your own Claude or Codex';
+
+  @override
+  String get contentAgentSteps => 'The steps the assistant uses';
+
+  @override
+  String get contentCards => 'Cards';
+
+  @override
+  String get contentDeckEmpty => 'This deck has no cards yet.';
+
+  @override
+  String get contentCardsError => 'The cards didn’t load.';
+
+  @override
+  String get contentPublishDeck => 'Publish to the community';
+
+  @override
+  String get contentDeckTitleMissing => 'Give the deck a name.';
+
+  @override
+  String get contentEditCard => 'Edit card';
+
+  @override
+  String get contentCard => 'Card';
+
+  @override
+  String get contentFrontMissing => 'Write the front first.';
+
+  @override
+  String get contentStudyCard => 'Study this card';
+
+  @override
+  String get contentStudyCardOff => 'Kept as a draft, so it won’t come up in Study';
+
+  @override
+  String get contentImportJsonField => 'Deck JSON';
+
+  @override
+  String get contentPastePreview => 'Your cards will look like this';
+
+  @override
+  String get contentServerVersion => 'The other version';
+
+  @override
+  String get contentFormatError => 'This isn’t a deck Memoswish can read. Check the file or the text.';
+
+  @override
+  String get contentOriginHint => 'Fill this in if you used someone else’s material';
+
+  @override
+  String get contentProvenanceHint => 'One per line, starting with https://, up to 8';
+
+  @override
+  String get contentReportSend => 'Send';
+
+  @override
+  String get contentReportsEmpty => 'Nobody has reported a problem.';
+
+  @override
+  String get contentHistoryEmpty => 'There are no earlier versions.';
+
+  @override
+  String get mcpHelpEntryHint => 'The address and the steps';
+
+  @override
+  String get deliveryEmpty => 'Nothing has been sent yet.';
+
+  @override
+  String get libraryAll => 'All cards';
+
+  @override
+  String get librarySaveError => 'Not synced yet. It’ll try again when you’re online.';
+
+  @override
+  String get libraryNoMatch => 'No cards match.';
+
+  @override
+  String get librarySavedEmpty => 'Tap Save while you study and the card shows up here.';
+
+  @override
+  String get libraryHistoryEmpty => 'Cards you’ve reviewed show up here.';
+
+  @override
+  String get catalogOwn => 'Yours · Study';
+
+  @override
+  String get communityFindDecks => 'Find decks';
+
+  @override
+  String get communityHideHint => 'You won’t see it in the community any more.';
+
+  @override
+  String get communityBlockHint => 'You won’t see any decks by this person.';
+
+  @override
+  String get communityHidden => 'Hidden. You can undo this in Settings, under Hidden decks and authors.';
+
+  @override
+  String get communityReported => 'Reported. Someone will look at it.';
+
+  @override
+  String get suspendCardHint => 'Bring it back in Settings, under Hidden cards';
+
+  @override
+  String get buryCardHint => 'It comes back by itself';
+
+  @override
+  String get studyListHint => 'Switch a deck off to leave it out of All decks.';
+
+  @override
+  String get communityDeck => 'Deck';
+
+  @override
+  String get communitySwipe => 'Swipe through single cards';
+
+  @override
+  String get emailExample => 'name@example.com';
+
+  @override
+  String get contentPasteExample => 'apple - manzana\nbread - pan';
+
+  @override
+  String get contentDeckTitleExample => 'For example: Kitchen words';
+
+  @override
+  String get serverUrlHelp => 'Ask the person who runs your server if you don’t know it';
+
+  @override
+  String get serverUrlInvalid => 'That isn’t an address. It looks like learn.example.com.';
+
+  @override
+  String get communityNeedsServer => 'Sign in to a server to see the decks people share.';
+
+  @override
+  String get guestAfterSignIn => 'After you sign in';
+
+  @override
+  String get communityTurnedOff => 'You turned the community off in Settings.';
 }

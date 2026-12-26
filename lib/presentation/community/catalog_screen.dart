@@ -10,8 +10,12 @@ import '../../core/logging.dart';
 import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
 import '../layout/deck_labels.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
+import '../layout/search_field.dart';
+import '../layout/status_badge.dart';
 import '../providers.dart';
 import 'catalog_search.dart';
 import 'community_common.dart';
@@ -56,11 +60,11 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
   final _difficulties = {'introductory', 'intermediate', 'advanced'};
   final _search = TextEditingController();
   final _filterScroll = ScrollController();
+  final _filterArea = GlobalKey();
   final _resultsScroll = ScrollController();
   Cancelable? _debounce;
   bool _resumeDebounce = false;
   CancelToken? _request;
-  bool _inputEmpty = true;
   String _effectiveQuery = '';
   String _localQuery = '';
   CatalogSearch? _term;
@@ -125,7 +129,6 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
 
   void _searchChanged() {
     final value = _search.value;
-    if (_inputEmpty != value.text.isEmpty) setState(() => _inputEmpty = value.text.isEmpty);
     if (value.isComposingRangeValid && !value.composing.isCollapsed) {
       // 输入法提交时，即使查询未变，也要重新排期被取消的搜索。
       _resumeDebounce = _resumeDebounce || _debounce != null;
@@ -444,6 +447,12 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
       ref.listen(communityRevisionProvider, (_, _) => unawaited(_refresh()));
     }
     final subs = _guest ? null : ref.watch(subscriptionsProvider);
+    // 自己公开的卡组直接打开原来那一份学习，不再提示加入。
+    final mine = {
+      if (!_guest)
+        for (final deck in ref.watch(publishedDecksProvider).value ?? const <PublishedDeck>[])
+          deck.publicDeckId: deck.sourceDeckId,
+    };
     final receipts = _guest ? const <String, CommunityCopy>{} : ref.watch(communityCopiesProvider);
     final picked = _guest ? null : ref.watch(catalogSelectionProvider);
     if (picked == null) _pickNote = null;
@@ -536,7 +545,6 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                           animationDuration: reduceMotionOf(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 100),
-                          shape: const WidgetStatePropertyAll(StadiumBorder()),
                           side: WidgetStatePropertyAll(
                             BorderSide(
                               color: _following == following ? colors.onSurface : colors.outlineVariant,
@@ -560,41 +568,10 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           ),
         ),
       const SizedBox(height: ReadingLayout.gap),
-      Row(
-        spacing: ReadingLayout.gap,
-        children: [
-          Expanded(
-            child: Semantics(
-              // 输入后装饰标签隐藏，仍在同一个编辑节点上播报用途。
-              hint: _inputEmpty ? null : s.catalogSearch,
-              child: TextField(
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  labelText: s.catalogSearch,
-                  floatingLabelBehavior: FloatingLabelBehavior.never,
-                  isDense: true,
-                  constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                  prefixIcon: const Icon(Icons.search, size: 22),
-                ),
-                onSubmitted: (_) => _submitSearch(),
-              ),
-            ),
-          ),
-          if (!_inputEmpty)
-            IconButton(
-              style: ReadingLayout.buttonStyle,
-              tooltip: s.catalogClearSearch,
-              onPressed: _search.clear,
-              icon: const Icon(Icons.clear),
-            ),
-        ],
-      ),
+      SearchField(controller: _search, label: s.catalogSearch, onSubmitted: (_) => _submitSearch()),
       const SizedBox(height: 8),
       Scrollbar(
         controller: _filterScroll,
-        thumbVisibility: true,
         interactive: false,
         thickness: 3,
         child: SingleChildScrollView(
@@ -606,24 +583,22 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
             spacing: 8,
             children: [
               if (_sortable && !_following && search == null)
-                PopupMenuButton<CatalogSort>(
+                ActionChip(
                   key: const ValueKey('catalog-sort'),
                   tooltip: s.catalogSort,
-                  popUpAnimationStyle: motionStyleOf(context),
-                  initialValue: _sort,
-                  onSelected: (value) {
-                    if (value != _sort) _changeFilter(() => _sort = value);
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  padding: _chipPadding,
+                  avatar: const Icon(Icons.sort),
+                  label: Text(sortLabel(_sort)),
+                  onPressed: () async {
+                    final chosen = await showChoiceSheet(
+                      context,
+                      title: s.catalogSort,
+                      selected: _sort,
+                      options: [for (final value in CatalogSort.values) SheetOption(value, sortLabel(value))],
+                    );
+                    if (chosen != null && mounted && chosen.value != _sort) _changeFilter(() => _sort = chosen.value);
                   },
-                  itemBuilder: (_) => [
-                    for (final value in CatalogSort.values)
-                      PopupMenuItem(value: value, height: ReadingLayout.touchTarget, child: Text(sortLabel(value))),
-                  ],
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
-                    child: Center(
-                      child: Chip(padding: _chipPadding, label: Text(sortLabel(_sort)), avatar: const Icon(Icons.sort)),
-                    ),
-                  ),
                 ),
               if (_language case final language?) languageChip(language),
               if (_tag case final tag?) tagChip(tag),
@@ -634,30 +609,24 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                   action: () => _changeFilter(() => _difficulty = null),
                 ),
               if (_search.text.isNotEmpty || _guest)
-                PopupMenuButton<String>(
+                ActionChip(
                   tooltip: s.catalogDifficulty,
-                  popUpAnimationStyle: motionStyleOf(context),
-                  onSelected: (value) => _changeFilter(() => _difficulty = value.isEmpty ? null : value),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: '', child: Text(s.catalogAllDifficulties)),
-                    for (final value in _difficulties) ...[
-                      const PopupMenuDivider(height: ReadingLayout.gap, color: Colors.transparent),
-                      PopupMenuItem(value: value, child: Text(difficultyLabel(value))),
-                    ],
-                  ],
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: ReadingLayout.touchTarget,
-                      minWidth: ReadingLayout.touchTarget,
-                    ),
-                    child: Center(
-                      child: Chip(
-                        padding: _chipPadding,
-                        label: Text(s.catalogDifficulty),
-                        avatar: const Icon(Icons.arrow_drop_down),
-                      ),
-                    ),
-                  ),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  padding: _chipPadding,
+                  avatar: const Icon(Icons.expand_more),
+                  label: Text(s.catalogDifficulty),
+                  onPressed: () async {
+                    final chosen = await showChoiceSheet<String?>(
+                      context,
+                      title: s.catalogDifficulty,
+                      selected: _difficulty,
+                      options: [
+                        SheetOption(null, s.catalogAllDifficulties),
+                        for (final value in _difficulties) SheetOption(value, difficultyLabel(value)),
+                      ],
+                    );
+                    if (chosen != null && mounted) _changeFilter(() => _difficulty = chosen.value);
+                  },
                 ),
               for (final language in <String?>[null, 'zh', 'en'])
                 if (language != _language || language == null) languageChip(language),
@@ -717,7 +686,8 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           final saving = _saving.contains(id);
           // 没有「继续学习」入口的目录在保存后也停在已加入，不再显示可重复加入。
           final added = !update && !canContinue && (saving || copy != null);
-          final canPick = copy == null && !update && !saving && !failed && lookup?.isLoading != true;
+          final own = mine[id];
+          final canPick = own == null && copy == null && !update && !saving && !failed && lookup?.isLoading != true;
           return _CatalogDeckCard(
             deck: deck,
             actionName: uniqueName,
@@ -730,8 +700,10 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                 ? null
                 : () => ref.read(catalogSelectionProvider.notifier).start(latest),
             onPreview: () => openCommunityDetail(context, id, observedCopy: cachedCopy, search: search),
-            added: added,
-            primaryLabel: added
+            added: added && own == null,
+            primaryLabel: own != null && resume != null
+                ? s.catalogOwn
+                : added
                 ? s.catalogAdded
                 : failed
                 ? s.retry
@@ -769,22 +741,31 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
     };
     // 列表已有内容时，进度和错误放在末尾，不把正在看的卡组推走。
     final keepsPlace = list.isNotEmpty && _debounce == null && !_resumeDebounce;
+    // 还没有关注任何卡组时，指给他去哪里找。
+    final noFollows = _following && followed.isEmpty && search == null && _localQuery.isEmpty;
     final message = status == null
         ? null
-        : Column(
-            key: error == null ? null : const ValueKey('catalog-error'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(liveRegion: true, child: Text(status)),
-              if (error != null && error is! _ConceptSearchUnavailable)
-                TextButton(
-                  style: ReadingLayout.buttonStyle,
-                  onPressed: _error == null
-                      ? () => ref.invalidate(subscriptionsProvider)
-                      : () => _load(more: canLoadMore),
-                  child: Text(s.retry),
+        : error != null
+        ? Notice(
+            key: const ValueKey('catalog-error'),
+            message: status,
+            tone: NoticeTone.error,
+            action: error is _ConceptSearchUnavailable ? null : s.retry,
+            onAction: _error == null ? () => ref.invalidate(subscriptionsProvider) : () => _load(more: canLoadMore),
+          )
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              spacing: 16,
+              children: [
+                StatusBadge(noFollows ? Icons.bookmark_outline : Icons.search),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(status, style: ReadingLayout.description, textAlign: TextAlign.center),
                 ),
-            ],
+                if (noFollows) FilledButton.tonal(onPressed: () => selectTab(false), child: Text(s.communityFindDecks)),
+              ],
+            ),
           );
     final results = SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -795,7 +776,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
               liveRegion: true,
               label: s.loading,
               excludeSemantics: true,
-              child: reduceMotionOf(context) ? Text(s.loading) : const LinearProgressIndicator(),
+              child: reduceMotionOf(context) ? Text(s.loading) : const LinearProgressIndicator(minHeight: 3),
             ),
           if (!keepsPlace) ?message,
           for (final deck in list) deckCard(deck),
@@ -820,10 +801,21 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
             ? null
             : IconButton(tooltip: s.cancelAction, onPressed: _stopPicking, icon: const Icon(Icons.close)),
         actions: [
-          if (!_guest && picked == null && list.isNotEmpty)
-            IconButton(tooltip: s.catalogSelect, onPressed: selection.start, icon: const Icon(Icons.checklist)),
-          if (widget.onBrowse case final browse? when picked == null)
-            IconButton(tooltip: s.communityBrowse, onPressed: browse, icon: const Icon(Icons.swipe_vertical_outlined)),
+          if (!_guest && picked == null && (list.isNotEmpty || widget.onBrowse != null))
+            IconButton(
+              key: const ValueKey('community-menu'),
+              tooltip: s.cardMore,
+              onPressed: () => showActionSheet(
+                context,
+                title: s.communityTitle,
+                actions: [
+                  if (list.isNotEmpty) SheetAction(s.catalogSelect, selection.start, icon: Icons.checklist),
+                  if (widget.onBrowse case final browse?)
+                    SheetAction(s.communitySwipe, browse, icon: Icons.swipe_vertical_outlined),
+                ],
+              ),
+              icon: const Icon(Icons.more_horiz),
+            ),
         ],
       ),
       body: SafeArea(
@@ -833,8 +825,14 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // 键盘或横屏压缩可用高度时，筛选区与列表一起滚动。
+                // 换位置时保留同一个搜索框，否则键盘一弹出就失去焦点、又立刻收起。
                 final pinFilters = constraints.maxHeight >= 420;
                 const inset = EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset);
+                final filterArea = Column(
+                  key: _filterArea,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: filters,
+                );
                 final resultsView = CustomScrollView(
                   key: const PageStorageKey('community-catalog-list'),
                   controller: _resultsScroll,
@@ -842,7 +840,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                     if (!pinFilters)
                       SliverPadding(
                         padding: inset,
-                        sliver: SliverList.list(children: filters),
+                        sliver: SliverToBoxAdapter(child: filterArea),
                       ),
                     results,
                   ],
@@ -850,10 +848,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                 if (!pinFilters) return resultsView;
                 return Column(
                   children: [
-                    Padding(
-                      padding: inset,
-                      child: Column(children: filters),
-                    ),
+                    Padding(padding: inset, child: filterArea),
                     Expanded(child: resultsView),
                   ],
                 );
@@ -984,7 +979,7 @@ class _CatalogDeckCard extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
                 child: Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(16, 6, 16, primaryLabel == null ? 8 : 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(16, 7, 16, primaryLabel == null ? 7 : 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
@@ -1006,9 +1001,9 @@ class _CatalogDeckCard extends StatelessWidget {
             ),
           ),
           if (primaryLabel case final label?) ...[
-            const SizedBox(height: ReadingLayout.gap),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 8, 2),
+              // 与上面的点按区隔开，免得想预览时点到「加入学习」。
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final details = ExcludeSemantics(child: metadata);

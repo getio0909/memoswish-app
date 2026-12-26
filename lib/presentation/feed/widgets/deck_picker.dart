@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../domain/domain.dart';
 import '../../community/community_providers.dart';
 import '../../l10n/localization.dart';
+import '../../layout/app_sheet.dart';
 import '../../layout/deck_labels.dart';
+import '../../layout/notice.dart';
 import '../../layout/reading_layout.dart';
+import '../../layout/search_field.dart';
 import '../../providers.dart';
 import '../feed_controller.dart';
 
@@ -36,6 +39,7 @@ class DeckPicker extends ConsumerStatefulWidget {
 class _DeckPickerState extends ConsumerState<DeckPicker> {
   final _optionKeys = <_Option, GlobalKey>{};
   final _scroll = ScrollController();
+  final _search = TextEditingController();
   String _query = '';
   bool _saving = false;
   bool _failed = false;
@@ -72,6 +76,7 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
   @override
   void dispose() {
     _scroll.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -165,7 +170,7 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
             side: active ? BorderSide(color: color.onSurface, width: 2) : BorderSide.none,
           ),
           title: Text(title, semanticsLabel: fullTitle),
-          subtitle: summary == null ? null : Text(summary),
+          subtitle: summary == null ? null : Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: () => _select(value),
         ),
       );
@@ -186,14 +191,13 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
               ].join(' · '),
         toggle: entry == null
             ? null
-            : IconButton(
-                key: ValueKey('deck-in-all-${deck.id}'),
-                isSelected: entry.inStudyList,
-                tooltip: entry.inStudyList ? s.studyListLeaveOut : s.studyListInclude,
-                // 已加入的用绿色勾号，和「选中当前卡组」的红色区分开。
-                icon: Icon(Icons.playlist_add, color: color.onSurfaceVariant),
-                selectedIcon: Icon(Icons.playlist_add_check, color: color.tertiary),
-                onPressed: _saving ? null : () => _setInStudyList(entry),
+            : Tooltip(
+                message: entry.inStudyList ? s.studyListLeaveOut : s.studyListInclude,
+                child: Switch(
+                  key: ValueKey('deck-in-all-${deck.id}'),
+                  value: entry.inStudyList,
+                  onChanged: _saving ? null : (_) => _setInStudyList(entry),
+                ),
               ),
       );
     }
@@ -205,51 +209,28 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
           key: const ValueKey('deck-picker'),
           controller: _scroll,
           shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: CallbackShortcuts(
-                    bindings: {
-                      const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1, options),
-                      const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1, options),
-                    },
-                    child: TextField(
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        labelText: s.searchDecks,
-                        floatingLabelBehavior: FloatingLabelBehavior.never,
-                        prefixIcon: const Icon(Icons.search),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                      ),
-                      onChanged: (value) => setState(() {
-                        _query = value.trim().toLowerCase();
-                        _highlighted = null;
-                      }),
-                      onSubmitted: (_) {
-                        final index = highlighted ?? (_query.isEmpty ? null : 0);
-                        if (index != null && index < options.length) _select(options[index]);
-                      },
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: s.closeDeckPicker,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const Divider(height: 1),
+            SheetHeader(title: s.selectDeck, inset: 12, closeKey: const ValueKey('deck-picker-close')),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-              child: Semantics(
-                header: true,
-                child: Text(s.selectDeck, style: theme.textTheme.titleSmall?.copyWith(color: color.onSurfaceVariant)),
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1, options),
+                  const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1, options),
+                },
+                child: SearchField(
+                  controller: _search,
+                  label: s.searchDecks,
+                  onChanged: (value) => setState(() {
+                    _query = value.trim().toLowerCase();
+                    _highlighted = null;
+                  }),
+                  onSubmitted: (_) {
+                    final index = highlighted ?? (_query.isEmpty ? null : 0);
+                    if (index != null && index < options.length) _select(options[index]);
+                  },
+                ),
               ),
             ),
             if (_query.isEmpty) option((id: null, discover: false), title: s.allDecks, icon: Icons.all_inbox_outlined),
@@ -265,8 +246,15 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
               ),
             if (state.decksLoading) LinearProgressIndicator(semanticsLabel: s.loading),
             if (state.decksError != null) ...[
-              Text(localizedError(s, state.decksError!)),
-              TextButton(onPressed: widget.controller.loadDecks, child: Text(s.retry)),
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: Notice(
+                  message: localizedError(s, state.decksError!),
+                  tone: NoticeTone.error,
+                  action: s.retry,
+                  onAction: widget.controller.loadDecks,
+                ),
+              ),
             ] else if (!state.decksLoading && decks.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
@@ -275,6 +263,11 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: color.onSurfaceVariant),
                 ),
+              ),
+            if (_query.isEmpty && (studyList?.isNotEmpty ?? false))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                child: Text(s.studyListHint, style: theme.textTheme.bodySmall?.copyWith(color: color.onSurfaceVariant)),
               ),
             for (final deck in decks) Padding(padding: const EdgeInsets.only(top: 4), child: deckOption(deck)),
           ],

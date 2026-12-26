@@ -1,5 +1,7 @@
-/// 有界资料库、服务器历史及本机投递状态，路由退役即丢弃私有展示。
+/// 全部卡片、收藏和复习历史；路由退役即丢弃私有展示。
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,9 +11,15 @@ import '../../domain/ports/learning_store.dart';
 import '../accessibility/motion.dart';
 import '../accessibility/study_actions.dart';
 import '../feed/reader_screen.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
+import '../layout/empty_state.dart';
+import '../layout/form_page.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
+import '../layout/search_field.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -21,17 +29,19 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
+enum _Tab { all, saved, history }
+
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _search = TextEditingController();
   late final SessionResources _resources;
   int _generation = 0;
   bool _retired = false, _busy = false;
-  int _tab = 0;
+  _Tab _tab = _Tab.all;
+  Timer? _typing;
   String? _cursor, _next;
   Object? _error;
   List<LibraryEntry> _cards = [];
   List<ReviewHistoryEntry> _history = [];
-  List<DeliveryStatus> _delivery = [];
   @override
   void initState() {
     super.initState();
@@ -50,21 +60,47 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         _retired = true;
         _cards = [];
         _history = [];
-        _delivery = [];
       });
     }
   }
 
   @override
   void dispose() {
+    _typing?.cancel();
     _resources.unregister(_retire);
     _search.dispose();
     super.dispose();
   }
 
+  /// 边写边找；停下来再发请求。
+  void _searchChanged(String _) {
+    _typing?.cancel();
+    // 旧搜索的翻页位置对新文字无效，正在路上的结果也作废。
+    _generation++;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _next = null;
+    });
+    _typing = Timer(const Duration(milliseconds: 300), _load);
+  }
+
+  void _show(_Tab tab) {
+    if (tab == _tab) return;
+    setState(() {
+      _tab = tab;
+      _next = null;
+      _cards = [];
+      _history = [];
+    });
+    unawaited(_load());
+  }
+
+  /// 换标签或改搜索时，新的请求取代旧的；翻页则等当前请求结束。
   Future<void> _load({bool next = false}) async {
-    if (_retired || _busy) return;
-    if (_tab != 3 && ref.read(sessionProvider)?.serverInfo.supportsLibrary != true) return;
+    _typing?.cancel();
+    if (_retired || (next && _busy)) return;
+    if (ref.read(sessionProvider)?.serverInfo.supportsLibrary != true) return;
     final generation = ++_generation;
     setState(() {
       _busy = true;
@@ -77,9 +113,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
     try {
       final repo = ref.read(libraryRepositoryProvider);
-      if (_tab < 2) {
+      if (_tab != _Tab.history) {
         final page = await repo.library(
-          LibraryQuery(query: _search.text, starred: _tab == 1 ? true : null, cursor: _cursor),
+          LibraryQuery(query: _search.text, starred: _tab == _Tab.saved ? true : null, cursor: _cursor),
         );
         if (!mounted || _retired || generation != _generation) return;
         final store = ref.read(feedbackQueueStoreProvider);
@@ -98,20 +134,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           _cards = next ? [..._cards, ...page.items] : page.items;
           _next = page.nextCursor;
         });
-      } else if (_tab == 2) {
+      } else {
         final page = await repo.history(LibraryQuery(cursor: _cursor));
         if (!mounted || _retired || generation != _generation) return;
         setState(() {
           _history = next ? [..._history, ...page.items] : page.items;
           _next = page.nextCursor;
-        });
-      } else {
-        final store = ref.read(feedbackQueueStoreProvider);
-        final rows = store is LearningOutbox ? await store.deliveryStatus() : <DeliveryStatus>[];
-        if (!mounted || _retired || generation != _generation) return;
-        setState(() {
-          _delivery = rows;
-          _next = null;
         });
       }
     } catch (e) {
@@ -131,8 +159,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ref.read(favoriteStatesProvider.notifier).put(state);
       final result = await ref.read(feedbackUploaderProvider).flush(force: true);
       if (result.error != null) throw result.error!;
-    } catch (e) {
-      if (mounted && !_retired) setState(() => _error = e);
+    } catch (_) {
+      if (mounted && !_retired) {
+        ScaffoldMessenger.of(context)
+            .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.librarySaveError)), tone: MessageTone.error);
+      }
     }
   }
 
@@ -143,148 +174,114 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return null;
   }
 
+  void _read(LibraryEntry entry) {
+    final closeReader = widget.onReaderOpened?.call();
+    Navigator.of(context)
+        .push(motionPageRoute<void>(context, builder: (_) => ReaderScreen(card: entry.card)))
+        .whenComplete(() => closeReader?.call());
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_retired) return const Scaffold();
     final s = stringsOf(context);
+    if (ref.watch(sessionProvider)?.serverInfo.supportsLibrary != true) {
+      return FormPage(
+        title: s.libraryTitle,
+        children: [Notice(message: s.libraryUnsupported)],
+      );
+    }
     final favorites = ref.watch(favoriteStatesProvider);
-    final supported = ref.watch(sessionProvider)?.serverInfo.supportsLibrary == true;
-    return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.libraryTitle),
-      body: !supported && _tab != 3
-          ? Center(
-              child: ScreenList(
-                children: [
-                  Text(s.libraryUnsupported),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _tab = 3);
-                      _load();
-                    },
-                    child: Text(s.deliveryHistory),
-                  ),
-                ],
-              ),
-            )
-          : SafeArea(
-              child: ScreenList(
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final pair in [
-                        (0, s.libraryTitle),
-                        (1, s.starredLibraryTitle),
-                        (2, s.reviewHistory),
-                        (3, s.deliveryHistory),
-                      ])
-                        ChoiceChip(
-                          label: Text(pair.$2),
-                          selected: _tab == pair.$1,
-                          onSelected: _busy || (!supported && pair.$1 != 3)
-                              ? null
-                              : (_) {
-                                  setState(() {
-                                    _tab = pair.$1;
-                                    _next = null;
-                                    _cards = [];
-                                    _history = [];
-                                    _delivery = [];
-                                  });
-                                  _load();
-                                },
-                        ),
-                    ],
-                  ),
-                  if (_tab < 2)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: TextField(
-                        controller: _search,
-                        enabled: !_busy,
-                        onChanged: (_) => setState(() => _next = null),
-                        decoration: InputDecoration(
-                          labelText: s.librarySearch,
-                          suffixIcon: IconButton(
-                            tooltip: s.librarySearch,
-                            onPressed: _busy ? null : _load,
-                            icon: const Icon(Icons.search),
-                          ),
-                        ),
-                        onSubmitted: (_) => _load(),
-                      ),
-                    ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(s.librarySyncError, semanticsLabel: s.librarySyncError),
-                    ),
-                  if (_busy) const LinearProgressIndicator(),
-                  ...[
-                    if (_tab < 2)
-                      for (final entry in _cards)
-                        Card(
-                          child: ListTile(
-                            title: Text(entry.card.front.title),
-                            subtitle: Text([...entry.card.tags, ?_controlText(entry.control)].join(' · ')),
-                            onTap: () {
-                              final closeReader = widget.onReaderOpened?.call();
-                              Navigator.of(context)
-                                  .push(motionPageRoute<void>(context, builder: (_) => ReaderScreen(card: entry.card)))
-                                  .whenComplete(() => closeReader?.call());
-                            },
-                            trailing: StudyActionButton(
-                              label: (favorites[entry.card.id] ?? entry.favorite).starred ? s.unfavorite : s.favorite,
-                              selected: (favorites[entry.card.id] ?? entry.favorite).starred,
-                              onPressed: () => _favorite(entry),
-                              icon: (favorites[entry.card.id] ?? entry.favorite).starred
-                                  ? Icons.star
-                                  : Icons.star_border,
-                            ),
-                          ),
-                        ),
-                    if (_tab == 2)
-                      for (final item in _history)
-                        ListTile(
-                          title: Text(item.cardTitle ?? item.cardId),
-                          subtitle: Text(
-                            [
-                              s.reviewDisposition(item.disposition),
-                              localizedDateTime(context, item.receivedAt),
-                              if (item.archived) s.archivedCard,
-                              ?_controlText(item.control),
-                            ].join(' · '),
-                          ),
-                        ),
-                    if (_tab == 3)
-                      for (final item in _delivery)
-                        ListTile(
-                          title: Text(
-                            [
-                              s.deliveryState(item.state),
-                              if (item.disposition case final disposition?) s.reviewDisposition(disposition),
-                            ].join(' · '),
-                          ),
-                        ),
-                    if (!_busy &&
-                        (_tab < 2
-                            ? _cards.isEmpty
-                            : _tab == 2
-                            ? _history.isEmpty
-                            : _delivery.isEmpty))
-                      Text(s.libraryEmpty),
-                  ],
-                  Wrap(
-                    spacing: 12,
-                    children: [
-                      if (_error != null) TextButton(onPressed: _busy ? null : _load, child: Text(s.retry)),
-                      if (_next != null)
-                        TextButton(onPressed: _busy ? null : () => _load(next: true), child: Text(s.libraryNext)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+    final empty = _tab == _Tab.history ? _history.isEmpty : _cards.isEmpty;
+    return FormPage(
+      title: s.libraryTitle,
+      busy: _busy,
+      children: [
+        Wrap(
+          spacing: ReadingLayout.gap,
+          runSpacing: ReadingLayout.gap,
+          children: [
+            for (final (tab, label) in [
+              (_Tab.all, s.libraryAll),
+              (_Tab.saved, s.starredLibraryTitle),
+              (_Tab.history, s.reviewHistory),
+            ])
+              ChoiceChip(label: Text(label), selected: _tab == tab, onSelected: (_) => _show(tab)),
+          ],
+        ),
+        if (_tab != _Tab.history)
+          SearchField(
+            controller: _search,
+            label: s.librarySearch,
+            onChanged: _searchChanged,
+            onSubmitted: (_) => _load(),
+          ),
+        if (_error != null)
+          Notice(
+            message: s.librarySyncError,
+            tone: NoticeTone.error,
+            action: s.retry,
+            onAction: () => _load(next: _cursor != null),
+          )
+        else if (empty && !_busy)
+          EmptyState(
+            icon: Icons.style_outlined,
+            message: switch (_tab) {
+              _Tab.history => s.libraryHistoryEmpty,
+              _ when _search.text.trim().isNotEmpty => s.libraryNoMatch,
+              _Tab.saved => s.librarySavedEmpty,
+              _Tab.all => s.libraryEmpty,
+            },
+          ),
+        if (_cards.isNotEmpty)
+          SectionCard.rows(
+            children: [
+              for (final entry in _cards)
+                SettingRow(
+                  key: ValueKey(('library-card', entry.card.id)),
+                  title: entry.card.front.title.isEmpty ? entry.card.front.primaryText : entry.card.front.title,
+                  hint: _join([
+                    if (entry.card.back.title.isNotEmpty) entry.card.back.title else entry.card.back.primaryText,
+                    ?_controlText(entry.control),
+                  ]),
+                  hintLines: 2,
+                  trailing: _saveButton(s, entry, (favorites[entry.card.id] ?? entry.favorite).starred),
+                  onTap: () => _read(entry),
+                ),
+            ],
+          ),
+        if (_history.isNotEmpty)
+          SectionCard.rows(
+            children: [
+              for (final item in _history)
+                SettingRow(
+                  title: item.cardTitle ?? s.archivedCard,
+                  hint: _join([
+                    s.reviewDisposition(item.disposition),
+                    localizedDateTime(context, item.receivedAt),
+                    if (item.archived && item.cardTitle != null) s.archivedCard,
+                    ?_controlText(item.control),
+                  ]),
+                ),
+            ],
+          ),
+        if (_next != null && _error == null)
+          Center(
+            child: TextButton(onPressed: _busy ? null : () => _load(next: true), child: Text(s.libraryNext)),
+          ),
+      ],
     );
   }
+
+  Widget _saveButton(AppLocalizations s, LibraryEntry entry, bool saved) => StudyActionButton(
+    label: saved ? s.unfavorite : s.favorite,
+    selected: saved,
+    onPressed: () => _favorite(entry),
+    icon: saved ? Icons.favorite : Icons.favorite_border,
+  );
+}
+
+String? _join(List<String> parts) {
+  final text = parts.where((part) => part.isNotEmpty).join(' · ');
+  return text.isEmpty ? null : text;
 }

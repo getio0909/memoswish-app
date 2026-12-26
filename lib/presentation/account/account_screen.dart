@@ -7,15 +7,16 @@ import '../../domain/entities/server.dart';
 import '../../domain/entities/session.dart';
 import '../../engine/auth/social_login.dart';
 import '../accessibility/motion.dart';
-import '../community/community_controls_screen.dart';
-import '../community/community_providers.dart';
 import '../l10n/localization.dart';
+import '../layout/confirm.dart';
+import '../layout/name_avatar.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
+import '../layout/setting_row.dart';
 import '../providers.dart';
-import '../settings/usage_screen.dart';
 import 'access_screen.dart';
-import 'mcp_help_screen.dart';
 import 'password_screen.dart';
 
 /// 账户操作独立于刷流生命周期，保持服务端的成员和租户删除语义。
@@ -30,6 +31,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool? _explicitCommand;
   bool _busy = false;
   bool _confirming = false;
+  bool _linking = false;
   late final SocialLogin _login;
 
   @override
@@ -72,6 +74,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Future<void> _link(String provider) async {
     final session = ref.read(sessionProvider)!;
+    await ref.read(sessionProvider.notifier).freshAccess(session);
     if (session.isOpaque) {
       final api = ref.read(apiFactoryProvider)(session.baseUrl, accessToken: session.accessToken);
       try {
@@ -95,28 +98,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Future<void> _erase() async {
     final session = ref.read(sessionProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      animationStyle: motionStyleOf(context),
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: LocalizedText((s) => s.eraseAction),
-        content: LocalizedText((s) => s.eraseWarning),
-        actions: [
-          TextButton(
-            key: const ValueKey('erase-cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            child: LocalizedText((s) => s.cancelAction),
-          ),
-          FilledButton(
-            key: const ValueKey('erase-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: LocalizedText((s) => s.eraseConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: (s) => s.closeAccountTitle,
+      message: (s) => s.eraseWarning,
+      action: (s) => s.closeAccount,
+      actionKey: const ValueKey('erase-confirm'),
+      cancelKey: const ValueKey('erase-cancel'),
     );
-    if (confirmed != true || !mounted || !identical(ref.read(sessionProvider), session)) return;
+    if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;
     final actions = ref.read(accountActionsProvider);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -153,43 +143,30 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               .toList() ??
           <String>[];
       setState(() => _confirming = true);
-      final confirmed = await showDialog<bool>(
-        context: context,
-        animationStyle: motionStyleOf(context),
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: LocalizedText(
-            (s) => command == 'close'
-                ? s.closeAccount
-                : command == 'delete'
-                ? s.deleteWorkspace
-                : s.leaveWorkspace,
-          ),
-          content: LocalizedText(
-            (s) => [
-              s.lifecycleWarning,
-              if (command == 'close') preview!.account.userId else tenant,
-              ...exclusive,
-            ].join('\n'),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: LocalizedText((s) => s.cancelAction)),
-            FilledButton(
-              key: const ValueKey('lifecycle-confirm'),
-              onPressed: () => Navigator.pop(context, true),
-              child: LocalizedText(
-                (s) => command == 'close'
-                    ? s.closeAccount
-                    : command == 'delete'
-                    ? s.deleteWorkspace
-                    : s.leaveWorkspace,
-              ),
-            ),
-          ],
-        ),
+      final confirmed = await confirmAction(
+        context,
+        title: (s) => switch (command) {
+          'close' => s.closeAccountTitle,
+          'delete' => s.deleteWorkspaceTitle,
+          _ => s.leaveWorkspaceTitle,
+        },
+        message: (s) => switch (command) {
+          'close' => [
+            s.closeAccountWarning,
+            if (exclusive.length > 1) s.closeAccountWorkspaces(exclusive.length),
+          ].join('\n\n'),
+          'delete' => s.deleteWorkspaceWarning,
+          _ => s.leaveWorkspaceWarning,
+        },
+        action: (s) => switch (command) {
+          'close' => s.closeAccount,
+          'delete' => s.deleteWorkspace,
+          _ => s.leaveWorkspace,
+        },
+        actionKey: const ValueKey('lifecycle-confirm'),
       );
       if (mounted) setState(() => _confirming = false);
-      if (confirmed != true || !mounted || !identical(ref.read(sessionProvider), session)) return;
+      if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;
       final result = switch (command) {
         'close' => await actions.closeAccount(
           CloseAccountRequest(confirmedUserId: preview!.account.userId, confirmedExclusiveWorkspaces: exclusive),
@@ -211,143 +188,230 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     });
   }
 
+  Future<void> _export(Future<void> Function() save) => _perform(() async {
+    await save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.exportSaved)), tone: MessageTone.success);
+  });
+
+  /// 离开账号页回到起始页，再执行会结束当前会话的操作。
+  Future<void> _leave(Future<void> Function(SessionController sessions) action) async {
+    final sessions = ref.read(sessionProvider.notifier);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    try {
+      await action(sessions);
+    } catch (_) {}
+  }
+
+  Future<void> _signOutEverywhere() async {
+    final session = ref.read(sessionProvider);
+    final confirmed = await confirmAction(
+      context,
+      title: (s) => s.logoutEverywhereTitle,
+      message: (s) => s.logoutScope,
+      action: (s) => s.logoutEverywhere,
+      danger: false,
+    );
+    if (confirmed && mounted && identical(ref.read(sessionProvider), session)) {
+      await _leave((sessions) => sessions.logout(everywhere: true));
+    }
+  }
+
+  Widget _action(String label, VoidCallback? onPressed, {Key? key}) => OutlinedButton(
+    key: key,
+    style: ReadingLayout.compactButtonStyle,
+    onPressed: _busy ? null : onPressed,
+    child: Text(label),
+  );
+
+  /// 可以用来登录的外部账号：已连接的显示邮箱，没连接的给出“连接”。
+  List<Widget> _linkedAccounts(Session session, bool supported) {
+    final s = stringsOf(context);
+    final identities = _identities ?? const <LinkedIdentity>[];
+    final providers = session.serverInfo.oidcProviders;
+    return [
+      for (final identity in identities)
+        SettingRow(
+          key: ValueKey('identity-${identity.provider}-${identity.subject}'),
+          icon: Icons.link,
+          title: providers.where((p) => p.id == identity.provider).firstOrNull?.name ?? identity.provider,
+          hint: identity.email ?? identity.issuer,
+          action: _action(
+            s.unlinkAction,
+            () => _perform(() async {
+              await ref.read(accountRepositoryProvider).unlink(identity.provider);
+              await _load();
+            }),
+          ),
+        ),
+      if (supported)
+        for (final provider in providers)
+          if (identities.every((identity) => identity.provider != provider.id))
+            SettingRow(
+              icon: Icons.add_link,
+              title: provider.name,
+              hint: s.notLinked,
+              action: _action(s.linkAction, key: ValueKey('link-${provider.id}'), () async {
+                setState(() => _linking = true);
+                await _perform(() => _link(provider.id));
+                if (mounted) setState(() => _linking = false);
+              }),
+            ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final supported = ref.watch(authBrowserProvider).supported;
     if (session == null) return const Scaffold();
+    final s = stringsOf(context);
+    final theme = Theme.of(context);
+    final info = session.serverInfo;
+    final account = session.accountCredentials?.response.account;
+    final multi = info.mode != DeploymentMode.singleUser;
+    final linked = _linkedAccounts(session, supported);
+    final signIn = [
+      if (account != null && info.supportsPasswordLifecycle)
+        SettingRow(
+          key: const ValueKey('account-password'),
+          icon: Icons.password_outlined,
+          title: s.passwordTitle,
+          onTap: () =>
+              openPage(context, PasswordScreen(baseUrl: session.baseUrl, session: session, email: account.email)),
+        ),
+      if (session.isOpaque && info.supportsAccessInventory)
+        SettingRow(
+          key: const ValueKey('account-devices'),
+          icon: Icons.devices_outlined,
+          title: s.accessDevicesTitle,
+          onTap: () => openPage(context, AccessScreen(session: session)),
+        ),
+      if (session.isOpaque)
+        SettingRow(
+          key: const ValueKey('logout-everywhere'),
+          icon: Icons.phonelink_erase_outlined,
+          title: s.logoutEverywhere,
+          enabled: !_busy,
+          trailing: const SizedBox.shrink(),
+          onTap: _signOutEverywhere,
+        ),
+    ];
     return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: stringsOf(context).accountTitle),
+      appBar: ReadingLayout.appBar(context, title: s.accountTitle),
       body: ScreenList(
-        padding: const EdgeInsets.all(16),
+        spacing: ReadingLayout.sectionGap,
         children: [
-          if (session.serverInfo.requiresLogin && session.user != null && session.mode != ConnectionMode.demo)
-            OutlinedButton(
-              onPressed: () =>
-                  Navigator.of(context)
-                      .push(motionPageRoute<void>(context, builder: (_) => McpHelpScreen(session: session))),
-              child: Text(stringsOf(context).mcpHelpTitle),
-            ),
-          if (session.mode != ConnectionMode.demo)
-            OutlinedButton(
-              key: const ValueKey('plan-usage'),
-              onPressed: () =>
-                  Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const UsageScreen())),
-              child: Text(stringsOf(context).usageTitle),
-            ),
-          if (ref.watch(communityAccountProvider))
-            OutlinedButton(
-              key: const ValueKey('community-controls'),
-              onPressed: () =>
-                  Navigator.of(context)
-                      .push(motionPageRoute<void>(context, builder: (_) => const CommunityControlsScreen())),
-              child: Text(stringsOf(context).communityHiddenBlocked),
-            ),
-          if (ref.watch(sessionProvider) case final session?
-              when session.isOpaque && session.serverInfo.supportsAccessInventory)
-            OutlinedButton(
-              onPressed: () =>
-                  Navigator.of(context)
-                      .push(motionPageRoute<void>(context, builder: (_) => AccessScreen(session: session))),
-              child: Text(stringsOf(context).accessTitle),
-            ),
-          if (ref.watch(sessionProvider) case final session?
-              when session.isOpaque && session.serverInfo.supportsPasswordLifecycle)
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).push(
-                motionPageRoute<void>(
-                  context,
-                  builder: (_) => PasswordScreen(
-                    baseUrl: session.baseUrl,
-                    session: session,
-                    email: session.accountCredentials!.response.account.email,
+          if (session.user case final user?)
+            Row(
+              spacing: 12,
+              children: [
+                NameAvatar(name: user.displayName),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user.displayName, style: ReadingLayout.sectionHeading),
+                      Text(
+                        account?.email ?? s.accountRole(user.role),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              child: Text(stringsOf(context).passwordTitle),
+              ],
             ),
-          Text(stringsOf(context).identitiesTitle),
-          Text(stringsOf(context).recentAuth),
-          if (_busy && !_confirming) const LinearProgressIndicator(),
+          if (_busy && !_confirming)
+            Row(
+              spacing: 12,
+              children: [
+                const Expanded(child: LinearProgressIndicator()),
+                // 等待浏览器登录时可以随时放弃。
+                if (_linking)
+                  TextButton(onPressed: () => ref.read(socialLoginProvider).cancel(), child: Text(s.cancelAction)),
+              ],
+            ),
           if (_explicitCommand != null)
-            Text(_explicitCommand! ? stringsOf(context).explicitCommand : stringsOf(context).accountError),
-          if (_identities == null && !_busy)
-            TextButton(onPressed: () => _perform(_load), child: Text(stringsOf(context).retry)),
-          if (_identities?.isEmpty ?? false) Text(stringsOf(context).noIdentities),
-          for (final identity in _identities ?? <LinkedIdentity>[])
-            ListTile(
-              key: ValueKey('identity-${identity.provider}-${identity.subject}'),
-              title: Text(identity.provider),
-              subtitle: Text(identity.email ?? identity.issuer),
-              trailing: TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _perform(() async {
-                        await ref.read(accountRepositoryProvider).unlink(identity.provider);
-                        await _load();
-                      }),
-                child: Text(stringsOf(context).unlinkAction),
-              ),
+            Notice(
+              message: _explicitCommand! ? s.explicitCommand : s.accountError,
+              tone: NoticeTone.error,
+              action: _identities == null && !_busy ? s.retry : null,
+              onAction: () => _perform(_load),
             ),
-          if (supported)
-            for (final provider in session.serverInfo.oidcProviders)
-              OutlinedButton(
-                key: ValueKey('link-${provider.id}'),
-                onPressed: _busy ? null : () => _perform(() => _link(provider.id)),
-                child: Text(stringsOf(context).linkAction(provider.name)),
+          if (signIn.isNotEmpty) SectionCard.rows(title: s.accountSignIn, children: signIn),
+          if (linked.isNotEmpty) SectionCard.rows(title: s.identitiesTitle, footnote: s.recentAuth, children: linked),
+          SectionCard.rows(
+            title: s.accountData,
+            children: [
+              SettingRow(
+                key: const ValueKey('export-account'),
+                icon: Icons.download_outlined,
+                title: s.exportAction,
+                hint: s.exportHint,
+                enabled: !_busy,
+                trailing: const SizedBox.shrink(),
+                onTap: () => _export(() => ref.read(accountActionsProvider).export()),
               ),
-          if (_busy)
-            TextButton(
-              onPressed: () => ref.read(socialLoginProvider).cancel(),
-              child: Text(stringsOf(context).cancelAction),
-            ),
-          const Divider(),
-          OutlinedButton(
-            key: const ValueKey('export-account'),
-            onPressed: _busy
-                ? null
-                : () => _perform(() async {
-                    await ref.read(accountActionsProvider).export();
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showMotionSnackBar(
-                        SnackBar(content: LocalizedText((s) => s.exportSaved)),
-                        tone: MessageTone.success,
-                      );
-                    }
-                  }),
-            child: Text(stringsOf(context).exportAction),
+              if (info.supportsLifecycle)
+                SettingRow(
+                  key: const ValueKey('export-workspace'),
+                  icon: Icons.folder_zip_outlined,
+                  title: s.workspaceExport,
+                  hint: s.workspaceExportHint,
+                  enabled: !_busy,
+                  trailing: const SizedBox.shrink(),
+                  onTap: () => _export(() => ref.read(accountActionsProvider).exportWorkspace()),
+                ),
+            ],
           ),
-          if (session.serverInfo.supportsLifecycle) ...[
-            OutlinedButton(
-              key: const ValueKey('export-workspace'),
-              onPressed: _busy ? null : () => _perform(() => ref.read(accountActionsProvider).exportWorkspace()),
-              child: Text(stringsOf(context).workspaceExport),
+          if (multi && (session.isOpaque || info.supportsLifecycle))
+            SectionCard.rows(
+              title: s.workspaceSection,
+              footnote: s.workspaceHint,
+              children: [
+                if (session.isOpaque)
+                  SettingRow(
+                    key: const ValueKey('choose-workspace'),
+                    icon: Icons.workspaces_outline,
+                    title: s.workspaceSwitch,
+                    enabled: !_busy,
+                    onTap: () => _leave((sessions) => sessions.chooseWorkspace()),
+                  ),
+                if (info.supportsLifecycle) ...[
+                  SettingRow(
+                    key: const ValueKey('leave-workspace'),
+                    icon: Icons.exit_to_app,
+                    title: s.leaveWorkspace,
+                    enabled: !_busy,
+                    danger: true,
+                    onTap: () => _lifecycle('leave'),
+                  ),
+                  if (session.user?.role == 'owner')
+                    SettingRow(
+                      key: const ValueKey('delete-workspace'),
+                      icon: Icons.folder_delete_outlined,
+                      title: s.deleteWorkspace,
+                      enabled: !_busy,
+                      danger: true,
+                      onTap: () => _lifecycle('delete'),
+                    ),
+                ],
+              ],
             ),
-            if (session.serverInfo.mode != DeploymentMode.singleUser)
-              OutlinedButton(
-                key: const ValueKey('leave-workspace'),
-                onPressed: _busy ? null : () => _lifecycle('leave'),
-                child: Text(stringsOf(context).leaveWorkspace),
+          SectionCard.rows(
+            footnote: info.supportsLifecycle ? null : s.legacyLifecycle,
+            children: [
+              SettingRow(
+                key: ValueKey(info.supportsLifecycle ? 'close-account' : 'erase-account'),
+                icon: Icons.person_remove_outlined,
+                title: s.closeAccount,
+                enabled: !_busy,
+                danger: true,
+                onTap: info.supportsLifecycle ? () => _lifecycle('close') : _erase,
               ),
-            if (session.user?.role == 'owner' && session.serverInfo.mode != DeploymentMode.singleUser)
-              OutlinedButton(
-                key: const ValueKey('delete-workspace'),
-                onPressed: _busy ? null : () => _lifecycle('delete'),
-                child: Text(stringsOf(context).deleteWorkspace),
-              ),
-            OutlinedButton(
-              key: const ValueKey('close-account'),
-              onPressed: _busy ? null : () => _lifecycle('close'),
-              child: Text(stringsOf(context).closeAccount),
-            ),
-          ] else ...[
-            Text(stringsOf(context).legacyLifecycle),
-            OutlinedButton(
-              key: const ValueKey('erase-account'),
-              onPressed: _busy ? null : _erase,
-              child: Text(stringsOf(context).eraseAction),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );

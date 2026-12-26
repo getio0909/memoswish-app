@@ -123,12 +123,12 @@ void main() {
     expect(find.textContaining('Next review: ').hitTestable(), findsOneWidget);
     expect(container.read(feedControllerProvider).emittedFeedback, 3);
 
-    await tester.tap(find.text('Keep practising').hitTestable());
+    await tester.tap(find.text('Keep practicing').hitTestable());
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).source, FeedSource.practice);
     expect(feed.practiceRequests.first.cursor, isNull);
     await _swipe(tester);
-    expect(find.text('You’ve practised every card').hitTestable(), findsOneWidget);
+    expect(find.text('You’ve practiced every card').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Back to study').hitTestable());
     await tester.pumpAndSettle();
     expect(container.read(feedControllerProvider).source, FeedSource.study);
@@ -140,7 +140,7 @@ void main() {
     await _open(tester, feed);
     expect(find.text('All done for now'), findsOneWidget);
     expect(find.textContaining('Next review: '), findsOneWidget);
-    expect(find.text('Keep practising'), findsOneWidget);
+    expect(find.text('Keep practicing'), findsOneWidget);
     expect(find.textContaining('No cards to study yet'), findsNothing);
   });
 
@@ -188,7 +188,7 @@ void main() {
     await _open(tester, FakeFeedRepository([_page(0, nextDueAt: due)]));
     expect(find.text('All done for now'), findsOneWidget);
     expect(find.textContaining('Next review: '), findsOneWidget);
-    expect(find.text('Keep practising'), findsNothing);
+    expect(find.text('Keep practicing'), findsNothing);
   });
 
   testWidgets('answers that fail to upload keep the session open until a retry succeeds', (tester) async {

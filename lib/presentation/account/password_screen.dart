@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,8 +7,11 @@ import '../../core/errors.dart';
 import '../../data/api/memoswish_api.dart';
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
+import '../layout/labeled_field.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/section_card.dart';
 import '../providers.dart';
 
 /// 匿名恢复与当前账户使用捕获的服务器；秘密只保留在页面内存中。
@@ -26,6 +31,11 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _code = TextEditingController();
+  final _changeNext = TextEditingController();
+  final _verifyCode = TextEditingController();
+
+  /// 长度不够的那一栏。
+  Object? _short;
   late final Session? _initialSession;
   bool _changed = false;
   PasswordStatus? _status;
@@ -82,141 +92,188 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
 
   @override
   void dispose() {
-    for (final c in [_email, _current, _next, _code]) {
+    for (final c in [_email, _current, _next, _code, _changeNext, _verifyCode]) {
       c.clear();
       c.dispose();
     }
     super.dispose();
   }
 
+  /// 新密码太短时在那一栏提示，不发送。
+  void _submit(Object field, TextEditingController next, Future<_PasswordNotice> Function() action) {
+    final short = next.text.length < 8;
+    setState(() => _short = short ? field : null);
+    if (!short) unawaited(_run(action));
+  }
+
+  Future<_PasswordNotice> _reset() async {
+    final request = PasswordResetRequest(email: _email.text, token: _code.text.trim(), newPassword: _next.text);
+    if (widget.session case final captured?) {
+      await ref.read(sessionProvider.notifier).resetPassword(captured, request);
+      _changed = true;
+    } else {
+      await _api((api) async {
+        await api.resetPassword(request);
+        return _PasswordNotice.resetDone;
+      });
+    }
+    _code.clear();
+    _next.clear();
+    return _PasswordNotice.resetDone;
+  }
+
+  Future<_PasswordNotice> _change() async {
+    await ref
+        .read(sessionProvider.notifier)
+        .changePassword(
+          widget.session!,
+          PasswordChangeRequest(currentPassword: _current.text, newPassword: _changeNext.text),
+        );
+    _changed = true;
+    _current.clear();
+    _changeNext.clear();
+    return _PasswordNotice.resetDone;
+  }
+
+  Widget _secret(String key, TextEditingController controller, String label, {bool isNew = false}) {
+    final s = stringsOf(context);
+    return PasswordField(
+      fieldKey: ValueKey(key),
+      label: label,
+      controller: controller,
+      isNew: isNew,
+      helper: isNew ? s.passwordRule : null,
+      error: isNew && _short == key ? s.passwordTooShort : null,
+    );
+  }
+
+  Widget _codeField(String key, TextEditingController controller) => LabeledField(
+    label: stringsOf(context).passwordCode,
+    child: TextField(key: ValueKey(key), controller: controller, autocorrect: false, enableSuggestions: false),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
+    final signedIn = widget.session != null;
     final valid = !_changed && identical(ref.watch(sessionProvider), _initialSession);
-    Widget button(String key, String label, Future<_PasswordNotice> Function() action) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: OutlinedButton(
-        key: ValueKey(key),
-        onPressed: _busy || !valid ? null : () => _run(action),
-        child: Text(label),
+    final idle = !_busy && valid;
+    final status = _status;
+    final mail = status?.mailAvailable ?? true;
+    Widget section(String title, String footnote, List<Widget> children) => SectionCard(
+      title: title,
+      footnote: footnote,
+      padding: const EdgeInsets.all(16),
+      spacing: 16,
+      children: children,
+    );
+    Widget button(String key, String label, VoidCallback action, {bool primary = false}) => primary
+        ? FilledButton(key: ValueKey(key), onPressed: idle ? action : null, child: Text(label))
+        : OutlinedButton(key: ValueKey(key), onPressed: idle ? action : null, child: Text(label));
+    final email = LabeledField(
+      label: s.passwordEmail,
+      child: TextField(
+        key: const ValueKey('password-email'),
+        controller: _email,
+        readOnly: signedIn,
+        keyboardType: TextInputType.emailAddress,
+        autocorrect: false,
+        decoration: InputDecoration(hintText: s.emailExample),
       ),
     );
     return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.passwordTitle),
+      appBar: ReadingLayout.appBar(context, title: signedIn ? s.passwordTitle : s.passwordResetTitle),
       body: ScreenList(
-        padding: const EdgeInsets.all(16),
+        spacing: ReadingLayout.sectionGap,
         children: [
-          Text(s.passwordHint),
-          if (_status case final status?)
-            Text(
-              !status.passwordEnabled
-                  ? s.passwordNoPassword
-                  : !status.mailAvailable
-                  ? s.passwordNoMail
-                  : status.emailVerified
-                  ? s.passwordVerified
-                  : s.passwordUnverified,
-            ),
           if (_busy) const LinearProgressIndicator(),
-          if (_notice != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(switch (_notice!) {
+          if (_notice case final notice?)
+            Notice(
+              messageKey: const ValueKey('password-notice'),
+              tone: switch (notice) {
+                _PasswordNotice.httpsRequired || _PasswordNotice.error => NoticeTone.error,
+                _PasswordNotice.accepted => NoticeTone.info,
+                _PasswordNotice.verified || _PasswordNotice.resetDone => NoticeTone.success,
+              },
+              message: switch (notice) {
                 _PasswordNotice.httpsRequired => s.remoteHttpsRequired,
                 _PasswordNotice.error => s.passwordError,
                 _PasswordNotice.accepted => s.passwordAccepted,
                 _PasswordNotice.verified => s.passwordVerified,
                 _PasswordNotice.resetDone => s.passwordResetDone,
-              }, key: const ValueKey('password-notice')),
+              },
             ),
-          TextField(
-            key: const ValueKey('password-email'),
-            controller: _email,
-            readOnly: widget.session != null,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: InputDecoration(labelText: s.passwordEmail),
-          ),
-          TextField(
-            key: const ValueKey('password-current'),
-            controller: _current,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: InputDecoration(labelText: s.passwordCurrent),
-          ),
-          button(
-            'password-verify-send',
-            _sent ? s.passwordResend : s.passwordVerify,
-            () => _api((api) async {
-              await api.requestPasswordVerification(
-                PasswordVerificationRequest(email: _email.text, password: _current.text),
-                resend: _sent,
-              );
-              _sent = true;
-              return _PasswordNotice.accepted;
-            }),
-          ),
-          TextField(
-            key: const ValueKey('password-code'),
-            controller: _code,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(labelText: s.passwordCode),
-          ),
-          button(
-            'password-verify-confirm',
-            s.passwordConfirm,
-            () => _api((api) async {
-              await api.verifyPasswordEmail(PasswordChallengeRequest(email: _email.text, token: _code.text.trim()));
-              _code.clear();
-              return _PasswordNotice.verified;
-            }),
-          ),
-          button(
-            'password-reset-send',
-            s.passwordRequestReset,
-            () => _api((api) async {
-              await api.requestPasswordReset(PasswordEmailRequest(email: _email.text));
-              return _PasswordNotice.accepted;
-            }),
-          ),
-          TextField(
-            key: const ValueKey('password-new'),
-            controller: _next,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: InputDecoration(labelText: s.passwordNext),
-          ),
-          button('password-reset-confirm', s.passwordReset, () async {
-            final request = PasswordResetRequest(email: _email.text, token: _code.text.trim(), newPassword: _next.text);
-            if (widget.session case final captured?) {
-              await ref.read(sessionProvider.notifier).resetPassword(captured, request);
-              _changed = true;
-            } else {
-              await _api((api) async {
-                await api.resetPassword(request);
-                return _PasswordNotice.resetDone;
-              });
-            }
-            _code.clear();
-            _next.clear();
-            return _PasswordNotice.resetDone;
-          }),
+          if (status != null && !status.passwordEnabled) Notice(message: s.passwordNoPassword),
           if (widget.session?.isOpaque ?? false)
-            button('password-change', s.passwordChange, () async {
-              await ref
-                  .read(sessionProvider.notifier)
-                  .changePassword(
-                    widget.session!,
-                    PasswordChangeRequest(currentPassword: _current.text, newPassword: _next.text),
-                  );
-              _changed = true;
-              _current.clear();
-              _next.clear();
-              return _PasswordNotice.resetDone;
-            }),
+            section(s.passwordChangeTitle, s.passwordChangeHint, [
+              _secret('password-current', _current, s.passwordCurrent),
+              _secret('password-change-new', _changeNext, s.passwordNext, isNew: true),
+              button(
+                'password-change',
+                s.passwordChange,
+                primary: true,
+                () => _submit('password-change-new', _changeNext, _change),
+              ),
+            ]),
+          if (!mail)
+            Notice(message: s.passwordNoMail)
+          else
+            section(s.passwordForgotTitle, s.passwordForgotHint, [
+              email,
+              button(
+                'password-reset-send',
+                s.passwordRequestReset,
+                () => _run(
+                  () => _api((api) async {
+                    await api.requestPasswordReset(PasswordEmailRequest(email: _email.text));
+                    return _PasswordNotice.accepted;
+                  }),
+                ),
+              ),
+              _codeField('password-code', _code),
+              _secret('password-new', _next, s.passwordNext, isNew: true),
+              button(
+                'password-reset-confirm',
+                s.passwordReset,
+                primary: !signedIn,
+                () => _submit('password-new', _next, _reset),
+              ),
+            ]),
+          if (mail && status?.emailVerified == true)
+            Notice(message: s.passwordVerified, tone: NoticeTone.success)
+          else if (mail)
+            section(s.passwordVerifyTitle, s.passwordHint, [
+              // 登录后，当前密码与上面“修改密码”共用一栏。
+              if (!(widget.session?.isOpaque ?? false)) _secret('password-current', _current, s.passwordCurrent),
+              button(
+                'password-verify-send',
+                _sent ? s.passwordResend : s.passwordVerify,
+                () => _run(
+                  () => _api((api) async {
+                    await api.requestPasswordVerification(
+                      PasswordVerificationRequest(email: _email.text, password: _current.text),
+                      resend: _sent,
+                    );
+                    _sent = true;
+                    return _PasswordNotice.accepted;
+                  }),
+                ),
+              ),
+              _codeField('password-verify-code', _verifyCode),
+              button(
+                'password-verify-confirm',
+                s.passwordConfirm,
+                () => _run(
+                  () => _api((api) async {
+                    await api.verifyPasswordEmail(
+                      PasswordChallengeRequest(email: _email.text, token: _verifyCode.text.trim()),
+                    );
+                    _verifyCode.clear();
+                    return _PasswordNotice.verified;
+                  }),
+                ),
+              ),
+            ]),
         ],
       ),
     );

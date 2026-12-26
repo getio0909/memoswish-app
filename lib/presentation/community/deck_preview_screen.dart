@@ -9,9 +9,15 @@ import '../accessibility/motion.dart';
 import '../audio/pronunciation.dart';
 import '../feed/widgets/code_block.dart';
 import '../l10n/localization.dart';
+import '../layout/app_sheet.dart';
 import '../layout/deck_labels.dart';
+import '../layout/form_page.dart';
+import '../layout/labeled_field.dart';
+import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
+import '../layout/section_card.dart';
 import '../privacy/privacy_controller.dart';
+import '../providers.dart';
 import 'card_report_sheet.dart';
 import 'catalog_search.dart';
 import 'community_common.dart';
@@ -115,15 +121,25 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
           title: Text(s.communityReport),
-          content: TextField(
-            decoration: InputDecoration(labelText: s.communityReason),
-            onChanged: (v) => update(() => reason = v.trim()),
+          content: LabeledField(
+            label: s.communityReason,
+            child: TextField(
+              autofocus: true,
+              minLines: 2,
+              maxLines: 5,
+              // 服务端只收一段 500 字以内的文字，粘贴来的换行改成空格。
+              maxLength: 500,
+              buildCounter: LabeledField.counter,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              onChanged: (v) => update(() => reason = v.replaceAll(RegExp(r'\s+'), ' ').trim()),
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.cancelAction)),
             FilledButton(
               onPressed: reason.isEmpty ? null : () => Navigator.pop(ctx, reason),
-              child: Text(s.communityReport),
+              child: Text(s.cardReportSend),
             ),
           ],
         ),
@@ -153,54 +169,30 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     // 作者看到自己的作品时额外提供撤展。
     final own =
         !guest && ref.read(ownCommunityAuthorProvider).asData?.value == deck.snapshot.attribution.author.publicAuthorId;
-    final options = [
-      if (guest || followed != null)
-        (_DeckAction.follow, followed == true ? s.communityUnfollow : s.communityFollow, Icons.bookmark_outline),
-      (_DeckAction.copy, s.communityCopy, Icons.link),
-      if (!guest) ...[
-        (_DeckAction.hide, s.communityHide, Icons.visibility_off_outlined),
-        (_DeckAction.block, s.communityBlock, Icons.block),
-        (_DeckAction.report, s.communityReport, Icons.flag_outlined),
-      ],
-      if (own) (_DeckAction.unpublish, s.communityUnpublish, Icons.public_off),
-    ];
-    final action = await showModalBottomSheet<_DeckAction>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      sheetAnimationStyle: motionStyleOf(context),
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .7),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Semantics(header: true, child: Text(s.previewMore))),
-                  const CloseButton(),
-                ],
-              ),
-              for (final (action, label, icon) in options) ...[
-                const SizedBox(height: ReadingLayout.gap),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    style: ReadingLayout.buttonStyle,
-                    onPressed: () => Navigator.pop(sheet, action),
-                    icon: Icon(icon),
-                    label: Text(label),
-                  ),
-                ),
-              ],
-            ],
+    _DeckAction? picked;
+    SheetAction option(_DeckAction value, String label, IconData icon, {String? hint, bool danger = false}) =>
+        SheetAction(label, () => picked = value, icon: icon, hint: hint, danger: danger);
+    await showActionSheet(
+      context,
+      title: s.cardMoreActions,
+      actions: [
+        if (guest || followed != null)
+          option(
+            _DeckAction.follow,
+            followed == true ? s.communityUnfollow : s.communityFollow,
+            Icons.bookmark_outline,
           ),
-        ),
-      ),
+        option(_DeckAction.copy, s.communityCopy, Icons.link),
+        if (own)
+          option(_DeckAction.unpublish, s.communityUnpublish, Icons.public_off, danger: true)
+        else if (!guest) ...[
+          option(_DeckAction.hide, s.communityHide, Icons.visibility_off_outlined, hint: s.communityHideHint),
+          option(_DeckAction.block, s.communityBlock, Icons.block, hint: s.communityBlockHint),
+          option(_DeckAction.report, s.communityReport, Icons.flag_outlined),
+        ],
+      ],
     );
+    final action = picked;
     if (!mounted || action == null || (!guest && !ref.read(communityVisibleProvider))) return;
     final repo = ref.read(guest ? guestRepositoryProvider : communityRepositoryProvider);
     final id = deck.publicDeckId;
@@ -231,7 +223,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
               : removals.author(deck.snapshot.attribution.author.publicAuthorId);
           ref.invalidate(subscriptionsProvider);
           ref.read(communityRevisionProvider.notifier).changed();
-          communityToast(context, s.communityDone);
+          communityToast(context, s.communityHidden);
           // 请求完成时只移除发起操作的预览路由。
           if (previewRoute != null && previewRoute.isActive) {
             previewRoute.navigator!.removeRoute(previewRoute);
@@ -251,7 +243,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
           final reason = await _reason();
           if (reason == null || !mounted) return;
           await repo.report(CommunityReport(publicDeckId: id, publicVersion: deck.publicVersion, reason: reason));
-          if (mounted) communityToast(context, s.communityDone);
+          if (mounted) communityToast(context, s.communityReported);
       }
     }, moderating: {_DeckAction.hide, _DeckAction.block, _DeckAction.unpublish}.contains(action));
   }
@@ -264,10 +256,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     final guest = widget.onGuestAction != null;
     if (!guest && !ref.watch(communityVisibleProvider)) return Scaffold(appBar: AppBar());
     if (widget.guestSummary case final summary? when widget.preview == null) {
-      return Scaffold(
-        appBar: ReadingLayout.appBar(context, title: s.communityPreview),
-        body: SafeArea(top: false, child: _guestSummaryBody(context, summary)),
-      );
+      return _guestSummaryBody(context, summary);
     }
     // Study 与访客入口都保留打开时正在阅读的公开版本。
     final result = switch (widget.preview) {
@@ -285,71 +274,54 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     final subscriptions = guest ? null : ref.watch(subscriptionsProvider);
     if (!guest) ref.watch(ownCommunityAuthorProvider);
     final followed = subscriptions?.asData?.value[widget.id];
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: ReadingLayout.appBar(
-        context,
-        title: s.communityPreview,
-        leading: _moderating ? const IconButton(onPressed: null, icon: BackButtonIcon()) : null,
-        actions: [
-          if (deck != null)
-            IconButton(
-              key: const ValueKey('share-deck'),
-              style: ReadingLayout.buttonStyle,
-              tooltip: s.communityShare,
-              onPressed: _busy
-                  ? null
-                  : () => _run(() {
-                      final repo = ref.read(guest ? guestRepositoryProvider : communityRepositoryProvider);
-                      return ref.read(communityLinkSharerProvider)(
-                        context,
-                        deck.snapshot.title,
-                        repo.shareLink(deck.publicDeckId),
-                      );
-                    }),
-              icon: const Icon(Icons.share_outlined),
-            ),
-          if (deck != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: ReadingLayout.gap),
-              child: IconButton(
-                style: ReadingLayout.buttonStyle,
-                tooltip: s.previewMore,
-                onPressed: _busy
-                    ? null
-                    : () => _more(deck, subscriptions?.asData?.value.containsKey(deck.publicDeckId)),
-                icon: const Icon(Icons.more_horiz),
-              ),
-            ),
+    final parts = deck == null
+        ? null
+        : _deckParts(context, deck, guest: guest, hasNewVersion: followed?.hasNewVersion == true);
+    return FormPage(
+      title: s.communityDeck,
+      scrollKey: const ValueKey('community-deck-preview'),
+      busy: deck == null && result.isLoading,
+      leading: _moderating ? const IconButton(onPressed: null, icon: BackButtonIcon()) : null,
+      primary: parts?.primary,
+      secondary: parts?.secondary,
+      actions: [
+        if (deck != null) ...[
+          IconButton(
+            key: const ValueKey('share-deck'),
+            tooltip: s.communityShare,
+            onPressed: _busy
+                ? null
+                : () => _run(() {
+                    final repo = ref.read(guest ? guestRepositoryProvider : communityRepositoryProvider);
+                    return ref.read(communityLinkSharerProvider)(
+                      context,
+                      deck.snapshot.title,
+                      repo.shareLink(deck.publicDeckId),
+                    );
+                  }),
+            icon: const Icon(Icons.share_outlined),
+          ),
+          IconButton(
+            key: const ValueKey('deck-more'),
+            tooltip: s.previewMore,
+            onPressed: _busy ? null : () => _more(deck, subscriptions?.asData?.value.containsKey(deck.publicDeckId)),
+            icon: const Icon(Icons.more_horiz),
+          ),
         ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: result.when(
-          loading: () => Center(child: CircularProgressIndicator(semanticsLabel: s.loading)),
-          error: (error, _) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(switch (error) {
-                  ApiException(statusCode: 404) => s.communityDeckUnavailable,
-                  _ => communityError(context, error),
-                }),
-                TextButton(onPressed: () => ref.invalidate(publicSourceProvider(widget.id)), child: Text(s.retry)),
-              ],
-            ),
+      ],
+      children: [
+        ...?parts?.children,
+        if (deck == null && result.hasError)
+          Notice(
+            message: switch (result.error!) {
+              ApiException(statusCode: 404) => s.communityDeckUnavailable,
+              final error => communityError(context, error),
+            },
+            tone: NoticeTone.error,
+            action: s.retry,
+            onAction: () => ref.invalidate(publicSourceProvider(widget.id)),
           ),
-          data: (deck) => LayoutBuilder(
-            builder: (context, constraints) => _deckBody(
-              context,
-              deck,
-              guest: guest,
-              hasNewVersion: followed?.hasNewVersion == true,
-              availableHeight: constraints.maxHeight,
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -357,48 +329,40 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     final s = stringsOf(context);
     final theme = Theme.of(context);
     final summary = deckSummary(deck.description);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: ReadingLayout.maxWidth),
-        child: ListView(
-          padding: const EdgeInsets.all(ReadingLayout.faceInset),
+    return FormPage(
+      title: s.communityDeck,
+      primary: FilledButton(onPressed: () => _guestAction(CommunityAction.add), child: Text(s.communitySignIn)),
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ReadingLayout.gap / 2,
           children: [
             Semantics(
               header: true,
               child: Text(shortDeckTitle(context, deck.title), style: theme.textTheme.titleLarge),
             ),
-            const SizedBox(height: ReadingLayout.gap),
-            if (summary != null) Text(summary),
+            if (summary != null) Text(summary, style: ReadingLayout.description),
             Text(
               [
                 deck.author.pseudonym,
                 deckLanguageLabel(context, deck.language),
                 s.deckCardCount(deck.cardCount),
               ].join(' · '),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: ReadingLayout.sectionGap),
-            if (deck.searchMatch case final evidence?) CatalogEvidence(search: widget.search!, evidence: evidence),
-            const SizedBox(height: ReadingLayout.sectionGap),
-            Text(s.catalogGuestPreviewSignIn),
-            const SizedBox(height: ReadingLayout.gap),
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: () => _guestAction(CommunityAction.add),
-              child: Text(s.communitySignIn),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
         ),
-      ),
+        if (deck.searchMatch case final evidence?) CatalogEvidence(search: widget.search!, evidence: evidence),
+        Notice(message: s.catalogGuestPreviewSignIn),
+      ],
     );
   }
 
-  Widget _deckBody(
+  ({List<Widget> children, Widget primary, Widget secondary}) _deckParts(
     BuildContext context,
     PublicDeckDetail deck, {
     required bool guest,
     required bool hasNewVersion,
-    required double availableHeight,
   }) {
     final s = stringsOf(context);
     final theme = Theme.of(context);
@@ -409,8 +373,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     // 报告目标使用发布快照中的原始索引。
     final sampleIndices =
         widget.search?.sampleIndices(snapshot.cards) ?? List.generate(min(count, 3), (index) => index);
-    // 缩紧样卡高度上限，为大字号下换行的报告操作留出空间。
-    final sampleHeight = (availableHeight / 3).clamp(176.0, 204.0);
+    final sampleHeight = (MediaQuery.sizeOf(context).height / 3).clamp(176.0, 240.0);
     final subs = guest ? null : ref.watch(subscriptionsProvider);
     final canReport = guest
         ? widget.onGuestReport != null && ref.watch(guestCardReportsProvider).asData?.value == true
@@ -435,124 +398,127 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
             : (knownVersion > 0 ? knownVersion < version : hasNewVersion));
     final failed = lookup?.hasError == true;
     final updateDeckId = update && ref.watch(communityForkUpdatesProvider) ? copy?.deckId : null;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: ListView(
-          key: const ValueKey('community-deck-preview'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                semanticsLabel: snapshot.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ReadingLayout.sectionHeading,
-              ),
-            ),
-            const SizedBox(height: ReadingLayout.gap / 2),
-            if (summary != null)
-              Text(
-                summary,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ReadingLayout.description.copyWith(color: theme.colorScheme.onSurface),
-              )
-            else
-              Text(
-                s.previewOutcomeFallback,
-                style: theme.textTheme.bodyMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            const SizedBox(height: ReadingLayout.gap / 2),
-            Text(
-              [
-                snapshot.attribution.author.pseudonym,
-                deckLanguageLabel(context, snapshot.language),
-                s.deckCardCount(count),
-              ].join(' · '),
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.2),
-              maxLines: 1,
+    // 已经加入的，或原本就是自己的卡组，直接去学。
+    final mine = guest || !fromCatalog
+        ? null
+        : ref.watch(publishedDecksProvider).value?.where((deck) => deck.publicDeckId == id).firstOrNull?.sourceDeckId;
+    final studyDeckId =
+        mine ??
+        (update || !fromCatalog
+            ? null
+            : copy?.deckId ?? (lookup == null ? ref.watch(communityCopiesProvider)[id]?.deckId : null));
+    final session = ref.watch(sessionProvider);
+    final children = <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ReadingLayout.gap / 2,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              semanticsLabel: snapshot.title,
+              style: theme.textTheme.titleLarge,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: ReadingLayout.gap),
-            if (snapshot.cards.isNotEmpty)
-              DeckSampleCards(
-                key: ValueKey((deck.publicDeckId, deck.publicVersion)),
-                cards: [for (final index in sampleIndices) snapshot.cards[index]],
-                viewportHeight: sampleHeight,
-                pronunciationSource: (index) => publicPronunciationPath(id, version, sampleIndices[index]),
-                reportEnabled: !_busy,
-                onReport: canReport
-                    ? (index) => _reportSample(CommunityCardTarget.atIndex(id, version, sampleIndices[index]))
-                    : null,
-              ),
-            const SizedBox(height: ReadingLayout.gap),
-            FilledButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: _busy || count == 0 || lookup?.isLoading == true
-                  ? null
-                  : failed
-                  ? () => ref.invalidate(currentCommunityForkProvider(lookupKey))
-                  : guest
-                  ? () => _guestAction(CommunityAction.add)
-                  : () => _run(
-                      () => update
-                          ? offerCommunityVersion(
-                              context,
-                              ref,
-                              command: command,
-                              updateDeckId: updateDeckId,
-                              title: title,
-                            )
-                          : addCommunityDeck(context, ref, command),
-                    ),
-              child: Text(
-                failed ? s.retry : (update ? s.communityUpdateAction : s.previewStartLearning),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: ReadingLayout.gap),
-            OutlinedButton(
-              style: ReadingLayout.buttonStyle,
-              onPressed: _busy || count == 0
-                  ? null
-                  : () {
-                      if (_busy || ModalRoute.of(context)?.isCurrent != true) return;
-                      Navigator.of(context).push(
-                        motionPageRoute<void>(
-                          context,
-                          builder: (_) => _AllDeckCards(snapshot: snapshot, id: id, version: version),
-                        ),
-                      );
-                    },
-              child: Text(s.previewViewAll(count), textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: ReadingLayout.sectionGap),
-            Text(s.previewPracticeOnly, style: theme.textTheme.bodySmall),
-            const SizedBox(height: ReadingLayout.gap),
-            _SourceAndLicence(
-              snapshot: snapshot,
-              linksEnabled: !_moderating,
-              onOpenLink: (source) async {
-                if (!_moderating && ModalRoute.of(context)?.isCurrent == true) {
-                  await openContentLink(context, ref, source);
-                }
-              },
-            ),
-            const SizedBox(height: ReadingLayout.gap),
-            Text(s.communityVersion(deck.publicVersion)),
-            if (deck.addedByCount > 0) Text(s.communityAddedCount(deck.addedByCount)),
-            if (hasNewVersion) Text(s.communityNew),
-            if (subs?.hasError == true)
-              TextButton(onPressed: () => ref.invalidate(subscriptionsProvider), child: Text(s.previewRetryFollowing)),
-          ],
-        ),
+          ),
+          // 完整简介在「来源与许可」里。
+          Text(
+            summary ?? s.previewOutcomeFallback,
+            style: ReadingLayout.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            [
+              snapshot.attribution.author.pseudonym,
+              deckLanguageLabel(context, snapshot.language),
+              s.deckCardCount(count),
+              if (deck.addedByCount > 0) s.catalogLearners(deck.addedByCount),
+            ].join(' · '),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
+      if (hasNewVersion) Notice(message: s.communityNew),
+      if (snapshot.cards.isNotEmpty)
+        DeckSampleCards(
+          key: ValueKey((deck.publicDeckId, deck.publicVersion)),
+          cards: [for (final index in sampleIndices) snapshot.cards[index]],
+          viewportHeight: sampleHeight,
+          pronunciationSource: (index) => publicPronunciationPath(id, version, sampleIndices[index]),
+          reportEnabled: !_busy,
+          onReport: canReport
+              ? (index) => _reportSample(CommunityCardTarget.atIndex(id, version, sampleIndices[index]))
+              : null,
+        ),
+      _SourceAndLicence(
+        snapshot: snapshot,
+        version: deck.publicVersion,
+        linksEnabled: !_moderating,
+        onOpenLink: (source) async {
+          if (!_moderating && ModalRoute.of(context)?.isCurrent == true) {
+            await openContentLink(context, ref, source);
+          }
+        },
+      ),
+      if (subs?.hasError == true)
+        TextButton(onPressed: () => ref.invalidate(subscriptionsProvider), child: Text(s.previewRetryFollowing)),
+    ];
+    final primary = studyDeckId != null && session != null
+        ? FilledButton(
+            key: const ValueKey('deck-primary'),
+            onPressed: _busy
+                ? null
+                : () {
+                    final selection = ref.read(communityStudySelectionProvider.notifier);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    selection.select(session, studyDeckId);
+                  },
+            child: Text(s.contentStudy, textAlign: TextAlign.center),
+          )
+        : FilledButton(
+            key: const ValueKey('deck-primary'),
+            onPressed: _busy || count == 0 || lookup?.isLoading == true
+                ? null
+                : failed
+                ? () => ref.invalidate(currentCommunityForkProvider(lookupKey))
+                : guest
+                ? () => _guestAction(CommunityAction.add)
+                : () => _run(
+                    () => update
+                        ? offerCommunityVersion(
+                            context,
+                            ref,
+                            command: command,
+                            updateDeckId: updateDeckId,
+                            title: title,
+                          )
+                        : addCommunityDeck(context, ref, command),
+                  ),
+            child: Text(
+              failed ? s.retry : (update ? s.communityUpdateAction : s.catalogJoin),
+              textAlign: TextAlign.center,
+            ),
+          );
+    final secondary = OutlinedButton(
+      onPressed: _busy || count == 0
+          ? null
+          : () {
+              if (_busy || ModalRoute.of(context)?.isCurrent != true) return;
+              Navigator.of(context).push(
+                motionPageRoute<void>(
+                  context,
+                  builder: (_) => _AllDeckCards(snapshot: snapshot, id: id, version: version),
+                ),
+              );
+            },
+      child: Text(s.previewViewAll(count), textAlign: TextAlign.center),
     );
+    return (children: children, primary: primary, secondary: secondary);
   }
 }
 
@@ -604,9 +570,15 @@ class _AllDeckCards extends StatelessWidget {
 }
 
 class _SourceAndLicence extends StatelessWidget {
-  const _SourceAndLicence({required this.snapshot, required this.linksEnabled, required this.onOpenLink});
+  const _SourceAndLicence({
+    required this.snapshot,
+    required this.version,
+    required this.linksEnabled,
+    required this.onOpenLink,
+  });
 
   final PublicDeckSnapshot snapshot;
+  final int version;
   final bool linksEnabled;
   final ValueChanged<String> onOpenLink;
 
@@ -630,39 +602,44 @@ class _SourceAndLicence extends StatelessWidget {
       ),
     );
     Widget title(String text) => Semantics(header: true, child: Text(text, style: theme.textTheme.titleSmall));
-    return ExpansionTile(
-      key: const ValueKey('deck-source-and-licence'),
-      title: title(s.previewSourceLicence),
-      expansionAnimationStyle: motionStyleOf(context),
-      tilePadding: EdgeInsets.zero,
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      childrenPadding: const EdgeInsets.only(bottom: ReadingLayout.sectionGap),
+    return SectionCard.rows(
       children: [
-        SelectableText(attribution.author.pseudonym),
-        if (licenceUrl == null) SelectableText(licence) else link(licence, licenceUrl),
-        for (final (label, text) in [
-          (s.communityCredits, attribution.credits),
-          (s.communityRightsStatement, attribution.rightsStatement),
-          (s.communityChanges, attribution.modificationNote),
-          (s.previewDeckDescription, snapshot.description),
-        ])
-          if (text.isNotEmpty) ...[
+        ExpansionTile(
+          key: const ValueKey('deck-source-and-licence'),
+          title: title(s.previewSourceLicence),
+          expansionAnimationStyle: motionStyleOf(context),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, ReadingLayout.sectionGap),
+          children: [
+            SelectableText(attribution.author.pseudonym),
+            if (licenceUrl == null) SelectableText(licence) else link(licence, licenceUrl),
+            for (final (label, text) in [
+              (s.communityCredits, attribution.credits),
+              (s.communityRightsStatement, attribution.rightsStatement),
+              (s.communityChanges, attribution.modificationNote),
+              (s.previewDeckDescription, snapshot.description),
+            ])
+              if (text.isNotEmpty) ...[
+                const SizedBox(height: ReadingLayout.sectionGap),
+                title(label),
+                SelectableText(text),
+              ],
+            if (sources.isNotEmpty) ...[
+              const SizedBox(height: ReadingLayout.sectionGap),
+              title(s.communitySourceList),
+              for (final source in sources)
+                if (policyDestination(source) != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: ReadingLayout.gap),
+                    child: link(source, source),
+                  )
+                else
+                  SelectableText(source),
+            ],
             const SizedBox(height: ReadingLayout.sectionGap),
-            title(label),
-            SelectableText(text),
+            Text(s.communityVersion(version), style: theme.textTheme.bodySmall),
           ],
-        if (sources.isNotEmpty) ...[
-          const SizedBox(height: ReadingLayout.sectionGap),
-          title(s.communitySourceList),
-          for (final source in sources)
-            if (policyDestination(source) != null)
-              Padding(
-                padding: const EdgeInsets.only(top: ReadingLayout.gap),
-                child: link(source, source),
-              )
-            else
-              SelectableText(source),
-        ],
+        ),
       ],
     );
   }

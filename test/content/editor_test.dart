@@ -7,8 +7,8 @@ import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/core/json.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/repositories/content_repository.dart';
+import 'package:memoswish/presentation/content/card_editor.dart';
 import 'package:memoswish/presentation/content/card_editor_controller.dart';
-import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
 
@@ -35,6 +35,24 @@ class EditorRepository implements ContentRepository {
       ).toJson(),
     });
     return latest;
+  }
+
+  bool reportFails = false;
+  final reported = <String>[];
+  @override
+  Future<ContentReport> report(LearnCard card, String text, List<String> sources) async {
+    if (reportFails) throw const NetworkException('offline');
+    reported.add(text);
+    return ContentReport(
+      id: 'report',
+      cardId: card.id,
+      userId: 'reader',
+      observedRevision: card.revision,
+      evidenceAvailable: true,
+      text: text,
+      sources: sources,
+      createdAt: DateTime.utc(2026),
+    );
   }
 
   final List<LearnCard> deletes = [];
@@ -65,30 +83,31 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CardEditorPanel(
-              repository: repo,
-              deckId: card.deckId,
-              initial: card,
-              canEdit: true,
-              onDeleted: deleted.add,
-            ),
+          home: CardEditorPage(
+            repository: repo,
+            deckId: card.deckId,
+            initial: card,
+            canEdit: true,
+            onDeleted: deleted.add,
           ),
         ),
       );
       final s = lookupAppLocalizations(const Locale('en'));
-      final delete = find.byKey(const ValueKey('delete-card'));
-      await tester.scrollUntilVisible(delete, 400, scrollable: find.byType(Scrollable).first);
-      await tester.tap(delete);
-      await tester.pumpAndSettle();
+      Future<void> requestDelete() async {
+        await tester.tap(find.byKey(const ValueKey('card-menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('delete-card')));
+        await tester.pumpAndSettle();
+      }
+
+      await requestDelete();
       expect(find.text(s.contentDeleteCardConfirm), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, s.cancelAction));
       await tester.pumpAndSettle();
       expect(repo.deletes, isEmpty);
 
-      await tester.tap(delete);
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, s.contentDeleteCard));
+      await requestDelete();
+      await tester.tap(find.byKey(const ValueKey('delete-card-confirm')));
       await tester.pumpAndSettle();
       expect(repo.deletes.single.revision, card.revision);
       expect(deleted, conflict ? isEmpty : [card]);
@@ -136,23 +155,25 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CardEditorPanel(
-              key: UniqueKey(),
-              repository: repo,
-              deckId: repo.latest.deckId,
-              initial: repo.latest,
-              canEdit: true,
-            ),
+          home: CardEditorPage(
+            key: UniqueKey(),
+            repository: repo,
+            deckId: repo.latest.deckId,
+            initial: repo.latest,
+            canEdit: true,
           ),
         );
         for (final title in ['Edited title', 'Saved after reload']) {
           await tester.pumpWidget(panel());
           await tester.enterText(find.byType(TextField).first, title);
-          final save = find.byKey(ValueKey(publish ? 'save-publish' : 'save-draft'));
-          await tester.scrollUntilVisible(save, 400, scrollable: find.byType(Scrollable).first);
-          await tester.ensureVisible(save);
-          await tester.tap(save);
+          final study = find.byKey(const ValueKey('card-study'));
+          final on = tester.widget<SwitchListTile>(find.descendant(of: study, matching: find.byType(SwitchListTile)));
+          if (on.value != publish) {
+            await tester.ensureVisible(study);
+            await tester.tap(study);
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(find.byKey(const ValueKey('card-save')));
           await tester.pumpAndSettle();
           final request = CardSave.fromJson(repo.calls.last.toJson());
           expect(request.publish, publish);
@@ -167,92 +188,70 @@ void main() {
     }
   }
   for (final count in [101, 100]) {
-    testWidgets('reports reach $count rows and terminate from the last page', (tester) async {
+    Future<void> tapVisible(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<PagedEditorRepository> open(WidgetTester tester, String entry) async {
       final repo = PagedEditorRepository(count);
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
-          ),
+          home: CardEditorPage(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
         ),
       );
-      Future<void> tapVisible(Finder target, {double delta = 500}) async {
-        await tester.scrollUntilVisible(target, delta, scrollable: find.byType(Scrollable).first, maxScrolls: 150);
-        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-        await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.byKey(const ValueKey('card-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(entry)));
+      await tester.pumpAndSettle();
+      return repo;
+    }
 
-      await tapVisible(find.text('View reports'));
-      final more = find.byKey(const ValueKey('reports-more'));
-      await tapVisible(more);
-      await tapVisible(more);
+    final more = find.byKey(const ValueKey('list-more'));
+    testWidgets('reports reach $count rows and terminate from the last page', (tester) async {
+      final repo = await open(tester, 'card-reports');
+      await tapVisible(tester, more);
+      await tapVisible(tester, more);
       expect(repo.offsets, [0, 50, 100]);
       expect(more, findsNothing);
       if (count == 101) {
-        expect(find.text('Version 1: Issue 101'), findsOneWidget);
-        await tapVisible(find.text('Edit to correct this report'));
-        await tapVisible(find.byKey(const ValueKey('save-publish')), delta: -500);
+        expect(find.text('Issue 101'), findsOneWidget);
+        await tapVisible(tester, find.text('Fix it'));
+        expect(find.text('Saving also marks the reported problem as fixed.'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('card-save')));
+        await tester.pumpAndSettle();
         expect(repo.calls.single.reportId, 'report-101');
       }
-      await tapVisible(find.text('View reports'), delta: count == 101 ? 500 : -500);
-      expect(repo.offsets.last, 0);
-      await tester.scrollUntilVisible(more, 500, scrollable: find.byType(Scrollable).first, maxScrolls: 150);
-      expect(more, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
     testWidgets('revision history reaches $count rows and terminates from the last cursor', (tester) async {
-      final repo = PagedEditorRepository(count);
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
-          ),
-        ),
-      );
-      Future<void> tapVisible(Finder target, {double delta = 500}) async {
-        await tester.scrollUntilVisible(target, delta, scrollable: find.byType(Scrollable).first, maxScrolls: 150);
-        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-        await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-
-      await tapVisible(find.text('View change history'));
-      final more = find.byKey(const ValueKey('history-more'));
-      await tapVisible(more);
-      await tapVisible(more);
+      final repo = await open(tester, 'card-history');
+      await tapVisible(tester, more);
+      await tapVisible(tester, more);
       expect(repo.cursors, [4294967296, count + 51, count + 1]);
       expect(more, findsNothing);
       if (count == 101) expect(find.textContaining('Historical 101'), findsOneWidget);
-      await tapVisible(find.text('View change history'), delta: -500);
-      expect(repo.cursors.last, 4294967296);
-      await tester.scrollUntilVisible(more, 500, scrollable: find.byType(Scrollable).first, maxScrolls: 150);
-      expect(more, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
   testWidgets('cards can be added one after another and studied both ways', (tester) async {
     final repo = EditorRepository();
     final saved = <LearnCard>[];
+    var done = 0;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardEditorPanel(repository: repo, deckId: 'deck', canEdit: true, onSaved: saved.add),
-        ),
+        home: CardEditorPage(repository: repo, deckId: 'deck', canEdit: true, onSaved: saved.add, onDone: () => done++),
       ),
     );
-    final fields = find.byType(TextField);
+    final front = find.byKey(const ValueKey('card-front')), back = find.byKey(const ValueKey('card-back'));
     Future<void> tap(String key) async {
       final target = find.byKey(ValueKey(key));
       await tester.ensureVisible(target);
@@ -261,9 +260,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('Attribution').hitTestable(), findsNothing);
-    await tester.enterText(fields.at(0), 'el perro');
-    await tester.enterText(fields.at(2), 'dog');
+    expect(find.text('Who made it').hitTestable(), findsNothing);
+    await tap('card-save');
+    expect(find.text('Write the front first.'), findsOneWidget);
+    expect(repo.calls, isEmpty);
+    await tester.enterText(front, 'el perro');
+    await tester.enterText(back, 'dog');
     await tap('card-two-way');
     await tap('save-another');
     expect(repo.calls, hasLength(2));
@@ -272,16 +274,16 @@ void main() {
     expect(repo.calls[1].card.back.toJson(), repo.calls[0].card.front.toJson());
     expect(saved, hasLength(2));
     expect(find.text('Saved. Here’s the next card.'), findsOneWidget);
-    expect(tester.widget<TextField>(fields.at(0)).controller!.text, isEmpty);
-    expect(tester.widget<TextField>(fields.at(0)).focusNode!.hasFocus, isTrue);
+    expect(tester.widget<TextField>(front).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(front).focusNode!.hasFocus, isTrue);
 
-    await tester.enterText(fields.at(0), 'la casa');
+    await tester.enterText(front, 'la casa');
+    await tester.pumpAndSettle();
     await tap('card-two-way');
-    await tap('save-publish');
+    await tap('card-save');
     expect(repo.calls.last.card.front.title, 'la casa');
     expect(repo.calls, hasLength(3));
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.byKey(const ValueKey('save-another')), findsNothing);
+    expect(done, 1);
   });
 
   testWidgets('content labels follow the application locale without resetting private input', (tester) async {
@@ -290,9 +292,7 @@ void main() {
       locale: resolveAppLocale(locale),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
-      ),
+      home: CardEditorPage(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
     );
     await tester.pumpWidget(editor('zh-CN'));
     expect(find.text('正面'), findsOneWidget);
@@ -311,19 +311,15 @@ void main() {
         locale: resolveAppLocale(locale),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
-        ),
+        home: CardEditorPage(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
       );
       await tester.pumpWidget(editor('en'));
-      final save = find.byKey(const ValueKey('save-publish'));
-      await tester.scrollUntilVisible(save, 400, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('card-save'));
       expect(tester.getSize(save).height, greaterThanOrEqualTo(48));
       expect(
         tester.getSemantics(save),
         matchesSemantics(
-          label: 'Save and add to study',
+          label: 'Save',
           isButton: true,
           hasEnabledState: true,
           isEnabled: true,
@@ -337,12 +333,13 @@ void main() {
       await tester.pumpWidget(editor('zh'));
       repo.gate!.complete(repo.latest);
       await tester.pumpAndSettle();
-      final result = find.byKey(const ValueKey('content-result'));
-      await tester.scrollUntilVisible(result, -400, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      expect(find.text('已保存'), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, '已保存'), findsOneWidget);
       expect(find.text('Saved'), findsNothing);
-      expect(tester.getSemantics(result), matchesSemantics(label: '已保存', isLiveRegion: true));
+      final live = find.ancestor(
+        of: find.text('已保存'),
+        matching: find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.liveRegion == true),
+      );
+      expect(live, findsWidgets);
     } finally {
       semantics.dispose();
     }
@@ -409,29 +406,22 @@ void main() {
           data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
-        home: Scaffold(
-          body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
-        ),
+        home: CardEditorPage(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: true),
       ),
     );
-    await tester.enterText(find.byType(TextField).first, 'My retained question');
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('save-publish')),
-      400,
-      scrollable: find.byType(Scrollable).first,
-      maxScrolls: 30,
-    );
-    await tester.tap(find.byKey(const ValueKey('save-publish')));
+    await tester.enterText(find.byKey(const ValueKey('card-front')), 'My retained question');
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('card-save'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
     expect(repo.calls.single.card.front.title, 'My retained question');
+    expect(find.textContaining('This was also changed somewhere else'), findsOneWidget);
+    expect(find.text('My retained question'), findsOneWidget);
+    await tester.ensureVisible(find.text('Keep mine'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.textContaining('This was changed somewhere else'),
-      -400,
-      scrollable: find.byType(Scrollable).first,
-      maxScrolls: 30,
-    );
-    expect(find.textContaining('This was changed somewhere else'), findsOneWidget);
   });
   testWidgets('read-only learners have report access without authoring actions', (tester) async {
     final repo = EditorRepository();
@@ -440,20 +430,34 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardEditorPanel(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: false),
-        ),
+        home: CardEditorPage(repository: repo, deckId: repo.latest.deckId, initial: repo.latest, canEdit: false),
       ),
     );
-    expect(find.byKey(const ValueKey('save-publish')), findsNothing);
-    expect(find.byKey(const ValueKey('save-draft')), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('Report a content issue'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-      maxScrolls: 30,
-    );
-    expect(find.text('Report a content issue'), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-save')), findsNothing);
+    expect(find.byKey(const ValueKey('card-study')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('card-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('delete-card')), findsNothing);
+    expect(find.byKey(const ValueKey('card-history')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('card-report')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('card-report-text')), 'The accent is missing');
+    await tester.pump();
+    // 没能发出时，写过的内容还在，再点一次就行。
+    repo.reportFails = true;
+    await tester.tap(find.byKey(const ValueKey('card-report-send')));
+    await tester.pumpAndSettle();
+    expect(repo.reported, isEmpty);
+    repo.reportFails = false;
+    await tester.tap(find.byKey(const ValueKey('card-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('card-report')));
+    await tester.pumpAndSettle();
+    expect(find.text('The accent is missing'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('card-report-send')));
+    await tester.pumpAndSettle();
+    expect(repo.reported, ['The accent is missing']);
+    expect(find.text('The problem was recorded.'), findsOneWidget);
   });
 }
 

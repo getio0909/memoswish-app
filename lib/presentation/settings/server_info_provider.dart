@@ -5,10 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/json.dart';
+import '../../data/storage/prefs_stores.dart';
 import '../../domain/domain.dart';
 import '../providers.dart';
-
-const _cacheKey = 'ltk.server_info.v1';
 
 typedef ServerInfoSnapshot = ({ServerInfo info, DateTime refreshedAt});
 
@@ -32,7 +31,7 @@ final liveServerInfoProvider = FutureProvider.autoDispose<ServerInfoSnapshot?>((
     await ref
         .read(sharedPreferencesProvider)
         .setString(
-          _cacheKey,
+          PrefsKeys.serverInfo,
           jsonEncode({'url': url, 'info': info.toJson(), 'refreshed_at': formatRfc3339(refreshedAt)}),
         );
   } catch (_) {
@@ -46,7 +45,7 @@ final cachedServerInfoProvider = Provider.autoDispose<ServerInfoSnapshot?>((ref)
   final url = ref.watch(sessionProvider.select(_serverUrl));
   if (url == null) return null;
   try {
-    final saved = ref.watch(sharedPreferencesProvider).getString(_cacheKey);
+    final saved = ref.watch(sharedPreferencesProvider).getString(PrefsKeys.serverInfo);
     if (saved == null) return null;
     final data = asJsonMap(jsonDecode(saved));
     if (data['url'] != url) return null;
@@ -58,3 +57,17 @@ final cachedServerInfoProvider = Provider.autoDispose<ServerInfoSnapshot?>((ref)
     return null;
   }
 });
+
+/// 判断服务器支持哪些功能时使用最新的信息；离线时沿用上次读到的。
+final currentServerInfoProvider = Provider.autoDispose<ServerInfo?>((ref) {
+  final live = ref.watch(liveServerInfoProvider);
+  return (live.hasError ? null : live.value?.info) ??
+      ref.watch(cachedServerInfoProvider)?.info ??
+      ref.watch(sessionProvider)?.serverInfo;
+});
+
+/// 没有起名的服务端用地址称呼，不显示程序名。
+String serverLabel(ServerInfo info, String baseUrl) {
+  final authority = Uri.tryParse(baseUrl)?.authority ?? '';
+  return info.name == 'memoswishd' && authority.isNotEmpty ? authority : info.name;
+}
