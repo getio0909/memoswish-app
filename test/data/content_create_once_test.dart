@@ -111,6 +111,32 @@ void main() {
     expect(api.saved, hasLength(2));
   });
 
+  test('a deck or card that was there before the request is not taken for the new one', () async {
+    final api = _LossyApi()..loseReply = false;
+    await api.createContentDeck('Verbs', '', 'en');
+    await api.saveContentCard(_card('same'));
+    await api.createContentDeck('Empty', '', 'en');
+    final repository = ApiContentRepository(api, onMutation: () async {});
+    await repository.decks();
+    await repository.cards('deck0');
+    api.loseReply = true;
+    await expectLater(repository.createDeck('Empty', '', 'en'), throwsA(isA<NetworkException>()));
+    api.created.removeLast();
+    expect((await repository.createDeck('Empty', '', 'en')).cardCount, 0);
+    expect(api.created, hasLength(3));
+    api.loseReply = true;
+    await expectLater(repository.save(_card('same')), throwsA(isA<NetworkException>()));
+    api.saved.removeLast();
+    await repository.save(_card('same'));
+    expect(api.saved, hasLength(2));
+    // 请求其实成功了：即使中途刷新过列表，也认得出是新的那一份。
+    api.loseReply = true;
+    await expectLater(repository.save(_card('same')), throwsA(isA<NetworkException>()));
+    await repository.cards('deck0');
+    expect((await repository.save(_card('same'))).id, 'card2');
+    expect(api.saved, hasLength(3));
+  });
+
   test('a request that never reached the server is sent again', () async {
     final api = _LossyApi();
     final repository = ApiContentRepository(api, onMutation: () async {});

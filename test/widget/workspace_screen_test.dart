@@ -10,6 +10,7 @@ import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/layout/setting_row.dart';
 import 'package:memoswish/presentation/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
 import '../support/session_fakes.dart';
@@ -98,10 +99,13 @@ void main() {
   }
   testWidgets('an account without workspaces can be deleted so the email can register again', (tester) async {
     final clock = FakeClock();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     final network = SessionNetwork();
     final container = ProviderContainer(
       overrides: [
         sessionStoreProvider.overrideWithValue(MemorySessionStore(session: opaque(clock))),
+        sharedPreferencesProvider.overrideWithValue(prefs),
         clockProvider.overrideWithValue(clock),
         apiFactoryProvider.overrideWithValue(
           (url, {accessToken, mode = ConnectionMode.selfHosted}) =>

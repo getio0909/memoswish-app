@@ -171,6 +171,21 @@ void main() {
     expect(message, findsOneWidget);
     expect(find.byKey(const ValueKey('delete-workspace')), findsOneWidget);
   });
+  testWidgets('the account page can be retried when only the workspace list failed to load', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final network = SessionNetwork()..membershipsError = const NetworkException('Connection closed');
+    await _openAccount(tester, role: 'member', workspaces: 1, network: network);
+    final leave = find.byKey(const ValueKey('leave-workspace'));
+    final retry = find.text(testZh.retry);
+    await settleUntil(tester, () => retry.evaluate().isNotEmpty);
+    expect(leave, findsNothing);
+    network.membershipsError = null;
+    await tester.tap(retry);
+    await settleUntil(tester, () => leave.evaluate().isNotEmpty);
+    expect(retry, findsNothing);
+  });
   testWidgets('modern account screen confirms a named workspace and never uses legacy erase', (tester) async {
     final repo = FakeLifecycleAccount();
     await setup(tester, screen: const AccountScreen(), repo: repo, lifecycle: true);
@@ -215,6 +230,7 @@ Future<void> _openAccount(
   required String role,
   required int workspaces,
   FakeLifecycleAccount? account,
+  SessionNetwork? network,
 }) async {
   final clock = FakeClock();
   final repository = account ?? FakeLifecycleAccount();
@@ -234,7 +250,7 @@ Future<void> _openAccount(
       clock.nowUtc(),
     ),
   );
-  final network = SessionNetwork()
+  final server = (network ?? SessionNetwork())
     ..members = [
       for (var i = 0; i < workspaces; i++) MembershipSummary(tenantId: i == 0 ? 'one' : 't$i', name: 'W$i', role: role),
     ];
@@ -254,7 +270,7 @@ Future<void> _openAccount(
       assetCacheDirectoryProvider.overrideWithValue(Directory.systemTemp),
       apiFactoryProvider.overrideWithValue(
         (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
-            SessionApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+            SessionApi(server, baseUrl: url, accessToken: accessToken, mode: mode),
       ),
     ],
   );

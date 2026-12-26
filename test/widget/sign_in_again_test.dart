@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/domain/domain.dart';
+import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/providers.dart';
@@ -81,4 +82,48 @@ void main() {
     expect(find.byKey(const ValueKey('privacy-policy-link')), findsNothing);
     expect(find.byKey(const ValueKey('privacy-terms-link')), findsNothing);
   });
+
+  testWidgets('an expired sign-in to your own server never moves on to the public server', (tester) async {
+    final store = MemorySessionStore();
+    await store.saveLastServerUrl('https://own.example');
+    final opened = <String>[];
+    final container = ProviderContainer(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(store),
+        publicServerUrlProvider.overrideWithValue('https://public.example'),
+        sessionNoticeProvider.overrideWith(_Expired.new),
+        authRepositoryProvider.overrideWithValue(_Unreachable(opened)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectScreen(),
+        ),
+      ),
+    );
+    final address = find.byKey(const ValueKey('server-url-field'));
+    await settleUntil(tester, () => opened.isNotEmpty && address.evaluate().isNotEmpty);
+    // 连不上时停在原来的地址上，可以直接重试。
+    expect(find.descendant(of: address, matching: find.text('https://own.example')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('connect-button')));
+    await tester.tap(find.byKey(const ValueKey('connect-button')));
+    await settleUntil(tester, () => opened.length > 1);
+    expect(opened.toSet(), {'https://own.example'});
+  });
+}
+
+class _Unreachable extends Fake implements AuthRepository {
+  _Unreachable(this.opened);
+  final List<String> opened;
+  @override
+  Future<ServerInfo> fetchServerInfo(String baseUrl) async {
+    opened.add(baseUrl);
+    throw const NetworkException('Connection refused');
+  }
 }

@@ -43,6 +43,7 @@ class SessionNetwork {
   Future<SessionResponse> Function(String)? rotate;
   Future<SessionResponse> Function(String)? select;
   Object? revocationError;
+  Object? membershipsError;
   List<MembershipSummary> members = const [];
   int emptyAccountsClosed = 0;
   int logins = 0;
@@ -70,7 +71,11 @@ class SessionApi extends MemoswishApi {
   }
 
   @override
-  Future<List<MembershipSummary>> memberships() async => network.members;
+  Future<List<MembershipSummary>> memberships() async {
+    if (network.membershipsError != null) throw network.membershipsError!;
+    return network.members;
+  }
+
   @override
   Future<int> closeEmptyAccount() async {
     network.emptyAccountsClosed++;

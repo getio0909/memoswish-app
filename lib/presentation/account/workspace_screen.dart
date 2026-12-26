@@ -74,8 +74,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;
     final messenger = ScaffoldMessenger.of(context);
     await _perform(() async {
-      await ref.read(sessionProvider.notifier).closeEmptyAccount();
-      messenger.showMotionSnackBar(SnackBar(content: LocalizedText((s) => s.eraseDone)));
+      final cleaned = await ref.read(sessionProvider.notifier).closeEmptyAccount();
+      messenger.showMotionSnackBar(
+        SnackBar(content: LocalizedText((s) => cleaned ? s.eraseDone : '${s.eraseDone}\n${s.localCleanupFailed}')),
+      );
     });
   }
 

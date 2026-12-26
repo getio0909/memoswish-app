@@ -224,6 +224,35 @@ final fileAccountExportProvider = Provider<FileAccountExport>((ref) {
 final accountExportDestinationProvider = Provider<AccountExportDestination>(
   (ref) => ref.watch(fileAccountExportProvider),
 );
+
+/// 删除这些范围在本机的快照、待上传作答、素材和导出副本。
+Future<void> _eraseLocalCopies(
+  SharedPreferences prefs,
+  Directory cacheRoot,
+  AccountExportDestination destination,
+  Iterable<AccountScope> scopes,
+) async {
+  final registry = PrefsScopeRegistry(prefs);
+  for (final known in scopes) {
+    await PrefsSessionStore(prefs).eraseCachedData(known);
+    await PrefsFeedbackQueueStore(prefs, scope: known).erase();
+    final directory = Directory('${cacheRoot.path}/scoped-v2/${scopeKey(known)}');
+    if (await FileSystemEntity.type(directory.path, followLinks: false) == FileSystemEntityType.directory) {
+      await directory.delete(recursive: true);
+    }
+    if (destination is FileAccountExport) {
+      await FileAccountExport(
+        share: (_) async {},
+        fileName: FileAccountExport.scopedFileName(scopeKey(known)),
+        documentsDirectory: destination.documentsDirectory,
+        cacheDirectory: destination.cacheDirectory,
+        temporaryDirectory: destination.temporaryDirectory,
+      ).erase();
+    }
+    await registry.forget(known);
+  }
+}
+
 final accountActionsProvider = Provider<AccountActions>((ref) {
   final repository = ref.watch(accountRepositoryProvider);
   final destination = ref.watch(accountExportDestinationProvider);
@@ -271,25 +300,12 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
         workspaceWide: true,
         additionalScopes: PrefsScopeRegistry(prefs).knownScopes(scope, workspaceWide: true),
       );
-      final registry = PrefsScopeRegistry(prefs);
-      for (final known in registry.knownScopes(scope, workspaceWide: true)) {
-        await PrefsSessionStore(prefs).eraseCachedData(known);
-        await PrefsFeedbackQueueStore(prefs, scope: known).erase();
-        final directory = Directory('${cacheRoot.path}/scoped-v2/${scopeKey(known)}');
-        if (await FileSystemEntity.type(directory.path, followLinks: false) == FileSystemEntityType.directory) {
-          await directory.delete(recursive: true);
-        }
-        if (destination is FileAccountExport) {
-          await FileAccountExport(
-            share: (_) async {},
-            fileName: FileAccountExport.scopedFileName(scopeKey(known)),
-            documentsDirectory: destination.documentsDirectory,
-            cacheDirectory: destination.cacheDirectory,
-            temporaryDirectory: destination.temporaryDirectory,
-          ).erase();
-        }
-        await registry.forget(known);
-      }
+      await _eraseLocalCopies(
+        prefs,
+        cacheRoot,
+        destination,
+        PrefsScopeRegistry(prefs).knownScopes(scope, workspaceWide: true),
+      );
       if (destination is FileAccountExport) await destination.erase();
     }, workspaceWide: true),
     clearAccountLocal: () => cleanupWithIntent((active) async {
@@ -306,25 +322,7 @@ final accountActionsProvider = Provider<AccountActions>((ref) {
         if (assets is AssetDiskCache) assets.erase(),
         if (destination is FileAccountExport) destination.erase(),
       ]);
-      final registry = PrefsScopeRegistry(prefs);
-      for (final known in registry.knownScopes(scope)) {
-        await PrefsSessionStore(prefs).eraseCachedData(known);
-        await PrefsFeedbackQueueStore(prefs, scope: known).erase();
-        final directory = Directory('${cacheRoot.path}/scoped-v2/${scopeKey(known)}');
-        if (await FileSystemEntity.type(directory.path, followLinks: false) == FileSystemEntityType.directory) {
-          await directory.delete(recursive: true);
-        }
-        if (destination is FileAccountExport) {
-          await FileAccountExport(
-            share: (_) async {},
-            fileName: FileAccountExport.scopedFileName(scopeKey(known)),
-            documentsDirectory: destination.documentsDirectory,
-            cacheDirectory: destination.cacheDirectory,
-            temporaryDirectory: destination.temporaryDirectory,
-          ).erase();
-        }
-        await registry.forget(known);
-      }
+      await _eraseLocalCopies(prefs, cacheRoot, destination, PrefsScopeRegistry(prefs).knownScopes(scope));
     }, accountWide: true),
     clearLocal: () => cleanupWithIntent((active) async {
       // 清理与会话安装共用串行屏障，防止擦除途中重新进入同一范围。
@@ -1265,8 +1263,9 @@ class SessionController extends Notifier<Session?> {
     }
   }
 
-  /// 删除已经没有工作区的账号；服务端确认后本机不再保留这个账号的登录。
-  Future<void> closeEmptyAccount() => _enqueue(() async {
+  /// 删除已经没有工作区的账号；服务端确认后，本机不再保留它的登录和以前工作区的副本。
+  /// 返回本机副本是否都已删除。
+  Future<bool> closeEmptyAccount() => _enqueue(() async {
     var current = state;
     if (current == null || !current.isOpaque) throw StateError('Account session required');
     await _renew(current);
@@ -1293,7 +1292,34 @@ class SessionController extends Notifier<Session?> {
     } finally {
       await _store.clearSession();
     }
+    try {
+      await _eraseFormerWorkspaces(captured);
+      return true;
+    } catch (_) {
+      return false;
+    }
   });
+
+  /// 成员关系可能在别的设备上移除，本机仍登记着这个账号以前的工作区。
+  Future<void> _eraseFormerWorkspaces(Session session) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final account = AccountScope(
+      server: session.baseUrl,
+      tenantId: 'account',
+      userId: session.accountCredentials!.response.account.userId,
+    );
+    final scopes = PrefsScopeRegistry(prefs).knownScopes(account)..remove(account);
+    if (scopes.isEmpty) return;
+    final learning = ref.read(learningDatabaseProvider);
+    await learning.eraseMatching(scopes.first, accountWide: true, additionalScopes: scopes);
+    await _eraseLocalCopies(
+      prefs,
+      ref.read(assetCacheDirectoryProvider),
+      ref.read(accountExportDestinationProvider),
+      scopes,
+    );
+    await learning.finishExternalCleanup(scopes.first, accountWide: true);
+  }
 
   static bool _sameAccount(Session a, Session b) =>
       AccountScope.canonicalServer(a.baseUrl) == AccountScope.canonicalServer(b.baseUrl) &&

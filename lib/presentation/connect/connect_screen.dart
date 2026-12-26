@@ -65,6 +65,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     _url = TextEditingController(text: last);
     // 登录失效时直接回到原来服务器的登录表单，不必再确认地址。
     if (last != null && last.isNotEmpty && ref.read(connectControllerProvider).error is ReauthenticationException) {
+      // 原来用的是自己的服务器时，重试和更换也都围绕它，不转到公共服务器。
+      _enterCustomUrl = last != ref.read(publicServerUrlProvider);
       Future.microtask(() {
         if (mounted) unawaited(ref.read(connectControllerProvider.notifier).signInAgain(last));
       });

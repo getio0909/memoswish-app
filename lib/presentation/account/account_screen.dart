@@ -382,7 +382,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 _AccountFailure.other => s.accountError,
               },
               tone: NoticeTone.error,
-              action: _identities == null && !_busy ? s.retry : null,
+              action: (_identities == null || (session.isOpaque && _workspaces == null)) && !_busy ? s.retry : null,
               onAction: () => _perform(_load),
             ),
           if (signIn.isNotEmpty) SectionCard.rows(title: s.accountSignIn, children: signIn),
