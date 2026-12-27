@@ -19,9 +19,34 @@ final _question = RegExp(r'^(?:Q|问)\s*[:：]\s*', caseSensitive: false);
 final _answer = RegExp(r'^(?:A|答)\s*[:：]\s*', caseSensitive: false);
 final _separator = RegExp(r'\t+|\s*::\s*|\s+[—–-]\s+');
 
+// 汉字、假名和谚文；词表最常见的写法是两种文字各在一边。
+const _han = r'\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af';
+const _between = r'(?:\s*[—–\-:：=,，;；|]\s*|\s+)';
+const _pos = r'(?:n|v|vt|vi|adj|adv|prep|conj|pron|num|art|int|aux|phr)\.';
+final _bilingual = [
+  RegExp(
+    '^([^$_han]*?[^$_han\\s])$_between((?:$_pos\\s*(?:&\\s*$_pos\\s*)*)?[$_han（(].*[$_han].*|(?:$_pos\\s*)?[$_han].*)\$',
+  ),
+  RegExp('^([^A-Za-z]*[$_han][^A-Za-z]*?)$_between([A-Za-z][^$_han]*)\$'),
+];
+final _loose = RegExp(r'\s*：\s*|:\s+|\s+=\s+');
+
+/// 整份清单都没有用标准分隔时，再按两种文字的交界、冒号或等号拆开；章节标题之类的行不受影响。
+WordListEntry? _looseEntry(String line) {
+  for (final pattern in _bilingual) {
+    if (pattern.firstMatch(line) case final match?) return (front: match[1]!.trim(), back: match[2]!.trim());
+  }
+  final split = _loose.firstMatch(line);
+  if (split == null) return null;
+  final front = line.substring(0, split.start).trim(), back = line.substring(split.end).trim();
+  return front.isEmpty || back.isEmpty ? null : (front: front, back: back);
+}
+
 /// 空行只作分隔；没有背面的行计入 `skipped`，由界面提示而不静默丢弃。
 WordList parseWordList(String text) {
   final entries = <WordListEntry>[];
+  // 没有标准分隔的行先记下位置，读完整份清单再决定怎么处理。
+  final unsplit = <(int, String)>[];
   var skipped = 0;
   List<String>? front, back;
 
@@ -55,7 +80,9 @@ WordList parseWordList(String text) {
       final split = _separator.firstMatch(entry);
       final term = split == null ? '' : entry.substring(0, split.start).trim();
       final meaning = split == null ? '' : entry.substring(split.end).trim();
-      if (term.isEmpty || meaning.isEmpty) {
+      if (split == null) {
+        unsplit.add((entries.length, entry));
+      } else if (term.isEmpty || meaning.isEmpty) {
         skipped++;
       } else {
         entries.add((front: term, back: meaning));
@@ -63,7 +90,21 @@ WordList parseWordList(String text) {
     }
   }
   flush();
-  return (entries: entries, skipped: skipped);
+  if (unsplit.length <= entries.length) return (entries: entries, skipped: skipped + unsplit.length);
+  final loose = [for (final (at, line) in unsplit) (at, _looseEntry(line))];
+  final merged = <WordListEntry>[];
+  var next = 0;
+  for (var index = 0; index <= entries.length; index++) {
+    for (; next < loose.length && loose[next].$1 == index; next++) {
+      if (loose[next].$2 case final entry?) {
+        merged.add(entry);
+      } else {
+        skipped++;
+      }
+    }
+    if (index < entries.length) merged.add(entries[index]);
+  }
+  return (entries: merged, skipped: skipped);
 }
 
 final _headerCells = {

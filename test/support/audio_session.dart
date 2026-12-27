@@ -39,7 +39,7 @@ class TestAudioSession extends SilentAudioSession {
   }
 
   @override
-  Future<void> deactivate() async => deactivations++;
+  Future<void> deactivate({int? epoch}) async => deactivations++;
   Future<void> close() async {
     await source.close();
     await updates.close();

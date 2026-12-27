@@ -301,6 +301,14 @@ class ConnectController extends Notifier<ConnectState> {
     }
   }
 
+  /// 登录失效后回到上次的服务器；找到登录表单时保留失效的说明。
+  Future<void> signInAgain(String baseUrl) async {
+    final reason = state.error;
+    if (reason == null) return;
+    await (baseUrl == ref.read(publicServerUrlProvider) ? discoverPublicServer() : probe(baseUrl));
+    if (ref.mounted && state.needsLogin && state.error == null) state = state.copyWith(error: reason);
+  }
+
   /// 单用户政策展示后开始学习，不写入通知、条款、年龄或用途授权。
   Future<void> startLearning() async {
     final info = state.pendingInfo;

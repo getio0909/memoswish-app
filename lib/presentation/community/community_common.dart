@@ -162,6 +162,7 @@ Future<void> addCommunityDeck(
   WidgetRef ref,
   CommunityFork command, {
   bool acknowledgeVersion = false,
+  double noticeAbove = 0,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final s = stringsOf(context);
@@ -211,7 +212,11 @@ Future<void> addCommunityDeck(
       _addedNotice[messenger] = true;
       unawaited(
         messenger
-            .showMotionSnackBar(SnackBar(content: Text(s.communityAdded)), tone: MessageTone.success)
+            .showMotionSnackBar(
+              SnackBar(content: Text(s.communityAdded)),
+              tone: MessageTone.success,
+              above: noticeAbove,
+            )
             .closed
             .whenComplete(() => _addedNotice[messenger] = null),
       );
@@ -221,6 +226,7 @@ Future<void> addCommunityDeck(
       messenger.showMotionSnackBar(
         SnackBar(content: Text(communityError(messenger.context, error))),
         tone: MessageTone.error,
+        above: noticeAbove,
       );
     }
   }

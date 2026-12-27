@@ -41,7 +41,9 @@ abstract interface class AudioSessionPort {
   Stream<AudioSessionUpdate> get events;
   Future<void> configure();
   Future<AudioSessionSnapshot> activate();
-  Future<void> deactivate();
+
+  /// 传入 [epoch] 时只释放那一次激活；之后已有新的激活则不做任何事。
+  Future<void> deactivate({int? epoch});
 }
 
 /// 无原生音频的平台与测试默认实现。
@@ -54,5 +56,5 @@ class SilentAudioSession implements AudioSessionPort {
   @override
   Future<AudioSessionSnapshot> activate() async => AudioSessionSnapshot(epoch: ++_epoch, granted: true);
   @override
-  Future<void> deactivate() async {}
+  Future<void> deactivate({int? epoch}) async {}
 }

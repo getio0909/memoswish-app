@@ -792,6 +792,13 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(fourthDeck.hitTestable(), findsNWidgets(count));
+      // 读屏聚焦的那一项同时带着名称和是否选中。
+      for (final other in [s.communityFollowing, s.catalogDiscover]) {
+        expect(
+          tester.getSemantics(find.descendant(of: tabs, matching: find.widgetWithText(TextButton, other))),
+          isSemantics(label: other, isButton: true, isSelected: other == label, hasTapAction: true),
+        );
+      }
     }
   });
 
@@ -1910,6 +1917,8 @@ void main() {
         final position = tester.state<ScrollableState>(scroll).position;
         final announcement = find.byKey(const ValueKey('study-back-announcement'));
         final id = tester.getSemantics(announcement).id;
+        // 读屏按位置朗读，到底提示要排在答案后面。
+        expect(tester.getTopLeft(announcement).dy, greaterThan(tester.getBottomLeft(back).dy - 2));
         String liveLabel() {
           final node = tester.getSemantics(announcement);
           expect(node.id, id);

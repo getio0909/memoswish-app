@@ -141,8 +141,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
   }
 
-  Future<void> _act(CommunityAction action, {String? id, int? version, CommunityPreview? preview}) =>
-      _holdStudy(() => communityAction(context, ref, action, id: id, version: version, preview: preview));
+  Future<void> _act(CommunityAction action, {String? id, int? version, CommunityPreview? preview}) => _holdStudy(
+    () => communityAction(
+      context,
+      ref,
+      action,
+      id: id,
+      version: version,
+      preview: preview,
+      // 提示不挡住卡片下方的按钮。
+      noticeAbove: CardActionBar.dockHeight(context),
+    ),
+  );
 
   /// 旧服务端没有单独的社区浏览页，改为打开社区目录。
   void _browseCommunity() {
@@ -260,6 +270,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       final controller = ref.read(feedControllerProvider.notifier);
       if (selectedDeck != null) _selectDestination(MainDestination.study);
       if (selectedDeck != null && selectedDeck != ref.read(feedControllerProvider).selectedDeckId) {
+        // 卡组可能刚刚改名或新建。
+        unawaited(controller.loadDecks());
         controller.selectDeck(selectedDeck);
       } else {
         controller.start();
@@ -772,7 +784,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             muted: settings.muted,
             pronunciationActive: studySelected && state.lifecycle is FeedPlaying,
             pronunciationVisit: settled && state.lifecycle is FeedPlaying ? controller.pronunciationVisit : null,
-            studyAudio: online ? (speak) => controller.pronounce(logicalIndex, viewportGeneration, speak) : null,
+            // 没有朗读和音乐的卡片只在发音时短暂占用音频。
+            studyAudio: online && controller.playsSound(item)
+                ? (speak) => controller.pronounce(logicalIndex, viewportGeneration, speak)
+                : null,
             buffering: active && state.buffering,
             positionStream: active ? controller.ttsPositionStream : null,
             onDoubleTap: () => controller.onDoubleTap(logicalIndex, generation: viewportGeneration),
@@ -831,6 +846,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ScaffoldMessenger.of(context).showMotionSnackBar(
                   SnackBar(content: LocalizedText((s) => s.controlsUnavailable)),
                   tone: MessageTone.error,
+                  above: CardActionBar.dockHeight(context),
                 );
                 return;
               }
@@ -859,6 +875,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   ScaffoldMessenger.of(context).showMotionSnackBar(
                     SnackBar(content: LocalizedText((s) => s.controlsUnsaved)),
                     tone: MessageTone.error,
+                    above: CardActionBar.dockHeight(context),
                   );
                 }
               }
@@ -908,7 +925,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 brand: strings.appName,
                 deck: state.discovering
                     ? strings.communityBrowse
-                    : shortDeckTitle(context, state.selectedDeckTitle ?? strings.allDecks),
+                    : shortDeckTitle(
+                        context,
+                        state.selectedDeckTitle ??
+                            (state.selectedDeckId == null ? strings.allDecks : strings.communityDeck),
+                      ),
                 left: state.studyLeft,
                 selectDeck: online ? openDecks : null,
                 deckFocusNode: compact ? _deckPickerFocus : null,

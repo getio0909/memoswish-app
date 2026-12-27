@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
 import '../support/provider_lifecycle.dart';
+import '../support/session_fakes.dart';
 
 class CleanupVault implements CredentialVault {
   String? value;
@@ -312,6 +313,54 @@ void main() {
     await expectLater(currentCache.fetch(asset), throwsStateError);
     expect(await Directory('${cache.path}/assets/scoped-v2/${scopeKey(targetScope)}').exists(), false);
   });
+  test('deleting an account without workspaces also clears copies of its former workspaces', () async {
+    final clock = FakeClock();
+    final account = opaque(clock);
+    final prefs = container.read(sharedPreferencesProvider);
+    final registry = PrefsScopeRegistry(prefs);
+    AccountScope scope(String tenant, String user) =>
+        AccountScope(server: account.baseUrl, tenantId: tenant, userId: user);
+    final former = [scope('one', 'a'), scope('two', 'a')];
+    final other = scope('one', 'b');
+    final files = <AccountScope, File>{};
+    for (final known in [...former, other]) {
+      await registry.remember(known);
+      final directory = await Directory('${cache.path}/assets/scoped-v2/${scopeKey(known)}').create(recursive: true);
+      files[known] = await File('${directory.path}/owned.bin').writeAsString('private');
+      await PrefsSessionStore(prefs).saveCachedFeedPage(
+        FeedPage.fromJson(loadFixture('feed-page.json')),
+        scope: known,
+        acquiredAt: DateTime.utc(2026),
+      );
+    }
+    final network = SessionNetwork();
+    final deleting = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        clockProvider.overrideWithValue(clock),
+        sessionStoreProvider.overrideWithValue(MemorySessionStore(session: account)),
+        assetCacheDirectoryProvider.overrideWithValue(Directory('${cache.path}/assets')),
+        accountExportDestinationProvider.overrideWithValue(destination),
+        apiFactoryProvider.overrideWithValue(
+          (url, {accessToken, mode = ConnectionMode.selfHosted}) =>
+              SessionApi(network, baseUrl: url, accessToken: accessToken, mode: mode),
+        ),
+      ],
+    );
+    addTearDown(() => disposeSessionContainer(deleting));
+    await deleting.read(sessionProvider.notifier).restore();
+    expect(await deleting.read(sessionProvider.notifier).closeEmptyAccount(), isTrue);
+    expect(network.emptyAccountsClosed, 1);
+    for (final known in former) {
+      expect(await files[known]!.exists(), isFalse);
+      expect(PrefsSessionStore(prefs).loadCachedFeedPage(scope: known), isNull);
+    }
+    expect(registry.knownScopes(former.first).difference({former.first}), isEmpty);
+    // 同一台设备上别的账号不受影响。
+    expect(await files[other]!.exists(), isTrue);
+    expect(PrefsSessionStore(prefs).loadCachedFeedPage(scope: other), isNotNull);
+  });
+
   for (final sameAccount in [true, false]) {
     test('serialized CloseAccount cleans all known A scopes and preserves queued B sameAccount=$sameAccount', () async {
       final original = container.read(sessionProvider)!;

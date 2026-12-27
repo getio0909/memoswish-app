@@ -839,7 +839,7 @@ abstract class AppLocalizations {
   /// 界面文案 accountError
   ///
   /// In zh, this message translates to:
-  /// **'没有成功。请重试；如果还不行，重新登录后再试。最后一种登录方式不能断开。'**
+  /// **'没有成功。请重试；如果还不行，退出并重新登录后再试。'**
   String get accountError;
 
   /// 界面文案 exportSaved
@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// 界面文案 noWorkspaces
   ///
   /// In zh, this message translates to:
-  /// **'此账号暂无工作区，可刷新列表或退出后使用其他账号。'**
+  /// **'这个账号已经没有可以学习的工作区。可以删除账号后用同一个邮箱重新注册，也可以退出后换一个账号。'**
   String get noWorkspaces;
 
   /// 界面文案 logoutEverywhere
@@ -1013,13 +1013,13 @@ abstract class AppLocalizations {
   /// 界面文案 reauthentication
   ///
   /// In zh, this message translates to:
-  /// **'请重新登录，已验证的离线资料会保留'**
+  /// **'请重新登录。保存在这台设备上的卡片和作答都还在。'**
   String get reauthentication;
 
   /// 界面文案 revocationUnconfirmed
   ///
   /// In zh, this message translates to:
-  /// **'本机已退出，尚未确认服务器撤销；请重新连接后再试'**
+  /// **'本机已退出，但服务器还没有确认。联网后重新登录并退出一次，就能确认。'**
   String get revocationUnconfirmed;
 
   /// 英文语言选项
@@ -1099,6 +1099,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'如果这个邮箱可以使用，几分钟内会收到验证码。重新发送后，旧的验证码会失效。'**
   String get passwordAccepted;
+
+  /// Shown after asking for a reset code; must not reveal whether the account exists
+  ///
+  /// In zh, this message translates to:
+  /// **'如果这个邮箱以前验证过，几分钟内会收到验证码。重新发送后，旧的验证码会失效。一直没有收到，说明它没有验证过，请联系管理服务器的人重设密码。'**
+  String get passwordResetAccepted;
 
   /// 密码与邮箱验证页面文案 verified
   ///
@@ -3917,7 +3923,7 @@ abstract class AppLocalizations {
   /// Explains the accepted plain-text list formats.
   ///
   /// In zh, this message translates to:
-  /// **'每行一张卡片，先写正面，再写背面，中间用 - 隔开，两边各空一格。也认得制表符、:: 和 —，或用 Q: 和 A: 分两行写。'**
+  /// **'每行一张卡片，先正面后背面。中间用短横线、冒号或制表符隔开；两种文字之间只空一格也可以，例如「apple - 苹果」或「apple 苹果」。也可以用 Q: 和 A: 分行书写。'**
   String get contentPasteHint;
 
   /// Label of the plain-text list field.
@@ -3929,7 +3935,7 @@ abstract class AppLocalizations {
   /// Number of cards recognised in the pasted list.
   ///
   /// In zh, this message translates to:
-  /// **'{count, plural, =0{还没有识别到卡片} other{识别到 {count} 张卡片}}'**
+  /// **'{count, plural, =0{还没有识别到卡片。} other{识别到 {count} 张卡片。}}'**
   String contentPasteFound(int count);
 
   /// Lines without a recognisable back side.
@@ -5057,7 +5063,7 @@ abstract class AppLocalizations {
   /// Note under the reset section
   ///
   /// In zh, this message translates to:
-  /// **'验证码 30 分钟内有效。重设后，所有设备、AI 助手和密钥都要重新登录或连接。'**
+  /// **'只有以前验证过的邮箱才会收到验证码，30 分钟内有效。重设后，所有设备、AI 助手和密钥都要重新登录或连接。'**
   String get passwordForgotHint;
 
   /// Section title
@@ -5491,6 +5497,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'你在设置里关闭了社区。'**
   String get communityTurnedOff;
+
+  /// 界面文案 emptyAccountWarning
+  ///
+  /// In zh, this message translates to:
+  /// **'你的登录信息会从这台服务器删除，之后可以用同一个邮箱重新注册。'**
+  String get emptyAccountWarning;
+
+  /// 界面文案 unlinkError
+  ///
+  /// In zh, this message translates to:
+  /// **'没有成功。请重试；如果还不行，重新登录后再试。最后一种登录方式不能断开。'**
+  String get unlinkError;
+
+  /// Deleting an account that owns a workspace other people use
+  ///
+  /// In zh, this message translates to:
+  /// **'还有其他人在用这个工作区。请先删除工作区，再删除账号。'**
+  String get closeSharedError;
+
+  /// 界面文案 leaveOwnerError
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区需要有所有者，所以你不能退出这个工作区，但可以删除它。'**
+  String get leaveOwnerError;
+
+  /// 界面文案 contentGone
+  ///
+  /// In zh, this message translates to:
+  /// **'它已经被删除，可能是在另一台设备上删的。先复制还需要的内容，再返回。'**
+  String get contentGone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

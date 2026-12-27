@@ -133,6 +133,8 @@ class _WorkspaceState extends State<_Workspace> {
   Deck? deck, deckConflict;
   LearnCard? selected;
   late _Step _step = widget.initialCard == null ? _Step.home : _Step.card;
+  final GlobalKey _titleKey = GlobalKey();
+  final FocusNode _titleFocus = FocusNode();
   bool busy = false, cardsHaveMore = false, _loaded = false, _justImported = false, _missing = false;
   Object? _error;
   int offset = 0, _generation = 0, _visit = 0;
@@ -159,6 +161,7 @@ class _WorkspaceState extends State<_Workspace> {
   @override
   void dispose() {
     _generation++;
+    _titleFocus.dispose();
     for (final field in [title, description, language, packText, listText]) {
       field.dispose();
     }
@@ -478,6 +481,20 @@ class _WorkspaceState extends State<_Workspace> {
             media: const [],
           );
     return widget.repository.importPack(ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish));
+  }
+
+  /// 名称在长长的预览下面，缺少时直接带过去，不用灰掉的按钮让人猜。
+  Future<void> _askTitle() async {
+    setState(() => _missing = true);
+    await WidgetsBinding.instance.endOfFrame;
+    final target = _titleKey.currentContext;
+    if (!mounted || target == null || !target.mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      alignment: .5,
+      duration: reduceMotionOf(context) ? Duration.zero : const Duration(milliseconds: 200),
+    );
+    if (mounted) _titleFocus.requestFocus();
   }
 
   Future<void> _saveDeck() async {
@@ -812,12 +829,15 @@ class _WorkspaceState extends State<_Workspace> {
     ],
   );
 
-  Widget _titleField(AppLocalizations s, {bool autofocus = false}) => LabeledField(
+  Widget _titleField(AppLocalizations s, {bool autofocus = false, FocusNode? focus}) => LabeledField(
     label: s.contentDeckTitle,
     error: _missing && title.text.trim().isEmpty ? s.contentDeckTitleMissing : null,
     child: TextField(
       key: const ValueKey('deck-title'),
       controller: title,
+      focusNode: focus,
+      // 键盘弹出时，框下的提示也要露出来。
+      scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 56),
       autofocus: autofocus,
       textInputAction: TextInputAction.next,
       onChanged: (_) => setState(() {}),
@@ -880,6 +900,7 @@ class _WorkspaceState extends State<_Workspace> {
     AppLocalizations s, {
     required String title,
     required Future<void> Function(bool publish)? action,
+    bool needsTitle = false,
     required List<Widget> children,
   }) => FormPage(
     title: title,
@@ -888,12 +909,12 @@ class _WorkspaceState extends State<_Workspace> {
     error: _formError(s),
     primary: FilledButton(
       key: const ValueKey('import-study'),
-      onPressed: busy || action == null ? null : () => _run(() => action(true)),
+      onPressed: busy || action == null ? null : () => needsTitle ? _askTitle() : _run(() => action(true)),
       child: Text(s.contentImportPublish),
     ),
     secondary: OutlinedButton(
       key: const ValueKey('import-draft'),
-      onPressed: busy || action == null ? null : () => _run(() => action(false)),
+      onPressed: busy || action == null ? null : () => needsTitle ? _askTitle() : _run(() => action(false)),
       child: Text(s.contentImportDraft),
     ),
     children: children,
@@ -962,7 +983,7 @@ class _WorkspaceState extends State<_Workspace> {
   Widget _pastePage(AppLocalizations s) {
     final entries = _listEntries, count = entries.length;
     const limit = wordListMaxCards * wordListMaxDecks;
-    final ready = count > 0 && count <= limit && title.text.trim().isNotEmpty;
+    final ready = count > 0 && count <= limit;
     final variant = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return _importForm(
@@ -974,6 +995,7 @@ class _WorkspaceState extends State<_Workspace> {
               if (mounted) await _showImported(result);
             }
           : null,
+      needsTitle: title.text.trim().isEmpty,
       children: [
         if (listFile case final file?)
           _fileRow(s, 'list-file', file, () => setState(_clearList))
@@ -1013,7 +1035,10 @@ class _WorkspaceState extends State<_Workspace> {
                 SettingRow(title: entry.front, hint: entry.back, hintLines: 1),
             ],
           ),
-        _titleField(s),
+        KeyedSubtree(
+          key: _titleKey,
+          child: _titleField(s, focus: _titleFocus),
+        ),
         LanguageField(controller: language),
         SectionCard.rows(
           children: [

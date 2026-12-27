@@ -531,31 +531,34 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
             children: [
               for (final (label, following) in [(s.catalogDiscover, false), (s.communityFollowing, true)])
                 Expanded(
-                  child: Semantics(
-                    inMutuallyExclusiveGroup: true,
-                    selected: _following == following,
-                    child: _CatalogFocusTarget(
-                      onActivate: () => selectTab(following),
-                      child: TextButton(
-                        style: ReadingLayout.compactButtonStyle.copyWith(
-                          animationDuration: reduceMotionOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 100),
-                          side: WidgetStatePropertyAll(
-                            BorderSide(
-                              color: _following == following ? colors.onSurface : colors.outlineVariant,
-                              width: _following == following ? 1.5 : 1,
+                  // 合并成一项，读屏才会随名称说出哪一页已选中。
+                  child: MergeSemantics(
+                    child: Semantics(
+                      inMutuallyExclusiveGroup: true,
+                      selected: _following == following,
+                      child: _CatalogFocusTarget(
+                        onActivate: () => selectTab(following),
+                        child: TextButton(
+                          style: ReadingLayout.compactButtonStyle.copyWith(
+                            animationDuration: reduceMotionOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 100),
+                            side: WidgetStatePropertyAll(
+                              BorderSide(
+                                color: _following == following ? colors.onSurface : colors.outlineVariant,
+                                width: _following == following ? 1.5 : 1,
+                              ),
+                            ),
+                            backgroundColor: WidgetStatePropertyAll(
+                              _following == following ? colors.secondaryContainer : colors.surfaceContainerLowest,
+                            ),
+                            foregroundColor: WidgetStatePropertyAll(
+                              _following == following ? colors.onSecondaryContainer : colors.onSurface,
                             ),
                           ),
-                          backgroundColor: WidgetStatePropertyAll(
-                            _following == following ? colors.secondaryContainer : colors.surfaceContainerLowest,
-                          ),
-                          foregroundColor: WidgetStatePropertyAll(
-                            _following == following ? colors.onSecondaryContainer : colors.onSurface,
-                          ),
+                          onPressed: () => selectTab(following),
+                          child: Text(label, textAlign: TextAlign.center),
                         ),
-                        onPressed: () => selectTab(following),
-                        child: Text(label, textAlign: TextAlign.center),
                       ),
                     ),
                   ),

@@ -16,15 +16,18 @@ import '../providers.dart';
 
 /// 匿名恢复与当前账户使用捕获的服务器；秘密只保留在页面内存中。
 class PasswordScreen extends ConsumerStatefulWidget {
-  const PasswordScreen({super.key, required this.baseUrl, this.session, this.email = ''});
+  const PasswordScreen({super.key, required this.baseUrl, this.session, this.email = '', this.sendsEmail});
   final String baseUrl;
   final Session? session;
   final String email;
+
+  /// 登录前从服务器信息得知能否发送邮件；登录后以账户状态为准。
+  final bool? sendsEmail;
   @override
   ConsumerState<PasswordScreen> createState() => _PasswordScreenState();
 }
 
-enum _PasswordNotice { error, httpsRequired, accepted, verified, resetDone }
+enum _PasswordNotice { error, httpsRequired, accepted, resetAccepted, verified, resetDone }
 
 class _PasswordScreenState extends ConsumerState<PasswordScreen> {
   late final TextEditingController _email = TextEditingController(text: widget.email);
@@ -159,7 +162,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     final valid = !_changed && identical(ref.watch(sessionProvider), _initialSession);
     final idle = !_busy && valid;
     final status = _status;
-    final mail = status?.mailAvailable ?? true;
+    final mail = status?.mailAvailable ?? widget.sendsEmail ?? true;
     Widget section(String title, String footnote, List<Widget> children) => SectionCard(
       title: title,
       footnote: footnote,
@@ -192,13 +195,14 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
               messageKey: const ValueKey('password-notice'),
               tone: switch (notice) {
                 _PasswordNotice.httpsRequired || _PasswordNotice.error => NoticeTone.error,
-                _PasswordNotice.accepted => NoticeTone.info,
+                _PasswordNotice.accepted || _PasswordNotice.resetAccepted => NoticeTone.info,
                 _PasswordNotice.verified || _PasswordNotice.resetDone => NoticeTone.success,
               },
               message: switch (notice) {
                 _PasswordNotice.httpsRequired => s.remoteHttpsRequired,
                 _PasswordNotice.error => s.passwordError,
                 _PasswordNotice.accepted => s.passwordAccepted,
+                _PasswordNotice.resetAccepted => s.passwordResetAccepted,
                 _PasswordNotice.verified => s.passwordVerified,
                 _PasswordNotice.resetDone => s.passwordResetDone,
               },
@@ -226,7 +230,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
                 () => _run(
                   () => _api((api) async {
                     await api.requestPasswordReset(PasswordEmailRequest(email: _email.text));
-                    return _PasswordNotice.accepted;
+                    return _PasswordNotice.resetAccepted;
                   }),
                 ),
               ),

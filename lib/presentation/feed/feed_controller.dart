@@ -139,7 +139,7 @@ class FeedViewState {
   /// 已产出的埋点条数（调试面板 / 测试观察）。
   final int emittedFeedback;
 
-  /// 当前选中卡组的展示名称（未选时为“全部卡组”）。
+  /// 当前选中卡组的展示名称；未选、或名称还没有取到时为空。
   String? get selectedDeckTitle {
     if (selectedDeckId == null) {
       return null;
@@ -149,7 +149,7 @@ class FeedViewState {
         return d.title;
       }
     }
-    return selectedDeckId!;
+    return null;
   }
 
   /// TTS 是否正在发声（用于字幕高亮与 UI 动效）。
@@ -223,6 +223,9 @@ class FeedController extends Notifier<FeedViewState> {
   /// 撤销入口的停留时间；读屏和切换控制需要更久。
   static const undoWindow = Duration(seconds: 6);
   static const accessibleUndoWindow = Duration(seconds: 20);
+
+  /// 离开这么久再回来时重新取卡，其他设备上学过的不再出现。
+  static const longAbsence = Duration(minutes: 10);
   // 进程内统一分配，控制器重建和播放重试都不会复用曝光样本身份。
   static int _nextExposureId = 0;
   int? _exposureId;
@@ -267,6 +270,9 @@ class FeedController extends Notifier<FeedViewState> {
   String? _finishedStartupCard;
   bool _endChecked = false;
   int? _exposureIndex;
+  DateTime? _awaySince;
+  bool _stale = false;
+  Live<FeedPage>? _refreshedPage;
   bool _undoableSwipe = false;
 
   /// 本页面已作答的投放，值为当时是否看过答案；往回翻看不再多记一次复习。
@@ -298,6 +304,9 @@ class FeedController extends Notifier<FeedViewState> {
     _pendingEvents.clear();
     _hiddenCards = {};
     _exposureId = null;
+    _awaySince = null;
+    _stale = false;
+    _refreshedPage = null;
     _pendingFeedbackIndex = null;
     _tokenToIndex.clear();
     _feedRepo = ref.watch(feedRepositoryProvider);
@@ -343,10 +352,11 @@ class FeedController extends Notifier<FeedViewState> {
       onBlocked: (blocked) {
         if (_disposed || !identical(_audioOwner, owner)) return;
         dispatch(blocked ? const AppPaused() : const AppResumed());
+        _syncAttention();
         if (blocked) {
-          _tracker.pause();
           _runAudio(_mixer.pause());
         } else {
+          _resumeSound();
           _commitStartupRefresh();
         }
       },
@@ -372,6 +382,8 @@ class FeedController extends Notifier<FeedViewState> {
         : null;
 
     ref.listen<AppSettings>(settingsProvider, (prev, next) {
+      // 恢复声音时先等焦点，再放开音量。
+      _syncSound(_itemAt(state.currentIndex));
       _runAudio(_mixer.setMuted(next.muted));
       _mixer.setUserBgmVolume(next.bgmVolume);
       _tracker.setMuted(next.muted);
@@ -697,7 +709,7 @@ class FeedController extends Notifier<FeedViewState> {
     final undone = _undone;
     _undone = null;
     if (undone != null) _tracker.resumeAnswer(undone);
-    if (_audio.blockers.isNotEmpty) _tracker.pause();
+    _syncAttention();
   }
 
   /// 显式控件拒绝已退役或已替换卡片的旧回调。
@@ -854,19 +866,25 @@ class FeedController extends Notifier<FeedViewState> {
     final audio = _audio;
     _readers++;
     audio.setReader(true);
+    _syncAttention();
     var closed = false;
     return () {
       if (closed) return;
       closed = true;
       if (_disposed || !identical(audio, _audio)) return;
       _readers--;
-      if (_readers == 0) audio.setReader(false);
+      if (_readers > 0) return;
+      audio.setReader(false);
+      _syncAttention();
+      unawaited(_refreshAfterAbsence());
     };
   }
 
   /// App 生命周期：进入后台。
   void onAppPaused() {
     _audio.setBackground(true);
+    _syncAttention();
+    _awaySince ??= ref.read(clockProvider).nowUtc();
     final offline = _offline;
     final online = state.provenance is Live<FeedPage> && _workspaceConfirmed();
     unawaited(
@@ -892,11 +910,59 @@ class FeedController extends Notifier<FeedViewState> {
   /// App 生命周期：回到前台。
   void onAppResumed() {
     _audio.setBackground(false);
+    _syncAttention();
+    final awaySince = _awaySince;
+    _awaySince = null;
+    if (awaySince != null && ref.read(clockProvider).nowUtc().difference(awaySince) >= longAbsence) _stale = true;
     final finished = state.lifecycle is FeedEmpty || (state.hasEndCard && state.currentIndex == state.endIndex);
     final due = state.progress?.nextDueAt;
-    if (!finished || state.source != FeedSource.study || due == null || !_workspaceConfirmed()) return;
+    if (!finished) return unawaited(_refreshAfterAbsence());
+    if (state.source != FeedSource.study || due == null || !_workspaceConfirmed()) return;
     // 停在“已学完”时离开，回来后已有卡片到期就直接开始新一轮。
     if (!due.isAfter(ref.read(clockProvider).nowUtc())) retry();
+  }
+
+  /// 离开较久后，剩下的卡片可能已经在另一台设备上学过；取到新的一轮才替换，断网时保留原来的卡片。
+  Future<void> _refreshAfterAbsence() async {
+    if (!_stale || _readers > 0 || state.source != FeedSource.study || state.provenance is! Live<FeedPage>) return;
+    if (_awaitingStartupPage || !_workspaceConfirmed()) return;
+    _stale = false;
+    final generation = _generation;
+    final exposureId = _exposureId;
+    // 已经看了答案或翻到别的卡片时不打断。
+    bool untouched() =>
+        !_disposed &&
+        generation == _generation &&
+        exposureId == _exposureId &&
+        !_tracker.answerSeen &&
+        _readers == 0 &&
+        state.lifecycle is! FeedSettling &&
+        !_audio.blockers.contains(PlaybackBlocker.background);
+    if (!untouched()) return;
+    try {
+      if (_uploader.pendingCount > 0) {
+        final error = await _uploadAnswers();
+        if (error != null) {
+          // 回来时还没有网络，下次回到学习页再取。
+          if (!_disposed && generation == _generation) _stale = true;
+          return;
+        }
+      }
+      if (!untouched()) return;
+      final page = await _fetchPage(requestId: ref.read(feedRequestIdGeneratorProvider)());
+      if (page is! Live<FeedPage>) {
+        // 断网时仓库返回本机旧页或失败，不抛出错误。
+        if (!_disposed && generation == _generation) _stale = true;
+        return;
+      }
+      if (!untouched()) return;
+      _tracker.discard();
+      _refreshedPage = page;
+      retry();
+    } catch (error, stack) {
+      _log.warning('Failed to refresh study after a long absence', error, stack);
+      if (!_disposed && generation == _generation) _stale = true;
+    }
   }
 
   /// 离开信息流（登出前调用）。
@@ -916,7 +982,13 @@ class FeedController extends Notifier<FeedViewState> {
   }
 
   /// 切换卡组过滤并重新拉取首屏信息流（[deckId] 为 null 表示全部卡组）。
-  void selectDeck(String? deckId) => _selectSource(deckId: deckId);
+  void selectDeck(String? deckId) {
+    _selectSource(deckId: deckId);
+    // 刚建好的卡组还不在列表里，重新读取才有名称。
+    if (deckId != null && !state.decksLoading && state.decks.every((deck) => deck.id != deckId)) {
+      unawaited(loadDecks());
+    }
+  }
 
   /// 逐张浏览社区预览；加入卡组前不产生任何学习记录。
   void browseCommunity() => _selectSource(source: FeedSource.discover);
@@ -1034,7 +1106,9 @@ class FeedController extends Notifier<FeedViewState> {
         final arriving = _itemAt(index);
         if (arriving != null) _mixer.retainPreparation(arriving.card, _preparationIdentity(arriving));
         _runAudio(_mixer.leaveCard());
+        _syncSound(arriving);
         _audio.beginCard(exposureId);
+        if (_audio.blocked) _runAudio(_mixer.pause());
         _favoritesProjection.beginExposure();
         final item = _itemAt(index);
         if (item != null && isStartupItem(item) && index > _lastSeenStartupIndex) _lastSeenStartupIndex = index;
@@ -1071,7 +1145,8 @@ class FeedController extends Notifier<FeedViewState> {
         final exposureId = _exposureId;
         if (item != null && exposureId != null) {
           _audio.setIntent(true, generation: exposureId);
-          if (_audio.blocked) dispatch(const AppPaused());
+          // 只是在等焦点时不算中断，刚才的作答仍可撤销。
+          if (_audio.obstructed) dispatch(const AppPaused());
           // enterCard 在第一个 await 之前同步递增令牌，因此可立即建立“令牌 → 下标”映射
           final future = _mixer.enterCard(
             item.card,
@@ -1096,14 +1171,11 @@ class FeedController extends Notifier<FeedViewState> {
       case RecordLoop():
         _tracker.markLoopCompleted();
       case PauseAll():
-        _tracker.pause();
+        _syncAttention();
         _runAudio(_mixer.pause());
       case ResumeAll():
-        _tracker.resume();
-        final exposureId = _exposureId;
-        if (exposureId != null && _workspaceConfirmed() && _audio.canResume(exposureId)) {
-          _runAudio(_mixer.resume());
-        }
+        _syncAttention();
+        _resumeSound();
       case StopAudio():
         _audio.setIntent(false);
         _tokenToIndex.clear();
@@ -1111,6 +1183,34 @@ class FeedController extends Notifier<FeedViewState> {
       case FlushFeedback():
         unawaited(_uploader.onAppPaused());
     }
+  }
+
+  /// 声音被打断时卡片仍在眼前，照常计时；只有离开应用或打开其他页面才停止计时。
+  void _syncAttention() {
+    final blockers = _audio.blockers;
+    if (blockers.contains(PlaybackBlocker.background) || blockers.contains(PlaybackBlocker.reader)) {
+      _tracker.pause();
+    } else {
+      _tracker.resume();
+    }
+  }
+
+  /// 这张卡片自己会发出声音：朗读，或正在播放、即将播放的背景音乐。
+  bool playsSound(FeedItem? item) {
+    final settings = ref.read(settingsProvider);
+    if (item == null || settings.muted) return false;
+    final card = item.card;
+    return card.tts != null || (settings.bgmVolume > 0 && (card.bgm != null || _mixer.currentBgmTrackId != null));
+  }
+
+  void _syncSound(FeedItem? item) {
+    _audio.setNeeded(playsSound(item));
+    if (_audio.blocked) _runAudio(_mixer.pause());
+  }
+
+  void _resumeSound() {
+    final exposureId = _exposureId;
+    if (exposureId != null && _workspaceConfirmed() && _audio.canResume(exposureId)) _runAudio(_mixer.resume());
   }
 
   void _runAudio(Future<void> operation) {
@@ -1242,6 +1342,8 @@ class FeedController extends Notifier<FeedViewState> {
 
   Future<void> _fetchFirstPage() async {
     final generation = _generation;
+    final refreshed = _refreshedPage;
+    _refreshedPage = null;
     _endUploadFailed = false;
     try {
       // 先交上一轮的答案，否则刚答过的卡片会在新一轮开头再次出现。
@@ -1249,7 +1351,7 @@ class FeedController extends Notifier<FeedViewState> {
         await _uploadAnswers();
         if (_disposed || generation != _generation) return;
       }
-      final result = await _fetchPage(requestId: _firstRequestId);
+      final result = refreshed ?? await _fetchPage(requestId: _firstRequestId);
       final page = result.requireValue();
       if (_disposed || generation != _generation) {
         return;

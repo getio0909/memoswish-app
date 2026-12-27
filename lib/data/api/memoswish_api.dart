@@ -449,6 +449,9 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
 
   Future<int> eraseAccount() => _delete('/v1/account');
 
+  /// 删除已经没有任何工作区的账号；仍有工作区时服务端拒绝。
+  Future<int> closeEmptyAccount() => _delete('/v1/account/empty');
+
   /// 删除操作携带调用方看到的版本，冲突交由调用方重新读取后处理。
   Future<int> deleteCard(LearnCard card) =>
       _delete('/v1/cards/${Uri.encodeComponent(card.id)}?expected_revision=${card.revision}');

@@ -395,8 +395,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eraseDone => 'Account deleted';
 
   @override
-  String get accountError =>
-      'That didn’t work. Try again, or sign in again first. The last way to sign in can’t be disconnected.';
+  String get accountError => 'That didn’t work. Try again. If it still fails, sign out, sign in again and retry.';
 
   @override
   String get exportSaved => 'File saved. Use Share to keep another copy.';
@@ -405,7 +404,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceTitle => 'Choose a workspace';
 
   @override
-  String get noWorkspaces => 'This account has no workspaces. Refresh the list or sign in with another account.';
+  String get noWorkspaces =>
+      'This account has no workspace left to study in. Delete the account to start again with the same email, or sign out and use another one.';
 
   @override
   String get logoutEverywhere => 'Sign out everywhere';
@@ -507,10 +507,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legacyServer => 'This server needs an upgrade to support App sessions.';
 
   @override
-  String get reauthentication => 'Please sign in again. Verified offline data is preserved.';
+  String get reauthentication => 'Please sign in again. The cards and answers saved on this device are still here.';
 
   @override
-  String get revocationUnconfirmed => 'Signed out locally. Server revocation is unconfirmed. Reconnect and retry.';
+  String get revocationUnconfirmed =>
+      'You’re signed out on this device, but the server couldn’t confirm it. Sign in and sign out again when you’re online to be sure.';
 
   @override
   String get localeEn => 'English';
@@ -551,6 +552,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passwordAccepted =>
       'If this email can be used, a code arrives within a few minutes. Asking again cancels the earlier code.';
+
+  @override
+  String get passwordResetAccepted =>
+      'If this email was verified earlier, a code arrives within a few minutes. Asking again cancels the earlier code. If nothing comes, it was never verified: ask the person who runs the server to reset your password.';
 
   @override
   String get passwordVerified => 'Your email is verified and can reset your password.';
@@ -2177,7 +2182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentPasteHint =>
-      'One card per line: the front, then a dash with a space on each side, then the back. A tab, :: or — works too, and so do Q: and A: on separate lines.';
+      'One card per line, front first, then back. Put a dash, a colon, a tab or a space between two languages, for example “apple - 苹果” or “apple 苹果”. Q: and A: on separate lines work too.';
 
   @override
   String get contentPasteField => 'Word list';
@@ -2187,9 +2192,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cards found',
-      one: '$count card found',
-      zero: 'No cards found yet',
+      other: '$count cards found.',
+      one: '$count card found.',
+      zero: 'No cards found yet.',
     );
     return '$_temp0';
   }
@@ -2907,7 +2912,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordForgotHint =>
-      'The code works for 30 minutes. Afterwards every device, AI assistant and key has to sign in or connect again.';
+      'Only an email you verified earlier gets a code, and it works for 30 minutes. Afterwards every device, AI assistant and key has to sign in or connect again.';
 
   @override
   String get passwordVerifyTitle => 'Verify your email';
@@ -3136,4 +3141,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityTurnedOff => 'You turned the community off in Settings.';
+
+  @override
+  String get emptyAccountWarning =>
+      'Your sign-in is deleted from this server. You can then sign up again with the same email.';
+
+  @override
+  String get unlinkError =>
+      'That didn’t work. Try again, or sign in again first. The last way to sign in can’t be disconnected.';
+
+  @override
+  String get closeSharedError => 'Other people use this workspace too. Delete the workspace first, then your account.';
+
+  @override
+  String get leaveOwnerError => 'A workspace needs an owner, so you can’t leave this one. You can delete it instead.';
+
+  @override
+  String get contentGone => 'This was deleted, perhaps on another device. Copy anything you still need, then go back.';
 }

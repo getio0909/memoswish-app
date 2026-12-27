@@ -65,6 +65,7 @@ final class RecordedPronunciation {
     StreamSubscription<Object>? errors;
     AudioTrackPlayer? player;
     var ownsFocus = false;
+    int? epoch;
     try {
       if (automatic && defaultTargetPlatform == TargetPlatform.android) {
         accessibility = _accessibility.receiveBroadcastStream().listen((enabled) {
@@ -83,14 +84,13 @@ final class RecordedPronunciation {
           await Future.any<String?>([assets.fetch(asset), cancelled.future.then((_) => null)]);
       if (path == null || cancelled.isCompleted) return;
 
-      int? epoch;
       if (!managedFocus) {
         await _session.configure();
         if (cancelled.isCompleted) return;
         ownsFocus = true;
         final activation = await _session.activate();
-        if (!activation.granted || activation.causes.isNotEmpty) return;
         epoch = activation.epoch;
+        if (!activation.granted || activation.causes.isNotEmpty) return;
       }
       focus = _session.events.where((update) => epoch == null || update.epoch == epoch).listen((update) {
         switch (update) {
@@ -136,7 +136,8 @@ final class RecordedPronunciation {
           if (focus != null) focus.cancel(),
           if (completion != null) completion.cancel(),
           if (errors != null) errors.cancel(),
-          if (ownsFocus) _session.deactivate(),
+          // 此时学习页可能已为下一张卡重新取得焦点，只归还自己的那一次。
+          if (ownsFocus) _session.deactivate(epoch: epoch),
         ]);
       }
     }

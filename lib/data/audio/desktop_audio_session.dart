@@ -50,6 +50,7 @@ class WindowsAudioSession implements AudioSessionPort {
   static const _nativeEvents = EventChannel('memoswish/audio_session/events');
   StreamSubscription<dynamic>? _subscription;
   Future<void>? _stopping;
+  int? _epoch;
   late final StreamController<AudioSessionUpdate> _events = StreamController<AudioSessionUpdate>.broadcast(
     sync: true,
     onListen: () {
@@ -74,10 +75,16 @@ class WindowsAudioSession implements AudioSessionPort {
   }
 
   @override
-  Future<AudioSessionSnapshot> activate() async =>
-      windowsAudioSnapshot(await _methods.invokeMethod<Object?>('activate'));
+  Future<AudioSessionSnapshot> activate() async {
+    final snapshot = windowsAudioSnapshot(await _methods.invokeMethod<Object?>('activate'));
+    _epoch = snapshot.epoch;
+    return snapshot;
+  }
+
   @override
-  Future<void> deactivate() async {
+  Future<void> deactivate({int? epoch}) async {
+    if (epoch != null && epoch != _epoch) return;
+    _epoch = null;
     await _methods.invokeMethod<void>('deactivate');
     if (!_events.hasListener) {
       await _stopping;
@@ -275,7 +282,8 @@ class LinuxAudioSession implements AudioSessionPort {
   }
 
   @override
-  Future<void> deactivate() async {
+  Future<void> deactivate({int? epoch}) async {
+    if (epoch != null && epoch != _epoch) return;
     _epoch = null;
     if (!_events.hasListener) await _stopping;
   }

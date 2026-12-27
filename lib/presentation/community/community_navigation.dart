@@ -20,6 +20,7 @@ Future<void> communityAction(
   String? id,
   int? version,
   CommunityPreview? preview,
+  double noticeAbove = 0,
 }) async {
   final session = ref.read(sessionProvider);
   if (session == null) return;
@@ -47,7 +48,12 @@ Future<void> communityAction(
         }
       case CommunityAction.add || CommunityAction.save:
         if (id != null && version != null && ref.read(communityVisibleProvider)) {
-          await addCommunityDeck(context, ref, CommunityFork(publicDeckId: id, publicVersion: version));
+          await addCommunityDeck(
+            context,
+            ref,
+            CommunityFork(publicDeckId: id, publicVersion: version),
+            noticeAbove: noticeAbove,
+          );
         }
       case CommunityAction.follow || CommunityAction.unfollow:
         if (id != null && ref.read(communityVisibleProvider)) {
