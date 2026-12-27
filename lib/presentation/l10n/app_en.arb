@@ -2902,7 +2902,7 @@
   "@dailyNewTitle": {
     "description": "Heading of the daily new-card limit."
   },
-  "dailyNewHelp": "Only limits cards you haven’t seen. Reviews are never held back. Starts again at midnight.",
+  "dailyNewHelp": "Only limits cards you haven’t seen. Starts again at midnight.",
   "@dailyNewHelp": {
     "description": "Explains the daily new-card limit."
   },
@@ -4223,5 +4223,185 @@
   "contentGone": "This was deleted, perhaps on another device. Copy anything you still need, then go back.",
   "@contentGone": {
     "description": "界面文案 contentGone"
+  },
+  "studyGuideTitle": "How studying works",
+  "@studyGuideTitle": {
+    "description": "Title of the first-study guide."
+  },
+  "studyGuideBody": "Tap the card to see the answer. Swipe up if you knew it, or tap Forgot if you didn’t. Memoswish then picks the day it comes back.",
+  "@studyGuideBody": {
+    "description": "First-study guide: flip, swipe on, or mark as forgotten."
+  },
+  "studyGuideDone": "Got it",
+  "@studyGuideDone": {
+    "description": "Dismisses the first-study guide."
+  },
+  "reviewPaceTitle": "{count, plural, one{{count} card is waiting} other{{count} cards are waiting}}",
+  "@reviewPaceTitle": {
+    "description": "Offer to spread overdue reviews over several days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewPaceBody": "Take a few a day, starting with the ones you remember best. New cards wait until you’ve caught up.",
+  "@reviewPaceBody": {
+    "description": "Explains spreading overdue reviews."
+  },
+  "reviewPaceQuestion": "How many reviews a day?",
+  "@reviewPaceQuestion": {
+    "description": "Title of the choice of daily reviews."
+  },
+  "reviewPaceAll": "All of them now",
+  "@reviewPaceAll": {
+    "description": "Choice that keeps every overdue card in today's queue."
+  },
+  "reviewPaceAllHint": "No daily limit",
+  "@reviewPaceAllHint": {
+    "description": "Explains the choice without a daily limit."
+  },
+  "newPaceTitle": "{count, plural, one{{count} new card is ready} other{{count} new cards are ready}}",
+  "@newPaceTitle": {
+    "description": "Offer to choose a daily number of new cards.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPaceBody": "Each new card comes back for review over the next days, so a few a day is easier to keep up.",
+  "@newPaceBody": {
+    "description": "Explains why a daily number of new cards helps."
+  },
+  "newPaceQuestion": "How many new cards a day?",
+  "@newPaceQuestion": {
+    "description": "Title of the choice of daily new cards."
+  },
+  "paceChoose": "Choose a pace",
+  "@paceChoose": {
+    "description": "Opens the choice of cards per day."
+  },
+  "paceADay": "{count} a day",
+  "@paceADay": {
+    "description": "A number of cards per day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paceDays": "{days, plural, one{Caught up in about {days} day} other{Caught up in about {days} days}}",
+  "@paceDays": {
+    "description": "How long the overdue cards take at this pace.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPortionDone": "Today’s reviews are done",
+  "@studyPortionDone": {
+    "description": "Shown when the daily share of overdue cards is finished."
+  },
+  "studyPortionLater": "{count, plural, one{{count} more is waiting} other{{count} more are waiting}}, about {days, plural, one{{days} day} other{{days} days}} at this pace",
+  "@studyPortionLater": {
+    "description": "Overdue cards left for later days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPortionMore": "Study {count} more",
+  "@studyPortionMore": {
+    "description": "Adds another share of overdue cards today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyReviewTitle": "Reviews a day",
+  "@dailyReviewTitle": {
+    "description": "Heading of the daily review limit."
+  },
+  "dailyReviewHelp": "When more cards are waiting, the ones you remember best come first and new cards wait until you’ve caught up. Applies on this device.",
+  "@dailyReviewHelp": {
+    "description": "Explains the daily review limit."
+  },
+  "ankiImported": "{count, plural, one{{count} card imported.} other{{count} cards imported.}}",
+  "@ankiImported": {
+    "description": "Result of an Anki import.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiImportedParts": "{count} cards imported into {decks} decks of up to 500.",
+  "@ankiImportedParts": {
+    "description": "Result of a large Anki import split into decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "decks": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiProgressKept": "{count, plural, one{{count} keeps its Anki progress.} other{{count} keep their Anki progress.}}",
+  "@ankiProgressKept": {
+    "description": "Cards that continue with their Anki schedule.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiSkipped": "{count, plural, one{{count} was left out because it can’t be shown here.} other{{count} were left out because they can’t be shown here.}}",
+  "@ankiSkipped": {
+    "description": "Anki cards that could not be converted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiNoSound": "Sound isn’t imported.",
+  "@ankiNoSound": {
+    "description": "Added when the Anki file contained audio."
+  },
+  "ankiImportPart": "Importing part {part} of {parts}…",
+  "@ankiImportPart": {
+    "description": "Progress of a large Anki import.",
+    "placeholders": {
+      "part": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiNeedsOlderFormat": "Your server can’t read this Anki file yet. In Anki, export it again with “Support older Anki versions” ticked, or update the server.",
+  "@ankiNeedsOlderFormat": {
+    "description": "Shown when an older server cannot read a file from a current Anki."
+  },
+  "ankiTooMany": "This Anki file has too many cards. Export one deck at a time from Anki.",
+  "@ankiTooMany": {
+    "description": "The Anki file has more cards than an import takes."
+  },
+  "ankiTooNew": "This Anki file comes from a newer version of Anki. In Anki, export it again with “Support older Anki versions” ticked.",
+  "@ankiTooNew": {
+    "description": "The Anki file uses an unknown newer format."
+  },
+  "ankiNoCards": "There are no cards in this Anki file that can be shown here.",
+  "@ankiNoCards": {
+    "description": "Nothing in the Anki file could be imported."
   }
 }

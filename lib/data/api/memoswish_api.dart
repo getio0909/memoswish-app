@@ -664,10 +664,8 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
       ),
     ),
   );
-  Future<Deck> importContentApkg(ContentApkgImport input) async {
-    final result = asJsonMap(await _post('/v1/content/import/apkg', input.toJson()));
-    return result.reqObject('deck', Deck.fromJson);
-  }
+  Future<ApkgImportResult> importContentApkg(ContentApkgImport input) async =>
+      ApkgImportResult.fromJson(asJsonMap(await _post('/v1/content/import/apkg', input.toJson())));
 
   Future<Deck> importContent(ContentImport input) async =>
       Deck.fromJson(asJsonMap(await _post('/v1/content/import', input.toJson())));

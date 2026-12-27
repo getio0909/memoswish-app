@@ -8,6 +8,7 @@ import '../../data/api/memoswish_api.dart';
 import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../feed/feed_controller.dart';
+import '../feed/widgets/study_tip.dart';
 import '../l10n/localization.dart';
 import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
@@ -69,6 +70,7 @@ class _LearningControlsScreenState extends ConsumerState<LearningControlsScreen>
           : LearningControlsPanel(
               key: ObjectKey(session),
               api: api,
+              reviews: const _ReviewPaceCard(),
               onSaved: () {
                 if (identical(ref.read(sessionProvider), original) && ref.read(feedControllerProvider).items.isEmpty) {
                   ref.read(feedControllerProvider.notifier).retry();
@@ -79,10 +81,51 @@ class _LearningControlsScreenState extends ConsumerState<LearningControlsScreen>
   }
 }
 
+/// 每天的复习上限只影响这台设备取卡，不改服务端的时间表。
+class _ReviewPaceCard extends ConsumerWidget {
+  const _ReviewPaceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(sessionProvider)?.serverInfo.supportsReviewPortions != true) return const SizedBox.shrink();
+    final s = stringsOf(context);
+    final current = ref.watch(settingsProvider.select((settings) => settings.reviewsPerDay));
+    return SectionCard(
+      title: s.dailyReviewTitle,
+      footnote: s.dailyReviewHelp,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      children: [
+        Wrap(
+          spacing: ReadingLayout.gap,
+          runSpacing: 4,
+          children: [
+            for (final count in <int?>{null, ...reviewPaces, current})
+              ChoiceChip(
+                key: ValueKey('daily-reviews-${count ?? 'none'}'),
+                label: Text(count == null ? s.dailyNewNoLimit : localizedNumber(context, count)),
+                selected: count == current,
+                showCheckmark: false,
+                onSelected: (_) async {
+                  if (count == current) return;
+                  await ref.read(settingsProvider.notifier).setReviewsPerDay(count);
+                  final feed = ref.read(feedControllerProvider.notifier);
+                  if (!ref.read(feedControllerProvider).discovering) feed.retry();
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class LearningControlsPanel extends StatefulWidget {
-  const LearningControlsPanel({super.key, required this.api, this.onSaved});
+  const LearningControlsPanel({super.key, required this.api, this.onSaved, this.reviews});
   final VoidCallback? onSaved;
   final MemoswishApi api;
+
+  /// 存在本机的每日复习上限，排在每日新卡之后。
+  final Widget? reviews;
   @override
   State<LearningControlsPanel> createState() => _LearningControlsPanelState();
 }
@@ -267,6 +310,7 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
                     Text(s.dailyNewToday(newCardsToday), style: help),
                   ],
                 ),
+              ?widget.reviews,
               if (p != null)
                 SectionCard(
                   title: s.retentionTitle,

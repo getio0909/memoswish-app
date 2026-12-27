@@ -39,6 +39,8 @@ class _ImportRepository implements ContentRepository {
   final deckDeletes = <String>[];
   int deckReads = 0;
   bool importFails = false;
+  ApkgImportResult? apkgResult;
+  final apkgAnswers = <Object>[];
   bool cardsFail = false;
 
   Completer<void>? decksGate;
@@ -70,10 +72,15 @@ class _ImportRepository implements ContentRepository {
   }
 
   @override
-  Future<Deck> importApkg(ContentApkgImport input) async {
+  Future<ApkgImportResult> importApkg(ContentApkgImport input) async {
     apkgRequests.add(input);
     if (importFails) throw const NetworkException('Import request failed');
-    return imported;
+    if (apkgAnswers.isNotEmpty) {
+      final answer = apkgAnswers.removeAt(0);
+      if (answer is Exception) throw answer;
+      return answer as ApkgImportResult;
+    }
+    return apkgResult ?? ApkgImportResult(deck: imported);
   }
 
   @override
@@ -141,11 +148,12 @@ Future<AppLocalizations> _openContent(
   Locale locale = const Locale('en'),
   LearnCard? initialCard,
   List<PublishedDeck> published = const [],
+  String? protocol,
 }) async {
   final session = Session(
     mode: ConnectionMode.selfHosted,
     baseUrl: 'https://learn.example',
-    serverInfo: ServerInfo.fromJson(loadFixture('server-info.json')),
+    serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': ?protocol}),
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -388,6 +396,102 @@ void main() {
     expect(requests.first.publish, isFalse);
     expect(requests.map((request) => request.apkg.requestId).toSet(), hasLength(1));
     expect(repository.packRequests, isEmpty);
+  });
+
+  testWidgets('a large Anki file arrives in parts and says what came along', (tester) async {
+    final repository = _ImportRepository();
+    repository.apkgResult = ApkgImportResult(
+      deck: repository.imported,
+      imported: 400,
+      total: 1206,
+      skipped: 2,
+      restored: 150,
+      audioOmitted: 7,
+    );
+    final files = _Files()..picks.add(DeckFile('Spanish.apkg', Uint8List.fromList([1, 2, 3])));
+    final strings = await _openContent(tester, repository, files);
+    await _add(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    await _tap(tester, strings.contentImportPublish);
+
+    final sent = [for (final request in repository.apkgRequests) request.apkg];
+    expect(sent.map((apkg) => apkg.part), [0, 1, 2]);
+    expect(sent.map((apkg) => apkg.title), ['Spanish', 'Spanish (2)', 'Spanish (3)']);
+    expect(sent.map((apkg) => apkg.requestId).toSet(), hasLength(3));
+    expect(
+      find.text(
+        '1200 cards imported into 3 decks of up to 500. 450 keep their Anki progress. '
+        '6 were left out because they can’t be shown here. Sound isn’t imported.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('parts without a usable card are passed over', (tester) async {
+    const empty = ApiException(
+      statusCode: 400,
+      code: 'bad_request',
+      message: 'invalid input: Anki file has no cards that can be imported',
+    );
+    const missing = ApiException(
+      statusCode: 400,
+      code: 'bad_request',
+      message: 'invalid input: Anki file has no such part',
+    );
+    final repository = _ImportRepository();
+    final file = DeckFile('Spanish.apkg', Uint8List.fromList([1, 2, 3]));
+    final files = _Files()..picks.addAll([file, file]);
+    final strings = await _openContent(tester, repository, files);
+    await _add(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    repository.apkgAnswers.addAll([empty, missing]);
+    await _tap(tester, strings.contentImportPublish);
+    expect(find.text(strings.ankiNoCards), findsOneWidget);
+    expect(repository.apkgRequests, hasLength(2));
+
+    repository.apkgAnswers.addAll([
+      empty,
+      ApkgImportResult(deck: repository.imported, imported: 500, total: 1100),
+      empty,
+    ]);
+    await _tap(tester, strings.contentImportPublish);
+    expect(repository.apkgRequests.map((request) => request.apkg.part), [0, 1, 0, 1, 2]);
+    expect(find.text('500 cards imported. 600 were left out because they can’t be shown here.'), findsOneWidget);
+  });
+
+  testWidgets('a file that never yields a card stops after the last possible part', (tester) async {
+    const empty = ApiException(
+      statusCode: 400,
+      code: 'bad_request',
+      message: 'invalid input: Anki file has no cards that can be imported',
+    );
+    final repository = _ImportRepository()..apkgAnswers.addAll(List.filled(100, empty));
+    final files = _Files()..picks.add(DeckFile('Empty.apkg', Uint8List.fromList([1, 2, 3])));
+    final strings = await _openContent(tester, repository, files);
+    await _add(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    await _tap(tester, strings.contentImportPublish);
+    expect(find.text(strings.ankiNoCards), findsOneWidget);
+    expect(repository.apkgRequests, hasLength(40));
+  });
+
+  testWidgets('an older server gets no parts and files from a current Anki are explained first', (tester) async {
+    final repository = _ImportRepository();
+    final modern = Uint8List.fromList([80, 75, ...ascii.encode('collection.anki21b'), 0]);
+    final files = _Files()
+      ..picks.addAll([
+        DeckFile('new.apkg', modern),
+        DeckFile('old.apkg', Uint8List.fromList([80, 75])),
+      ]);
+    final strings = await _openContent(tester, repository, files, protocol: '2.42.0');
+    await _add(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    expect(find.text(strings.ankiNeedsOlderFormat), findsOneWidget);
+    expect(find.text('new.apkg'), findsNothing);
+    await _tap(tester, strings.contentChooseFile);
+    await _tap(tester, strings.contentImportPublish);
+    expect(repository.apkgRequests.single.apkg.part, isNull);
+    expect(find.byKey(const ValueKey('anki-import')), findsNothing);
   });
 
   testWidgets('a chosen JSON pack imports the file contents instead of the text field', (tester) async {

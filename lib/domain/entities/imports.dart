@@ -23,24 +23,61 @@ class DeckImportRequest {
 }
 
 class ApkgImportRequest {
-  const ApkgImportRequest({required this.apkgBase64, this.title, this.language, this.requestId});
+  const ApkgImportRequest({required this.apkgBase64, this.title, this.language, this.requestId, this.part});
   factory ApkgImportRequest.fromJson(JsonMap json) => ApkgImportRequest(
     apkgBase64: json.reqString('apkg_base64'),
     title: json.optString('title'),
     language: json.optString('language'),
     requestId: json.optString('request_id'),
+    part: json['part'] == null ? null : json.reqInt('part'),
   );
   final String apkgBase64;
   final String? title;
   final String? language;
   final String? requestId;
+
+  /// 从 0 开始的部分序号；每部分最多 500 张卡片，自协议 2.43 起提供。
+  final int? part;
   JsonMap toJson() {
     final map = <String, dynamic>{'apkg_base64': apkgBase64};
     putIfNotNull(map, 'title', title);
     putIfNotNull(map, 'language', language);
     putIfNotNull(map, 'request_id', requestId);
+    putIfNotNull(map, 'part', part);
     return map;
   }
+}
+
+/// 导入一份 Anki 文件（或其中一部分）的结果；协议 2.43 之前的服务端没有后三项。
+class ApkgImportResult {
+  const ApkgImportResult({
+    required this.deck,
+    this.imported = 0,
+    this.audioOmitted = 0,
+    this.total = 0,
+    this.skipped = 0,
+    this.restored = 0,
+  });
+  factory ApkgImportResult.fromJson(JsonMap json) => ApkgImportResult(
+    deck: json.reqObject('deck', Deck.fromJson),
+    imported: json.intOr('cards_imported', 0),
+    audioOmitted: json.intOr('audio_omitted', 0),
+    total: json.intOr('cards_total', 0),
+    skipped: json.intOr('cards_skipped', 0),
+    restored: json.intOr('progress_restored', 0),
+  );
+  final Deck deck;
+  final int imported;
+  final int audioOmitted;
+
+  /// 整个文件的卡片数，据此判断是否还有下一部分。
+  final int total;
+
+  /// 无法显示而没有导入的卡片。
+  final int skipped;
+
+  /// 接着原来的间隔继续学的卡片。
+  final int restored;
 }
 
 /// 媒体内容保持为规范编码字符串，由服务器在导入边界校验。

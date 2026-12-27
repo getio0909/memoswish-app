@@ -20,7 +20,7 @@ abstract interface class ContentRepository {
   Future<List<StarterDeck>> starters();
   Future<Deck> install(String id, String key);
   Future<Deck> importPack(ContentImport input);
-  Future<Deck> importApkg(ContentApkgImport input);
+  Future<ApkgImportResult> importApkg(ContentApkgImport input);
 
   /// 自包含媒体的可移植卡组包，可写成文件再导入。
   Future<PortableDeckPack> exportPortable(String deckId);

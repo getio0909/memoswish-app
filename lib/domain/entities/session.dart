@@ -222,6 +222,10 @@ class AppSettings {
     this.locale = 'system',
     this.listenMode = false,
     this.speechRate = 1.0,
+    this.reviewsPerDay,
+    this.studyGuideSeen = false,
+    this.reviewPaceAskedAt,
+    this.newPaceAsked = false,
   });
 
   /// 从持久化 JSON 解析。
@@ -238,6 +242,16 @@ class AppSettings {
     },
     listenMode: json.boolOr('listen_mode', false),
     speechRate: (json.optDouble('speech_rate') ?? 1.0).clamp(0.5, 2.0),
+    reviewsPerDay: switch (json['reviews_per_day']) {
+      final int count when count >= 1 && count <= 1000 => count,
+      _ => null,
+    },
+    studyGuideSeen: json.boolOr('study_guide_seen', false),
+    reviewPaceAskedAt: switch (json['review_pace_asked_at']) {
+      final String at => DateTime.tryParse(at),
+      _ => null,
+    },
+    newPaceAsked: json.boolOr('new_pace_asked', false),
   );
 
   // 保留旧安装实际显示的语言，也接受旧区域标签的下划线写法。
@@ -269,7 +283,19 @@ class AppSettings {
   final bool listenMode;
   final double speechRate;
 
-  /// 复制并修改。
+  /// 每天最多复习的到期卡片数；空表示不分天。只影响本机取卡，不改变任何卡片的时间表。
+  final int? reviewsPerDay;
+
+  /// 第一次学习时的操作说明已经看过。
+  final bool studyGuideSeen;
+
+  /// 上次提议把积压的复习分到几天、或本人选定节奏的时间。
+  final DateTime? reviewPaceAskedAt;
+
+  /// 已经问过每天学多少新卡。
+  final bool newPaceAsked;
+
+  /// 复制并修改；[clearReviewsPerDay] 取消每天的复习上限。
   AppSettings copyWith({
     bool? muted,
     double? bgmVolume,
@@ -277,6 +303,11 @@ class AppSettings {
     String? locale,
     bool? listenMode,
     double? speechRate,
+    int? reviewsPerDay,
+    bool clearReviewsPerDay = false,
+    bool? studyGuideSeen,
+    DateTime? reviewPaceAskedAt,
+    bool? newPaceAsked,
   }) => AppSettings(
     muted: muted ?? this.muted,
     bgmVolume: bgmVolume ?? this.bgmVolume,
@@ -284,6 +315,10 @@ class AppSettings {
     locale: locale ?? this.locale,
     listenMode: listenMode ?? this.listenMode,
     speechRate: speechRate ?? this.speechRate,
+    reviewsPerDay: clearReviewsPerDay ? null : reviewsPerDay ?? this.reviewsPerDay,
+    studyGuideSeen: studyGuideSeen ?? this.studyGuideSeen,
+    reviewPaceAskedAt: reviewPaceAskedAt ?? this.reviewPaceAskedAt,
+    newPaceAsked: newPaceAsked ?? this.newPaceAsked,
   );
 
   /// 序列化为持久化 JSON。
@@ -294,6 +329,10 @@ class AppSettings {
     'interface_language': locale,
     'listen_mode': listenMode,
     'speech_rate': speechRate,
+    if (reviewsPerDay != null) 'reviews_per_day': reviewsPerDay,
+    if (studyGuideSeen) 'study_guide_seen': true,
+    if (reviewPaceAskedAt != null) 'review_pace_asked_at': reviewPaceAskedAt!.toUtc().toIso8601String(),
+    if (newPaceAsked) 'new_pace_asked': true,
   };
 }
 

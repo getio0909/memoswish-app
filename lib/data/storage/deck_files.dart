@@ -20,6 +20,20 @@ class DeckFile {
 
   bool get isApkg => name.toLowerCase().endsWith('.apkg');
   bool get isJson => name.toLowerCase().endsWith('.json');
+
+  /// 新版 Anki 的默认导出格式；协议 2.43 之前的服务端读不了。文件名在压缩包里是明文。
+  bool get isModernAnki {
+    const name = 'collection.anki21b';
+    for (var i = 0; i + name.length <= bytes.length; i++) {
+      var matched = 0;
+      while (matched < name.length && bytes[i + matched] == name.codeUnitAt(matched)) {
+        matched++;
+      }
+      if (matched == name.length) return true;
+    }
+    return false;
+  }
+
   bool get isList => _listExtensions.any(name.toLowerCase().endsWith);
 
   /// 清单文件的文字；表格软件常用带标记的 UTF-16，其余必须是 UTF-8。

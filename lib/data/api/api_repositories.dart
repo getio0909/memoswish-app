@@ -79,6 +79,7 @@ class ApiFeedRepository implements FeedRepository {
     this.community,
     this.communityLanguage,
     this.studyMode,
+    this.reviewLimit,
     required ScopedFeedStore sessionStore,
     required Clock clock,
   }) : _sessionStore = sessionStore,
@@ -96,6 +97,9 @@ class ApiFeedRepository implements FeedRepository {
 
   /// 服务端是否支持只学本人卡片的学习页（协议 2.38）。
   final bool Function()? studyMode;
+
+  /// 今天的复习名额，不限制时为空。
+  final int? Function()? reviewLimit;
   ({String sessionId, CommunityRepository community})? _mixedSession;
   int _firstPageGeneration = 0;
 
@@ -167,8 +171,19 @@ class ApiFeedRepository implements FeedRepository {
 
   /// 学习页只含本人的卡片。旧服务端用混排页保持到期优先，再去掉其中的社区预览。
   Future<FeedPage> _ownCards(String? sessionId, String? cursor, String? requestId, int limit, String? deckId) async {
+    if (!_api.isOfflineDemo && studyMode?.call() == true) {
+      return _api.studyFeed(
+        FeedQuery(
+          sessionId: sessionId,
+          cursor: cursor,
+          requestId: requestId,
+          limit: limit,
+          deckId: deckId,
+          reviewLimit: reviewLimit?.call(),
+        ),
+      );
+    }
     final query = FeedQuery(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: limit, deckId: deckId);
-    if (!_api.isOfflineDemo && studyMode?.call() == true) return _api.studyFeed(query);
     // 会话中途社区设置变化时，续页仍沿用首页的查询方式。
     final CommunityRepository? mixed;
     if (sessionId != null) {

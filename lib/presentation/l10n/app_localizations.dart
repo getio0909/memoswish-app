@@ -3869,7 +3869,7 @@ abstract class AppLocalizations {
   /// Explains the daily new-card limit.
   ///
   /// In zh, this message translates to:
-  /// **'只限制没学过的卡片，复习不受影响。每天零点重新计算。'**
+  /// **'只限制没学过的卡片。每天零点重新计算。'**
   String get dailyNewHelp;
 
   /// Choice that removes the daily new-card limit.
@@ -5527,6 +5527,180 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'它已经被删除，可能是在另一台设备上删的。先复制还需要的内容，再返回。'**
   String get contentGone;
+
+  /// Title of the first-study guide.
+  ///
+  /// In zh, this message translates to:
+  /// **'怎么学'**
+  String get studyGuideTitle;
+
+  /// First-study guide: flip, swipe on, or mark as forgotten.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。'**
+  String get studyGuideBody;
+
+  /// Dismisses the first-study guide.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get studyGuideDone;
+
+  /// Offer to spread overdue reviews over several days.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 张卡片等着复习'**
+  String reviewPaceTitle(int count);
+
+  /// Explains spreading overdue reviews.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天学一些就好，从记得比较牢的开始；赶上进度之前先不加新卡。'**
+  String get reviewPaceBody;
+
+  /// Title of the choice of daily reviews.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天复习多少张？'**
+  String get reviewPaceQuestion;
+
+  /// Choice that keeps every overdue card in today's queue.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在全部复习'**
+  String get reviewPaceAll;
+
+  /// Explains the choice without a daily limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天不设上限'**
+  String get reviewPaceAllHint;
+
+  /// Offer to choose a daily number of new cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 张新卡可以学'**
+  String newPaceTitle(int count);
+
+  /// Explains why a daily number of new cards helps.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张新卡接下来几天都要复习，每天学一些更容易坚持。'**
+  String get newPaceBody;
+
+  /// Title of the choice of daily new cards.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天学多少张新卡？'**
+  String get newPaceQuestion;
+
+  /// Opens the choice of cards per day.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择节奏'**
+  String get paceChoose;
+
+  /// A number of cards per day.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天 {count} 张'**
+  String paceADay(int count);
+
+  /// How long the overdue cards take at this pace.
+  ///
+  /// In zh, this message translates to:
+  /// **'大约 {days} 天赶上进度'**
+  String paceDays(int days);
+
+  /// Shown when the daily share of overdue cards is finished.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的复习完成了'**
+  String get studyPortionDone;
+
+  /// Overdue cards left for later days.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 张等着复习，照这个节奏大约 {days} 天'**
+  String studyPortionLater(int count, int days);
+
+  /// Adds another share of overdue cards today.
+  ///
+  /// In zh, this message translates to:
+  /// **'再学 {count} 张'**
+  String studyPortionMore(int count);
+
+  /// Heading of the daily review limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天的复习'**
+  String get dailyReviewTitle;
+
+  /// Explains the daily review limit.
+  ///
+  /// In zh, this message translates to:
+  /// **'等着复习的卡片更多时，先出现记得比较牢的，赶上进度之前不加新卡。只在这台设备上生效。'**
+  String get dailyReviewHelp;
+
+  /// Result of an Anki import.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入了 {count} 张卡片。'**
+  String ankiImported(int count);
+
+  /// Result of a large Anki import split into decks.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入了 {count} 张卡片，分成 {decks} 个卡组，每个最多 500 张。'**
+  String ankiImportedParts(int count, int decks);
+
+  /// Cards that continue with their Anki schedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'其中 {count} 张接着 Anki 的进度学。'**
+  String ankiProgressKept(int count);
+
+  /// Anki cards that could not be converted.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 张在这里无法显示，没有导入。'**
+  String ankiSkipped(int count);
+
+  /// Added when the Anki file contained audio.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有导入录音。'**
+  String get ankiNoSound;
+
+  /// Progress of a large Anki import.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在导入第 {part} 部分，共 {parts} 部分…'**
+  String ankiImportPart(int part, int parts);
+
+  /// Shown when an older server cannot read a file from a current Anki.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器还读不了这个 Anki 文件。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出，或者更新服务器。'**
+  String get ankiNeedsOlderFormat;
+
+  /// The Anki file has more cards than an import takes.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 Anki 文件里的卡片太多。请在 Anki 里一次只导出一个卡组。'**
+  String get ankiTooMany;
+
+  /// The Anki file uses an unknown newer format.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个文件来自更新版本的 Anki。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出。'**
+  String get ankiTooNew;
+
+  /// Nothing in the Anki file could be imported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 Anki 文件里没有能在这里显示的卡片。'**
+  String get ankiNoCards;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

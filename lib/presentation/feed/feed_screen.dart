@@ -44,6 +44,7 @@ import 'widgets/feed_end_card.dart';
 import 'widgets/feed_header.dart';
 import 'widgets/stats_starred_sheet.dart';
 import 'widgets/study_loading_card.dart';
+import 'widgets/study_tip.dart';
 import 'widgets/tiktok_viewport.dart';
 
 class FeedScreen extends ConsumerStatefulWidget {
@@ -231,6 +232,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Future<void> _openDeckPicker(BuildContext context, FeedController controller) async {
     final release = controller.openReader();
+    // 卡组可能是在另一台设备上或由 AI 助手新建的。
+    unawaited(controller.loadDecks());
     var open = true;
     var studyListChanged = false;
     void refreshStudyList() {
@@ -317,8 +320,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       ),
     );
     final state = ref.read(feedControllerProvider);
-    ref.listen(feedControllerProvider.select((s) => s.currentIndex), (_, _) {
+    ref.listen(feedControllerProvider.select((s) => s.currentIndex), (_, index) {
       _showBackTopBar = false;
+      // 翻过几张就已经会用了。
+      if (index >= 3 && ref.read(studyGuideWantedProvider) && !ref.read(settingsProvider).studyGuideSeen) {
+        unawaited(ref.read(settingsProvider.notifier).finishStudyGuide());
+      }
+    });
+    ref.listen(feedControllerProvider.select((s) => s.progress), (_, progress) {
+      final session = ref.read(sessionProvider);
+      if (progress == null || progress.lastReviewAt != null) return;
+      if (session?.serverInfo.supportsReviewPortions == true) ref.read(studyGuideWantedProvider.notifier).want();
     });
     final controller = ref.read(feedControllerProvider.notifier);
     final settings = ref.watch(settingsProvider);
@@ -595,6 +607,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         today: today,
         onPractise: active && online ? controller.practise : null,
         onStudy: active && online ? () => controller.selectDeck(state.selectedDeckId) : null,
+        perDay: settings.reviewsPerDay,
+        onMore: active && online && settings.reviewsPerDay != null
+            ? () {
+                ref.read(extraReviewsProvider.notifier).add(settings.reviewsPerDay!);
+                controller.retry();
+              }
+            : null,
       );
     }
 
@@ -602,7 +621,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final progress = state.progress;
     final studied =
         state.source == FeedSource.practice ||
-        (progress != null && (progress.practice > 0 || progress.nextDueAt != null));
+        (progress != null && (progress.practice > 0 || progress.later > 0 || progress.nextDueAt != null));
     final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
 
     Widget buildStudyContent({
@@ -959,6 +978,26 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             );
             // 静音时没有可继续的声音。
             final canResumeSound = current is MixedLearningItem && state.lifecycle is FeedPaused && !settings.muted;
+            // 页内还没学的几张也算在内，和标题栏的剩余张数一致。
+            var waiting = (reviews: state.progress?.due ?? 0, fresh: state.progress?.fresh ?? 0);
+            for (final entry in state.entries.skip(state.currentIndex - state.baseOffset)) {
+              if (entry is! MixedLearningItem) continue;
+              final fresh = entry.learning.reason == FeedReason.new_;
+              waiting = (reviews: waiting.reviews + (fresh ? 0 : 1), fresh: waiting.fresh + (fresh ? 1 : 0));
+            }
+            final tip =
+                online &&
+                    state.source == FeedSource.study &&
+                    state.entries.isNotEmpty &&
+                    session?.serverInfo.supportsReviewPortions == true
+                ? chooseStudyTip(
+                    waiting: waiting,
+                    lastReviewAt: state.progress?.lastReviewAt,
+                    settings: settings,
+                    guideWanted: ref.watch(studyGuideWantedProvider),
+                    now: ref.read(clockProvider).nowUtc(),
+                  )
+                : null;
             final feedbackWidgets = <Widget>[
               if (state.demoMode) Text(strings.demoModeBadge),
               if (canResumeSound && !state.audioInterrupted)
@@ -992,6 +1031,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     ),
                   ],
                 ),
+              if (tip != null) StudyTipNotice(tip: tip, waiting: waiting, hold: _holdStudy, onPace: controller.retry),
               if (debugAvailable && settings.showDebugHud) const _DebugHudOverlay(),
             ];
             final notices = Column(
