@@ -87,7 +87,10 @@ class CardEditorPageState extends State<CardEditorPage> {
   /// 对调的卡片存好后关闭；存失败时保留，下次保存再试。
   bool _twoWay = false;
   late final TextEditingController _front, _frontBody, _back, _backBody, _sources, _attribution, _rights;
-  late List<Object> _saved;
+  late List<Object?> _saved;
+
+  /// 换回来的旧版本；里面的图片、代码等不在输入框里，也算没保存的修改。
+  LearnCard? _restored;
   String? _resolving;
 
   /// 没能发出的报告留在这里，再次打开时还在。
@@ -122,7 +125,7 @@ class CardEditorPageState extends State<CardEditorPage> {
 
   List<TextEditingController> get _fields => [_front, _frontBody, _back, _backBody, _sources, _attribution, _rights];
 
-  List<Object> get _values => [for (final field in _fields) field.text, _study];
+  List<Object?> get _values => [for (final field in _fields) field.text, _study, _restored];
 
   /// 有没保存的改动；返回前询问。
   bool get dirty {
@@ -308,6 +311,7 @@ class CardEditorPageState extends State<CardEditorPage> {
     if (earlier == null || !mounted) return;
     setState(() {
       _editor.restore(earlier);
+      _restored = earlier;
       _sync();
     });
     _toast(stringsOf(context).contentRestored);

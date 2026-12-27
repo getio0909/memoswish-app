@@ -9,6 +9,7 @@ import 'package:memoswish/data/storage/deck_files.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/repositories/content_repository.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
+import 'package:memoswish/presentation/content/card_editor.dart';
 import 'package:memoswish/presentation/content/content_providers.dart';
 import 'package:memoswish/presentation/content/content_screen.dart';
 import 'package:memoswish/presentation/content/deck_sheet.dart';
@@ -83,10 +84,13 @@ class _Decks implements ContentRepository {
     return card;
   }
 
+  /// 以前的版本；默认只有文字不同。
+  LearnCard earlier = _card('card-1', 'animals', 'older front', 'older back', revision: 0);
+
   @override
   Future<List<CardRevision>> revisions(String id, {int before = 4294967296}) async => [
     CardRevision(revision: 1, card: _card(id, 'animals', 'animal 1', 'back 1')),
-    CardRevision(revision: 0, card: _card(id, 'animals', 'older front', 'older back', revision: 0)),
+    CardRevision(revision: 0, card: earlier),
   ];
 
   @override
@@ -276,6 +280,24 @@ void main() {
     expect((draft.front.title, draft.back.title, draft.expectedRevision), ('older front', 'older back', 1));
   });
 
+  testWidgets('an earlier version that differs outside the text boxes counts as an unsaved change', (tester) async {
+    final repository = _Decks();
+    final old = _card('card-1', 'animals', 'animal 1', 'back 1', revision: 0).toJson();
+    repository.earlier = LearnCard.fromJson({
+      ...old,
+      'back': {...(old['back']! as Map<String, dynamic>), 'subtitle': 'noun'},
+    });
+    await _open(tester, repository);
+    await _tap(tester, find.text('animal 1'));
+    final editor = tester.state<CardEditorPageState>(find.byType(CardEditorPage));
+    expect(editor.dirty, isFalse);
+    await _menu(tester, 'card-menu', 'card-history');
+    await _tap(tester, find.byKey(const ValueKey(('use-version', 0))));
+    expect(editor.dirty, isTrue);
+    await _tap(tester, find.byKey(const ValueKey('card-save')));
+    expect(repository.saves.single.card.back.subtitle, 'noun');
+  });
+
   testWidgets('a deck is saved as a spreadsheet, and a deck too big for one file says so', (tester) async {
     final repository = _Decks()
       ..exportError = const ApiException(
@@ -293,6 +315,21 @@ void main() {
     expect(utf8.decode(bytes), startsWith('Front,Back\r\nanimal 0,back 0\r\n'));
     await _menu(tester, 'deck-menu', 'export-deck');
     expect(find.text(s.contentExportTooBig), findsOneWidget);
+  });
+
+  test('a title stays in the spreadsheet unless the text repeats it', () {
+    final card = LearnCard.fromJson({
+      ..._card('c', 'd', '', '').toJson(),
+      'front': const CardFace(
+        title: 'app',
+        blocks: [TextBlock(text: 'apple pie')],
+      ).toJson(),
+      'back': const CardFace(
+        title: 'one',
+        blocks: [TextBlock(text: 'one\ntwo')],
+      ).toJson(),
+    });
+    expect(cardsCsv([card], front: 'F', back: 'B'), '\uFEFFF,B\r\n"app\napple pie","one\ntwo"\r\n');
   });
 
   test('a spreadsheet file reads back as the same cards', () {

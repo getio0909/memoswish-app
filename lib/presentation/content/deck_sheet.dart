@@ -23,9 +23,11 @@ String _plainFace(CardFace face) {
       if (block is! UnknownContentBlock)
         if (contentBlockSource(block).trim() case final text when text.isNotEmpty) text,
   ];
-  // 过长或多行的文字存在正文里，标题只是它的开头。
-  final title = face.title.endsWith('…') ? face.title.substring(0, face.title.length - 1) : face.title;
-  final repeated = texts.isNotEmpty && title.isNotEmpty && texts.first.startsWith(title);
+  // 过长或多行的文字存在正文里，标题是它的第一行，太长时只取开头。
+  final title = face.title, first = texts.firstOrNull?.split('\n').first;
+  final repeated =
+      first != null &&
+      (first.trim() == title.trim() || title.endsWith('…') && first.startsWith(title.substring(0, title.length - 1)));
   return [
     if (face.title.isNotEmpty && !repeated) face.title,
     if (face.subtitle?.isNotEmpty ?? false) face.subtitle!,
