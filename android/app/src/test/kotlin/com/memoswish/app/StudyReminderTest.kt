@@ -73,6 +73,16 @@ class StudyReminderTest {
     }
 
     @Test
+    fun studyingPastMidnightStillCountsForTheDayBefore() {
+        reminder.set(20 * 60, "Memoswish", "Time to study")
+        time = at(1, 0, 11)
+        reminder.studied()
+        time = at(20, 0, 11)
+        reminder.fire()
+        assertEquals(1, notifications.allNotifications.size)
+    }
+
+    @Test
     fun turningItOffRemovesTheAlarm() {
         reminder.set(20 * 60, "Memoswish", "Time to study")
         reminder.clear()

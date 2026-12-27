@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// 界面文案 noWorkspaces
   ///
   /// In zh, this message translates to:
-  /// **'这个账号已经没有可以学习的工作区。可以删除账号后用同一个邮箱重新注册，也可以退出后换一个账号。'**
+  /// **'这个账号已经没有可以学习的工作区。可以删除账号，再用同一个邮箱注册一个新的空账号，也可以退出后换一个账号。'**
   String get noWorkspaces;
 
   /// 界面文案 logoutEverywhere
@@ -3869,7 +3869,7 @@ abstract class AppLocalizations {
   /// Explains the daily new-card limit.
   ///
   /// In zh, this message translates to:
-  /// **'只限制没学过的卡片。每天零点重新计算。'**
+  /// **'只限制没学过的卡片。每天凌晨 4 点重新计算。'**
   String get dailyNewHelp;
 
   /// Choice that removes the daily new-card limit.
@@ -4943,7 +4943,7 @@ abstract class AppLocalizations {
   /// Confirmation text before deleting an account
   ///
   /// In zh, this message translates to:
-  /// **'你的账号、学习进度，以及只有你在用的卡片会从这台服务器删除，且无法恢复。想保留的话，请先备份。'**
+  /// **'你的账号会从这台服务器删除，所有工作区里的学习进度和只有你在用的卡片也一起删除，且无法恢复。用同一个邮箱重新注册，得到的是新的空账号。\n\n想保留卡片和进度，请先备份。'**
   String get closeAccountWarning;
 
   /// Extra line in the account deletion confirmation
@@ -5501,7 +5501,7 @@ abstract class AppLocalizations {
   /// 界面文案 emptyAccountWarning
   ///
   /// In zh, this message translates to:
-  /// **'你的登录信息会从这台服务器删除，之后可以用同一个邮箱重新注册。'**
+  /// **'你的登录信息会从这台服务器删除。之后可以用同一个邮箱重新注册，得到的是新的空账号。'**
   String get emptyAccountWarning;
 
   /// 界面文案 unlinkError
@@ -5701,6 +5701,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'这个 Anki 文件里没有能在这里显示的卡片。'**
   String get ankiNoCards;
+
+  /// Which deck a pasted or imported list goes into
+  ///
+  /// In zh, this message translates to:
+  /// **'加到'**
+  String get contentListTarget;
+
+  /// Deck menu entry
+  ///
+  /// In zh, this message translates to:
+  /// **'添加一份清单'**
+  String get contentAddList;
+
+  /// Result of adding a list to a deck
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =0{没有新的卡片。} other{添加了 {count} 张卡片。}}'**
+  String contentListAdded(int count);
+
+  /// Cards skipped because the deck has them
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{有 {count} 张卡组里已经有了。}}'**
+  String contentListSkipped(int count);
+
+  /// Wrong file for adding to an existing deck
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择 .csv、.tsv 或 .txt 文件。Anki 和 .json 文件会导入成新卡组。'**
+  String get contentListOnly;
+
+  /// Hint under the file button
+  ///
+  /// In zh, this message translates to:
+  /// **'CSV、TSV 或文本，最大 4 MB'**
+  String get contentListFileHint;
+
+  /// Search field in a deck
+  ///
+  /// In zh, this message translates to:
+  /// **'在这个卡组里查找'**
+  String get contentDeckSearch;
+
+  /// Card menu entry
+  ///
+  /// In zh, this message translates to:
+  /// **'移到另一个卡组'**
+  String get contentMove;
+
+  /// Shown after moving a card
+  ///
+  /// In zh, this message translates to:
+  /// **'已移到「{deck}」'**
+  String contentMoved(String deck);
+
+  /// No target for moving a card
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有别的卡组。'**
+  String get contentMoveNone;
+
+  /// Deck menu entry
+  ///
+  /// In zh, this message translates to:
+  /// **'存成表格'**
+  String get contentExportSheet;
+
+  /// Hint for the spreadsheet export
+  ///
+  /// In zh, this message translates to:
+  /// **'CSV 文件，可以用 Excel 打开'**
+  String get contentExportSheetHint;
+
+  /// Button on an earlier version of a card
+  ///
+  /// In zh, this message translates to:
+  /// **'用这个版本'**
+  String get contentRestore;
+
+  /// Shown after choosing an earlier version
+  ///
+  /// In zh, this message translates to:
+  /// **'已填入以前的内容，保存后生效。'**
+  String get contentRestored;
+
+  /// Reader menu entry
+  ///
+  /// In zh, this message translates to:
+  /// **'打开所在的卡组'**
+  String get contentOpenDeck;
+
+  /// Delete account dialog with several workspaces
+  ///
+  /// In zh, this message translates to:
+  /// **'每份备份只包含当前打开的工作区，请逐个备份。'**
+  String get closeAccountEach;
+
+  /// Delete account dialog button
+  ///
+  /// In zh, this message translates to:
+  /// **'先去备份'**
+  String get closeAccountBackup;
+
+  /// Deck file export refused because of its size
+  ///
+  /// In zh, this message translates to:
+  /// **'这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。'**
+  String get contentExportTooBig;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

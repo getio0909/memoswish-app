@@ -65,6 +65,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   bool _started = false;
   bool _openingLive = false;
   bool _onlineStarted = false;
+
+  /// 正在修改内容，回来由 [_openContent] 决定学哪个卡组。
+  bool _contentOpen = false;
   bool _studyStale = false;
   bool _acting = false;
   bool _showBackTopBar = false;
@@ -264,11 +267,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     if (studyListChanged) refreshStudyList();
   }
 
-  Future<void> _openContent({LearnCard? card}) async {
+  /// 离开时选了卡组就去学它，返回 true；修改内容期间学习页停下，回来重新取卡。
+  Future<bool> _openContent({LearnCard? card, String? deckId}) async {
     final session = ref.read(sessionProvider);
+    _contentOpen = true;
     ref.read(feedControllerProvider.notifier).stop();
-    final selectedDeck = await Navigator.of(context)
-        .push<String>(motionPageRoute<String>(context, builder: (_) => ContentScreen(initialCard: card)));
+    final selectedDeck = await Navigator.of(context).push<String>(
+      motionPageRoute<String>(
+        context,
+        builder: (_) => ContentScreen(initialCard: card, initialDeckId: deckId),
+      ),
+    );
     if (mounted && identical(ref.read(sessionProvider), session)) {
       final controller = ref.read(feedControllerProvider.notifier);
       if (selectedDeck != null) _selectDestination(MainDestination.study);
@@ -280,7 +289,19 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         controller.start();
       }
     }
+    _contentOpen = false;
+    return selectedDeck != null;
   }
+
+  bool _needsRestart(ModalRoute<Object?>? route) =>
+      _onlineStarted &&
+      !_contentOpen &&
+      !_openingLive &&
+      (route?.isCurrent ?? true) &&
+      ref.read(sessionProvider) != null &&
+      ref.read(studyAccessProvider) == StudyAccess.confirmed &&
+      ref.read(feedControllerProvider).lifecycle is FeedIdle &&
+      !ref.read(feedControllerProvider.notifier).stopped;
 
   @override
   Widget build(BuildContext context) {
@@ -398,6 +419,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final current = state.entries.elementAtOrNull(state.currentIndex - state.baseOffset);
     final studySelected = _destination == MainDestination.study;
     final studyRoute = ModalRoute.of(context);
+    // 恢复备份、从社区打开自己的卡组等都会改动内容并清空学习页，回到这里时重新取卡。
+    if (_needsRestart(studyRoute)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _needsRestart(studyRoute)) ref.read(feedControllerProvider.notifier).start();
+      });
+    }
     final origin = visible && studySelected && current is MixedLearningItem
         ? cardCommunityOrigin(current.learning.card)
         : null;
@@ -1155,7 +1182,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       onLibrary: !online
           ? null
           : () => Navigator.of(context).push(
-              motionPageRoute<void>(context, builder: (_) => LibraryScreen(onReaderOpened: controller.openReader)),
+              motionPageRoute<void>(
+                context,
+                builder: (_) => LibraryScreen(onReaderOpened: controller.openReader, onOpenContent: _openContent),
+              ),
             ),
       onContent: !online ? null : _openContent,
       onPublish: online && ref.watch(communityAccountProvider) && {'owner', 'admin'}.contains(session?.user?.role)

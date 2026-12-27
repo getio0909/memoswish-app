@@ -32,7 +32,14 @@ class CardEditorController {
         ? original.blocks
         : [if (text.isNotEmpty) TextBlock(text: text, lang: (original?.blocks.firstOrNull as TextBlock?)?.lang)],
   );
-  Future<LearnCard?> save({required bool publish, String? reportId, ContentProvenance? provenance}) async {
+
+  /// [deckId] 不为空时同时移到那个卡组；卡片标识不变，学习进度也跟着走。
+  Future<LearnCard?> save({
+    required bool publish,
+    String? reportId,
+    ContentProvenance? provenance,
+    String? moveTo,
+  }) async {
     if (busy || retired) return null;
     busy = true;
     error = null;
@@ -43,7 +50,7 @@ class CardEditorController {
           card: CardDraft(
             id: c?.id,
             expectedRevision: c?.revision,
-            deckId: c?.deckId ?? deckId,
+            deckId: moveTo ?? c?.deckId ?? deckId,
             template: c?.template,
             language: c?.language,
             front: _face(c?.front, frontTitle, frontText),
@@ -130,6 +137,14 @@ class CardEditorController {
     } finally {
       busy = false;
     }
+  }
+
+  /// 换成以前的内容，仍以当前版本为基线，保存后才生效。
+  void restore(LearnCard earlier) {
+    final base = source;
+    if (base == null || retired) return;
+    source = LearnCard.fromJson({...base.toJson(), 'front': earlier.front.toJson(), 'back': earlier.back.toJson()});
+    _load(source);
   }
 
   void reload() {

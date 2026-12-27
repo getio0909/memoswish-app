@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +20,7 @@ import '../layout/section_card.dart';
 import '../layout/setting_row.dart';
 import '../providers.dart';
 import 'access_screen.dart';
+import 'backup_screen.dart';
 import 'password_screen.dart';
 
 /// 账户操作失败时要说明的原因。
@@ -187,7 +190,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         message: (s) => switch (command) {
           'close' => [
             s.closeAccountWarning,
-            if (exclusive.length > 1) s.closeAccountWorkspaces(exclusive.length),
+            if (exclusive.length > 1) '${s.closeAccountWorkspaces(exclusive.length)} ${s.closeAccountEach}',
           ].join('\n\n'),
           'delete' => s.deleteWorkspaceWarning,
           _ => s.leaveWorkspaceWarning,
@@ -198,6 +201,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           _ => s.leaveWorkspace,
         },
         actionKey: const ValueKey('lifecycle-confirm'),
+        instead: command == 'close' && session.serverInfo.supportsStudyProgress
+            ? (label: (s) => s.closeAccountBackup, open: () => unawaited(openPage(context, const BackupScreen())))
+            : null,
       );
       if (mounted) setState(() => _confirming = false);
       if (!confirmed || !mounted || !identical(ref.read(sessionProvider), session)) return;

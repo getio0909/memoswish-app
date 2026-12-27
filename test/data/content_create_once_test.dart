@@ -39,7 +39,7 @@ class _LossyApi extends MemoswishApi {
   }
 
   @override
-  Future<List<LearnCard>> contentCards(String id, {int offset = 0}) async =>
+  Future<List<LearnCard>> contentCards(String id, {int offset = 0, String query = ''}) async =>
       saved.where((card) => card.deckId == id).skip(offset).take(50).toList();
 
   @override

@@ -23,13 +23,19 @@ import '../layout/setting_row.dart';
 import '../providers.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key, this.onReaderOpened});
+  const LibraryScreen({super.key, this.onReaderOpened, this.onOpenContent});
   final VoidCallback Function()? onReaderOpened;
+
+  /// 修改卡片或打开卡组；从那里去学习时返回 true。
+  final Future<bool> Function({LearnCard? card, String? deckId})? onOpenContent;
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
 enum _Tab { all, saved, history }
+
+/// 看完全文以后接着做什么。
+enum _ReaderNext { edit, deck }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _search = TextEditingController();
@@ -174,11 +180,87 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return null;
   }
 
-  void _read(LibraryEntry entry) {
+  bool get _canOpenContent {
+    final session = ref.read(sessionProvider);
+    return session != null && session.mode != ConnectionMode.demo && (session.serverInfo.contentLifecycle ?? false);
+  }
+
+  /// 先看全文；从那里可以接着修改卡片或打开它的卡组。
+  Future<void> _read(LearnCard card) async {
+    final openContent = widget.onOpenContent;
     final closeReader = widget.onReaderOpened?.call();
-    Navigator.of(context)
-        .push(motionPageRoute<void>(context, builder: (_) => ReaderScreen(card: entry.card)))
-        .whenComplete(() => closeReader?.call());
+    final _ReaderNext? next;
+    try {
+      next = await Navigator.of(context).push(
+        motionPageRoute<_ReaderNext>(
+          context,
+          builder: (reader) => ReaderScreen(
+            card: card,
+            actions: [
+              if (openContent != null && _canOpenContent) ...[
+                IconButton(
+                  key: const ValueKey('reader-edit'),
+                  tooltip: stringsOf(reader).contentEditCard,
+                  onPressed: () => Navigator.pop(reader, _ReaderNext.edit),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  key: const ValueKey('reader-deck'),
+                  tooltip: stringsOf(reader).contentOpenDeck,
+                  onPressed: () => Navigator.pop(reader, _ReaderNext.deck),
+                  icon: const Icon(Icons.style_outlined),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    } finally {
+      closeReader?.call();
+    }
+    if (next == null || openContent == null || !mounted || _retired) return;
+    final studying = await (next == _ReaderNext.edit ? openContent(card: card) : openContent(deckId: card.deckId));
+    if (!mounted || _retired) return;
+    if (studying) return Navigator.of(context).popUntil((route) => route.isFirst);
+    await (next == _ReaderNext.deck ? _load() : _refresh(card.id));
+  }
+
+  /// 改过一张卡片后只换掉它，已经翻开的清单留在原处。
+  Future<void> _refresh(String cardId) async {
+    final generation = _generation;
+    try {
+      final latest = (await ref.read(libraryRepositoryProvider).library(LibraryQuery(cardId: cardId)))
+          .items
+          .firstOrNull;
+      if (!mounted || _retired || generation != _generation) return;
+      setState(() {
+        _cards = [
+          for (final entry in _cards)
+            if (entry.card.id != cardId) entry else ?latest,
+        ];
+      });
+    } catch (_) {
+      // 读不到时保留原来的显示，下次进入再读取。
+    }
+  }
+
+  /// 复习记录只有标题，打开前先读取卡片。
+  Future<void> _readFromHistory(String cardId) async {
+    if (_busy) return;
+    final generation = ++_generation;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    LearnCard? card;
+    try {
+      card = (await ref.read(libraryRepositoryProvider).library(LibraryQuery(cardId: cardId))).items.firstOrNull?.card;
+    } catch (error) {
+      if (mounted && !_retired && generation == _generation) setState(() => _error = error);
+    } finally {
+      if (mounted && !_retired && generation == _generation) setState(() => _busy = false);
+    }
+    if (card != null && mounted && !_retired && generation == _generation) await _read(card);
   }
 
   @override
@@ -246,7 +328,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ]),
                   hintLines: 2,
                   trailing: _saveButton(s, entry, (favorites[entry.card.id] ?? entry.favorite).starred),
-                  onTap: () => _read(entry),
+                  onTap: () => _read(entry.card),
                 ),
             ],
           ),
@@ -262,6 +344,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     if (item.archived && item.cardTitle != null) s.archivedCard,
                     ?_controlText(item.control),
                   ]),
+                  onTap: item.archived ? null : () => _readFromHistory(item.cardId),
                 ),
             ],
           ),

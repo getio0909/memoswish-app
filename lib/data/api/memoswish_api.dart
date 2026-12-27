@@ -640,10 +640,15 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     return LearnCard.fromJson(asJsonMap(await _get('/v1/cards/${Uri.encodeComponent(cardId)}')));
   }
 
-  Future<List<LearnCard>> contentCards(String id, {int offset = 0}) async =>
-      asJsonList(await _get('/v1/decks/${Uri.encodeComponent(id)}/cards', query: {'offset': offset, 'limit': 50}))
-          .map((e) => LearnCard.fromJson(asJsonMap(e)))
-          .toList();
+  Future<List<LearnCard>> contentCards(String id, {int offset = 0, String query = ''}) async => asJsonList(
+    await _get(
+      '/v1/decks/${Uri.encodeComponent(id)}/cards',
+      query: {'offset': offset, 'limit': 50, if (query.isNotEmpty) 'query': query},
+    ),
+  ).map((e) => LearnCard.fromJson(asJsonMap(e))).toList();
+  Future<DeckCardsAdded> addDeckCards(String id, DeckCardsAdd input) async => DeckCardsAdded.fromJson(
+    asJsonMap(await _post('/v1/content/decks/${Uri.encodeComponent(id)}/cards', input.toJson())),
+  );
   Future<LearnCard> saveContentCard(CardSave command) async =>
       LearnCard.fromJson(asJsonMap(await _post('/v1/content/cards', command.toJson())));
   Future<LearnCard> publishContentCard(String id, PublicationCommand command) async => LearnCard.fromJson(

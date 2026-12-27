@@ -513,7 +513,7 @@
   "@workspaceTitle": {
     "description": "界面文案 workspaceTitle"
   },
-  "noWorkspaces": "This account has no workspace left to study in. Delete the account to start again with the same email, or sign out and use another one.",
+  "noWorkspaces": "This account has no workspace left to study in. Delete the account and sign up again with the same email to start with a new, empty one, or sign out and use another one.",
   "@noWorkspaces": {
     "description": "界面文案 noWorkspaces"
   },
@@ -2902,7 +2902,7 @@
   "@dailyNewTitle": {
     "description": "Heading of the daily new-card limit."
   },
-  "dailyNewHelp": "Only limits cards you haven’t seen. Starts again at midnight.",
+  "dailyNewHelp": "Only limits cards you haven’t seen. A new day starts at 4 AM.",
   "@dailyNewHelp": {
     "description": "Explains the daily new-card limit."
   },
@@ -3812,7 +3812,7 @@
   "@closeAccountTitle": {
     "description": "Confirmation title"
   },
-  "closeAccountWarning": "Your account, your progress and the cards only you use are deleted from this server. This can’t be undone. Save a backup first if you want to keep them.",
+  "closeAccountWarning": "Your account is deleted from this server, with your progress and the cards only you use in every workspace. This can’t be undone. Signing up again with the same email starts a new, empty account.\n\nTo keep your cards and progress, save a backup first.",
   "@closeAccountWarning": {
     "description": "Confirmation text before deleting an account"
   },
@@ -4204,7 +4204,7 @@
   "@communityTurnedOff": {
     "description": "社区页在本人关闭社区后的说明"
   },
-  "emptyAccountWarning": "Your sign-in is deleted from this server. You can then sign up again with the same email.",
+  "emptyAccountWarning": "Your sign-in is deleted from this server. You can sign up again with the same email, but that starts a new, empty account.",
   "@emptyAccountWarning": {
     "description": "界面文案 emptyAccountWarning"
   },
@@ -4403,5 +4403,92 @@
   "ankiNoCards": "There are no cards in this Anki file that can be shown here.",
   "@ankiNoCards": {
     "description": "Nothing in the Anki file could be imported."
+  },
+  "contentListTarget": "Add to",
+  "@contentListTarget": {
+    "description": "Which deck a pasted or imported list goes into"
+  },
+  "contentAddList": "Add a list of cards",
+  "@contentAddList": {
+    "description": "Deck menu entry"
+  },
+  "contentListAdded": "{count, plural, =0{No new cards.} one{1 card added.} other{{count} cards added.}}",
+  "@contentListAdded": {
+    "description": "Result of adding a list to a deck",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentListSkipped": "{count, plural, one{1 was already in the deck.} other{{count} were already in the deck.}}",
+  "@contentListSkipped": {
+    "description": "Cards skipped because the deck has them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentListOnly": "Choose a .csv, .tsv or .txt file. Anki and .json files are imported as a new deck.",
+  "@contentListOnly": {
+    "description": "Wrong file for adding to an existing deck"
+  },
+  "contentListFileHint": "CSV, TSV or text, up to 4 MB",
+  "@contentListFileHint": {
+    "description": "Hint under the file button"
+  },
+  "contentDeckSearch": "Search this deck",
+  "@contentDeckSearch": {
+    "description": "Search field in a deck"
+  },
+  "contentMove": "Move to another deck",
+  "@contentMove": {
+    "description": "Card menu entry"
+  },
+  "contentMoved": "Moved to {deck}",
+  "@contentMoved": {
+    "description": "Shown after moving a card",
+    "placeholders": {
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "contentMoveNone": "You have no other deck yet.",
+  "@contentMoveNone": {
+    "description": "No target for moving a card"
+  },
+  "contentExportSheet": "Save as a spreadsheet",
+  "@contentExportSheet": {
+    "description": "Deck menu entry"
+  },
+  "contentExportSheetHint": "A CSV file for Excel or Google Sheets",
+  "@contentExportSheetHint": {
+    "description": "Hint for the spreadsheet export"
+  },
+  "contentRestore": "Use this version",
+  "@contentRestore": {
+    "description": "Button on an earlier version of a card"
+  },
+  "contentRestored": "Earlier version filled in. Save to keep it.",
+  "@contentRestored": {
+    "description": "Shown after choosing an earlier version"
+  },
+  "contentOpenDeck": "Open its deck",
+  "@contentOpenDeck": {
+    "description": "Reader menu entry"
+  },
+  "closeAccountEach": "A backup holds only the workspace you have open, so make one for each.",
+  "@closeAccountEach": {
+    "description": "Delete account dialog with several workspaces"
+  },
+  "closeAccountBackup": "Back up first",
+  "@closeAccountBackup": {
+    "description": "Delete account dialog button"
+  },
+  "contentExportTooBig": "This deck is too big for one deck file, which holds up to 500 cards and 8 MB of pictures and sound. Save it as a spreadsheet, or use Back up or move in Settings.",
+  "@contentExportTooBig": {
+    "description": "Deck file export refused because of its size"
   }
 }

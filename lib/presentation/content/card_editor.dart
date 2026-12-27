@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
 import '../layout/app_sheet.dart';
 import '../layout/confirm.dart';
+import '../layout/deck_labels.dart';
 import '../layout/form_page.dart';
 import '../layout/labeled_field.dart';
 import '../layout/notice.dart';
@@ -30,6 +31,7 @@ String contentErrorText(AppLocalizations s, Object error) => switch (error) {
   ApiException(:final message) when message.contains('Anki file has more cards') => s.ankiTooMany,
   ApiException(:final message) when message.contains('Anki file comes from a newer') => s.ankiTooNew,
   ApiException(:final message) when message.contains('Anki file has no cards') => s.ankiNoCards,
+  ApiException(statusCode: 501, :final message) when message.contains('portable') => s.contentExportTooBig,
   ApiException(statusCode: 400 || 403 || 422) => s.contentError,
   NetworkException() || ApiException(isUnauthorized: true) => localizedError(s, error),
   FormatException() || ProtocolException() => s.contentFormatError,
@@ -45,6 +47,7 @@ class CardEditorPage extends StatefulWidget {
     this.initial,
     this.onBack,
     this.onDeleted,
+    this.onMoved,
     this.onSaved,
     this.onDone,
   });
@@ -59,6 +62,9 @@ class CardEditorPage extends StatefulWidget {
 
   /// 删除成功后由所在工作区移除卡片并返回卡组清单。
   final ValueChanged<LearnCard>? onDeleted;
+
+  /// 移到另一个卡组以后，由所在工作区从清单里去掉。
+  final void Function(LearnCard card, Deck target)? onMoved;
 
   /// 每张保存成功的卡片，含双向学习时对调出的第二张。
   final ValueChanged<LearnCard>? onSaved;
@@ -152,7 +158,29 @@ class CardEditorPageState extends State<CardEditorPage> {
   void _toast(String message) =>
       ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(message)), tone: MessageTone.success);
 
-  Future<void> _save({bool another = false}) async {
+  /// 另存进别的卡组，当前写的内容一起保存。
+  Future<void> _move(LearnCard card) async {
+    List<Deck>? decks;
+    await _run(() async => decks = await widget.repository.decks());
+    if (decks == null || !mounted) return;
+    final s = stringsOf(context);
+    final others = [
+      for (final deck in decks!)
+        if (deck.id != card.deckId) deck,
+    ];
+    if (others.isEmpty) return _toast(s.contentMoveNone);
+    final chosen = await showChoiceSheet<Deck>(
+      context,
+      title: s.contentMove,
+      selected: null,
+      options: [
+        for (final deck in others) SheetOption(deck, shortDeckTitle(context, deck.title), icon: Icons.style_outlined),
+      ],
+    );
+    if (chosen != null && mounted) await _save(moveTo: chosen.value);
+  }
+
+  Future<void> _save({bool another = false, Deck? moveTo}) async {
     if (!_editor.rich && _front.text.trim().isEmpty && _frontBody.text.trim().isEmpty) {
       setState(() => _missing = true);
       _frontFocus.requestFocus();
@@ -168,6 +196,7 @@ class CardEditorPageState extends State<CardEditorPage> {
       final result = await _editor.save(
         publish: _study,
         reportId: _resolving,
+        moveTo: moveTo?.id,
         provenance: ContentProvenance(
           method: old?.method ?? (_editor.source == null ? 'manual' : 'unknown'),
           sources: _sourceLines,
@@ -190,6 +219,10 @@ class CardEditorPageState extends State<CardEditorPage> {
       _missing = false;
       _sync();
       _saved = _values;
+      if (moveTo != null) {
+        widget.onMoved?.call(result, moveTo);
+        return;
+      }
       widget.onSaved?.call(result);
       if (_twoWay) {
         final reverse = await _editor.saveReverse(publish: _study);
@@ -265,14 +298,20 @@ class CardEditorPageState extends State<CardEditorPage> {
     if (report != null && mounted) setState(() => _resolving = report);
   }
 
-  void _openHistory(LearnCard card) => unawaited(
-    Navigator.of(context, rootNavigator: true).push<void>(
-      motionPageRoute<void>(
+  Future<void> _openHistory(LearnCard card) async {
+    final earlier = await Navigator.of(context, rootNavigator: true).push<LearnCard>(
+      motionPageRoute<LearnCard>(
         context,
         builder: (_) => CardHistoryPage(repository: widget.repository, card: card),
       ),
-    ),
-  );
+    );
+    if (earlier == null || !mounted) return;
+    setState(() {
+      _editor.restore(earlier);
+      _sync();
+    });
+    _toast(stringsOf(context).contentRestored);
+  }
 
   void _more(LearnCard card) {
     final s = stringsOf(context);
@@ -281,6 +320,13 @@ class CardEditorPageState extends State<CardEditorPage> {
         context,
         title: s.cardMoreActions,
         actions: [
+          if (widget.canEdit && widget.onMoved != null)
+            SheetAction(
+              s.contentMove,
+              () => _move(card),
+              key: const ValueKey('move-card'),
+              icon: Icons.drive_file_move_outlined,
+            ),
           SheetAction(
             s.contentReport,
             () => _report(card),
@@ -750,7 +796,19 @@ class _CardHistoryPageState extends _PagedState<CardHistoryPage, CardRevision> {
           SectionCard(
             title: s.communityVersion(revision.revision),
             padding: const EdgeInsets.all(16),
-            children: [SelectableText(_faceLines(revision.card).join('\n'))],
+            children: [
+              SelectableText(_faceLines(revision.card).join('\n')),
+              if (revision.revision != widget.card.revision)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton(
+                    key: ValueKey(('use-version', revision.revision)),
+                    style: ReadingLayout.compactButtonStyle,
+                    onPressed: () => Navigator.pop(context, revision.card),
+                    child: Text(s.contentRestore),
+                  ),
+                ),
+            ],
           ),
       ],
     );

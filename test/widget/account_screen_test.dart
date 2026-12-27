@@ -7,6 +7,7 @@ import 'package:memoswish/core/errors.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/engine/auth/account_actions.dart';
 import 'package:memoswish/presentation/account/account_screen.dart';
+import 'package:memoswish/presentation/account/backup_screen.dart';
 import 'package:memoswish/presentation/connect/connect_controller.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
@@ -39,6 +40,7 @@ void main() {
         'opaque_sessions': false,
         'protocol_version': lifecycle ? '2.10.0' : '2.5.0',
         if (lifecycle) 'mode': 'multi_tenant',
+        if (lifecycle) 'features': ['study-progress-v1'],
       }),
       accessToken: 'app-jwt',
       user: AuthResponse.fromJson(loadFixture('auth-response.json')).user,
@@ -185,6 +187,20 @@ void main() {
     await tester.tap(retry);
     await settleUntil(tester, () => leave.evaluate().isNotEmpty);
     expect(retry, findsNothing);
+  });
+  testWidgets('deleting the account says what is lost and offers a backup first', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = FakeLifecycleAccount();
+    await setup(tester, screen: const AccountScreen(), repo: repo, lifecycle: true);
+    await tester.tap(find.byKey(const ValueKey('close-account')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(testZh.closeAccountWarning), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-instead')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackupScreen), findsOneWidget);
+    expect(repo.commands, isEmpty);
   });
   testWidgets('modern account screen confirms a named workspace and never uses legacy erase', (tester) async {
     final repo = FakeLifecycleAccount();

@@ -2,6 +2,7 @@
 library;
 
 import 'entities/card.dart';
+import 'entities/content_lifecycle.dart';
 import 'entities/imports.dart';
 
 /// 与服务端单次导入上限一致；更长的清单分成几个卡组依次导入。
@@ -288,6 +289,11 @@ PortableDeckPack wordListPack(
     media: const [],
   );
 }
+
+/// 加进已有卡组时的卡片，与新建卡组时排版相同。
+List<NewCard> wordListCards(List<WordListEntry> entries) => [
+  for (final entry in entries) NewCard(front: _face(entry.front), back: _face(entry.back)),
+];
 
 /// 单行短文本作标题；多行或过长时首行截为标题，正文保留全文。
 CardFace _face(String text) {

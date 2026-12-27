@@ -73,8 +73,10 @@ internal class StudyReminder(
         return time.timeInMillis
     }
 
+    /** 学习日从凌晨 4 点开始，与服务端一致：零点以后还在学，不算学过了第二天。 */
     private fun day(time: Long): Int = Calendar.getInstance().run {
         timeInMillis = time
+        add(Calendar.HOUR_OF_DAY, -4)
         get(Calendar.YEAR) * 1000 + get(Calendar.DAY_OF_YEAR)
     }
 

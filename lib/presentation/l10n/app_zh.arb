@@ -513,7 +513,7 @@
   "@workspaceTitle": {
     "description": "界面文案 workspaceTitle"
   },
-  "noWorkspaces": "这个账号已经没有可以学习的工作区。可以删除账号后用同一个邮箱重新注册，也可以退出后换一个账号。",
+  "noWorkspaces": "这个账号已经没有可以学习的工作区。可以删除账号，再用同一个邮箱注册一个新的空账号，也可以退出后换一个账号。",
   "@noWorkspaces": {
     "description": "界面文案 noWorkspaces"
   },
@@ -2902,7 +2902,7 @@
   "@dailyNewTitle": {
     "description": "Heading of the daily new-card limit."
   },
-  "dailyNewHelp": "只限制没学过的卡片。每天零点重新计算。",
+  "dailyNewHelp": "只限制没学过的卡片。每天凌晨 4 点重新计算。",
   "@dailyNewHelp": {
     "description": "Explains the daily new-card limit."
   },
@@ -3812,7 +3812,7 @@
   "@closeAccountTitle": {
     "description": "Confirmation title"
   },
-  "closeAccountWarning": "你的账号、学习进度，以及只有你在用的卡片会从这台服务器删除，且无法恢复。想保留的话，请先备份。",
+  "closeAccountWarning": "你的账号会从这台服务器删除，所有工作区里的学习进度和只有你在用的卡片也一起删除，且无法恢复。用同一个邮箱重新注册，得到的是新的空账号。\n\n想保留卡片和进度，请先备份。",
   "@closeAccountWarning": {
     "description": "Confirmation text before deleting an account"
   },
@@ -4204,7 +4204,7 @@
   "@communityTurnedOff": {
     "description": "社区页在本人关闭社区后的说明"
   },
-  "emptyAccountWarning": "你的登录信息会从这台服务器删除，之后可以用同一个邮箱重新注册。",
+  "emptyAccountWarning": "你的登录信息会从这台服务器删除。之后可以用同一个邮箱重新注册，得到的是新的空账号。",
   "@emptyAccountWarning": {
     "description": "界面文案 emptyAccountWarning"
   },
@@ -4403,5 +4403,92 @@
   "ankiNoCards": "这个 Anki 文件里没有能在这里显示的卡片。",
   "@ankiNoCards": {
     "description": "Nothing in the Anki file could be imported."
+  },
+  "contentListTarget": "加到",
+  "@contentListTarget": {
+    "description": "Which deck a pasted or imported list goes into"
+  },
+  "contentAddList": "添加一份清单",
+  "@contentAddList": {
+    "description": "Deck menu entry"
+  },
+  "contentListAdded": "{count, plural, =0{没有新的卡片。} other{添加了 {count} 张卡片。}}",
+  "@contentListAdded": {
+    "description": "Result of adding a list to a deck",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentListSkipped": "{count, plural, other{有 {count} 张卡组里已经有了。}}",
+  "@contentListSkipped": {
+    "description": "Cards skipped because the deck has them",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentListOnly": "请选择 .csv、.tsv 或 .txt 文件。Anki 和 .json 文件会导入成新卡组。",
+  "@contentListOnly": {
+    "description": "Wrong file for adding to an existing deck"
+  },
+  "contentListFileHint": "CSV、TSV 或文本，最大 4 MB",
+  "@contentListFileHint": {
+    "description": "Hint under the file button"
+  },
+  "contentDeckSearch": "在这个卡组里查找",
+  "@contentDeckSearch": {
+    "description": "Search field in a deck"
+  },
+  "contentMove": "移到另一个卡组",
+  "@contentMove": {
+    "description": "Card menu entry"
+  },
+  "contentMoved": "已移到「{deck}」",
+  "@contentMoved": {
+    "description": "Shown after moving a card",
+    "placeholders": {
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "contentMoveNone": "还没有别的卡组。",
+  "@contentMoveNone": {
+    "description": "No target for moving a card"
+  },
+  "contentExportSheet": "存成表格",
+  "@contentExportSheet": {
+    "description": "Deck menu entry"
+  },
+  "contentExportSheetHint": "CSV 文件，可以用 Excel 打开",
+  "@contentExportSheetHint": {
+    "description": "Hint for the spreadsheet export"
+  },
+  "contentRestore": "用这个版本",
+  "@contentRestore": {
+    "description": "Button on an earlier version of a card"
+  },
+  "contentRestored": "已填入以前的内容，保存后生效。",
+  "@contentRestored": {
+    "description": "Shown after choosing an earlier version"
+  },
+  "contentOpenDeck": "打开所在的卡组",
+  "@contentOpenDeck": {
+    "description": "Reader menu entry"
+  },
+  "closeAccountEach": "每份备份只包含当前打开的工作区，请逐个备份。",
+  "@closeAccountEach": {
+    "description": "Delete account dialog with several workspaces"
+  },
+  "closeAccountBackup": "先去备份",
+  "@closeAccountBackup": {
+    "description": "Delete account dialog button"
+  },
+  "contentExportTooBig": "这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。",
+  "@contentExportTooBig": {
+    "description": "Deck file export refused because of its size"
   }
 }

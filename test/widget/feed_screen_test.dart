@@ -410,6 +410,46 @@ void main() {
     expect(testError(err), '配额已达上限，请在设置中查看套餐用量或升级');
   });
 
+  testWidgets('feed screen: content changed on another page is fetched again on return', (tester) async {
+    final clock = FakeClock();
+    final page = FeedPage.fromJson({...loadFixture('feed-page.json'), 'progress': null});
+    final feedRepo = FakeFeedRepository(List.filled(6, page));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(appearancePrefs),
+          appearanceStoreProvider.overrideWithValue(testAppearanceStore(appearancePrefs)),
+          sessionStoreProvider.overrideWithValue(MemorySessionStore(session: session)),
+          clockProvider.overrideWithValue(clock),
+          schedulerProvider.overrideWithValue(ManualScheduler(clock)),
+          feedRepositoryProvider.overrideWithValue(feedRepo),
+          feedbackRepositoryProvider.overrideWithValue(FakeFeedbackRepository()),
+          feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
+          assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
+          offlineStudyProvider.overrideWithValue(null),
+          audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+          studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
+          audioSessionProvider.overrideWithValue(SilentAudioSession()),
+        ],
+        child: const MaterialApp(home: FeedScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('serendipity'), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(find.byType(FeedScreen)));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    // 恢复备份等操作会换掉本机的学习快照，学习页随之清空。
+    container.invalidate(feedControllerProvider);
+    await tester.pumpAndSettle();
+    expect(container.read(feedControllerProvider).lifecycle, isA<FeedIdle>());
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(container.read(feedControllerProvider).lifecycle, isNot(isA<FeedIdle>()));
+    expect(find.text('serendipity'), findsOneWidget);
+  });
+
   testWidgets('feed screen: Alt paging enters and leaves the end card before reload', (tester) async {
     final clock = FakeClock();
     final scheduler = ManualScheduler(clock);

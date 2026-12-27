@@ -145,8 +145,8 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   @override
   Future<void> deleteDeck(Deck deck) => _run(() => api.deleteDeck(deck.id), mutation: true);
   @override
-  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async {
-    final cards = await _run(() => api.contentCards(deckId, offset: offset));
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0, String query = ''}) async {
+    final cards = await _run(() => api.contentCards(deckId, offset: offset, query: query));
     _seen.addAll(cards.map((card) => card.id));
     return cards;
   }
@@ -184,7 +184,23 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   Future<ApkgImportResult> importApkg(ContentApkgImport input) =>
       _run(() => api.importContentApkg(input), mutation: true);
   @override
+  Future<DeckCardsAdded> addCards(String deckId, DeckCardsAdd input) =>
+      _run(() => api.addDeckCards(deckId, input), mutation: true);
+  @override
   Future<PortableDeckPack> exportPortable(String deckId) => _run(() => api.exportPortableDeck(deckId));
+  @override
+  Future<List<LearnCard>> allCards(String deckId) async {
+    final content = await _run(() => api.exportDeckForBackup(deckId, media: false));
+    final cards = asJsonList(content['cards']).map((card) => LearnCard.fromJson(asJsonMap(card))).toList();
+    // 服务端一次最多给出 5,000 张，其余逐页补上。
+    while (cards.length >= 5000) {
+      final page = await _run(() => api.contentCards(deckId, offset: cards.length));
+      if (page.isEmpty) break;
+      cards.addAll(page);
+    }
+    return cards;
+  }
+
   @override
   Future<List<ContentReport>> reports(String id, {int offset = 0}) =>
       _run(() => api.contentReports(id, offset: offset));

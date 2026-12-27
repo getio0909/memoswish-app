@@ -15,9 +15,12 @@ import 'widgets/command_examples.dart';
 
 /// 使用当前卡片快照离线阅读，不请求解析或下载远程内嵌图片。
 class ReaderScreen extends ConsumerStatefulWidget {
-  const ReaderScreen({super.key, required this.card, this.studySession});
+  const ReaderScreen({super.key, required this.card, this.studySession, this.actions = const []});
   final LearnCard card;
   final Session? studySession;
+
+  /// 从资料库打开时，可以接着修改这张卡片或打开它的卡组。
+  final List<Widget> actions;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -57,6 +60,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
     final s = stringsOf(context);
     final card = widget.card;
+    final title = widget.actions.isEmpty ? s.readFullContent : s.contentCard;
     final scheme = Theme.of(context).colorScheme;
     final command = commandTitle(card);
     final examples = !_plain && shellExamples(card.back).isNotEmpty;
@@ -69,8 +73,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
     final theme = Theme.of(context).textTheme;
     final switchWidth = ReadingLayout.textWidth(context, s.plainSource, theme.bodyLarge!) + 112;
-    final titleWidth = ReadingLayout.textWidth(context, s.readFullContent, theme.titleLarge!);
-    final inBar = titleWidth + switchWidth + 96 <= MediaQuery.sizeOf(context).width;
+    final titleWidth = ReadingLayout.textWidth(context, title, theme.titleLarge!);
+    final inBar = titleWidth + switchWidth + 96 + widget.actions.length * 48 <= MediaQuery.sizeOf(context).width;
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(bottom: ReadingLayout.gap),
       child: Semantics(
@@ -82,10 +86,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return Scaffold(
       appBar: inBar
           ? AppBar(
-              title: Text(s.readFullContent),
-              actions: [SizedBox(width: switchWidth, child: toggle)],
+              title: Text(title),
+              actions: [
+                SizedBox(width: switchWidth, child: toggle),
+                ...widget.actions,
+              ],
             )
-          : ReadingLayout.appBar(context, title: s.readFullContent),
+          : ReadingLayout.appBar(context, title: title, actions: widget.actions),
       body: SelectionArea(
         child: Align(
           alignment: Alignment.topCenter,

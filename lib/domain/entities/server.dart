@@ -106,6 +106,10 @@ class ServerInfo {
   bool get supportsReviewPortions =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 43;
 
+  /// 往已有卡组里添加清单，以及在卡组内查找，从协议 2.44 起提供。
+  bool get supportsDeckLists =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 44;
+
   /// 社区更新差异与加入预检从协议 2.29 起提供。
   bool get supportsCommunityForkPreviews =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 29;

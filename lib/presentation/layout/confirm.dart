@@ -5,7 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
 
 /// 只有不能轻易挽回的操作才先确认。按钮写明会做什么，焦点先落在取消上。
-/// 文字用函数给出，对话框打开时切换语言也会跟着变。
+/// 文字用函数给出，对话框打开时切换语言也会跟着变。[instead] 是更稳妥的另一步，点了就放弃当前操作。
 Future<bool> confirmAction(
   BuildContext context, {
   required String Function(AppLocalizations s) title,
@@ -15,6 +15,7 @@ Future<bool> confirmAction(
   bool danger = true,
   Key? actionKey,
   Key? cancelKey,
+  ({String Function(AppLocalizations s) label, VoidCallback open})? instead,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -25,7 +26,24 @@ Future<bool> confirmAction(
         return AlertDialog(
           scrollable: true,
           title: Text(title(s)),
-          content: Text(message(s)),
+          content: instead == null
+              ? Text(message(s))
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
+                  children: [
+                    Text(message(s)),
+                    OutlinedButton(
+                      key: const ValueKey('confirm-instead'),
+                      onPressed: () {
+                        Navigator.pop(dialog, false);
+                        instead.open();
+                      },
+                      child: Text(instead.label(s)),
+                    ),
+                  ],
+                ),
           actions: [
             TextButton(
               key: cancelKey,

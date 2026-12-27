@@ -32,12 +32,14 @@ import '../layout/form_page.dart';
 import '../layout/labeled_field.dart';
 import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
+import '../layout/search_field.dart';
 import '../layout/section_card.dart';
 import '../layout/setting_row.dart';
 import '../layout/status_badge.dart';
 import '../providers.dart';
 import 'card_editor.dart';
 import 'content_providers.dart';
+import 'deck_sheet.dart';
 import 'language_field.dart';
 
 class ContentScreen extends ConsumerStatefulWidget {
@@ -130,6 +132,9 @@ class _Workspace extends StatefulWidget {
   State<_Workspace> createState() => _WorkspaceState();
 }
 
+/// 超过这么多张时才显示卡组里的查找框。
+const _findFrom = 10;
+
 /// 服务端每部分导入的卡片数。
 const _ankiPartCards = 500;
 
@@ -173,6 +178,9 @@ class _WorkspaceState extends State<_Workspace> {
   late _Step _step = widget.initialCard == null ? _Step.home : _Step.card;
   final GlobalKey _titleKey = GlobalKey();
   final FocusNode _titleFocus = FocusNode();
+
+  /// 整个卡组超过 [_findFrom] 张，找到的再少也不收起查找框。
+  bool _manyCards = false;
   bool busy = false, cardsHaveMore = false, _loaded = false, _justImported = false, _missing = false;
   Object? _error;
   int offset = 0, _generation = 0, _visit = 0;
@@ -180,7 +188,12 @@ class _WorkspaceState extends State<_Workspace> {
       description = TextEditingController(),
       language = TextEditingController(),
       packText = TextEditingController(),
-      listText = TextEditingController();
+      listText = TextEditingController(),
+      find = TextEditingController();
+  Timer? _finding;
+
+  /// 清单加进哪个卡组；为空时新建一个。
+  Deck? listTarget;
   final Map<String, String> installKeys = {};
   String? importKey, importIdentity;
   List<PortableDeckPack> listPacks = const [];
@@ -205,8 +218,9 @@ class _WorkspaceState extends State<_Workspace> {
   @override
   void dispose() {
     _generation++;
+    _finding?.cancel();
     _titleFocus.dispose();
-    for (final field in [title, description, language, packText, listText]) {
+    for (final field in [title, description, language, packText, listText, find]) {
       field.dispose();
     }
     super.dispose();
@@ -217,6 +231,7 @@ class _WorkspaceState extends State<_Workspace> {
     _Step.home => const [_Step.home],
     _Step.card when deck == null => const [_Step.card],
     _Step.card || _Step.editDeck => [_Step.home, _Step.deck, _step],
+    _Step.paste when deck != null => const [_Step.home, _Step.deck, _Step.paste],
     _ => [_Step.home, _step],
   };
 
@@ -306,7 +321,9 @@ class _WorkspaceState extends State<_Workspace> {
     deck = value;
     cards = [];
     offset = 0;
-    cardsHaveMore = false;
+    cardsHaveMore = _manyCards = false;
+    _finding?.cancel();
+    find.clear();
     _justImported = imported;
     if (!imported) _ankiImport = null;
     _go(_Step.deck);
@@ -320,14 +337,23 @@ class _WorkspaceState extends State<_Workspace> {
 
   /// 首页替换清单；后续页追加到已读卡片之后，与报告和历史清单的分页一致。
   Future<void> _readCards(int start) async {
-    final target = deck!;
-    final result = await widget.repository.cards(target.id, offset: start);
-    if (!mounted || deck?.id != target.id) return;
+    final target = deck!, query = find.text.trim();
+    final result = await widget.repository.cards(target.id, offset: start, query: query);
+    if (!mounted || deck?.id != target.id || query != find.text.trim()) return;
     setState(() {
       cards = start == 0 ? result : [...cards, ...result.where((card) => !cards.any((seen) => seen.id == card.id))];
       offset = start;
       cardsHaveMore = result.length == 50;
+      if (query.isEmpty) _manyCards = cardsHaveMore || cards.length > _findFrom;
       _justImported = false;
+    });
+  }
+
+  /// 边写边找；停下来再读取，正在路上的结果作废。
+  void _findChanged(String _) {
+    _finding?.cancel();
+    _finding = Timer(const Duration(milliseconds: 300), () {
+      if (mounted && deck != null) unawaited(_run(() => _readCards(0), replace: true));
     });
   }
 
@@ -335,6 +361,12 @@ class _WorkspaceState extends State<_Workspace> {
       ScaffoldMessenger.of(context).showMotionSnackBar(SnackBar(content: Text(message)), tone: MessageTone.success);
 
   void _deleted(LearnCard card) {
+    _gone(card);
+    _toast(stringsOf(context).contentCardDeleted);
+  }
+
+  /// 删除或移走的卡片不再留在清单里。
+  void _gone(LearnCard card) {
     final loaded = cards.any((item) => item.id == card.id);
     cards = cards.where((item) => item.id != card.id).toList();
     // 服务端之后的卡片前移一位，下一页的起点随之后退，不跳过首张未读卡片。
@@ -343,7 +375,13 @@ class _WorkspaceState extends State<_Workspace> {
     // 从学习里直接打开的卡片没有已读卡组，删除后回到卡组列表。
     _go(deck == null ? _Step.home : _Step.deck);
     if (deck == null) unawaited(_load());
-    _toast(stringsOf(context).contentCardDeleted);
+  }
+
+  void _moved(LearnCard card, Deck target) {
+    _toast(stringsOf(context).contentMoved(shortDeckTitle(context, target.title)));
+    // 从学习或资料库直接打开的，移走后回到原处。
+    if (deck == null) return Navigator.of(context).pop();
+    _gone(card);
   }
 
   /// 保存过的卡片立即出现在清单里；新卡片排在最前。
@@ -403,6 +441,7 @@ class _WorkspaceState extends State<_Workspace> {
   List<WordListEntry> get _listEntries => twoWay ? twoWayEntries(wordList.entries) : wordList.entries;
 
   void _clearList() {
+    fileNotice = null;
     listText.clear();
     listFile = null;
     wordList = (entries: const [], skipped: 0);
@@ -436,6 +475,28 @@ class _WorkspaceState extends State<_Workspace> {
     return first!;
   }
 
+  /// 分批加进已有卡组；组内已有的由服务端跳过，中途断开后重试不会重复。
+  Future<void> _addList(Deck target, bool publish) async {
+    final cards = wordListCards(_listEntries);
+    var added = 0, skipped = 0;
+    late Deck latest;
+    for (var start = 0; start < cards.length; start += DeckCardsAdd.limit) {
+      final result = await widget.repository.addCards(
+        target.id,
+        DeckCardsAdd(cards: cards.skip(start).take(DeckCardsAdd.limit).toList(), publish: publish),
+      );
+      added += result.added;
+      skipped += result.skipped;
+      latest = result.deck;
+    }
+    if (!mounted) return;
+    final s = stringsOf(context);
+    _toast([s.contentListAdded(added), if (skipped > 0) s.contentListSkipped(skipped)].join(' '));
+    _clearList();
+    _showDeck(latest);
+    await _readCards(0);
+  }
+
   /// 选中文件取代粘贴文本；本机拒绝的文件只显示原因，不发起请求。
   Future<void> _pickFile() async {
     final s = stringsOf(context);
@@ -450,6 +511,7 @@ class _WorkspaceState extends State<_Workspace> {
           setState(() => fileNotice = s.contentFileEncoding);
           return;
         }
+        if (_step != _Step.paste) listTarget = null;
         _newDeckFields();
         _clearList();
         setState(() {
@@ -459,6 +521,10 @@ class _WorkspaceState extends State<_Workspace> {
           fileNotice = null;
           _step = _Step.paste;
         });
+        return;
+      }
+      if (_step == _Step.paste) {
+        setState(() => fileNotice = s.contentListOnly);
         return;
       }
       final tooNew = file.isApkg && file.isModernAnki && !_supportsParts;
@@ -480,6 +546,14 @@ class _WorkspaceState extends State<_Workspace> {
     final current = deck!;
     final pack = await widget.repository.exportPortable(current.id);
     final delivered = await widget.files.share(deckExportFileName(current.title), encodeDeckExport(pack.toJson()));
+    if (delivered && mounted) _toast(stringsOf(context).contentExported);
+  });
+
+  /// 正面和背面各一列的表格，图片和声音不在里面。
+  Future<void> _exportSheet() => _run(() async {
+    final current = deck!, s = stringsOf(context);
+    final csv = cardsCsv(await widget.repository.allCards(current.id), front: s.contentFront, back: s.contentBack);
+    final delivered = await widget.files.share(deckExportFileName(current.title, extension: 'csv'), utf8.encode(csv));
     if (delivered && mounted) _toast(stringsOf(context).contentExported);
   });
 
@@ -640,6 +714,7 @@ class _WorkspaceState extends State<_Workspace> {
     if (!mounted || chosen == null) return;
     switch (chosen.value!) {
       case _Step.create || _Step.paste:
+        listTarget = null;
         _newDeckFields();
         _clearList();
       case _Step.starter:
@@ -662,6 +737,18 @@ class _WorkspaceState extends State<_Workspace> {
         context,
         title: shortDeckTitle(context, current.title),
         actions: [
+          if (widget.canEdit && widget.session.serverInfo.supportsDeckLists)
+            SheetAction(
+              s.contentAddList,
+              () {
+                listTarget = current;
+                _newDeckFields();
+                _clearList();
+                _go(_Step.paste);
+              },
+              key: const ValueKey('deck-add-list'),
+              icon: Icons.playlist_add,
+            ),
           if (widget.canEdit)
             SheetAction(
               s.contentEditDeck,
@@ -680,6 +767,13 @@ class _WorkspaceState extends State<_Workspace> {
               icon: Icons.public,
             ),
           SheetAction(s.contentExportFile, _exportFile, key: const ValueKey('export-deck'), icon: Icons.ios_share),
+          SheetAction(
+            s.contentExportSheet,
+            _exportSheet,
+            key: const ValueKey('export-sheet'),
+            icon: Icons.table_chart_outlined,
+            hint: s.contentExportSheetHint,
+          ),
           if (widget.canEdit && widget.session.serverInfo.supportsStudyInsights)
             SheetAction(
               s.contentDeleteDeck,
@@ -737,6 +831,7 @@ class _WorkspaceState extends State<_Workspace> {
       canEdit: widget.canEdit,
       onBack: _leave,
       onDeleted: _deleted,
+      onMoved: _moved,
       onSaved: _saved,
       onDone: _cardDone,
     ),
@@ -791,8 +886,10 @@ class _WorkspaceState extends State<_Workspace> {
     final current = deck!;
     final here = _step == _Step.deck;
     final failed = here && _error != null && cards.isEmpty;
+    final searching = find.text.trim().isNotEmpty;
+    final canFind = widget.session.serverInfo.supportsDeckLists && (searching || _manyCards);
     // 读取途中先按清单里的张数判断，避免按钮来回变。
-    final hasCards = cards.isNotEmpty || ((busy || failed) && current.cardCount > 0);
+    final hasCards = cards.isNotEmpty || searching || ((busy || failed) && current.cardCount > 0);
     final study = FilledButton(
       key: const ValueKey('deck-study'),
       onPressed: () => Navigator.of(context).pop(current.id),
@@ -843,6 +940,13 @@ class _WorkspaceState extends State<_Workspace> {
           ),
         if (_ankiImport?.message(s) case final message?)
           Notice(key: const ValueKey('anki-import'), message: message, tone: NoticeTone.success),
+        if (canFind)
+          SearchField(
+            key: const ValueKey('deck-search'),
+            controller: find,
+            label: s.contentDeckSearch,
+            onChanged: _findChanged,
+          ),
         if (cards.isNotEmpty)
           SectionCard.rows(
             title: s.contentCards,
@@ -856,6 +960,8 @@ class _WorkspaceState extends State<_Workspace> {
                   value: item.published ? null : s.contentDraft,
                   onTap: () {
                     if (busy) return;
+                    // 回到清单时不再弹出键盘。
+                    FocusScope.of(context).unfocus();
                     selected = item;
                     _go(_Step.card);
                   },
@@ -864,7 +970,7 @@ class _WorkspaceState extends State<_Workspace> {
           )
         else if (!busy && !failed)
           Text(
-            s.contentDeckEmpty,
+            searching ? s.libraryNoMatch : s.contentDeckEmpty,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
@@ -1078,15 +1184,38 @@ class _WorkspaceState extends State<_Workspace> {
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return _importForm(
       s,
-      title: listFile == null ? s.contentPaste : s.contentImport,
+      title: listTarget != null
+          ? s.contentAddList
+          : listFile == null
+          ? s.contentPaste
+          : s.contentImport,
       action: ready
           ? (publish) async {
+              if (listTarget case final target?) return _addList(target, publish);
               final result = await _importList(publish);
               if (mounted) await _showImported(result);
             }
           : null,
-      needsTitle: title.text.trim().isEmpty,
+      needsTitle: listTarget == null && title.text.trim().isEmpty,
       children: [
+        if (widget.session.serverInfo.supportsDeckLists && decks.isNotEmpty)
+          SectionCard.rows(
+            children: [
+              SettingChoice<String>(
+                key: const ValueKey('list-target'),
+                title: s.contentListTarget,
+                value: listTarget?.id ?? '',
+                options: [
+                  SheetOption('', s.contentCreate, icon: Icons.add),
+                  for (final item in decks)
+                    SheetOption(item.id, shortDeckTitle(context, item.title), icon: Icons.style_outlined),
+                ],
+                onChanged: busy
+                    ? null
+                    : (id) => setState(() => listTarget = decks.where((item) => item.id == id).firstOrNull),
+              ),
+            ],
+          ),
         if (listFile case final file?)
           _fileRow(s, 'list-file', file, () => setState(_clearList))
         else ...[
@@ -1102,6 +1231,19 @@ class _WorkspaceState extends State<_Workspace> {
               decoration: InputDecoration(hintText: s.contentPasteExample),
             ),
           ),
+          if (fileNotice case final message?) Notice(message: message, tone: NoticeTone.error),
+          if (listText.text.trim().isEmpty)
+            SectionCard.rows(
+              children: [
+                SettingRow(
+                  key: const ValueKey('list-choose-file'),
+                  icon: Icons.upload_file,
+                  title: s.contentChooseFile,
+                  hint: s.contentListFileHint,
+                  onTap: busy ? null : _pickFile,
+                ),
+              ],
+            ),
         ],
         Semantics(
           liveRegion: true,
@@ -1111,7 +1253,7 @@ class _WorkspaceState extends State<_Workspace> {
               if (wordList.skipped > 0) s.contentPasteSkipped(wordList.skipped),
               if (count > limit)
                 s.contentPasteTooMany(limit)
-              else if (count > wordListMaxCards)
+              else if (listTarget == null && count > wordListMaxCards)
                 s.contentPasteSplit((count / wordListMaxCards).ceil(), wordListMaxCards),
             ].join(' '),
             style: variant,
@@ -1125,11 +1267,13 @@ class _WorkspaceState extends State<_Workspace> {
                 SettingRow(title: entry.front, hint: entry.back, hintLines: 1),
             ],
           ),
-        KeyedSubtree(
-          key: _titleKey,
-          child: _titleField(s, focus: _titleFocus),
-        ),
-        LanguageField(controller: language),
+        if (listTarget == null) ...[
+          KeyedSubtree(
+            key: _titleKey,
+            child: _titleField(s, focus: _titleFocus),
+          ),
+          LanguageField(controller: language),
+        ],
         SectionCard.rows(
           children: [
             SettingSwitch(

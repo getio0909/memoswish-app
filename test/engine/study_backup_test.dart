@@ -140,7 +140,7 @@ class _Server implements StudyBackupRepository {
   }
 
   @override
-  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async =>
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0, String query = ''}) async =>
       (held[deckId] ?? const <JsonMap>[]).skip(offset).take(50).map(LearnCard.fromJson).toList();
 
   @override
