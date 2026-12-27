@@ -864,6 +864,9 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  /// 学习页正被别的页面盖住，不出声也不计时。
+  bool get covered => _readers > 0;
+
   /// 阅读器绑定资源所有者，普通刷新保留阻塞，关闭回调只释放一次。
   void Function() openReader() {
     if (_disposed) return () {};

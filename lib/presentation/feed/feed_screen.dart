@@ -286,11 +286,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         unawaited(controller.loadDecks());
         controller.selectDeck(selectedDeck);
       } else {
-        controller.start();
+        _startStudy();
       }
     }
     _contentOpen = false;
     return selectedDeck != null;
+  }
+
+  /// 内容改动会换掉整个学习页，停在别的标签时重新压住它，不在背后朗读。
+  void _startStudy() {
+    final controller = ref.read(feedControllerProvider.notifier);
+    if (_destination != MainDestination.study && !controller.covered) _resumeStudy = controller.openReader();
+    controller.start();
   }
 
   bool _needsRestart(ModalRoute<Object?>? route) =>
@@ -422,7 +429,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     // 恢复备份、从社区打开自己的卡组等都会改动内容并清空学习页，回到这里时重新取卡。
     if (_needsRestart(studyRoute)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _needsRestart(studyRoute)) ref.read(feedControllerProvider.notifier).start();
+        if (mounted && _needsRestart(studyRoute)) _startStudy();
       });
     }
     final origin = visible && studySelected && current is MixedLearningItem
