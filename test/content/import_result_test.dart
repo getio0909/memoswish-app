@@ -427,6 +427,17 @@ void main() {
     );
   });
 
+  testWidgets('a very long file name leaves room for the part number', (tester) async {
+    final repository = _ImportRepository();
+    repository.apkgResult = ApkgImportResult(deck: repository.imported, imported: 500, total: 600);
+    final files = _Files()..picks.add(DeckFile('${'词' * 230}.apkg', Uint8List.fromList([1, 2, 3])));
+    final strings = await _openContent(tester, repository, files);
+    await _add(tester, strings.contentImport);
+    await _tap(tester, strings.contentChooseFile);
+    await _tap(tester, strings.contentImportPublish);
+    expect(repository.apkgRequests.map((request) => request.apkg.title), ['词' * 200, '${'词' * 196} (2)']);
+  });
+
   testWidgets('parts without a usable card are passed over', (tester) async {
     const empty = ApiException(
       statusCode: 400,

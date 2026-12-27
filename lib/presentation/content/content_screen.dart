@@ -519,6 +519,12 @@ class _WorkspaceState extends State<_Workspace> {
 
   bool get _supportsParts => widget.session.serverInfo.supportsReviewPortions;
 
+  /// 名称最长 200 个字符，要给序号留出位置。
+  static String _partTitle(String title, int part) {
+    final suffix = part == 1 ? '' : ' ($part)';
+    return '${String.fromCharCodes(title.runes.take(200 - suffix.length)).trimRight()}$suffix';
+  }
+
   /// 大文件按服务端的上限分几次导入，每部分是一个卡组；重试时已导入的部分不会重复。
   Future<Deck> _importApkg(String apkg, {String? title, String? language, required bool publish}) async {
     Deck? first;
@@ -532,7 +538,7 @@ class _WorkspaceState extends State<_Workspace> {
             ContentApkgImport(
               apkg: ApkgImportRequest(
                 apkgBase64: apkg,
-                title: part == 0 || title == null ? title : '$title (${part + 1})',
+                title: title == null ? null : _partTitle(title, part + 1),
                 language: language,
                 requestId: part == 0 ? importKey! : '$importKey-$part',
                 part: _supportsParts ? part : null,
