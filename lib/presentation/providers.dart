@@ -409,7 +409,9 @@ final reviewLimitProvider = Provider.autoDispose<int?>((ref) {
   final daily = ref.watch(settingsProvider.select((settings) => settings.reviewsPerDay));
   if (daily == null || ref.watch(sessionProvider)?.serverInfo.supportsReviewPortions != true) return null;
   ref.watch(extraReviewsProvider);
-  return (daily + ref.read(extraReviewsProvider.notifier).today).clamp(1, 1000);
+  final wanted = daily + ref.read(extraReviewsProvider.notifier).today;
+  // 名额最多 1000 张；还要继续时不再限制，否则「再学」取不到卡片。
+  return wanted > 1000 ? null : wanted;
 });
 
 /// 信息流仓储。

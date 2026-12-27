@@ -26,11 +26,23 @@ FeedPage _page(int count, StudyProgress progress) {
   );
 }
 
+/// 保存设置要等一会儿，期间界面已经按新设置重建。
+class _SlowStore extends MemorySessionStore {
+  _SlowStore({super.session});
+
+  @override
+  Future<void> saveSettings(AppSettings settings) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await super.saveSettings(settings);
+  }
+}
+
 Future<(ProviderContainer, FakeFeedRepository)> _open(
   WidgetTester tester,
   List<FeedPage> pages, {
   AppSettings settings = const AppSettings(),
   String protocol = '2.43.0',
+  bool slowSettings = false,
 }) async {
   final clock = FakeClock();
   SharedPreferences.setMockInitialValues({});
@@ -42,8 +54,8 @@ Future<(ProviderContainer, FakeFeedRepository)> _open(
     baseUrl: 'https://learn.example',
     serverInfo: ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': protocol}),
   );
-  final store = MemorySessionStore(session: session);
-  await store.saveSettings(settings);
+  final store = slowSettings ? _SlowStore(session: session) : MemorySessionStore(session: session);
+  await tester.runAsync(() => store.saveSettings(settings));
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -184,5 +196,32 @@ void main() {
     expect(container.read(settingsProvider).reviewsPerDay, isNull);
     expect(container.read(reviewLimitProvider), isNull);
     expect(_starts(feed), 1);
+  });
+
+  testWidgets('the chosen pace applies even when saving it takes a while', (tester) async {
+    final waiting = StudyProgress(due: 295, fresh: 0, practice: 0, lastReviewAt: _lastWeek);
+    final (container, feed) = await _open(tester, [
+      _page(5, waiting),
+      _page(0, waiting),
+      _page(5, StudyProgress(due: 25, fresh: 0, practice: 0, later: 270, lastReviewAt: _lastWeek)),
+    ], slowSettings: true);
+    await tester.tap(find.byKey(const ValueKey('review-pace-choose')).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 a day'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(container.read(reviewLimitProvider), 30);
+    expect(_starts(feed), 2);
+  });
+
+  testWidgets('asking for more than the server can cap lifts the cap', (tester) async {
+    final (container, _) = await _open(tester, [
+      _page(5, StudyProgress(due: 295, fresh: 0, practice: 0, lastReviewAt: _lastWeek)),
+    ], settings: const AppSettings(reviewsPerDay: 200));
+    final extra = container.read(extraReviewsProvider.notifier)..add(800);
+    expect(container.read(reviewLimitProvider), 1000);
+    extra.add(200);
+    expect(container.read(reviewLimitProvider), isNull);
   });
 }

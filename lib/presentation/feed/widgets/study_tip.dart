@@ -80,6 +80,8 @@ class _StudyTipNoticeState extends ConsumerState<StudyTipNotice> {
   Future<void> _chooseReviews() => widget.hold(() async {
     final s = stringsOf(context);
     final due = widget.waiting.reviews;
+    // 设置一改，这条提示就会移走，所以先取好之后要用的东西。
+    final onPace = widget.onPace;
     final choice = await showChoiceSheet<int?>(
       context,
       title: s.reviewPaceQuestion,
@@ -93,13 +95,15 @@ class _StudyTipNoticeState extends ConsumerState<StudyTipNotice> {
     );
     if (choice == null || !mounted) return;
     await _settings.setReviewsPerDay(choice.value);
-    if (choice.value != null && mounted) widget.onPace();
+    if (choice.value != null) onPace();
   });
 
   Future<void> _chooseNew() => widget.hold(() async {
     final s = stringsOf(context);
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(apiProvider);
+    final settings = _settings;
+    final onPace = widget.onPace;
     final choice = await showChoiceSheet<int?>(
       context,
       title: s.newPaceQuestion,
@@ -135,9 +139,8 @@ class _StudyTipNoticeState extends ConsumerState<StudyTipNotice> {
         return;
       }
     }
-    if (!mounted) return;
-    await _settings.skipNewPace();
-    if (changed && mounted) widget.onPace();
+    await settings.skipNewPace();
+    if (changed) onPace();
   });
 
   @override

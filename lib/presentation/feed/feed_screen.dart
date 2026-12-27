@@ -1031,7 +1031,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     ),
                   ],
                 ),
-              if (tip != null) StudyTipNotice(tip: tip, waiting: waiting, hold: _holdStudy, onPace: controller.retry),
+              if (tip != null)
+                StudyTipNotice(
+                  tip: tip,
+                  waiting: waiting,
+                  hold: _holdStudy,
+                  onPace: () {
+                    if (mounted) controller.retry();
+                  },
+                ),
               if (debugAvailable && settings.showDebugHud) const _DebugHudOverlay(),
             ];
             final notices = Column(
