@@ -202,6 +202,21 @@ void main() {
     expect(find.byType(BackupScreen), findsOneWidget);
     expect(repo.commands, isEmpty);
   });
+  for (final (own, shared) in [(1, 0), (0, 1), (1, 1), (2, 0), (2, 1)]) {
+    testWidgets('deleting the account with $own own and $shared shared workspaces says what a backup covers', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await setup(tester, screen: const AccountScreen(), repo: _ManyWorkspaces(own, shared), lifecycle: true);
+      await tester.tap(find.byKey(const ValueKey('close-account')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(testZh.closeAccountWarning), findsOneWidget);
+      expect(find.textContaining(testZh.closeAccountEach), own + shared > 1 ? findsOneWidget : findsNothing);
+      expect(find.textContaining(testZh.closeAccountWorkspaces(2)), own > 1 ? findsOneWidget : findsNothing);
+    });
+  }
   testWidgets('modern account screen confirms a named workspace and never uses legacy erase', (tester) async {
     final repo = FakeLifecycleAccount();
     await setup(tester, screen: const AccountScreen(), repo: repo, lifecycle: true);
@@ -223,6 +238,23 @@ void main() {
 }
 
 /// 工作区里还有别人时，服务器拒绝唯一的所有者删除账号。
+class _ManyWorkspaces extends FakeLifecycleAccount {
+  _ManyWorkspaces(this.own, this.shared);
+  final int own, shared;
+
+  @override
+  Future<PersonalAccountExport> exportPersonal() async {
+    final json = loadFixture('personal-account-export.json');
+    final workspace = (json['workspaces']! as List).first as Map<String, Object?>;
+    return PersonalAccountExport.fromJson({
+      ...json,
+      'workspaces': [
+        for (var i = 0; i < own + shared; i++) {...workspace, 'tenant_id': 'workspace-$i', 'exclusive': i < own},
+      ],
+    });
+  }
+}
+
 class _SharedAccount extends FakeLifecycleAccount {
   @override
   Future<PersonalAccountExport> exportPersonal() async {

@@ -190,7 +190,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         message: (s) => switch (command) {
           'close' => [
             s.closeAccountWarning,
-            if (exclusive.length > 1) '${s.closeAccountWorkspaces(exclusive.length)} ${s.closeAccountEach}',
+            // 和别人共用的工作区里也有自己的进度，同样要单独备份。
+            if ((preview?.workspaces.length ?? 0) > 1)
+              [if (exclusive.length > 1) s.closeAccountWorkspaces(exclusive.length), s.closeAccountEach].join(' '),
           ].join('\n\n'),
           'delete' => s.deleteWorkspaceWarning,
           _ => s.leaveWorkspaceWarning,
