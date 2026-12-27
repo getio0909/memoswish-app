@@ -25,6 +25,11 @@ import 'card_editor_controller.dart';
 String contentErrorText(AppLocalizations s, Object error) => switch (error) {
   ApiException(statusCode: 409) => s.contentConflict,
   ApiException(statusCode: 404) => s.contentGone,
+  // 服务端对 Anki 文件的四种说明都是固定的句子。
+  ApiException(:final message) when message.contains('Anki file exceeds') => s.contentFileTooLarge(10),
+  ApiException(:final message) when message.contains('Anki file has more cards') => s.ankiTooMany,
+  ApiException(:final message) when message.contains('Anki file comes from a newer') => s.ankiTooNew,
+  ApiException(:final message) when message.contains('Anki file has no cards') => s.ankiNoCards,
   ApiException(statusCode: 400 || 403 || 422) => s.contentError,
   NetworkException() || ApiException(isUnauthorized: true) => localizedError(s, error),
   FormatException() || ProtocolException() => s.contentFormatError,

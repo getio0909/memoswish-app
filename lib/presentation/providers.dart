@@ -377,12 +377,50 @@ String interfaceLanguageCode(String setting) =>
     resolveAppLocale(setting == 'system' ? WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag() : setting)
         .languageCode;
 
+/// 今天在每日复习上限之外多要的张数；换了学习日就重新开始。
+class ExtraReviews extends Notifier<int> {
+  DateTime? _day;
+
+  @override
+  int build() {
+    ref.watch(sessionProvider.select((session) => (session?.baseUrl, session?.user?.userId)));
+    return 0;
+  }
+
+  /// 学习日从凌晨 4 点开始，与服务端一致。
+  DateTime get _today {
+    final local = ref.read(clockProvider).nowUtc().toLocal().subtract(const Duration(hours: 4));
+    return DateTime(local.year, local.month, local.day);
+  }
+
+  int get today => _day == _today ? state : 0;
+
+  void add(int count) {
+    final total = today + count;
+    _day = _today;
+    state = total;
+  }
+}
+
+final extraReviewsProvider = NotifierProvider<ExtraReviews, int>(ExtraReviews.new);
+
+/// 发给服务端的今日复习名额；没有设置上限或服务端不支持时为空。
+final reviewLimitProvider = Provider.autoDispose<int?>((ref) {
+  final daily = ref.watch(settingsProvider.select((settings) => settings.reviewsPerDay));
+  if (daily == null || ref.watch(sessionProvider)?.serverInfo.supportsReviewPortions != true) return null;
+  ref.watch(extraReviewsProvider);
+  final wanted = daily + ref.read(extraReviewsProvider.notifier).today;
+  // 名额最多 1000 张；还要继续时不再限制，否则「再学」取不到卡片。
+  return wanted > 1000 ? null : wanted;
+});
+
 /// 信息流仓储。
 final feedRepositoryProvider = Provider<FeedRepository>(
   (ref) => ApiFeedRepository(
     _requireApi(ref),
     community: () => ref.read(communityVisibleProvider) ? ref.read(communityRepositoryProvider) : null,
     studyMode: () => ref.read(sessionProvider)?.serverInfo.supportsStudyList == true,
+    reviewLimit: () => ref.read(reviewLimitProvider),
     communityLanguage: () => interfaceLanguageCode(ref.read(settingsProvider).locale),
     sessionStore: ref.watch(feedSnapshotStoreProvider),
     clock: ref.watch(clockProvider),
@@ -398,6 +436,7 @@ final offlineStudyProvider = Provider<OfflineStudy?>((ref) {
     store: ref.watch(feedSnapshotStoreProvider),
     assets: ref.watch(assetRepositoryProvider),
     clock: ref.watch(clockProvider),
+    reviewLimit: () => ref.read(reviewLimitProvider),
   );
 });
 
@@ -1503,6 +1542,21 @@ class SettingsController extends Notifier<AppSettings> {
 
   /// 保存界面语言偏好。
   Future<void> setLocale(String locale) => _update(state.copyWith(locale: locale));
+
+  /// 每天的复习上限；空表示不分天。选过之后不再主动提议。
+  Future<void> setReviewsPerDay(int? count) => _update(
+    state.copyWith(
+      reviewsPerDay: count,
+      clearReviewsPerDay: count == null,
+      reviewPaceAskedAt: ref.read(clockProvider).nowUtc(),
+    ),
+  );
+
+  Future<void> finishStudyGuide() => _update(state.copyWith(studyGuideSeen: true));
+
+  Future<void> skipReviewPace() => _update(state.copyWith(reviewPaceAskedAt: ref.read(clockProvider).nowUtc()));
+
+  Future<void> skipNewPace() => _update(state.copyWith(newPaceAsked: true));
 
   Future<void> _update(AppSettings next) async {
     state = next;

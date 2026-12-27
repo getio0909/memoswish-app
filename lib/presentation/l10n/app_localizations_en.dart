@@ -2143,8 +2143,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyNewTitle => 'New cards a day';
 
   @override
-  String get dailyNewHelp =>
-      'Only limits cards you haven’t seen. Reviews are never held back. Starts again at midnight.';
+  String get dailyNewHelp => 'Only limits cards you haven’t seen. Starts again at midnight.';
 
   @override
   String get dailyNewNoLimit => 'No limit';
@@ -3158,4 +3157,162 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentGone => 'This was deleted, perhaps on another device. Copy anything you still need, then go back.';
+
+  @override
+  String get studyGuideTitle => 'How studying works';
+
+  @override
+  String get studyGuideBody =>
+      'Tap the card to see the answer. Swipe up if you knew it, or tap Forgot if you didn’t. Memoswish then picks the day it comes back.';
+
+  @override
+  String get studyGuideDone => 'Got it';
+
+  @override
+  String reviewPaceTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards are waiting',
+      one: '$count card is waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewPaceBody =>
+      'Take a few a day, starting with the ones you remember best. New cards wait until you’ve caught up.';
+
+  @override
+  String get reviewPaceQuestion => 'How many reviews a day?';
+
+  @override
+  String get reviewPaceAll => 'All of them now';
+
+  @override
+  String get reviewPaceAllHint => 'No daily limit';
+
+  @override
+  String newPaceTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new cards are ready',
+      one: '$count new card is ready',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get newPaceBody =>
+      'Each new card comes back for review over the next days, so a few a day is easier to keep up.';
+
+  @override
+  String get newPaceQuestion => 'How many new cards a day?';
+
+  @override
+  String get paceChoose => 'Choose a pace';
+
+  @override
+  String paceADay(int count) {
+    return '$count a day';
+  }
+
+  @override
+  String paceDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Caught up in about $days days',
+      one: 'Caught up in about $days day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studyPortionDone => 'Today’s reviews are done';
+
+  @override
+  String studyPortionLater(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more are waiting',
+      one: '$count more is waiting',
+    );
+    String _temp1 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '$days day');
+    return '$_temp0, about $_temp1 at this pace';
+  }
+
+  @override
+  String studyPortionMore(int count) {
+    return 'Study $count more';
+  }
+
+  @override
+  String get dailyReviewTitle => 'Reviews a day';
+
+  @override
+  String get dailyReviewHelp =>
+      'When more cards are waiting, the ones you remember best come first and new cards wait until you’ve caught up. Applies on this device.';
+
+  @override
+  String ankiImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards imported.',
+      one: '$count card imported.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ankiImportedParts(int count, int decks) {
+    return '$count cards imported into $decks decks of up to 500.';
+  }
+
+  @override
+  String ankiProgressKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count keep their Anki progress.',
+      one: '$count keeps its Anki progress.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ankiSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were left out because they can’t be shown here.',
+      one: '$count was left out because it can’t be shown here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ankiNoSound => 'Sound isn’t imported.';
+
+  @override
+  String ankiImportPart(int part, int parts) {
+    return 'Importing part $part of $parts…';
+  }
+
+  @override
+  String get ankiNeedsOlderFormat =>
+      'Your server can’t read this Anki file yet. In Anki, export it again with “Support older Anki versions” ticked, or update the server.';
+
+  @override
+  String get ankiTooMany => 'This Anki file has too many cards. Export one deck at a time from Anki.';
+
+  @override
+  String get ankiTooNew =>
+      'This Anki file comes from a newer version of Anki. In Anki, export it again with “Support older Anki versions” ticked.';
+
+  @override
+  String get ankiNoCards => 'There are no cards in this Anki file that can be shown here.';
 }

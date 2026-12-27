@@ -2902,7 +2902,7 @@
   "@dailyNewTitle": {
     "description": "Heading of the daily new-card limit."
   },
-  "dailyNewHelp": "只限制没学过的卡片，复习不受影响。每天零点重新计算。",
+  "dailyNewHelp": "只限制没学过的卡片。每天零点重新计算。",
   "@dailyNewHelp": {
     "description": "Explains the daily new-card limit."
   },
@@ -4223,5 +4223,185 @@
   "contentGone": "它已经被删除，可能是在另一台设备上删的。先复制还需要的内容，再返回。",
   "@contentGone": {
     "description": "界面文案 contentGone"
+  },
+  "studyGuideTitle": "怎么学",
+  "@studyGuideTitle": {
+    "description": "Title of the first-study guide."
+  },
+  "studyGuideBody": "点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。",
+  "@studyGuideBody": {
+    "description": "First-study guide: flip, swipe on, or mark as forgotten."
+  },
+  "studyGuideDone": "知道了",
+  "@studyGuideDone": {
+    "description": "Dismisses the first-study guide."
+  },
+  "reviewPaceTitle": "有 {count} 张卡片等着复习",
+  "@reviewPaceTitle": {
+    "description": "Offer to spread overdue reviews over several days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewPaceBody": "每天学一些就好，从记得比较牢的开始；赶上进度之前先不加新卡。",
+  "@reviewPaceBody": {
+    "description": "Explains spreading overdue reviews."
+  },
+  "reviewPaceQuestion": "每天复习多少张？",
+  "@reviewPaceQuestion": {
+    "description": "Title of the choice of daily reviews."
+  },
+  "reviewPaceAll": "现在全部复习",
+  "@reviewPaceAll": {
+    "description": "Choice that keeps every overdue card in today's queue."
+  },
+  "reviewPaceAllHint": "每天不设上限",
+  "@reviewPaceAllHint": {
+    "description": "Explains the choice without a daily limit."
+  },
+  "newPaceTitle": "有 {count} 张新卡可以学",
+  "@newPaceTitle": {
+    "description": "Offer to choose a daily number of new cards.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPaceBody": "每张新卡接下来几天都要复习，每天学一些更容易坚持。",
+  "@newPaceBody": {
+    "description": "Explains why a daily number of new cards helps."
+  },
+  "newPaceQuestion": "每天学多少张新卡？",
+  "@newPaceQuestion": {
+    "description": "Title of the choice of daily new cards."
+  },
+  "paceChoose": "选择节奏",
+  "@paceChoose": {
+    "description": "Opens the choice of cards per day."
+  },
+  "paceADay": "每天 {count} 张",
+  "@paceADay": {
+    "description": "A number of cards per day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paceDays": "大约 {days} 天赶上进度",
+  "@paceDays": {
+    "description": "How long the overdue cards take at this pace.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPortionDone": "今天的复习完成了",
+  "@studyPortionDone": {
+    "description": "Shown when the daily share of overdue cards is finished."
+  },
+  "studyPortionLater": "还有 {count} 张等着复习，照这个节奏大约 {days} 天",
+  "@studyPortionLater": {
+    "description": "Overdue cards left for later days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPortionMore": "再学 {count} 张",
+  "@studyPortionMore": {
+    "description": "Adds another share of overdue cards today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyReviewTitle": "每天的复习",
+  "@dailyReviewTitle": {
+    "description": "Heading of the daily review limit."
+  },
+  "dailyReviewHelp": "等着复习的卡片更多时，先出现记得比较牢的，赶上进度之前不加新卡。只在这台设备上生效。",
+  "@dailyReviewHelp": {
+    "description": "Explains the daily review limit."
+  },
+  "ankiImported": "导入了 {count} 张卡片。",
+  "@ankiImported": {
+    "description": "Result of an Anki import.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiImportedParts": "导入了 {count} 张卡片，分成 {decks} 个卡组，每个最多 500 张。",
+  "@ankiImportedParts": {
+    "description": "Result of a large Anki import split into decks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "decks": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiProgressKept": "其中 {count} 张接着 Anki 的进度学。",
+  "@ankiProgressKept": {
+    "description": "Cards that continue with their Anki schedule.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiSkipped": "有 {count} 张在这里无法显示，没有导入。",
+  "@ankiSkipped": {
+    "description": "Anki cards that could not be converted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiNoSound": "没有导入录音。",
+  "@ankiNoSound": {
+    "description": "Added when the Anki file contained audio."
+  },
+  "ankiImportPart": "正在导入第 {part} 部分，共 {parts} 部分…",
+  "@ankiImportPart": {
+    "description": "Progress of a large Anki import.",
+    "placeholders": {
+      "part": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "ankiNeedsOlderFormat": "服务器还读不了这个 Anki 文件。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出，或者更新服务器。",
+  "@ankiNeedsOlderFormat": {
+    "description": "Shown when an older server cannot read a file from a current Anki."
+  },
+  "ankiTooMany": "这个 Anki 文件里的卡片太多。请在 Anki 里一次只导出一个卡组。",
+  "@ankiTooMany": {
+    "description": "The Anki file has more cards than an import takes."
+  },
+  "ankiTooNew": "这个文件来自更新版本的 Anki。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出。",
+  "@ankiTooNew": {
+    "description": "The Anki file uses an unknown newer format."
+  },
+  "ankiNoCards": "这个 Anki 文件里没有能在这里显示的卡片。",
+  "@ankiNoCards": {
+    "description": "Nothing in the Anki file could be imported."
   }
 }

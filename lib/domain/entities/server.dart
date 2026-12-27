@@ -102,6 +102,10 @@ class ServerInfo {
   bool get supportsPractice =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 39;
 
+  /// 每天的复习名额，以及接着 Anki 进度的分批导入，从协议 2.43 起提供。
+  bool get supportsReviewPortions =>
+      protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 43;
+
   /// 社区更新差异与加入预检从协议 2.29 起提供。
   bool get supportsCommunityForkPreviews =>
       protocolMajor == 2 && (int.tryParse(protocolVersion.split('.').elementAtOrNull(1) ?? '') ?? -1) >= 29;

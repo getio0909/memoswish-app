@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import '../accessibility/motion.dart';
 import '../account/mcp_help_screen.dart';
 import '../community/community_providers.dart';
 import '../community/publish_screen.dart';
+import '../feed/widgets/study_tip.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
 import '../layout/app_sheet.dart';
@@ -80,6 +82,8 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       initialDeckId: widget.initialDeckId,
       // 社区页一直留在后台，原卡组删掉后让它重新核对哪些还能直接学。
       onDeckDeleted: () => ref.invalidate(ownSourceDecksProvider),
+      // 从 Anki 带着进度来的人还没用过这里的操作。
+      onProgressImported: () => ref.read(studyGuideWantedProvider.notifier).want(),
     );
   }
 }
@@ -109,6 +113,7 @@ class _Workspace extends StatefulWidget {
     required this.canEdit,
     required this.canPublish,
     required this.onDeckDeleted,
+    required this.onProgressImported,
     this.initialCard,
     this.initialDeckId,
   });
@@ -118,10 +123,43 @@ class _Workspace extends StatefulWidget {
   final bool canEdit;
   final bool canPublish;
   final VoidCallback onDeckDeleted;
+  final VoidCallback onProgressImported;
   final LearnCard? initialCard;
   final String? initialDeckId;
   @override
   State<_Workspace> createState() => _WorkspaceState();
+}
+
+/// 服务端每部分导入的卡片数。
+const _ankiPartCards = 500;
+
+/// 服务端最多接受 20,000 张卡片的文件，再往后没有内容。
+const _ankiMaxParts = 40;
+
+/// 一份 Anki 文件的导入结果，各部分相加。
+class _AnkiImport {
+  int decks = 0, imported = 0, total = 0, restored = 0, audioOmitted = 0;
+
+  /// 包括整部分都没有导入的卡片。
+  int get skipped => math.max(0, total - imported);
+
+  void add(ApkgImportResult part) {
+    decks++;
+    imported += part.imported;
+    restored += part.restored;
+    audioOmitted = math.max(audioOmitted, part.audioOmitted);
+    total = math.max(total, part.total);
+  }
+
+  /// 旧服务端不报告张数时不显示。
+  String? message(AppLocalizations s) => imported == 0
+      ? null
+      : [
+          decks > 1 ? s.ankiImportedParts(imported, decks) : s.ankiImported(imported),
+          if (restored > 0) s.ankiProgressKept(restored),
+          if (skipped > 0) s.ankiSkipped(skipped),
+          if (audioOmitted > 0) s.ankiNoSound,
+        ].join(' ');
 }
 
 class _WorkspaceState extends State<_Workspace> {
@@ -149,6 +187,12 @@ class _WorkspaceState extends State<_Workspace> {
   DeckFile? importFile, listFile;
   bool twoWay = false;
   String? fileNotice;
+
+  /// 大的 Anki 文件分几次导入时，正在导入第几部分。
+  ({int part, int parts})? _importPart;
+
+  /// 刚导入的 Anki 文件的结果，离开这个卡组后不再显示。
+  _AnkiImport? _ankiImport;
   WordList wordList = (entries: const [], skipped: 0);
 
   @override
@@ -227,7 +271,10 @@ class _WorkspaceState extends State<_Workspace> {
       importFile = null;
       _clearList();
     }
-    if (_step == _Step.deck) deck = null;
+    if (_step == _Step.deck) {
+      deck = null;
+      _ankiImport = null;
+    }
     selected = null;
     _go(steps[steps.length - 2]);
     if (_step == _Step.home) unawaited(_load());
@@ -261,6 +308,7 @@ class _WorkspaceState extends State<_Workspace> {
     offset = 0;
     cardsHaveMore = false;
     _justImported = imported;
+    if (!imported) _ankiImport = null;
     _go(_Step.deck);
   }
 
@@ -413,9 +461,10 @@ class _WorkspaceState extends State<_Workspace> {
         });
         return;
       }
+      final tooNew = file.isApkg && file.isModernAnki && !_supportsParts;
       setState(() {
-        importFile = file;
-        fileNotice = null;
+        importFile = tooNew ? null : file;
+        fileNotice = tooNew ? s.ankiNeedsOlderFormat : null;
       });
     } on DeckFileTooLarge catch (error) {
       if (mounted) setState(() => fileNotice = s.contentFileTooLarge(error.limit ~/ (1024 * 1024)));
@@ -451,27 +500,12 @@ class _WorkspaceState extends State<_Workspace> {
       importKey = const Uuid().v4();
     }
     if (file != null && file.isApkg) {
-      return widget.repository.importApkg(
-        ContentApkgImport(
-          apkg: ApkgImportRequest(apkgBase64: base64Encode(file.bytes), title: file.stem, requestId: importKey),
-          publish: publish,
-        ),
-      );
+      return _importApkg(base64Encode(file.bytes), title: file.stem, publish: publish);
     }
     final json = asJsonMap(jsonDecode(file != null ? utf8.decode(file.bytes) : packText.text));
     if (json.containsKey('apkg_base64')) {
       final source = ApkgImportRequest.fromJson(json);
-      return widget.repository.importApkg(
-        ContentApkgImport(
-          apkg: ApkgImportRequest(
-            apkgBase64: source.apkgBase64,
-            title: source.title,
-            language: source.language,
-            requestId: importKey,
-          ),
-          publish: publish,
-        ),
-      );
+      return _importApkg(source.apkgBase64, title: source.title, language: source.language, publish: publish);
     }
     final pack = json.containsKey('content')
         ? PortableDeckPack.fromJson(json)
@@ -481,6 +515,59 @@ class _WorkspaceState extends State<_Workspace> {
             media: const [],
           );
     return widget.repository.importPack(ContentImport(pack: pack, idempotencyKey: importKey!, publish: publish));
+  }
+
+  bool get _supportsParts => widget.session.serverInfo.supportsReviewPortions;
+
+  /// 名称最长 200 个字符，要给序号留出位置。
+  static String _partTitle(String title, int part) {
+    final suffix = part == 1 ? '' : ' ($part)';
+    return '${String.fromCharCodes(title.runes.take(200 - suffix.length)).trimRight()}$suffix';
+  }
+
+  /// 大文件按服务端的上限分几次导入，每部分是一个卡组；重试时已导入的部分不会重复。
+  Future<Deck> _importApkg(String apkg, {String? title, String? language, required bool publish}) async {
+    Deck? first;
+    ApiException? refused;
+    final result = _AnkiImport();
+    try {
+      for (var part = 0, parts = 1; part < parts; part++) {
+        final ApkgImportResult answer;
+        try {
+          answer = await widget.repository.importApkg(
+            ContentApkgImport(
+              apkg: ApkgImportRequest(
+                apkgBase64: apkg,
+                title: title == null ? null : _partTitle(title, part + 1),
+                language: language,
+                requestId: part == 0 ? importKey! : '$importKey-$part',
+                part: _supportsParts ? part : null,
+              ),
+              publish: publish,
+            ),
+          );
+        } on ApiException catch (error) {
+          // 这一部分的卡片全都无法显示，后面的部分可能还有能用的。
+          if (!_supportsParts || !error.message.contains('Anki file has no')) rethrow;
+          if (first == null && error.message.contains('no such part')) throw refused ?? error;
+          refused ??= error;
+          if (first == null) {
+            if (part + 1 >= _ankiMaxParts) throw refused;
+            parts = part + 2;
+          }
+          continue;
+        }
+        first ??= answer.deck;
+        result.add(answer);
+        parts = _supportsParts ? (answer.total / _ankiPartCards).ceil().clamp(1, _ankiMaxParts) : 1;
+        if (mounted && part + 1 < parts) setState(() => _importPart = (part: part + 2, parts: parts));
+      }
+    } finally {
+      _importPart = null;
+    }
+    if (result.restored > 0) widget.onProgressImported();
+    _ankiImport = result;
+    return first!;
   }
 
   /// 名称在长长的预览下面，缺少时直接带过去，不用灰掉的按钮让人猜。
@@ -754,6 +841,8 @@ class _WorkspaceState extends State<_Workspace> {
             action: failed ? s.contentRetry : null,
             onAction: failed ? () => _run(() => _readCards(0)) : null,
           ),
+        if (_ankiImport?.message(s) case final message?)
+          Notice(key: const ValueKey('anki-import'), message: message, tone: NoticeTone.success),
         if (cards.isNotEmpty)
           SectionCard.rows(
             title: s.contentCards,
@@ -950,6 +1039,7 @@ class _WorkspaceState extends State<_Workspace> {
       children: [
         FileTarget(label: s.contentChooseFile, hint: s.contentImportHint, onTap: busy ? null : _pickFile),
         if (fileNotice case final message?) Notice(message: message, tone: NoticeTone.error),
+        if (_importPart case (:final part, :final parts)?) Notice(message: s.ankiImportPart(part, parts)),
         if (file != null)
           _fileRow(s, 'import-file', file, () => setState(() => importFile = null))
         else

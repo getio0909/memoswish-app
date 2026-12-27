@@ -2073,7 +2073,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dailyNewTitle => '每天的新卡';
 
   @override
-  String get dailyNewHelp => '只限制没学过的卡片，复习不受影响。每天零点重新计算。';
+  String get dailyNewHelp => '只限制没学过的卡片。每天零点重新计算。';
 
   @override
   String get dailyNewNoLimit => '不限';
@@ -3000,4 +3000,113 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentGone => '它已经被删除，可能是在另一台设备上删的。先复制还需要的内容，再返回。';
+
+  @override
+  String get studyGuideTitle => '怎么学';
+
+  @override
+  String get studyGuideBody => '点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。';
+
+  @override
+  String get studyGuideDone => '知道了';
+
+  @override
+  String reviewPaceTitle(int count) {
+    return '有 $count 张卡片等着复习';
+  }
+
+  @override
+  String get reviewPaceBody => '每天学一些就好，从记得比较牢的开始；赶上进度之前先不加新卡。';
+
+  @override
+  String get reviewPaceQuestion => '每天复习多少张？';
+
+  @override
+  String get reviewPaceAll => '现在全部复习';
+
+  @override
+  String get reviewPaceAllHint => '每天不设上限';
+
+  @override
+  String newPaceTitle(int count) {
+    return '有 $count 张新卡可以学';
+  }
+
+  @override
+  String get newPaceBody => '每张新卡接下来几天都要复习，每天学一些更容易坚持。';
+
+  @override
+  String get newPaceQuestion => '每天学多少张新卡？';
+
+  @override
+  String get paceChoose => '选择节奏';
+
+  @override
+  String paceADay(int count) {
+    return '每天 $count 张';
+  }
+
+  @override
+  String paceDays(int days) {
+    return '大约 $days 天赶上进度';
+  }
+
+  @override
+  String get studyPortionDone => '今天的复习完成了';
+
+  @override
+  String studyPortionLater(int count, int days) {
+    return '还有 $count 张等着复习，照这个节奏大约 $days 天';
+  }
+
+  @override
+  String studyPortionMore(int count) {
+    return '再学 $count 张';
+  }
+
+  @override
+  String get dailyReviewTitle => '每天的复习';
+
+  @override
+  String get dailyReviewHelp => '等着复习的卡片更多时，先出现记得比较牢的，赶上进度之前不加新卡。只在这台设备上生效。';
+
+  @override
+  String ankiImported(int count) {
+    return '导入了 $count 张卡片。';
+  }
+
+  @override
+  String ankiImportedParts(int count, int decks) {
+    return '导入了 $count 张卡片，分成 $decks 个卡组，每个最多 500 张。';
+  }
+
+  @override
+  String ankiProgressKept(int count) {
+    return '其中 $count 张接着 Anki 的进度学。';
+  }
+
+  @override
+  String ankiSkipped(int count) {
+    return '有 $count 张在这里无法显示，没有导入。';
+  }
+
+  @override
+  String get ankiNoSound => '没有导入录音。';
+
+  @override
+  String ankiImportPart(int part, int parts) {
+    return '正在导入第 $part 部分，共 $parts 部分…';
+  }
+
+  @override
+  String get ankiNeedsOlderFormat => '服务器还读不了这个 Anki 文件。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出，或者更新服务器。';
+
+  @override
+  String get ankiTooMany => '这个 Anki 文件里的卡片太多。请在 Anki 里一次只导出一个卡组。';
+
+  @override
+  String get ankiTooNew => '这个文件来自更新版本的 Anki。请在 Anki 里勾选兼容旧版的选项（Support older Anki versions）重新导出。';
+
+  @override
+  String get ankiNoCards => '这个 Anki 文件里没有能在这里显示的卡片。';
 }

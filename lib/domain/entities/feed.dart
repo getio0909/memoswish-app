@@ -155,13 +155,22 @@ class PrefetchManifest {
 
 /// 本页之后还有多少可学；已发到手机但还没有上传答案的卡片不计入。
 class StudyProgress {
-  const StudyProgress({required this.due, required this.fresh, required this.practice, this.nextDueAt});
+  const StudyProgress({
+    required this.due,
+    required this.fresh,
+    required this.practice,
+    this.nextDueAt,
+    this.later = 0,
+    this.lastReviewAt,
+  });
 
   factory StudyProgress.fromJson(JsonMap json) => StudyProgress(
     due: json.reqInt('due'),
     fresh: json.reqInt('new'),
     practice: json.reqInt('practice'),
     nextDueAt: json['next_due_at'] == null ? null : json.reqDateTime('next_due_at'),
+    later: json['later'] == null ? 0 : json.reqInt('later'),
+    lastReviewAt: json['last_review_at'] == null ? null : json.reqDateTime('last_review_at'),
   );
 
   final int due;
@@ -173,11 +182,19 @@ class StudyProgress {
   final int practice;
   final DateTime? nextDueAt;
 
+  /// 已经到期、但超出今天复习名额而留到以后的卡片，自协议 2.43 起提供。
+  final int later;
+
+  /// 最近一次复习的时间；从没学过或服务端早于协议 2.43 时为空。
+  final DateTime? lastReviewAt;
+
   JsonMap toJson() => {
     'due': due,
     'new': fresh,
     'practice': practice,
     if (nextDueAt != null) 'next_due_at': formatRfc3339(nextDueAt!),
+    if (later > 0) 'later': later,
+    if (lastReviewAt != null) 'last_review_at': formatRfc3339(lastReviewAt!),
   };
 }
 
@@ -279,6 +296,7 @@ class FeedQuery {
     this.limit,
     this.deckId,
     this.utcOffsetMinutes,
+    this.reviewLimit,
   });
 
   factory FeedQuery.fromJson(JsonMap json) => FeedQuery(
@@ -291,6 +309,7 @@ class FeedQuery {
     limit: json['limit'] == null ? null : json.reqInt('limit'),
     deckId: json.optString('deck_id'),
     utcOffsetMinutes: json['utc_offset_minutes'] == null ? null : json.reqInt('utc_offset_minutes'),
+    reviewLimit: json['review_limit'] == null ? null : json.reqInt('review_limit'),
   );
 
   final String? sessionId;
@@ -305,6 +324,9 @@ class FeedQuery {
   /// 按本地学习日（凌晨 4 点起）判断到期，自协议 2.40 起生效；旧服务端忽略它，仍精确到时刻。
   final int? utcOffsetMinutes;
 
+  /// 今天最多复习多少张到期卡片，自协议 2.43 起只在学习队列生效。
+  final int? reviewLimit;
+
   JsonMap toJson() {
     final map = <String, dynamic>{};
     putIfNotNull(map, 'session_id', sessionId);
@@ -316,6 +338,7 @@ class FeedQuery {
     putIfNotNull(map, 'include_community', includeCommunity);
     putIfNotNull(map, 'preferred_community_language', preferredCommunityLanguage);
     putIfNotNull(map, 'utc_offset_minutes', utcOffsetMinutes);
+    putIfNotNull(map, 'review_limit', reviewLimit);
     return map;
   }
 }

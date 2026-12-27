@@ -19,10 +19,12 @@ class OfflineStudyPack implements OfflineStudy {
     required ScopedFeedStore store,
     required AssetRepository assets,
     required Clock clock,
+    int? Function()? reviewLimit,
   }) : _api = api,
        _store = store,
        _assets = assets,
-       _clock = clock;
+       _clock = clock,
+       _reviewLimit = reviewLimit;
 
   static const _log = Logger('offline');
 
@@ -42,6 +44,7 @@ class OfflineStudyPack implements OfflineStudy {
   final ScopedFeedStore _store;
   final AssetRepository _assets;
   final Clock _clock;
+  final int? Function()? _reviewLimit;
   Future<void>? _saving;
   DateTime? _savedAt;
 
@@ -79,7 +82,8 @@ class OfflineStudyPack implements OfflineStudy {
   }
 
   Future<FeedPage?> _collect() async {
-    var page = await _api.studyFeed(FeedQuery(requestId: const Uuid().v4(), limit: maxCards));
+    final reviews = _reviewLimit?.call();
+    var page = await _api.studyFeed(FeedQuery(requestId: const Uuid().v4(), limit: maxCards, reviewLimit: reviews));
     final first = page;
     final items = [...page.items];
     final entries = [...page.prefetch.entries];
@@ -90,7 +94,9 @@ class OfflineStudyPack implements OfflineStudy {
     }
 
     while (page.items.isNotEmpty && wanted()) {
-      page = await _api.studyFeed(FeedQuery(sessionId: first.sessionId, cursor: page.nextCursor, limit: maxCards));
+      page = await _api.studyFeed(
+        FeedQuery(sessionId: first.sessionId, cursor: page.nextCursor, limit: maxCards, reviewLimit: reviews),
+      );
       items.addAll(page.items);
       entries.addAll(page.prefetch.entries);
     }

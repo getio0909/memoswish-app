@@ -181,7 +181,8 @@ class ApiContentRepository implements ContentRepository, StudyBackupRepository {
   @override
   Future<Deck> importPack(ContentImport input) => _run(() => api.importContent(input), mutation: true);
   @override
-  Future<Deck> importApkg(ContentApkgImport input) => _run(() => api.importContentApkg(input), mutation: true);
+  Future<ApkgImportResult> importApkg(ContentApkgImport input) =>
+      _run(() => api.importContentApkg(input), mutation: true);
   @override
   Future<PortableDeckPack> exportPortable(String deckId) => _run(() => api.exportPortableDeck(deckId));
   @override

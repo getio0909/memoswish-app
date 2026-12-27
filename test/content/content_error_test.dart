@@ -18,6 +18,18 @@ void main() {
     );
   });
 
+  test('every reason the server gives for refusing an Anki file has its own words', () {
+    final s = lookupAppLocalizations(const Locale('en'));
+    for (final (message, text) in [
+      ('invalid input: Anki file exceeds 10 MiB', s.contentFileTooLarge(10)),
+      ('invalid input: Anki file has more cards than one import takes', s.ankiTooMany),
+      ('invalid input: Anki file comes from a newer version of Anki', s.ankiTooNew),
+      ('invalid input: Anki file has no cards that can be imported', s.ankiNoCards),
+    ]) {
+      expect(contentErrorText(s, ApiException(statusCode: 400, code: 'bad_request', message: message)), text);
+    }
+  });
+
   testWidgets('a short message can stay clear of the buttons at the bottom', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

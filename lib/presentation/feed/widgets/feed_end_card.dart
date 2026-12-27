@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../domain/domain.dart';
@@ -5,6 +7,7 @@ import '../../accessibility/study_actions.dart';
 import '../../l10n/localization.dart';
 import '../../layout/reading_layout.dart';
 import '../../layout/status_badge.dart';
+import 'study_tip.dart';
 
 /// 今天的学习结果，只取服务端的真实统计。
 typedef StudyToday = ({int reviews, int streakDays});
@@ -19,6 +22,8 @@ class StudyFinished extends StatelessWidget {
     this.today,
     this.onPractise,
     this.onStudy,
+    this.perDay,
+    this.onMore,
   });
 
   final StudyProgress progress;
@@ -31,6 +36,10 @@ class StudyFinished extends StatelessWidget {
   final StudyToday? today;
   final VoidCallback? onPractise;
   final VoidCallback? onStudy;
+
+  /// 本人选定的每日复习张数；今天的份学完后可以再要一份。
+  final int? perDay;
+  final VoidCallback? onMore;
 
   /// 新服务端按学习日排期，时间总是凌晨 4 点，只说明是哪一天；旧服务端给出具体时刻。
   String _nextReview(BuildContext context, DateTime due) {
@@ -53,7 +62,10 @@ class StudyFinished extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     final next = progress.nextDueAt;
-    final canPractise = !practised && progress.practice > 0;
+    final perDay = this.perDay;
+    // 还有复习留到以后时，下一步是明天继续或今天再学一份，不推荐提前练习。
+    final portioned = !practised && progress.later > 0 && perDay != null;
+    final canPractise = !practised && !portioned && progress.practice > 0;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final today = this.today;
@@ -67,12 +79,16 @@ class StudyFinished extends StatelessWidget {
           header: true,
           liveRegion: true,
           child: Text(
-            practised ? s.practiceDone : s.studyDone,
+            practised
+                ? s.practiceDone
+                : portioned
+                ? s.studyPortionDone
+                : s.studyDone,
             style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             textAlign: TextAlign.center,
           ),
         ),
-        if (showToday || next != null) const SizedBox(height: ReadingLayout.gap),
+        if (showToday || next != null || portioned) const SizedBox(height: ReadingLayout.gap),
         if (showToday)
           Text(
             [
@@ -83,13 +99,27 @@ class StudyFinished extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(color: colors.tertiary, fontWeight: FontWeight.w700),
           ),
-        if (next != null)
+        if (portioned)
+          Text(
+            s.studyPortionLater(progress.later, daysToCatchUp(progress.later, perDay)),
+            key: const ValueKey('study-later'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: colors.onSurfaceVariant),
+          )
+        else if (next != null)
           Text(
             _nextReview(context, next),
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
-        if (canPractise || practised) const SizedBox(height: 24),
+        if (canPractise || practised || portioned) const SizedBox(height: 24),
+        if (portioned)
+          FilledButton(
+            key: const ValueKey('study-more'),
+            style: ReadingLayout.buttonStyle,
+            onPressed: onMore,
+            child: Text(s.studyPortionMore(math.min(perDay, progress.later))),
+          ),
         if (canPractise) ...[
           FilledButton(
             key: const ValueKey('study-practise'),
