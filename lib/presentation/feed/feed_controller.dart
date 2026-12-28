@@ -1417,16 +1417,21 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  /// 一张要学的卡片都没有时，安静到再次见到卡片为止。
+  static final _nothingToStudy = DateTime.utc(9999);
+
   /// 全部卡组都学完时，提醒安静到下一次有卡片可学。
   void _tellReminder(FeedPage page) {
     final reminder = ref.read(studyReminderProvider);
     final progress = page.progress;
     if (reminder == null || progress == null) return;
-    if (state.source != FeedSource.study || state.selectedDeckId != null || state.discovering) return;
+    if (state.source != FeedSource.study || state.discovering) return;
     // 手上还有没学的卡片时不算学完。
     final studied = state.lifecycle is FeedEnd || _ring.length == 0;
     final done = studied && page.items.isEmpty && progress.due + progress.fresh == 0;
-    unawaited(reminder.quietUntil(done ? progress.nextDueAt : null));
+    // 学完一个卡组不等于全部学完，但任何一个卡组有卡片就该照常提醒。
+    if (done && state.selectedDeckId != null) return;
+    unawaited(reminder.quietUntil(done ? progress.nextDueAt ?? _nothingToStudy : null));
   }
 
   void _commitStartupRefresh() {

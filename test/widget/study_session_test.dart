@@ -112,6 +112,20 @@ Widget _card(StudyFinished finished) => Builder(
   builder: (context) => DeskCard(title: finished.title(context), children: finished.rows(context)),
 );
 
+/// 不论选了哪个卡组，都按顺序给出预设的页，并保留学习进度。
+class _AnyDeckFeed extends FakeFeedRepository {
+  _AnyDeckFeed(super.pages);
+
+  @override
+  Future<RepositoryResult<FeedPage>> fetchPage({
+    String? sessionId,
+    String? cursor,
+    String? requestId,
+    int? limit,
+    String? deckId,
+  }) => super.fetchPage(sessionId: sessionId, cursor: cursor, requestId: requestId, limit: limit);
+}
+
 class _Quiet implements StudyReminder {
   final until = <DateTime?>[];
   @override
@@ -134,6 +148,30 @@ void main() {
     expect(reminder.until.nonNulls, isEmpty);
     await _swipe(tester);
     expect(reminder.until.last, due);
+  });
+
+  testWidgets('with no cards at all the reminder stays quiet until a deck has some', (tester) async {
+    final reminder = _Quiet();
+    final feed = _AnyDeckFeed([_page(0), _page(2)]);
+    final (container, _) = await _open(tester, feed, reminder: reminder);
+    expect(reminder.until.last!.isAfter(_clock.nowUtc().add(const Duration(days: 3650))), isTrue);
+    // 加入卡组后直接打开它，不必回到全部卡组。
+    container.read(feedControllerProvider.notifier).selectDeck('new-deck');
+    await tester.pumpAndSettle();
+    expect(reminder.until.last, isNull);
+  });
+
+  testWidgets('finishing one deck does not quiet the reminder for the others', (tester) async {
+    final due = _clock.nowUtc().add(const Duration(days: 2));
+    final reminder = _Quiet();
+    final (container, _) = await _open(
+      tester,
+      _AnyDeckFeed([_page(2, due: 5), _page(0, nextDueAt: due), _page(0, nextDueAt: due)]),
+      reminder: reminder,
+    );
+    container.read(feedControllerProvider.notifier).selectDeck('small-deck');
+    await tester.pumpAndSettle();
+    expect(reminder.until.nonNulls, isEmpty);
   });
 
   testWidgets('the demo speaks the app’s language and ends with a way out', (tester) async {
