@@ -340,14 +340,17 @@ void main() {
     expect(events.map((event) => event.recallFailed), [false, true, false, false]);
   });
 
-  testWidgets('leaving a card without looking at the answer is not a review', (tester) async {
-    final (container, _) = await _open(tester, FakeFeedRepository([_page(3)]));
-    final controller = container.read(feedControllerProvider.notifier);
-    _clock.advance(const Duration(seconds: 3));
-    controller.browseCommunity();
-    await tester.pumpAndSettle();
-    expect(container.read(feedControllerProvider).emittedFeedback, 0);
-  });
+  for (final seen in [false, true]) {
+    testWidgets('leaving a card is not a review, with the answer ${seen ? 'seen' : 'unseen'}', (tester) async {
+      final (container, _) = await _open(tester, FakeFeedRepository([_page(3)]));
+      final controller = container.read(feedControllerProvider.notifier);
+      if (seen) controller.onFlipped(0, toBack: true);
+      _clock.advance(const Duration(seconds: 3));
+      controller.browseCommunity();
+      await tester.pumpAndSettle();
+      expect(container.read(feedControllerProvider).emittedFeedback, 0);
+    });
+  }
 
   testWidgets('a next review at the start of a study day names the day only', (tester) async {
     final now = DateTime(2026, 11, 7, 20);

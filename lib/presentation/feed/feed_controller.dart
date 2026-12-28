@@ -1283,10 +1283,10 @@ class FeedController extends Notifier<FeedViewState> {
 
   static String _answerKey(String sessionId, ImplicitFeedback fb) => fb.deliveryId ?? '$sessionId/${fb.slot}';
 
-  /// 往回翻或离开页面时没有看答案的卡片不算学过；已作答的卡片只在学习者又做了标记，或这次才看答案时再记。
+  /// 往回翻或离开页面不是作答，看过答案也一样；已作答的卡片只在学习者又做了标记，或这次才看答案时再记。
   bool _isNewAnswer(String sessionId, ImplicitFeedback fb) {
     if (fb.recallFailed || fb.doubleTapped || fb.longPressed) return true;
-    if (fb.swipeDirection != SwipeDirection.next && !fb.flipped) return false;
+    if (fb.swipeDirection != SwipeDirection.next) return false;
     final seenAnswer = _answered[_answerKey(sessionId, fb)];
     return seenAnswer == null || (fb.flipped && !seenAnswer);
   }

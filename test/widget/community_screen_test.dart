@@ -2204,8 +2204,8 @@ void main() {
       expect(pages.page, 2);
       expect(controller.tracker.currentSlot, own.slot + 1);
       expect(controller.tracker.currentDwellMs(), 0);
-      // 往回翻只有看过答案才算学过这张卡片。
-      controller.onFlipped(2, toBack: true);
+      // 往回翻只有作答过才算学过这张卡片。
+      expect(controller.onRecallFailed(2, true), isTrue);
       clock.advance(const Duration(seconds: 1));
       await tester.fling(viewport, Offset(0, tester.getSize(viewport).height * .8), 1800);
       await tester.pumpAndSettle();
