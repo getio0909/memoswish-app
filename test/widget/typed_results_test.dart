@@ -20,6 +20,7 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -693,7 +694,7 @@ void main() {
     final raw = prefs.getString(PrefsKeys.session)!;
     expect(Session.fromJson(jsonDecode(raw) as Map<String, dynamic>).mode, ConnectionMode.demo);
     expect(prefs.getKeys().where((key) => key.startsWith('ltk.feed_snapshot.v2.')), isEmpty);
-    await tester.tap(find.widgetWithText(NavigationDestination, testZh.navProfile));
+    await tester.tap(find.widgetWithText(NavigationTab, testZh.navProfile));
     await tester.pumpAndSettle();
     await tester.tap(find.text(testZh.settings));
     await tester.pumpAndSettle();

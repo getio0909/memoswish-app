@@ -5,6 +5,7 @@ import '../../domain/domain.dart';
 import '../l10n/localization.dart';
 import '../layout/confirm.dart';
 import '../layout/notice.dart';
+import '../layout/plain_chips.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
@@ -108,11 +109,6 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
     final active = row.status == 'active';
     return SettingRow(
       key: ValueKey('access-${row.id}'),
-      icon: switch (_kind) {
-        AccessKind.sessions => Icons.smartphone_outlined,
-        AccessKind.apiTokens => Icons.key_outlined,
-        AccessKind.grants => Icons.hub_outlined,
-      },
       // 设备登录记录里的 label 是登录方式，不是设备名。
       title: _devices ? (row.current == true ? s.accessCurrent : s.accessDevice) : row.label ?? s.accessApp,
       hint: [
@@ -168,16 +164,22 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
         children: [
           Text(_devices ? s.accessHint : s.accessAppsIntro),
           if (!_devices)
-            Wrap(
-              spacing: ReadingLayout.gap,
-              runSpacing: 4,
-              children: [
-                for (final (kind, label) in [
-                  (AccessKind.grants, s.accessGrants),
-                  (AccessKind.apiTokens, s.accessTokens),
-                ])
-                  ChoiceChip(label: Text(label), selected: _kind == kind, onSelected: (_) => _show(kind)),
-              ],
+            PlainChips(
+              child: Wrap(
+                spacing: ReadingLayout.gap,
+                runSpacing: 4,
+                children: [
+                  for (final (kind, label) in [
+                    (AccessKind.grants, s.accessGrants),
+                    (AccessKind.apiTokens, s.accessTokens),
+                  ])
+                    ChoiceChip(
+                      label: PlainChips.label(context, label, selected: _kind == kind),
+                      selected: _kind == kind,
+                      onSelected: (_) => _show(kind),
+                    ),
+                ],
+              ),
             ),
           if (_busy) const LinearProgressIndicator(),
           if (_error)

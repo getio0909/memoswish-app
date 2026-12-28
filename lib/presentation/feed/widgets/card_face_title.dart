@@ -44,7 +44,7 @@ class CardFaceTitle extends StatelessWidget {
                 if (enlargeShortPrompt &&
                     (_shortCjk.hasMatch(word) || (word.length <= 12 && _englishWord.hasMatch(word)))) {
                   // 放大短词前测量合成字号，为相邻扬声器保留空间。
-                  for (final size in const [64.0, 56.0, 48.0].where((size) => size <= shortPromptMaxSize)) {
+                  for (final size in const [72.0, 64.0, 56.0, 48.0, 40.0].where((size) => size <= shortPromptMaxSize)) {
                     final candidate = style.copyWith(fontSize: size);
                     if (ReadingLayout.textWidth(context, title, candidate) <= constraints.maxWidth) {
                       return Text(title, style: candidate, softWrap: false);

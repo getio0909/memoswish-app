@@ -14,6 +14,7 @@ import 'package:markdown/markdown.dart' as md;
 import '../../../domain/entities/card.dart';
 import '../../accessibility/motion.dart';
 import '../../l10n/localization.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 import '../../privacy/privacy_controller.dart';
 import '../../providers.dart';
@@ -49,7 +50,7 @@ class ContentBlockView extends StatelessWidget {
       final TextBlock b => LiteMarkdown(b.text, textAlign: textAlign, studyExamples: studyExamples),
       final CodeBlock b => CodeBlockView(block: b, accent: accent),
       final MathBlock b => _MathBlockView(block: b, accent: accent),
-      final QuoteBlock b => _QuoteBlockView(block: b, accent: accent),
+      final QuoteBlock b => _QuoteBlockView(block: b),
       final ListBlock b => _ListBlockView(block: b, accent: accent),
       final TableBlock b => _TableBlockView(block: b, accent: accent),
       final ImageBlock b => _ImageBlockView(block: b, accent: accent),
@@ -142,7 +143,7 @@ class _CodeBlockViewState extends State<CodeBlockView> {
     final lines = block.source.split('\n');
     final highlight = block.highlightLines.toSet();
     final numbered = DecoratedBox(
-      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius)),
       child: Semantics(
         label: block.source,
         excludeSemantics: true,
@@ -190,7 +191,7 @@ class CopyableCode extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: surface,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
       border: border == null ? null : Border.all(color: border!),
     ),
     padding: EdgeInsetsDirectional.only(start: border == null ? 10 : 11),
@@ -271,36 +272,27 @@ class _MathBlockView extends StatelessWidget {
   }
 }
 
-/// 引用 / 名言块视图。
+/// 引用写成手写体，出处另起一行，不加底色和边线。
 class _QuoteBlockView extends StatelessWidget {
-  const _QuoteBlockView({required this.block, required this.accent});
+  const _QuoteBlockView({required this.block});
 
   final QuoteBlock block;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-        borderRadius: const BorderRadius.horizontal(right: Radius.circular(10)),
-        border: Border(left: BorderSide(color: accent, width: 3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LiteMarkdown(block.text, fontSize: 15, textAlign: TextAlign.start),
-          if (block.source != null && block.source!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              '— ${block.source}',
-              style: TextStyle(fontSize: 12, color: accent, fontStyle: FontStyle.italic),
-            ),
-          ],
-        ],
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        LiteMarkdown(
+          block.text,
+          textAlign: TextAlign.start,
+          paragraphStyle: written(19, height: 1.45, color: scheme.onSurface),
+        ),
+        if (block.source case final source? when source.isNotEmpty)
+          Text('— $source', style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+      ],
     );
   }
 }
@@ -359,7 +351,7 @@ class _TableBlockView extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
         border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -429,7 +421,7 @@ class _ImageBlockView extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
@@ -437,7 +429,7 @@ class _ImageBlockView extends ConsumerWidget {
         children: [
           if (file != null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
               child: Image.file(
                 file,
                 key: ValueKey('image-file-${block.asset.sha256}'),

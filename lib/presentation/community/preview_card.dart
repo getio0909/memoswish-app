@@ -48,7 +48,6 @@ class CommunityPreviewCard extends StatefulWidget {
     this.studyHeader,
     this.studyNotices,
     this.readingState,
-    this.backActions = const [],
     this.onFlip,
     this.onToggleTopBar,
     this.topBarShown = false,
@@ -63,7 +62,6 @@ class CommunityPreviewCard extends StatefulWidget {
   final Widget? studyHeader;
   final Widget? studyNotices;
   final CardReadingState? readingState;
-  final List<(String, IconData, VoidCallback?)> backActions;
   final ValueChanged<bool>? onFlip;
   final VoidCallback? onToggleTopBar;
   final bool topBarShown;
@@ -152,7 +150,6 @@ class _CommunityPreviewCardState extends State<CommunityPreviewCard> {
       readingState: widget.readingState,
       studyHeader: widget.studyHeader,
       studyNotices: widget.studyNotices,
-      backActions: widget.backActions,
       onToggleTopBar: widget.onToggleTopBar,
       topBarShown: widget.topBarShown,
       onPreviewDeck: _openDeck,

@@ -21,7 +21,6 @@ class CardTextSizeTile extends ConsumerWidget {
     };
     return SettingChoice<CardTextSize>(
       key: const ValueKey('card-text-size'),
-      icon: Icons.format_size,
       title: s.cardTextSize,
       value: current,
       options: [for (final size in CardTextSize.values) SheetOption(size, label(size))],

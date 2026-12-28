@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../accessibility/motion.dart';
+import 'card_pile.dart';
 
 /// 3D 翻转容器。
 class FlipCard extends StatefulWidget {
@@ -28,7 +29,7 @@ class FlipCard extends StatefulWidget {
 class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 200),
+    duration: const Duration(milliseconds: 280),
     value: widget.showBack ? 1 : 0,
   );
 
@@ -68,12 +69,16 @@ class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin
         final transform = Matrix4.identity()
           ..setEntry(3, 2, 0.0012)
           ..rotateY(angle);
-        return Transform(
-          alignment: Alignment.center,
-          transform: transform,
-          child: showingBack
-              ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(math.pi), child: widget.back)
-              : widget.front,
+        final lift = liftScale(_controller.value);
+        return Transform.scale(
+          scale: lift,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: transform,
+            child: showingBack
+                ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(math.pi), child: widget.back)
+                : widget.front,
+          ),
         );
       },
     );

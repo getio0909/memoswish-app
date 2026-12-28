@@ -27,8 +27,8 @@ import '../l10n/localization.dart';
 import '../layout/app_sheet.dart';
 import '../layout/deck_labels.dart';
 import '../layout/main_navigation.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
-import '../layout/status_badge.dart';
 import '../library/library_screen.dart';
 import '../privacy/local_recovery_access.dart';
 import '../privacy/privacy_controller.dart';
@@ -36,6 +36,7 @@ import '../providers.dart';
 import '../settings/learning_controls_screen.dart';
 import 'feed_controller.dart';
 import 'widgets/card_action_bar.dart';
+import 'widgets/card_pile.dart';
 import 'widgets/card_view.dart';
 import 'widgets/community_update_banner.dart';
 import 'widgets/deck_picker.dart';
@@ -617,6 +618,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         ref.watch(dailyNewCardLimitReachedProvider).asData?.value == true;
 
     final adjustLimit = TextButton(
+      style: ReadingLayout.inlineButtonStyle,
       onPressed: () =>
           Navigator.of(context).push(motionPageRoute<void>(context, builder: (_) => const LearningControlsScreen())),
       child: Text(strings.feedEmptyAdjustLimit),
@@ -658,71 +660,66 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         (progress != null && (progress.practice > 0 || progress.later > 0 || progress.nextDueAt != null));
     final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
 
+    Widget textAction(String label, VoidCallback onPressed) =>
+        TextButton(style: ReadingLayout.inlineButtonStyle, onPressed: onPressed, child: Text(label));
+
     Widget buildStudyContent({
       required bool compact,
       required Widget header,
       required Widget notices,
       required Widget Function(Widget) withHeader,
-      required List<(String, IconData, VoidCallback?)> backActions,
     }) => switch (state.lifecycle) {
       FeedIdle() || FeedLoading() => const StudyLoadingCard(),
-      FeedError() => _CenteredMessage(
-        icon: Icons.cloud_off_outlined,
-        text: errorMessage ?? strings.genericError,
-        action: FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).retry)),
+      FeedError() => DeskCard(
+        title: errorMessage ?? strings.genericError,
+        children: [FilledButton(onPressed: controller.retry, child: Text(stringsOf(context).retry))],
       ),
-      FeedEmpty() when state.discovering => _CenteredMessage(
-        icon: Icons.explore_outlined,
-        text: strings.communityBrowseEmpty,
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FilledButton(onPressed: () => controller.selectDeck(null), child: Text(strings.communityBrowseBack)),
-            TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
-          ],
-        ),
+      FeedEmpty() when state.discovering => DeskCard(
+        title: strings.communityBrowseEmpty,
+        children: [
+          FilledButton(onPressed: () => controller.selectDeck(null), child: Text(strings.communityBrowseBack)),
+          textAction(strings.controlsReload, controller.retry),
+        ],
       ),
-      FeedEmpty() when studied => _CenteredMessage(
-        text: dailyLimitReached ? strings.feedEmptyDailyLimit : '',
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ReadingLayout.gap,
-          children: [
-            ?finished(active: true),
-            if (dailyLimitReached) adjustLimit,
-            if (offerCommunity) TextButton(onPressed: _browseCommunity, child: Text(strings.communityBrowse)),
-            TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
-          ],
-        ),
+      FeedEmpty() when studied => DeskCard(
+        title: dailyLimitReached
+            ? strings.feedEmptyDailyLimit
+            : finished(active: true)?.title(context) ?? strings.feedEnd,
+        children: [
+          ...?finished(active: true)?.rows(context),
+          if (dailyLimitReached) adjustLimit,
+          if (offerCommunity) textAction(strings.communityBrowse, _browseCommunity),
+          textAction(strings.controlsReload, controller.retry),
+        ],
       ),
-      FeedEmpty() => _CenteredMessage(
-        icon: dailyLimitReached ? Icons.event_available_outlined : Icons.style_outlined,
-        text: dailyLimitReached
+      FeedEmpty() => DeskCard(
+        title: dailyLimitReached
             ? strings.feedEmptyDailyLimit
             : offerCommunity
             ? strings.studyListEmpty
             : strings.contentEmpty,
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ReadingLayout.gap,
-          children: [
-            // 只突出一个下一步：先去社区挑卡组；没有社区时创建或导入自己的卡片。
-            if (dailyLimitReached) ...[
-              FilledButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
-              adjustLimit,
-              TextButton(onPressed: _openContent, child: Text(strings.contentTitle)),
-            ] else ...[
-              if (offerCommunity) ...[
-                FilledButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse)),
-                OutlinedButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
-              ] else
-                FilledButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
-              TextButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
-            ],
-            if (session?.accessToken != null)
-              TextButton(onPressed: () => _act(CommunityAction.agent), child: Text(strings.communityAgent)),
+        children: [
+          // 只突出一个下一步：先去社区挑卡组；没有社区时创建或导入自己的卡片。
+          if (dailyLimitReached) ...[
+            FilledButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
+            adjustLimit,
+            textAction(strings.contentTitle, _openContent),
+          ] else ...[
+            if (offerCommunity)
+              Wrap(
+                spacing: ReadingLayout.gap,
+                runSpacing: ReadingLayout.gap,
+                children: [
+                  FilledButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse)),
+                  OutlinedButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+                ],
+              )
+            else
+              FilledButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+            textAction(strings.controlsReload, controller.retry),
           ],
-        ),
+          if (session?.accessToken != null) textAction(strings.communityAgent, () => _act(CommunityAction.agent)),
+        ],
       ),
       _ => TikTokViewport(
         controller: _pageController,
@@ -731,6 +728,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         currentIndex: state.currentIndex,
         contextGeneration: viewportGeneration,
         chainInnerScrolls: studySelected && studyRoute?.isCurrent == true,
+        pile: !compact && !reduceMotionOf(context),
+        cardInset: compact ? 0 : CardActionBar.dockHeight(context) + DeskCard.margin.bottom,
         findChildIndexCallback: (key) {
           if (key == endKey) return state.hasEndCard ? state.entries.length : null;
           for (final (index, entry) in state.entries.indexed) {
@@ -788,7 +787,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 studyHeader: compact ? null : header,
                 studyNotices: compact ? null : notices,
                 readingState: _cardReadingStates.putIfAbsent(entryKey(entry, logicalIndex), CardReadingState.new),
-                backActions: compact ? const [] : backActions,
                 onToggleTopBar: compact ? toggleTopBar : null,
                 topBarShown: _showBackTopBar,
                 onFlip: (_) {
@@ -846,7 +844,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             onDoubleTap: () => controller.onDoubleTap(logicalIndex, generation: viewportGeneration),
             studyHeader: compact ? null : header,
             studyNotices: compact ? null : notices,
-            backActions: compact ? const [] : backActions,
             onFlip: (toBack) {
               if (compact) setState(() => _showBackTopBar = false);
               controller.onFlipped(logicalIndex, toBack: toBack, generation: viewportGeneration);
@@ -947,14 +944,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final canShowStudy = canRead && (!offline || state.entries.isNotEmpty);
     Widget buildUnavailableBody() {
       if (access == StudyAccess.checking) return const StudyLoadingCard();
-      return _CenteredMessage(
-        text: offline ? strings.localLearningEmpty : strings.startupPolicyUnavailable,
-        action: FilledButton(onPressed: retryStartup, child: Text(strings.retry)),
+      return DeskCard(
+        title: offline ? strings.localLearningEmpty : strings.startupPolicyUnavailable,
+        children: [FilledButton(onPressed: retryStartup, child: Text(strings.retry))],
       );
     }
 
     final study = Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Paper.desk(context),
       // 解析面板自行处理键盘边距，底层卡片保持完整视口。
       resizeToAvoidBottomInset: false,
       body: SafeArea(
@@ -972,46 +969,47 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             void openDecks() => _openDeckPicker(context, controller);
             void openStats() => showStatsAndStarredSheet(context, deckId: state.selectedDeckId);
             void toggleDebugHud() => ref.read(settingsProvider.notifier).setShowDebugHud(!settings.showDebugHud);
-            final header = Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: FeedHeader(
-                brand: strings.appName,
-                deck: state.discovering
-                    ? strings.communityBrowse
-                    : shortDeckTitle(
-                        context,
-                        state.selectedDeckTitle ??
-                            (state.selectedDeckId == null ? strings.allDecks : strings.communityDeck),
-                      ),
-                left: state.studyLeft,
-                selectDeck: online ? openDecks : null,
-                deckFocusNode: compact ? _deckPickerFocus : null,
-                stats: online ? openStats : null,
-                trailing: compact && (statusLabel != null || updateNotice != null)
-                    ? Row(
-                        spacing: ReadingLayout.gap,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (statusLabel != null)
-                            IconButton(
-                              key: const ValueKey('study-status'),
-                              style: ReadingLayout.buttonStyle,
-                              tooltip: statusDetails,
-                              onPressed: statusRetry,
-                              icon: Icon(statusIcon),
-                            ),
-                          ?updateNotice,
-                        ],
-                      )
-                    : null,
-                menu: [
-                  if (debugAvailable)
-                    (strings.debugHud, Icons.bug_report_outlined, toggleDebugHud, const ValueKey('debug-hud-button')),
-                ],
-              ),
+            final header = FeedHeader(
+              deck: state.discovering
+                  ? strings.communityTitle
+                  : shortDeckTitle(
+                      context,
+                      state.selectedDeckTitle ??
+                          (state.selectedDeckId == null ? strings.allDecks : strings.communityDeck),
+                    ),
+              left: state.studyLeft,
+              selectDeck: online ? openDecks : null,
+              deckFocusNode: compact ? _deckPickerFocus : null,
+              compact: compact,
+              stats: online ? openStats : null,
+              trailing: compact && (statusLabel != null || updateNotice != null)
+                  ? Row(
+                      spacing: ReadingLayout.gap,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (statusLabel != null)
+                          IconButton(
+                            key: const ValueKey('study-status'),
+                            style: ReadingLayout.buttonStyle,
+                            tooltip: statusDetails,
+                            onPressed: statusRetry,
+                            icon: Icon(statusIcon),
+                          ),
+                        ?updateNotice,
+                      ],
+                    )
+                  : null,
+              menu: [
+                if (debugAvailable)
+                  (strings.debugHud, Icons.bug_report_outlined, toggleDebugHud, const ValueKey('debug-hud-button')),
+              ],
             );
-            // 静音时没有可继续的声音。
-            final canResumeSound = current is MixedLearningItem && state.lifecycle is FeedPaused && !settings.muted;
+            // 静音时没有可继续的声音；打开面板时的暂停会自己恢复，不提示，免得后面的卡片跳动。
+            final canResumeSound =
+                current is MixedLearningItem &&
+                state.lifecycle is FeedPaused &&
+                !settings.muted &&
+                studyRoute?.isCurrent == true;
             // 页内还没学的几张也算在内，和标题栏的剩余张数一致。
             var waiting = (reviews: state.progress?.due ?? 0, fresh: state.progress?.fresh ?? 0);
             for (final entry in state.entries.skip(state.currentIndex - state.baseOffset)) {
@@ -1019,8 +1017,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               final fresh = entry.learning.reason == FeedReason.new_;
               waiting = (reviews: waiting.reviews + (fresh ? 0 : 1), fresh: waiting.fresh + (fresh ? 1 : 0));
             }
+            // 横屏时卡片本来就矮，提示等转回竖屏再出现。
             final tip =
-                online &&
+                !compact &&
+                    online &&
                     state.source == FeedSource.study &&
                     state.entries.isNotEmpty &&
                     session?.serverInfo.supportsReviewPortions == true
@@ -1125,26 +1125,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   ),
               ],
             );
-            final backActions = <(String, IconData, VoidCallback?)>[
-              (strings.selectDeck, Icons.style_outlined, online ? openDecks : null),
-              if (online) (strings.learningStatsTitle, Icons.insights_outlined, openStats),
-              if (debugAvailable) (strings.debugHud, Icons.bug_report_outlined, toggleDebugHud),
-              if (statusLabel != null) (statusDetails, statusIcon, statusRetry),
-              if (updateNotice != null) ...[
-                (
-                  strings.catalogDeckAction(strings.communityUpdateAction, updateNotice.title),
-                  Icons.system_update_alt,
-                  updateNotice.onUpdate,
-                ),
-                (strings.communityDismissUpdate, Icons.close, updateNotice.onDismiss),
-              ],
-              if (state.audioInterrupted || canResumeSound)
-                (strings.resumeAudio, Icons.volume_up_outlined, controller.resumeAudio)
-              else if (state.provenance case Live<FeedPage>(persistenceFailure: Failed<void>()))
-                (strings.snapshotSaveFailed, Icons.refresh, controller.retry)
-              else if (state.entries.isNotEmpty && errorMessage != null && state.lifecycle is! FeedEnd)
-                (strings.retry, Icons.refresh, controller.retryMore),
-            ];
             final hasPages =
                 canShowStudy &&
                 state.lifecycle is! FeedIdle &&
@@ -1155,19 +1135,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ? child
                 : Column(
                     children: [
-                      header,
-                      notices,
-                      Expanded(child: child),
+                      PileFixed(child: header),
+                      PileFixed(child: notices),
+                      Expanded(child: PileCard(child: child)),
                     ],
                   );
             final body = canShowStudy
-                ? buildStudyContent(
-                    compact: compact,
-                    header: header,
-                    notices: notices,
-                    withHeader: withHeader,
-                    backActions: backActions,
-                  )
+                ? buildStudyContent(compact: compact, header: header, notices: notices, withHeader: withHeader)
                 : buildUnavailableBody();
             if (!compact && hasPages) return body;
             return Column(
@@ -1353,36 +1327,4 @@ class _ButtonLabel extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Text(text, textAlign: TextAlign.center),
   );
-}
-
-class _CenteredMessage extends StatelessWidget {
-  const _CenteredMessage({required this.text, this.icon, this.action});
-
-  /// 装饰图标；学完时的说明自带完成标记，不再重复。
-  final IconData? icon;
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon case final icon?) ...[StatusBadge(icon), const SizedBox(height: 16)],
-            if (text.isNotEmpty)
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
-        ),
-      ),
-    );
-  }
 }

@@ -18,7 +18,6 @@ class CommunityPreferenceTile extends ConsumerWidget {
       children: [
         // 协议记录的是“只看自己的内容”，界面上反过来说成“显示社区”。
         SettingSwitch(
-          icon: Icons.public,
           title: s.communityShow,
           hint: s.communityShowHint,
           value: !(state.asData?.value ?? true),

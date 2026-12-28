@@ -16,6 +16,7 @@ import '../l10n/localization.dart';
 import '../layout/empty_state.dart';
 import '../layout/form_page.dart';
 import '../layout/notice.dart';
+import '../layout/plain_chips.dart';
 import '../layout/reading_layout.dart';
 import '../layout/search_field.dart';
 import '../layout/section_card.dart';
@@ -124,22 +125,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           LibraryQuery(query: _search.text, starred: _tab == _Tab.saved ? true : null, cursor: _cursor),
         );
         if (!mounted || _retired || generation != _generation) return;
-        final store = ref.read(feedbackQueueStoreProvider);
-        for (final entry in page.items) {
-          if (store is FavoriteStore) {
-            await (store as FavoriteStore).cacheFavorite(entry.favorite);
-          }
-          if (!mounted || _retired || generation != _generation) return;
-          final value = store is FavoriteStore
-              ? await (store as FavoriteStore).favorite(entry.card.id)
-              : entry.favorite;
-          if (!mounted || _retired || generation != _generation) return;
-          ref.read(favoriteStatesProvider.notifier).put(value ?? entry.favorite);
-        }
         setState(() {
           _cards = next ? [..._cards, ...page.items] : page.items;
           _next = page.nextCursor;
         });
+        unawaited(_syncFavorites(page.items, generation));
       } else {
         final page = await repo.history(LibraryQuery(cursor: _cursor));
         if (!mounted || _retired || generation != _generation) return;
@@ -152,6 +142,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       if (mounted && !_retired && generation == _generation) setState(() => _error = e);
     } finally {
       if (mounted && !_retired && generation == _generation) setState(() => _busy = false);
+    }
+  }
+
+  /// 逐张写入本机要花一两秒，卡片先显示出来，收藏状态随后对上。
+  Future<void> _syncFavorites(List<LibraryEntry> entries, int generation) async {
+    final store = ref.read(feedbackQueueStoreProvider);
+    for (final entry in entries) {
+      var value = entry.favorite;
+      if (store case final FavoriteStore favorites) {
+        try {
+          await favorites.cacheFavorite(value);
+          value = await favorites.favorite(entry.card.id) ?? value;
+        } catch (_) {
+          // 本机写不进去时显示服务器的状态。
+        }
+      }
+      if (!mounted || _retired || generation != _generation) return;
+      ref.read(favoriteStatesProvider.notifier).put(value);
     }
   }
 
@@ -279,17 +287,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       title: s.libraryTitle,
       busy: _busy,
       children: [
-        Wrap(
-          spacing: ReadingLayout.gap,
-          runSpacing: ReadingLayout.gap,
-          children: [
-            for (final (tab, label) in [
-              (_Tab.all, s.libraryAll),
-              (_Tab.saved, s.starredLibraryTitle),
-              (_Tab.history, s.reviewHistory),
-            ])
-              ChoiceChip(label: Text(label), selected: _tab == tab, onSelected: (_) => _show(tab)),
-          ],
+        PlainChips(
+          child: Wrap(
+            spacing: ReadingLayout.gap,
+            runSpacing: ReadingLayout.gap,
+            children: [
+              for (final (tab, label) in [
+                (_Tab.all, s.libraryAll),
+                (_Tab.saved, s.starredLibraryTitle),
+                (_Tab.history, s.reviewHistory),
+              ])
+                ChoiceChip(
+                  label: PlainChips.label(context, label, selected: _tab == tab),
+                  selected: _tab == tab,
+                  onSelected: (_) => _show(tab),
+                ),
+            ],
+          ),
         ),
         if (_tab != _Tab.history)
           SearchField(
@@ -322,6 +336,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 SettingRow(
                   key: ValueKey(('library-card', entry.card.id)),
                   title: entry.card.front.title.isEmpty ? entry.card.front.primaryText : entry.card.front.title,
+                  handwritten: true,
                   hint: _join([
                     if (entry.card.back.title.isNotEmpty) entry.card.back.title else entry.card.back.primaryText,
                     ?_controlText(entry.control),
@@ -338,6 +353,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               for (final item in _history)
                 SettingRow(
                   title: item.cardTitle ?? s.archivedCard,
+                  handwritten: true,
                   hint: _join([
                     s.reviewDisposition(item.disposition),
                     localizedDateTime(context, item.receivedAt),

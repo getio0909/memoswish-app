@@ -4,6 +4,7 @@ import '../../accessibility/motion.dart';
 import '../../accessibility/study_actions.dart';
 import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 
 /// 卡片背面的「没记住」标记；离开卡片前可以撤销。
@@ -21,6 +22,17 @@ class CardActionBar extends StatelessWidget {
     return (labelHeight + 40).clamp(64.0, double.infinity);
   }
 
+  static const _dockInset = 20.0;
+  static const _pairGap = 4.0;
+
+  /// 底部三格里一格的宽度。
+  static double _dockCell(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width -
+          MediaQuery.paddingOf(context).horizontal -
+          _dockInset * 2 -
+          ReadingLayout.gap * 2) /
+      3;
+
   const CardActionBar({
     super.key,
     required this.callbacks,
@@ -36,7 +48,6 @@ class CardActionBar extends StatelessWidget {
     this.secondaryActions,
     this.studyActions = const [],
     this.docked = false,
-    this.scrolled = false,
     this.onReportCard,
     this.onEditCard,
     this.explanationLabel,
@@ -57,7 +68,6 @@ class CardActionBar extends StatelessWidget {
   final List<(String, IconData, VoidCallback?)>? secondaryActions;
   final List<(String, IconData, VoidCallback?)> studyActions;
   final bool docked;
-  final bool scrolled;
   final ScrollController? scrollController;
   final VoidCallback? onReportCard;
   final VoidCallback? onEditCard;
@@ -76,6 +86,15 @@ class CardActionBar extends StatelessWidget {
             MediaQuery.textScalerOf(context).scale(12) >= 24);
     final width = secondaryActions == null ? studyWidth : null;
     final preview = previewPrimary;
+    final saveLabel = isFavorite ? s.studyDockSaved : s.studyDockSave;
+    // 「收藏」和「没记住」并排时各占半格，用同一个字号。
+    final pairSize = docked && recall != null && preview == null
+        ? _RailButton.dockLabelSize *
+              ReadingLayout.fitTogether(context, [
+                for (final label in [saveLabel, s.recallFailedShort])
+                  (label, (_dockCell(context) - _pairGap) / 2 - _RailButton.dockLabelInset * 2),
+              ], _RailButton.dockLabelStyle(context, selected: true))
+        : null;
     final flip = _RailButton(
       emphasized: preview == null,
       docked: docked,
@@ -89,7 +108,8 @@ class CardActionBar extends StatelessWidget {
       docked: docked,
       iconOnly: iconOnly,
       width: width,
-      label: docked ? (isFavorite ? s.studyDockSaved : s.studyDockSave) : (favoriteLabel ?? s.favorite),
+      labelSize: pairSize,
+      label: docked ? saveLabel : (favoriteLabel ?? s.favorite),
       tooltip: docked ? s.favorite : null,
       selected: isFavorite,
       icon: isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -115,6 +135,7 @@ class CardActionBar extends StatelessWidget {
             docked: docked,
             iconOnly: iconOnly,
             width: width,
+            labelSize: pairSize,
             label: s.recallFailedShort,
             tooltip: recall!.failed ? s.recallFailedUndo : s.recallFailedAction,
             selected: recall!.failed,
@@ -186,41 +207,30 @@ class CardActionBar extends StatelessWidget {
       },
     );
     if (docked) {
-      final scheme = Theme.of(context).colorScheme;
-      return Container(
+      return SizedBox(
         key: const ValueKey('study-action-dock'),
         height: dockHeight(context),
-        color: scheme.surface,
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
-                spacing: ReadingLayout.gap,
-                children: [
-                  // 「没记住」与收藏共用左侧一格，翻转在正反面保持居中。
-                  Expanded(
-                    child: forgot == null
-                        ? primary
-                        : Row(
-                            spacing: ReadingLayout.gap,
-                            children: [
-                              for (final action in [primary, forgot]) Expanded(child: action),
-                            ],
-                          ),
-                  ),
-                  for (final action in [flip, more]) Expanded(child: action),
-                ],
+        child: Padding(
+          // 与下面的标签隔开 8，两边都不会误触。
+          padding: const EdgeInsets.fromLTRB(_dockInset, 0, _dockInset, 8),
+          child: Row(
+            spacing: ReadingLayout.gap,
+            children: [
+              // 三格等宽，翻转在正反面和每张卡片上都在同一位置；「没记住」与收藏共用左侧一格。
+              Expanded(
+                child: forgot == null
+                    ? primary
+                    : Row(
+                        spacing: _pairGap,
+                        children: [
+                          for (final action in [primary, forgot]) Expanded(child: action),
+                        ],
+                      ),
               ),
-            ),
-            if (scrolled)
-              PositionedDirectional(
-                top: 0,
-                start: 0,
-                end: 0,
-                child: ColoredBox(color: scheme.outlineVariant, child: const SizedBox(height: 1)),
-              ),
-          ],
+              Expanded(child: flip),
+              Expanded(child: more),
+            ],
+          ),
         ),
       );
     }
@@ -296,9 +306,21 @@ class _RailButton extends StatelessWidget {
     this.tooltip,
     this.emphasized = false,
     this.docked = false,
+    this.labelSize,
   });
 
+  static const dockLabelSize = 13.0;
+  static const dockLabelInset = 2.0;
+
+  static TextStyle dockLabelStyle(BuildContext context, {required bool selected, double? size}) => Theme.of(context)
+      .textTheme
+      .labelLarge!
+      .copyWith(fontSize: size ?? dockLabelSize, height: 1.2, fontWeight: selected ? FontWeight.w700 : FontWeight.w400);
+
   final String label;
+
+  /// 停靠栏里与旁边的按钮共用的字号。
+  final double? labelSize;
   final bool primary;
   final IconData icon;
   final VoidCallback? onPressed;
@@ -340,7 +362,7 @@ class _RailButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
             backgroundColor: Theme.of(context).colorScheme.surface,
             foregroundColor: Theme.of(context).colorScheme.onSurface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius)),
           ),
           onPressed: onPressed,
           child: Column(
@@ -374,71 +396,48 @@ class _RailButton extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final saved = selected == true;
-    final stackLabels = CardActionBar.stacksLabels(context);
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius));
-    // 每个界面只有一个红色按钮：学习时是翻转，社区预览时是加入。
+    // 每个界面只有一个红色按钮：学习时是翻转，社区预览时是加入。其余的直接写在桌面上。
     final filled = primary || emphasized;
-    final background = filled
-        ? colors.primary
-        : saved
-        ? colors.primaryContainer
-        : colors.surfaceContainerHigh;
-    final foreground = filled
-        ? colors.onPrimary
-        : saved
-        ? colors.onPrimaryContainer
-        : colors.onSurface;
-    final textStyle = theme.textTheme.labelLarge!.copyWith(
-      fontSize: 13,
-      height: 1.2,
-      fontWeight: filled || saved ? FontWeight.w700 : FontWeight.w400,
+    final text = FittedBox(
+      // 窄按钮上的较长标签缩小而不截断。
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        // 红色按钮的字本来就大，系统字号很大时不再同倍放大。
+        textScaler: filled ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4) : null,
+        semanticsLabel: !primary && selected == null ? tooltip : null,
+      ),
     );
     return Tooltip(
       message: tooltip ?? label,
       excludeFromSemantics: true,
       child: Semantics(
         selected: selected,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              top: stackLabels ? 0 : 4,
-              bottom: stackLabels ? 0 : 4,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(color: background, shape: shape),
-              ),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+            padding: EdgeInsets.symmetric(horizontal: filled ? 4 : dockLabelInset),
+            backgroundColor: filled ? colors.primary : null,
+            foregroundColor: filled ? colors.onPrimary : colors.onSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
+              side: filled ? Paper.edgeSide(context) : BorderSide.none,
             ),
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                foregroundColor: foreground,
-                shape: shape,
-                textStyle: textStyle,
-              ),
-              onPressed: onPressed,
-              // 停靠栏的按钮都是图标在上、名称在下，翻面后多出一个也不换样子。
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 2,
-                children: [
-                  Icon(icon, size: 20),
-                  Flexible(
-                    // 窄按钮上的较长标签缩小而不截断。
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        semanticsLabel: !primary && selected == null ? tooltip : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            textStyle: filled ? written(20) : dockLabelStyle(context, selected: saved, size: labelSize),
+          ),
+          onPressed: onPressed,
+          child: filled
+              ? text
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 2,
+                  children: [
+                    Icon(icon, size: 20, color: saved ? colors.primary : null),
+                    Flexible(child: text),
+                  ],
+                ),
         ),
       ),
     );

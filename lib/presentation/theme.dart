@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'accessibility/motion.dart';
 
+import 'layout/paper.dart';
 import 'layout/reading_layout.dart';
 
 /// 保留平台默认转场，减少动态效果时直接呈现页面及被覆盖的页面。
@@ -47,9 +48,6 @@ abstract final class BrandColors {
 
   /// 标志底色。
   static const blush = Color(0xFFFFDCDD);
-
-  /// 协议给卡片的默认背景，等同于未指定颜色。
-  static const defaultCardBackground = Color(0xFF101018);
 }
 
 /// 解析协议中的 `#RRGGBB` / `#AARRGGBB` 颜色，失败时返回 [fallback]。
@@ -68,80 +66,80 @@ Color parseHexColor(String? hex, Color fallback) {
   return v == null ? fallback : Color(v);
 }
 
-/// 浅色：中性暖白页面和白色卡片。标志红只留给下一步操作，橙色表示待复习，绿色表示已记住。
+/// 浅色：蓝色桌面上的白卡片、墨蓝的字和蓝线。红色只用于标题下的线和下一步操作，橙色表示待复习，绿色表示已记住。
 const _light = ColorScheme(
   brightness: Brightness.light,
   primary: Color(0xFFCF0038),
   onPrimary: Color(0xFFFFFFFF),
-  primaryContainer: Color(0xFFFFE4E5),
+  primaryContainer: Color(0xFFFFDFE1),
   onPrimaryContainer: Color(0xFF8A0026),
   secondary: Color(0xFFB83C0E),
   onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFFF0E9E6),
-  onSecondaryContainer: Color(0xFF1F1A1B),
+  secondaryContainer: Color(0xFFDDEBF7),
+  onSecondaryContainer: Color(0xFF14204A),
   tertiary: Color(0xFF0B7350),
   onTertiary: Color(0xFFFFFFFF),
-  tertiaryContainer: Color(0xFFD8F1E5),
+  tertiaryContainer: Color(0xFFCDEBDA),
   onTertiaryContainer: Color(0xFF07402C),
-  error: Color(0xFFB3261E),
+  error: Color(0xFFA8002D),
   onError: Color(0xFFFFFFFF),
   errorContainer: Color(0xFFFCDAD6),
   onErrorContainer: Color(0xFF7A130D),
-  surface: Color(0xFFFAF8F6),
-  onSurface: Color(0xFF1F1A1B),
-  onSurfaceVariant: Color(0xFF5C5354),
-  surfaceDim: Color(0xFFE2DCD9),
-  surfaceBright: Color(0xFFFAF8F6),
+  surface: Color(0xFFFFFFFF),
+  onSurface: Color(0xFF14204A),
+  onSurfaceVariant: Color(0xFF3F4C76),
+  surfaceDim: Color(0xFFBCD7F0),
+  surfaceBright: Color(0xFFFFFFFF),
   surfaceContainerLowest: Color(0xFFFFFFFF),
-  surfaceContainerLow: Color(0xFFF6F3F1),
-  surfaceContainer: Color(0xFFF3EFEC),
-  surfaceContainerHigh: Color(0xFFEAE5E2),
-  surfaceContainerHighest: Color(0xFFE2DCD9),
-  outline: Color(0xFF837879),
-  outlineVariant: Color(0xFFE6E0DD),
-  shadow: Color(0xFF000000),
+  surfaceContainerLow: Color(0xFFF4F8FC),
+  surfaceContainer: Color(0xFFEAF2F9),
+  surfaceContainerHigh: Color(0xFFDDEBF7),
+  surfaceContainerHighest: Color(0xFFCFE1F2),
+  outline: Color(0xFF5B6EA5),
+  outlineVariant: Color(0xFFA8CBEA),
+  shadow: Color(0xFF14204A),
   scrim: Color(0xFF000000),
-  inverseSurface: Color(0xFF2B2526),
-  onInverseSurface: Color(0xFFF7F2F0),
+  inverseSurface: Color(0xFF14204A),
+  onInverseSurface: Color(0xFFFFFFFF),
   inversePrimary: Color(0xFFFF8E99),
   surfaceTint: Color(0x00000000),
 );
 
-/// 深色：中性近黑页面，卡片以亮度区分层次。
+/// 深色：夜里的桌面，卡片是深蓝纸。
 const _dark = ColorScheme(
   brightness: Brightness.dark,
-  primary: Color(0xFFFF6B7D),
+  primary: Color(0xFFFF7F90),
   onPrimary: Color(0xFF2B0009),
-  primaryContainer: Color(0xFF4A1722),
+  primaryContainer: Color(0xFF551A31),
   onPrimaryContainer: Color(0xFFFFDADC),
   secondary: Color(0xFFFFAE94),
   onSecondary: Color(0xFF3F0F00),
-  secondaryContainer: Color(0xFF332E31),
-  onSecondaryContainer: Color(0xFFF5F0F0),
+  secondaryContainer: Color(0xFF2C3A68),
+  onSecondaryContainer: Color(0xFFEAF0FC),
   tertiary: Color(0xFF5FD6A6),
   onTertiary: Color(0xFF00301E),
-  tertiaryContainer: Color(0xFF123D2D),
+  tertiaryContainer: Color(0xFF14453A),
   onTertiaryContainer: Color(0xFFC3F2DC),
   error: Color(0xFFFFB4AB),
   onError: Color(0xFF55100A),
   errorContainer: Color(0xFF7A1C14),
   onErrorContainer: Color(0xFFFFDAD5),
-  surface: Color(0xFF121012),
-  onSurface: Color(0xFFF5F0F0),
-  onSurfaceVariant: Color(0xFFCFC5C6),
-  surfaceDim: Color(0xFF121012),
-  surfaceBright: Color(0xFF3A3537),
-  surfaceContainerLowest: Color(0xFF1D1A1C),
-  surfaceContainerLow: Color(0xFF181517),
-  surfaceContainer: Color(0xFF1D1A1C),
-  surfaceContainerHigh: Color(0xFF292527),
-  surfaceContainerHighest: Color(0xFF332E31),
-  outline: Color(0xFF978C8E),
-  outlineVariant: Color(0xFF3A3537),
+  surface: Color(0xFF1A2547),
+  onSurface: Color(0xFFEAF0FC),
+  onSurfaceVariant: Color(0xFFB3C0E2),
+  surfaceDim: Color(0xFF0E1630),
+  surfaceBright: Color(0xFF33457A),
+  surfaceContainerLowest: Color(0xFF1A2547),
+  surfaceContainerLow: Color(0xFF1E2A4F),
+  surfaceContainer: Color(0xFF223058),
+  surfaceContainerHigh: Color(0xFF2A3863),
+  surfaceContainerHighest: Color(0xFF33457A),
+  outline: Color(0xFF8396CC),
+  outlineVariant: Color(0xFF38497D),
   shadow: Color(0xFF000000),
   scrim: Color(0xFF000000),
-  inverseSurface: Color(0xFFF5F0F0),
-  onInverseSurface: Color(0xFF2B2526),
+  inverseSurface: Color(0xFFEAF0FC),
+  onInverseSurface: Color(0xFF14204A),
   inversePrimary: Color(0xFFCF0038),
   surfaceTint: Color(0x00000000),
 );
@@ -156,9 +154,10 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
   TextStyle? tight(TextStyle? style, [FontWeight? weight]) => style?.copyWith(letterSpacing: 0, fontWeight: weight);
   final m = base.textTheme;
   final text = m.copyWith(
-    headlineSmall: tight(m.headlineSmall, FontWeight.w700),
-    titleLarge: tight(m.titleLarge, FontWeight.w700),
-    titleMedium: tight(m.titleMedium, FontWeight.w700),
+    // 写在卡片上的标题用楷体，其余沿用系统字体。
+    headlineSmall: m.headlineSmall?.merge(written(28)),
+    titleLarge: m.titleLarge?.merge(written(26)),
+    titleMedium: m.titleMedium?.merge(written(20, height: 1.3)),
     titleSmall: tight(m.titleSmall, FontWeight.w700),
     bodyLarge: tight(m.bodyLarge),
     bodyMedium: tight(m.bodyMedium),
@@ -169,7 +168,8 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
   );
   final dark = scheme.brightness == Brightness.dark;
   final corner = BorderRadius.circular(ReadingLayout.fieldRadius);
-  final edge = BorderSide(color: scheme.outlineVariant);
+  // 卡片、按钮和输入框都用同一种墨线描边。
+  final edge = BorderSide(color: dark ? scheme.outline : scheme.onSurface, width: Paper.edgeWidth);
   // 浮在页面上的菜单、短通知和对话框：同一种底色、细边和柔和阴影。
   final floating = dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
   final button = ReadingLayout.buttonStyle.copyWith(
@@ -178,15 +178,17 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
     // 大字号下折成几行时仍然居中。
     foregroundBuilder: (context, _, child) => DefaultTextStyle.merge(textAlign: TextAlign.center, child: child!),
   );
-  final field = OutlineInputBorder(
-    borderRadius: corner,
-    borderSide: BorderSide(color: scheme.outline),
-  );
+  final field = OutlineInputBorder(borderRadius: corner, borderSide: edge);
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: Colors.transparent,
-    // 滚动后保持同一底色，避免顶栏突然变灰。
-    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, elevation: 0, scrolledUnderElevation: 0),
+    // 顶栏与页面同一张纸，不另设底色。
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
+    ),
     // 短通知是一张浮起的小卡片，操作用中性胶囊按钮。
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -198,7 +200,7 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
       shape: RoundedRectangleBorder(borderRadius: corner, side: edge),
     ),
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(4)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
     cardTheme: CardThemeData(
@@ -210,14 +212,15 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
       backgroundColor: scheme.surface,
       modalBackgroundColor: scheme.surface,
       dragHandleColor: scheme.outline,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(ReadingLayout.sheetRadius)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(ReadingLayout.sheetRadius)),
+        side: edge,
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: floating,
       elevation: 12,
-      titleTextStyle: text.titleLarge?.copyWith(fontSize: 18, height: 4 / 3, color: scheme.onSurface),
+      titleTextStyle: written(22, height: 4 / 3, color: scheme.onSurface),
       contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ReadingLayout.sheetRadius), side: edge),
     ),
@@ -226,56 +229,57 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: corner, side: edge),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surfaceContainer,
-      indicatorColor: scheme.secondaryContainer,
-      elevation: 0,
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) =>
-            IconThemeData(color: states.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant),
-      ),
-    ),
-    // 选中状态用墨色描边和对勾，红色留给下一步操作。
+    // 从几个值里选一个时像一排小卡片，选中的涂黑；页面顶部的筛选用 PlainChips。
     chipTheme: ChipThemeData(
-      backgroundColor: scheme.surfaceContainerLowest,
-      selectedColor: scheme.secondaryContainer,
-      // 选中靠底色和深色边框表示；不加对勾，选择时其他选项不会移动。
+      color: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? scheme.inverseSurface : scheme.surfaceContainerLowest,
+      ),
       showCheckmark: false,
       side: WidgetStateBorderSide.resolveWith(
-        (states) => BorderSide(
-          color: states.contains(WidgetState.selected)
-              ? scheme.onSurface
-              : states.contains(WidgetState.disabled)
-              ? scheme.outlineVariant
-              : scheme.outline,
+        (states) => states.contains(WidgetState.disabled) ? BorderSide(color: scheme.outlineVariant) : edge,
+      ),
+      labelStyle: text.bodyLarge?.copyWith(
+        fontSize: 15,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? scheme.onInverseSurface : scheme.onSurface,
         ),
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: corner),
     ),
-    // 开关只用颜色和圆点位置表示状态，不加描边；圆点大小不变。
+    // 关着的开关是空的，打开后填满红色；圆点大小不变。
     switchTheme: SwitchThemeData(
       thumbIcon: const WidgetStatePropertyAll(Icon(Icons.circle, color: Colors.transparent)),
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? (dark ? scheme.surfaceContainerHighest : scheme.surfaceContainerLowest)
-            : states.contains(WidgetState.selected)
+        (states) => states.contains(WidgetState.selected)
             ? scheme.onPrimary
-            : (dark ? scheme.surface : scheme.surfaceContainerLowest),
+            : scheme.outline.withValues(alpha: states.contains(WidgetState.disabled) ? 0.38 : 1),
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => (states.contains(WidgetState.selected) ? scheme.primary : scheme.outline).withValues(
-          alpha: states.contains(WidgetState.disabled) ? 0.38 : 1,
-        ),
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.primary.withValues(alpha: states.contains(WidgetState.disabled) ? 0.38 : 1)
+            : Colors.transparent,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : scheme.outline.withValues(alpha: states.contains(WidgetState.disabled) ? 0.38 : 1),
+      ),
+      trackOutlineWidth: const WidgetStatePropertyAll(1.5),
     ),
     sliderTheme: SliderThemeData(
-      trackHeight: 4,
+      trackHeight: 3,
       inactiveTrackColor: scheme.outlineVariant,
       activeTickMarkColor: Colors.transparent,
       inactiveTickMarkColor: Colors.transparent,
       valueIndicatorColor: scheme.inverseSurface,
       valueIndicatorTextStyle: text.labelMedium?.copyWith(color: scheme.onInverseSurface),
+    ),
+    // 展开的内容和其他行一样写在一条蓝线上。
+    expansionTileTheme: ExpansionTileThemeData(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 16),
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      collapsedShape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     inputDecorationTheme: InputDecorationTheme(
@@ -292,23 +296,31 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       hintStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
     ),
-    textButtonTheme: TextButtonThemeData(style: button),
-    filledButtonTheme: FilledButtonThemeData(style: button),
+    textButtonTheme: TextButtonThemeData(style: button.copyWith(textStyle: WidgetStatePropertyAll(written(18)))),
+    filledButtonTheme: FilledButtonThemeData(
+      style: button.copyWith(
+        textStyle: WidgetStatePropertyAll(written(18)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled) ? BorderSide.none : edge,
+        ),
+      ),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: button.copyWith(
+        textStyle: WidgetStatePropertyAll(written(18)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
         // 次要按钮用墨色文字，红色只留给主要操作。
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) =>
               states.contains(WidgetState.disabled) ? scheme.onSurface.withValues(alpha: 0.38) : scheme.onSurface,
         ),
         side: WidgetStateProperty.resolveWith(
-          (states) => BorderSide(
-            color: states.contains(WidgetState.focused)
-                ? scheme.primary
-                : states.contains(WidgetState.disabled)
-                ? scheme.outlineVariant
-                : scheme.outline,
-          ),
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : states.contains(WidgetState.disabled)
+              ? BorderSide(color: scheme.outlineVariant)
+              : edge,
         ),
       ),
     ),

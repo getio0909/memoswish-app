@@ -85,7 +85,6 @@ class _StudyReminderTileState extends ConsumerState<StudyReminderTile> with Widg
       children: [
         SettingSwitch(
           key: const ValueKey('study-reminder'),
-          icon: Icons.notifications_outlined,
           title: s.reminderTitle,
           hint: minutes != null && !state.allowed ? s.reminderBlocked : s.reminderHint,
           value: minutes != null,
@@ -94,7 +93,6 @@ class _StudyReminderTileState extends ConsumerState<StudyReminderTile> with Widg
         if (minutes != null)
           SettingRow(
             key: const ValueKey('study-reminder-time'),
-            icon: Icons.schedule_outlined,
             title: s.reminderTime,
             value: time,
             onTap: _busy ? null : () => _pickTime(reminder, minutes),

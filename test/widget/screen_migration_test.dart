@@ -25,7 +25,9 @@ import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
 import 'package:memoswish/presentation/feed/widgets/stats_starred_sheet.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/l10n/interface_language_tile.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/layout/screen_list.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
@@ -331,7 +333,7 @@ void main() {
                   expect(find.text(s.contentCorrect), findsOneWidget);
                 }
                 if (screen == 'feed') {
-                  await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
+                  await tester.tap(find.widgetWithText(NavigationTab, s.navProfile));
                   await tester.pumpAndSettle();
                 }
                 final targetFinder = screen == 'explanation'
@@ -847,7 +849,7 @@ void main() {
     await tester.pumpWidget(StartupFailureApp(onRetry: () => retries++));
     await tester.pumpAndSettle();
     final before = tester.widget<Text>(find.byType(Text).first).data;
-    final language = find.byIcon(Icons.language_outlined);
+    final language = find.byType(InterfaceLanguageTile);
     await tester.tap(language);
     await tester.pumpAndSettle();
     final english = lookupAppLocalizations(const Locale('en'));

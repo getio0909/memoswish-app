@@ -5,6 +5,7 @@ import '../accessibility/motion.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/localization.dart';
 import '../layout/app_sheet.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
@@ -33,7 +34,6 @@ class ThemeModeTile extends ConsumerWidget {
     final s = stringsOf(context);
     return SettingChoice<ThemeMode>(
       key: const ValueKey('theme-mode'),
-      icon: Icons.contrast,
       title: s.themeMode,
       value: ref.watch(appearanceProvider.select((state) => state.mode)),
       options: [
@@ -62,7 +62,6 @@ class BackgroundTile extends ConsumerWidget {
     final s = stringsOf(context);
     return SettingRow(
       key: const ValueKey('background-entry'),
-      icon: Icons.wallpaper,
       title: s.customBackground,
       value: _backgroundLabel(s, ref.watch(appearanceProvider.select((state) => state.background))),
       onTap: () => openPage(context, const BackgroundScreen()),
@@ -119,7 +118,6 @@ class BackgroundOptions extends ConsumerWidget {
             if (photo) ...[
               SettingSlider(
                 sliderKey: const ValueKey('background-dim'),
-                icon: Icons.brightness_low,
                 title: s.backgroundDim,
                 value: state.dim,
                 max: 0.8,
@@ -128,7 +126,6 @@ class BackgroundOptions extends ConsumerWidget {
               ),
               SettingSlider(
                 sliderKey: const ValueKey('background-blur'),
-                icon: Icons.blur_on,
                 title: s.backgroundBlur,
                 value: state.blur,
                 max: 20,
@@ -182,12 +179,12 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: ReadingLayout.actionIcon,
-      height: ReadingLayout.actionIcon,
+      width: 28,
+      height: 20,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(3),
         gradient: LinearGradient(colors: colors ?? [scheme.surface, scheme.surface]),
-        border: Border.all(color: scheme.outline),
+        border: Border.fromBorderSide(Paper.edgeSide(context)),
       ),
     );
   }

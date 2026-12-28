@@ -111,7 +111,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   for (final member in memberships)
                     SettingRow(
                       key: ValueKey('workspace-${member.tenantId}'),
-                      icon: Icons.school_outlined,
                       title: member.name,
                       hint: s.accountRole(member.role),
                       enabled: !_busy,
@@ -125,13 +124,11 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             children: [
               if (session != null && session.isOpaque && info!.supportsAccessInventory)
                 SettingRow(
-                  icon: Icons.devices_outlined,
                   title: s.accessDevicesTitle,
                   onTap: () => openPage(context, AccessScreen(session: session)),
                 ),
               if (session != null && session.isOpaque && info!.supportsPasswordLifecycle)
                 SettingRow(
-                  icon: Icons.password_outlined,
                   title: s.passwordTitle,
                   onTap: () => openPage(
                     context,
@@ -143,14 +140,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   ),
                 ),
               SettingRow(
-                icon: Icons.logout,
                 title: s.signOut,
                 enabled: !_busy,
                 trailing: const SizedBox.shrink(),
                 onTap: () => _perform(() => ref.read(sessionProvider.notifier).logout()),
               ),
               SettingRow(
-                icon: Icons.phonelink_erase_outlined,
                 title: s.logoutEverywhere,
                 hint: s.logoutScope,
                 enabled: !_busy,
@@ -160,7 +155,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
               if (memberships != null && memberships.isEmpty)
                 SettingRow(
                   key: const ValueKey('close-empty-account'),
-                  icon: Icons.person_remove_outlined,
                   title: s.closeAccount,
                   enabled: !_busy,
                   danger: true,

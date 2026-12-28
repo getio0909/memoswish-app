@@ -1442,9 +1442,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cardBackContext => 'Card back';
-
-  @override
   String cardBackContextProgress(int current, int total) {
     return 'Examples · $current of $total';
   }
@@ -1459,12 +1456,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String cardCopyExact(String command) {
     return 'Copy: $command';
   }
-
-  @override
-  String get profileLibraryHint => 'All your cards, saved ones and your history';
-
-  @override
-  String get profileContentHint => 'Create and edit decks';
 
   @override
   String profileMetric(String metric, int count) {
@@ -1568,12 +1559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String previewViewAll(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'View all $count cards',
-      one: 'View 1 card',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'All $count cards', one: 'See the card');
     return '$_temp0';
   }
 
@@ -2283,11 +2269,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String studyLeft(int count) {
-    return '$count left';
-  }
-
-  @override
   String studyLeftLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2660,9 +2641,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unsavedKeep => 'Keep editing';
 
   @override
-  String get profileSharedHint => 'Publish a deck for everyone';
-
-  @override
   String get publishCredits => 'People to credit (optional)';
 
   @override
@@ -2679,6 +2657,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMore => 'More';
+
+  @override
+  String get settingsLicences => 'Open-source licenses';
 
   @override
   String get settingsAdvancedHint => 'AI keys, connected apps, server and troubleshooting';
@@ -2843,9 +2824,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logoutEverywhereTitle => 'Sign out everywhere?';
-
-  @override
-  String get profileSettingsHint => 'Reminders, sound, look and account';
 
   @override
   String get accessDevicesTitle => 'Signed-in devices';

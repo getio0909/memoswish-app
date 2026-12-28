@@ -6,7 +6,6 @@ import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/brand_mark.dart';
 import 'package:memoswish/presentation/connect/connect_screen.dart';
-import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
@@ -19,7 +18,7 @@ import '../support/fakes.dart';
 void main() {
   for (final locale in ['zh', 'en']) {
     for (final brightness in Brightness.values) {
-      for (final surface in ['sign-in', 'feed header', 'settings/about']) {
+      for (final surface in ['sign-in', 'settings/about']) {
         testWidgets('$surface announces app name once in $locale on ${brightness.name} theme', (tester) async {
           final semantics = tester.ensureSemantics();
           try {
@@ -64,7 +63,6 @@ void main() {
                   theme: buildMemoswishTheme(brightness: brightness),
                   home: switch (surface) {
                     'sign-in' => const ConnectScreen(),
-                    'feed header' => const FeedScreen(),
                     _ => const SettingsScreen(),
                   },
                 ),
@@ -84,11 +82,9 @@ void main() {
               reason: '$labels',
             );
             expect(find.text(appName), findsOneWidget);
-            if (surface != 'feed header') {
-              expect(find.text(strings.slogan), findsOneWidget);
-              expect(labels.fold<int>(0, (count, label) => count + strings.slogan.allMatches(label).length), 1);
-            }
-            // 空信息流避免内容图片干扰；三个真实页面均不应为装饰标记暴露图片语义。
+            expect(find.text(strings.slogan), findsOneWidget);
+            expect(labels.fold<int>(0, (count, label) => count + strings.slogan.allMatches(label).length), 1);
+            // 两个真实页面均不应为装饰标记暴露图片语义。
             expect(find.semantics.byPredicate((node) => node.flagsCollection.isImage), findsNothing);
             await tester.pumpWidget(const SizedBox.shrink());
           } finally {

@@ -16,8 +16,10 @@ import '../brand_mark.dart';
 import '../community/community_providers.dart';
 import '../l10n/localization.dart';
 import '../layout/labeled_field.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
+import '../layout/setting_row.dart';
 import '../privacy/privacy_screen.dart';
 import '../providers.dart';
 import 'connect_controller.dart';
@@ -34,7 +36,7 @@ class ConnectScreen extends ConsumerStatefulWidget {
 }
 
 /// 表单统一的左右边距与纵向节奏，所有控件与输入框边缘对齐。
-const double _formInset = 24;
+const double _formInset = 20;
 const double _fieldGap = 16;
 const double _sectionGap = 24;
 
@@ -198,7 +200,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: signedOut ? colors.surfaceContainerHighest : colors.errorContainer,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
         ),
         child: Text(text, style: TextStyle(color: signedOut ? colors.onSurface : colors.onErrorContainer)),
       ),
@@ -218,328 +220,383 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         : _displayHost(state.pendingBaseUrl!);
 
     return Scaffold(
+      backgroundColor: Paper.desk(context),
       appBar: widget.onBack == null ? null : AppBar(leading: BackButton(onPressed: widget.onBack)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: ScreenList(
-              padding: const EdgeInsets.fromLTRB(_formInset, 8, _formInset, _formInset),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
-                _Header(compact: !chooser),
-                SizedBox(height: chooser ? 40 : _sectionGap),
-                if (usePublic && chooser) ...[
-                  FilledButton(
-                    onPressed: state.busy ? null : controller.discoverPublicServer,
-                    child: Text(state.busy ? strings.connecting : strings.usePublicServer(strings.appName)),
-                  ),
-                  const SizedBox(height: _fieldGap),
-                  OutlinedButton(onPressed: () => _chooseServer(custom: true), child: Text(strings.useOwnServer)),
-                ] else if (chooser) ...[
-                  LabeledField(
-                    label: strings.serverUrl,
-                    helper: strings.serverUrlHelp,
-                    error: serverError,
-                    child: TextField(
-                      key: const ValueKey('server-url-field'),
-                      controller: _url,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: InputDecoration(hintText: strings.serverUrlHint),
-                      textInputAction: TextInputAction.go,
-                      onChanged: (_) {
-                        if (_badUrl) setState(() => _badUrl = false);
-                      },
-                      onSubmitted: (_) => _probe(),
-                    ),
-                  ),
-                  const SizedBox(height: _fieldGap),
-                  FilledButton(
-                    key: const ValueKey('connect-button'),
-                    onPressed: state.busy ? null : _probe,
-                    child: Text(state.busy ? strings.connecting : strings.connect),
-                  ),
-                  if (publicUrl != null) TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
-                ],
-                // 从社区操作跳转过来时，说明为什么需要账户以及完成后会发生什么。
-                // 只有在原服务器上登录后，社区操作才会继续执行。
-                if (ref.watch(pendingCommunityIntentProvider) case final intent?
-                    when !chooser && state.pendingBaseUrl == intent.server) ...[
-                  Text(
-                    switch (intent.action) {
-                      CommunityAction.add || CommunityAction.save => strings.connectIntentAdd,
-                      CommunityAction.follow => strings.connectIntentFollow,
-                      CommunityAction.publish => strings.connectIntentPublish,
-                      _ => strings.connectIntentGeneric,
-                    },
-                    key: const ValueKey('connect-intent'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: _fieldGap),
-                ],
-                if (serverLabel != null)
-                  _ServerRow(
-                    label: serverLabel,
-                    tooltip: state.pendingBaseUrl!,
-                    changeLabel: strings.changeServer,
-                    onChange: state.busy ? null : _chooseServer,
-                  ),
-                if (!showForm && state.privacyPolicy != null)
-                  PolicyLinks(
-                    key: ValueKey('policy-${state.pendingBaseUrl}'),
-                    policy: state.privacyPolicy!,
-                    style: inlineLink,
-                  ),
-                // 托管实例关闭注册时，无论是否显示登录表单都说明原因，并保留年龄与地区路由选择。
-                if (state.privacyPolicy case final closed? when closed.hosted && !state.canRegister) ...[
-                  const SizedBox(height: _fieldGap),
-                  AgeRoutingChoice(key: ValueKey('age-${state.pendingBaseUrl}'), policy: closed),
-                  Text(strings.privacyRegistrationClosed),
-                ],
-                if (state.pendingInfo?.requiresLogin == false && state.policyReady) ...[
-                  const SizedBox(height: _fieldGap),
-                  FilledButton(
-                    key: const ValueKey('start-learning-button'),
-                    onPressed: state.busy ? null : controller.startLearning,
-                    child: Text(strings.privacyStartLearning),
-                  ),
-                ],
-                if (state.needsLogin && !state.policyReady) ...[
-                  const SizedBox(height: _fieldGap),
-                  Text(strings.privacyUnavailable),
-                  TextButton(
-                    onPressed: state.busy
-                        ? null
-                        : usePublic
-                        ? controller.discoverPublicServer
-                        : () => controller.probe(state.pendingBaseUrl ?? _url.text),
-                    child: Text(strings.privacyRefresh),
-                  ),
-                ],
-                if (showForm) ...[
-                  const SizedBox(height: _fieldGap),
-                  // 先说明为什么要重新登录，再给表单。
-                  if (errorText != null && signedOut) ...[errorBanner(errorText), const SizedBox(height: _fieldGap)],
-                  if (browserSupported)
-                    for (final provider in state.pendingInfo?.oidcProviders ?? <OidcProviderInfo>[]) ...[
-                      OutlinedButton(
-                        key: ValueKey('provider-${provider.id}'),
-                        onPressed: state.busy ? null : () => controller.loginWithProvider(provider.id),
-                        child: Text(strings.providerLogin(provider.name)),
-                      ),
-                      const SizedBox(height: _fieldGap),
-                    ],
-                  if (state.busy)
-                    TextButton(
-                      key: const ValueKey('cancel-social-login'),
-                      onPressed: controller.cancelLogin,
-                      child: Text(strings.cancelAction),
-                    ),
-                  // 邮箱与密码同组，密码管理器才能配对；离开页面时不提交，成功登录后再提示保存。
-                  AutofillGroup(
-                    onDisposeAction: AutofillContextAction.cancel,
+                PaperCard(
+                  under: 2,
+                  child: Material(
+                    type: MaterialType.transparency,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        LabeledField(
-                          label: strings.email,
-                          error: emailError,
-                          child: TextField(
-                            key: const ValueKey('email-field'),
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            autocorrect: false,
-                            autofillHints: const [AutofillHints.email],
-                            onChanged: (_) {
-                              if (_attempted) setState(() {});
-                            },
-                            decoration: InputDecoration(hintText: strings.emailExample),
+                        _Header(compact: !chooser),
+                        const HeadLine(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(_formInset, 20, _formInset, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (usePublic && chooser) ...[
+                                FilledButton(
+                                  onPressed: state.busy ? null : controller.discoverPublicServer,
+                                  child: Text(
+                                    state.busy ? strings.connecting : strings.usePublicServer(strings.appName),
+                                  ),
+                                ),
+                                const SizedBox(height: _fieldGap),
+                                OutlinedButton(
+                                  onPressed: () => _chooseServer(custom: true),
+                                  child: Text(strings.useOwnServer),
+                                ),
+                              ] else if (chooser) ...[
+                                LabeledField(
+                                  label: strings.serverUrl,
+                                  helper: strings.serverUrlHelp,
+                                  error: serverError,
+                                  child: TextField(
+                                    key: const ValueKey('server-url-field'),
+                                    controller: _url,
+                                    keyboardType: TextInputType.url,
+                                    autocorrect: false,
+                                    decoration: InputDecoration(hintText: strings.serverUrlHint),
+                                    textInputAction: TextInputAction.go,
+                                    onChanged: (_) {
+                                      if (_badUrl) setState(() => _badUrl = false);
+                                    },
+                                    onSubmitted: (_) => _probe(),
+                                  ),
+                                ),
+                                const SizedBox(height: _fieldGap),
+                                FilledButton(
+                                  key: const ValueKey('connect-button'),
+                                  onPressed: state.busy ? null : _probe,
+                                  child: Text(state.busy ? strings.connecting : strings.connect),
+                                ),
+                                if (publicUrl != null)
+                                  TextButton(onPressed: _chooseServer, child: Text(strings.changeServer)),
+                              ],
+                              // 从社区操作跳转过来时，说明为什么需要账户以及完成后会发生什么。
+                              // 只有在原服务器上登录后，社区操作才会继续执行。
+                              if (ref.watch(pendingCommunityIntentProvider) case final intent?
+                                  when !chooser && state.pendingBaseUrl == intent.server) ...[
+                                Text(
+                                  switch (intent.action) {
+                                    CommunityAction.add || CommunityAction.save => strings.connectIntentAdd,
+                                    CommunityAction.follow => strings.connectIntentFollow,
+                                    CommunityAction.publish => strings.connectIntentPublish,
+                                    _ => strings.connectIntentGeneric,
+                                  },
+                                  key: const ValueKey('connect-intent'),
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: _fieldGap),
+                              ],
+                              if (serverLabel != null)
+                                _ServerRow(
+                                  label: serverLabel,
+                                  tooltip: state.pendingBaseUrl!,
+                                  changeLabel: strings.changeServer,
+                                  onChange: state.busy ? null : _chooseServer,
+                                ),
+                              if (!showForm && state.privacyPolicy != null)
+                                PolicyLinks(
+                                  key: ValueKey('policy-${state.pendingBaseUrl}'),
+                                  policy: state.privacyPolicy!,
+                                  style: inlineLink,
+                                ),
+                              // 托管实例关闭注册时，无论是否显示登录表单都说明原因，并保留年龄与地区路由选择。
+                              if (state.privacyPolicy case final closed? when closed.hosted && !state.canRegister) ...[
+                                const SizedBox(height: _fieldGap),
+                                AgeRoutingChoice(key: ValueKey('age-${state.pendingBaseUrl}'), policy: closed),
+                                Text(strings.privacyRegistrationClosed),
+                              ],
+                              if (state.pendingInfo?.requiresLogin == false && state.policyReady) ...[
+                                const SizedBox(height: _fieldGap),
+                                FilledButton(
+                                  key: const ValueKey('start-learning-button'),
+                                  onPressed: state.busy ? null : controller.startLearning,
+                                  child: Text(strings.privacyStartLearning),
+                                ),
+                              ],
+                              if (state.needsLogin && !state.policyReady) ...[
+                                const SizedBox(height: _fieldGap),
+                                Text(strings.privacyUnavailable),
+                                TextButton(
+                                  onPressed: state.busy
+                                      ? null
+                                      : usePublic
+                                      ? controller.discoverPublicServer
+                                      : () => controller.probe(state.pendingBaseUrl ?? _url.text),
+                                  child: Text(strings.privacyRefresh),
+                                ),
+                              ],
+                              if (showForm) ...[
+                                const SizedBox(height: _fieldGap),
+                                // 先说明为什么要重新登录，再给表单。
+                                if (errorText != null && signedOut) ...[
+                                  errorBanner(errorText),
+                                  const SizedBox(height: _fieldGap),
+                                ],
+                                if (browserSupported)
+                                  for (final provider in state.pendingInfo?.oidcProviders ?? <OidcProviderInfo>[]) ...[
+                                    OutlinedButton(
+                                      key: ValueKey('provider-${provider.id}'),
+                                      onPressed: state.busy ? null : () => controller.loginWithProvider(provider.id),
+                                      child: Text(strings.providerLogin(provider.name)),
+                                    ),
+                                    const SizedBox(height: _fieldGap),
+                                  ],
+                                if (state.busy)
+                                  TextButton(
+                                    key: const ValueKey('cancel-social-login'),
+                                    onPressed: controller.cancelLogin,
+                                    child: Text(strings.cancelAction),
+                                  ),
+                                // 邮箱与密码同组，密码管理器才能配对；离开页面时不提交，成功登录后再提示保存。
+                                AutofillGroup(
+                                  onDisposeAction: AutofillContextAction.cancel,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      LabeledField(
+                                        label: strings.email,
+                                        error: emailError,
+                                        child: TextField(
+                                          key: const ValueKey('email-field'),
+                                          controller: _email,
+                                          keyboardType: TextInputType.emailAddress,
+                                          textInputAction: TextInputAction.next,
+                                          autocorrect: false,
+                                          autofillHints: const [AutofillHints.email],
+                                          onChanged: (_) {
+                                            if (_attempted) setState(() {});
+                                          },
+                                          decoration: InputDecoration(hintText: strings.emailExample),
+                                        ),
+                                      ),
+                                      const SizedBox(height: _fieldGap),
+                                      PasswordField(
+                                        fieldKey: const ValueKey('password-field'),
+                                        label: strings.password,
+                                        controller: _password,
+                                        isNew: state.isRegister,
+                                        textInputAction: state.isRegister ? TextInputAction.next : TextInputAction.done,
+                                        helper: state.isRegister ? strings.passwordRule : null,
+                                        error: passwordError,
+                                        onChanged: (_) {
+                                          if (_attempted) setState(() {});
+                                        },
+                                      ),
+                                      if (state.isRegister) ...[
+                                        const SizedBox(height: _fieldGap),
+                                        LabeledField(
+                                          label: strings.displayName,
+                                          error: nameError,
+                                          child: TextField(
+                                            key: const ValueKey('display-name-field'),
+                                            controller: _displayName,
+                                            textInputAction: TextInputAction.done,
+                                            autofillHints: const [AutofillHints.name],
+                                            onChanged: (_) {
+                                              if (_attempted) setState(() {});
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (needsConsent) ...[
+                                  const SizedBox(height: _sectionGap),
+                                  Text(strings.registrationConsentTitle, style: theme.textTheme.titleMedium),
+                                  PolicyLinks(
+                                    key: ValueKey('policy-${state.pendingBaseUrl}'),
+                                    policy: policy!,
+                                    style: inlineLink,
+                                  ),
+                                  Text(
+                                    strings.policyVersions(policy.noticeVersion, policy.termsVersion),
+                                    style: secondaryText,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  _consentCheck(
+                                    key: const ValueKey('registration-policy'),
+                                    label: strings.registrationPolicyChoice,
+                                    value: _policyAccepted,
+                                    onChanged: state.busy ? null : (value) => setState(() => _policyAccepted = value),
+                                  ),
+                                  _consentCheck(
+                                    key: const ValueKey('registration-adult'),
+                                    label: onlyRegion == null
+                                        ? strings.privacyAdult
+                                        : strings.registrationAdultIn(onlyRegion),
+                                    value: _adultDeclared,
+                                    onChanged: state.busy ? null : (value) => setState(() => _adultDeclared = value),
+                                  ),
+                                  if (onlyRegion == null) ...[
+                                    const SizedBox(height: _fieldGap),
+                                    LabeledField(
+                                      label: strings.regionLabel,
+                                      child: InputDecorator(
+                                        decoration: const InputDecoration(
+                                          contentPadding: EdgeInsets.fromLTRB(12, 4, 4, 4),
+                                        ),
+                                        isEmpty: false,
+                                        child: DropdownButtonHideUnderline(
+                                          child: MotionDropdown<String>(
+                                            key: const ValueKey('registration-region'),
+                                            itemHeight: null,
+                                            isExpanded: true,
+                                            value: eligibleRegion,
+                                            hint: Text(
+                                              strings.privacyRegion,
+                                              style: theme.textTheme.bodyLarge?.copyWith(
+                                                color: colors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                            items: [
+                                              for (final region in policy.allowedRegions)
+                                                DropdownMenuItem(
+                                                  value: region,
+                                                  // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
+                                                  child: Text(region, style: theme.textTheme.bodyLarge),
+                                                ),
+                                            ],
+                                            onChanged: state.busy
+                                                ? null
+                                                : (value) => setState(() => _adultRegion = value),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 8),
+                                  Text(strings.registrationAgeHint, style: secondaryText),
+                                ],
+                                const SizedBox(height: _sectionGap),
+                                if (errorText != null && !signedOut) ...[
+                                  errorBanner(errorText),
+                                  const SizedBox(height: _fieldGap),
+                                ],
+                                FilledButton(
+                                  key: const ValueKey('auth-submit-button'),
+                                  onPressed: state.busy || (needsConsent && consent == null)
+                                      ? null
+                                      : () {
+                                          // 先在本机检查字段，避免把明显错误交给服务端换回笼统的失败消息。
+                                          final email = _email.text.trim();
+                                          final valid =
+                                              RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email) &&
+                                              (state.isRegister
+                                                  ? _password.text.characters.length >= 8 &&
+                                                        _displayName.text.trim().isNotEmpty
+                                                  : _password.text.isNotEmpty);
+                                          if (!valid) {
+                                            setState(() => _attempted = true);
+                                            return;
+                                          }
+                                          _submitted = true;
+                                          _autofillPending = true;
+                                          if (state.isRegister) {
+                                            controller.register(
+                                              email: email,
+                                              password: _password.text,
+                                              displayName: _displayName.text,
+                                              consent: consent,
+                                            );
+                                          } else {
+                                            controller.login(email, _password.text);
+                                          }
+                                        },
+                                  child: Text(
+                                    state.busy
+                                        ? strings.connecting
+                                        : (state.isRegister ? strings.register : strings.login),
+                                  ),
+                                ),
+                                if (needsConsent && consent == null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    onlyRegion == null
+                                        ? strings.registrationConsentPending
+                                        : strings.registrationConsentPendingShort,
+                                    key: const ValueKey('registration-pending-hint'),
+                                    textAlign: TextAlign.center,
+                                    style: secondaryText,
+                                  ),
+                                ],
+                                if (!state.isRegister && (state.pendingInfo?.supportsPasswordLifecycle ?? false))
+                                  TextButton(
+                                    key: const ValueKey('forgot-password-button'),
+                                    onPressed: state.busy
+                                        ? null
+                                        : () => Navigator.of(context).push(
+                                            motionPageRoute<void>(
+                                              context,
+                                              builder: (_) => PasswordScreen(
+                                                baseUrl: state.pendingBaseUrl!,
+                                                email: _email.text,
+                                                sendsEmail: state.pendingInfo!.sendsPasswordEmail,
+                                              ),
+                                            ),
+                                          ),
+                                    child: Text(strings.forgotPassword),
+                                  ),
+                                if (state.canRegister) ...[
+                                  const SizedBox(height: _fieldGap),
+                                  // 登录模式下“注册”是新用户的主要去向，使用描边按钮使其在首屏可见；注册模式下仅需文字链接返回。
+                                  if (state.isRegister)
+                                    TextButton(
+                                      key: const ValueKey('toggle-register-button'),
+                                      onPressed: state.busy ? null : controller.toggleRegister,
+                                      child: Text(strings.switchToLogin),
+                                    )
+                                  else
+                                    OutlinedButton(
+                                      key: const ValueKey('toggle-register-button'),
+                                      onPressed: state.busy ? null : controller.toggleRegister,
+                                      child: Text(strings.switchToRegister),
+                                    ),
+                                ],
+                                if (!needsConsent && state.privacyPolicy != null) ...[
+                                  const SizedBox(height: _fieldGap),
+                                  PolicyLinks(
+                                    key: ValueKey('policy-${state.pendingBaseUrl}'),
+                                    policy: state.privacyPolicy!,
+                                    style: inlineLink,
+                                    alignment: WrapAlignment.center,
+                                  ),
+                                ],
+                              ],
+                              if (!showForm && errorText != null && serverError == null) ...[
+                                const SizedBox(height: _fieldGap),
+                                errorBanner(errorText),
+                              ],
+                              const SizedBox(height: _sectionGap),
+                              if (widget.onBrowse != null)
+                                TextButton(
+                                  onPressed: state.busy ? null : widget.onBrowse,
+                                  child: Text(strings.communityTitle),
+                                ),
+                              TextButton(
+                                key: const ValueKey('select-demo-button'),
+                                onPressed: state.busy ? null : controller.selectDemo,
+                                child: Text(strings.selectDemo),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: _fieldGap),
-                        PasswordField(
-                          fieldKey: const ValueKey('password-field'),
-                          label: strings.password,
-                          controller: _password,
-                          isNew: state.isRegister,
-                          textInputAction: state.isRegister ? TextInputAction.next : TextInputAction.done,
-                          helper: state.isRegister ? strings.passwordRule : null,
-                          error: passwordError,
-                          onChanged: (_) {
-                            if (_attempted) setState(() {});
-                          },
-                        ),
-                        if (state.isRegister) ...[
-                          const SizedBox(height: _fieldGap),
-                          LabeledField(
-                            label: strings.displayName,
-                            error: nameError,
-                            child: TextField(
-                              key: const ValueKey('display-name-field'),
-                              controller: _displayName,
-                              textInputAction: TextInputAction.done,
-                              autofillHints: const [AutofillHints.name],
-                              onChanged: (_) {
-                                if (_attempted) setState(() {});
-                              },
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
-                  if (needsConsent) ...[
-                    const SizedBox(height: _sectionGap),
-                    Text(strings.registrationConsentTitle, style: theme.textTheme.titleMedium),
-                    PolicyLinks(key: ValueKey('policy-${state.pendingBaseUrl}'), policy: policy!, style: inlineLink),
-                    Text(strings.policyVersions(policy.noticeVersion, policy.termsVersion), style: secondaryText),
-                    const SizedBox(height: 4),
-                    _consentCheck(
-                      key: const ValueKey('registration-policy'),
-                      label: strings.registrationPolicyChoice,
-                      value: _policyAccepted,
-                      onChanged: state.busy ? null : (value) => setState(() => _policyAccepted = value),
-                    ),
-                    _consentCheck(
-                      key: const ValueKey('registration-adult'),
-                      label: onlyRegion == null ? strings.privacyAdult : strings.registrationAdultIn(onlyRegion),
-                      value: _adultDeclared,
-                      onChanged: state.busy ? null : (value) => setState(() => _adultDeclared = value),
-                    ),
-                    if (onlyRegion == null) ...[
-                      const SizedBox(height: _fieldGap),
-                      LabeledField(
-                        label: strings.regionLabel,
-                        child: InputDecorator(
-                          decoration: const InputDecoration(contentPadding: EdgeInsets.fromLTRB(12, 4, 4, 4)),
-                          isEmpty: false,
-                          child: DropdownButtonHideUnderline(
-                            child: MotionDropdown<String>(
-                              key: const ValueKey('registration-region'),
-                              itemHeight: null,
-                              isExpanded: true,
-                              value: eligibleRegion,
-                              hint: Text(
-                                strings.privacyRegion,
-                                style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-                              ),
-                              items: [
-                                for (final region in policy.allowedRegions)
-                                  DropdownMenuItem(
-                                    value: region,
-                                    // 与输入框文字同字号，下拉默认的标题字号在表单里显得过大。
-                                    child: Text(region, style: theme.textTheme.bodyLarge),
-                                  ),
-                              ],
-                              onChanged: state.busy ? null : (value) => setState(() => _adultRegion = value),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(strings.registrationAgeHint, style: secondaryText),
-                  ],
-                  const SizedBox(height: _sectionGap),
-                  if (errorText != null && !signedOut) ...[errorBanner(errorText), const SizedBox(height: _fieldGap)],
-                  FilledButton(
-                    key: const ValueKey('auth-submit-button'),
-                    onPressed: state.busy || (needsConsent && consent == null)
-                        ? null
-                        : () {
-                            // 先在本机检查字段，避免把明显错误交给服务端换回笼统的失败消息。
-                            final email = _email.text.trim();
-                            final valid =
-                                RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email) &&
-                                (state.isRegister
-                                    ? _password.text.characters.length >= 8 && _displayName.text.trim().isNotEmpty
-                                    : _password.text.isNotEmpty);
-                            if (!valid) {
-                              setState(() => _attempted = true);
-                              return;
-                            }
-                            _submitted = true;
-                            _autofillPending = true;
-                            if (state.isRegister) {
-                              controller.register(
-                                email: email,
-                                password: _password.text,
-                                displayName: _displayName.text,
-                                consent: consent,
-                              );
-                            } else {
-                              controller.login(email, _password.text);
-                            }
-                          },
-                    child: Text(
-                      state.busy ? strings.connecting : (state.isRegister ? strings.register : strings.login),
-                    ),
-                  ),
-                  if (needsConsent && consent == null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      onlyRegion == null ? strings.registrationConsentPending : strings.registrationConsentPendingShort,
-                      key: const ValueKey('registration-pending-hint'),
-                      textAlign: TextAlign.center,
-                      style: secondaryText,
-                    ),
-                  ],
-                  if (!state.isRegister && (state.pendingInfo?.supportsPasswordLifecycle ?? false))
-                    TextButton(
-                      key: const ValueKey('forgot-password-button'),
-                      onPressed: state.busy
-                          ? null
-                          : () => Navigator.of(context).push(
-                              motionPageRoute<void>(
-                                context,
-                                builder: (_) => PasswordScreen(
-                                  baseUrl: state.pendingBaseUrl!,
-                                  email: _email.text,
-                                  sendsEmail: state.pendingInfo!.sendsPasswordEmail,
-                                ),
-                              ),
-                            ),
-                      child: Text(strings.forgotPassword),
-                    ),
-                  if (state.canRegister) ...[
-                    const SizedBox(height: _fieldGap),
-                    // 登录模式下“注册”是新用户的主要去向，使用描边按钮使其在首屏可见；注册模式下仅需文字链接返回。
-                    if (state.isRegister)
-                      TextButton(
-                        key: const ValueKey('toggle-register-button'),
-                        onPressed: state.busy ? null : controller.toggleRegister,
-                        child: Text(strings.switchToLogin),
-                      )
-                    else
-                      OutlinedButton(
-                        key: const ValueKey('toggle-register-button'),
-                        onPressed: state.busy ? null : controller.toggleRegister,
-                        child: Text(strings.switchToRegister),
-                      ),
-                  ],
-                  if (!needsConsent && state.privacyPolicy != null) ...[
-                    const SizedBox(height: _fieldGap),
-                    PolicyLinks(
-                      key: ValueKey('policy-${state.pendingBaseUrl}'),
-                      policy: state.privacyPolicy!,
-                      style: inlineLink,
-                      alignment: WrapAlignment.center,
-                    ),
-                  ],
-                ],
-                if (!showForm && errorText != null && serverError == null) ...[
-                  const SizedBox(height: _fieldGap),
-                  errorBanner(errorText),
-                ],
-                const SizedBox(height: _sectionGap),
-                if (widget.onBrowse != null)
-                  TextButton(onPressed: state.busy ? null : widget.onBrowse, child: Text(strings.communityTitle)),
-                TextButton(
-                  key: const ValueKey('select-demo-button'),
-                  onPressed: state.busy ? null : controller.selectDemo,
-                  child: Text(strings.selectDemo),
                 ),
               ],
             ),
@@ -567,31 +624,30 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = stringsOf(context);
     final colors = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        SizedBox(height: compact ? 8 : 32),
-        Center(child: BrandMark(size: compact ? 56 : 88)),
-        SizedBox(height: compact ? 8 : 16),
-        // 名称不折成两截：大字号放不下时整体缩小。
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            strings.appName,
-            style: TextStyle(
-              fontSize: compact ? 28 : 40,
-              height: 1.15,
-              fontWeight: FontWeight.w700,
-              color: colors.onSurface,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, compact ? 14 : 28, 20, compact ? 12 : 20),
+      child: Row(
+        spacing: 14,
+        children: [
+          BrandMark(size: compact ? 48 : 72),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 名称不折成两截：大字号放不下时整体缩小。
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    strings.appName,
+                    style: written(compact ? 28 : 38, height: 1.15, color: colors.onSurface),
+                  ),
+                ),
+                Text(strings.slogan, style: TextStyle(fontSize: 15, color: colors.onSurfaceVariant)),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          strings.slogan,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: colors.onSurfaceVariant),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -606,37 +662,19 @@ class _ServerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
+    return RowLine(
       key: const ValueKey('connect-server-row'),
-      padding: const EdgeInsets.only(left: 12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
-      ),
       // 字号放大后一行放不下时，“更换”移到下一行，地址保持完整。
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                Icon(Icons.dns_outlined, size: 20, color: colors.onSurfaceVariant),
-                Flexible(
-                  child: Tooltip(
-                    message: tooltip,
-                    child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-              ],
-            ),
+          Tooltip(
+            message: tooltip,
+            child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
           TextButton(
-            style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.only(right: 12))),
+            style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
             onPressed: onChange,
             child: Text(changeLabel),
           ),

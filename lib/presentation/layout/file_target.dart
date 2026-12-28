@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'reading_layout.dart';
+import 'paper.dart';
 
 /// 选择文件的虚线区域，整块都可以点按。
 class FileTarget extends StatelessWidget {
@@ -14,12 +14,12 @@ class FileTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final radius = BorderRadius.circular(ReadingLayout.groupRadius);
+    final radius = BorderRadius.circular(Paper.radius);
     return Semantics(
       button: true,
       enabled: onTap != null,
       child: CustomPaint(
-        foregroundPainter: _DashedBorder(color: scheme.outline, radius: ReadingLayout.groupRadius),
+        foregroundPainter: _DashedBorder(color: scheme.outline, radius: Paper.radius),
         child: Material(
           color: scheme.surfaceContainerLowest,
           borderRadius: radius,

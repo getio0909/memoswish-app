@@ -59,8 +59,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
-      expect(find.byType(OutlinedButton), action == null ? findsNothing : findsOneWidget);
-      if (action != null) await tester.tap(find.widgetWithText(OutlinedButton, action));
+      expect(find.byType(FilledButton), action == null ? findsNothing : findsOneWidget);
+      if (action != null) await tester.tap(find.widgetWithText(FilledButton, action));
       await tester.pumpAndSettle();
       expect(saved, action == 'Show the community' ? [false] : isEmpty);
     });

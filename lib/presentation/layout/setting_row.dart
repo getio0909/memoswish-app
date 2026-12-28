@@ -2,41 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../accessibility/motion.dart';
 import 'app_sheet.dart';
+import 'paper.dart';
 import 'reading_layout.dart';
 
 /// 设置、账号和“我的”里的所有行都用这里的几种：打开下一页、选一项、开关、滑杆。
-/// 左边图标和名称，下面一句说明，右边是当前的值。
+/// 左边是名称，右边是当前的值；名称说不清时下面才有一句说明。每行写在一条蓝线上，不加图标。
 
-/// 每一行上方的细线，从文字左缘开始。
+/// 每一行写在一条蓝线上。
 class RowLine extends StatelessWidget {
-  const RowLine({super.key, required this.child, this.indent = 16});
+  const RowLine({super.key, required this.child});
 
   final Widget child;
-  final double indent;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      child,
-      PositionedDirectional(
-        start: indent,
-        end: 0,
-        top: 0,
-        child: IgnorePointer(child: Container(height: 1, color: Theme.of(context).colorScheme.outlineVariant)),
-      ),
-    ],
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: RowInset.of(context)),
+      child: child,
+    ),
   );
 }
-
-const _iconIndent = 54.0;
-
-Widget? _icon(BuildContext context, IconData? icon, {bool danger = false}) => icon == null
-    ? null
-    : Icon(
-        icon,
-        size: ReadingLayout.actionIcon,
-        color: danger ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurfaceVariant,
-      );
 
 Widget? _hint(BuildContext context, String? hint, {int? lines}) => hint == null
     ? null
@@ -55,7 +41,6 @@ bool _stacked(BuildContext context, String value) =>
 class SettingRow extends StatelessWidget {
   const SettingRow({
     super.key,
-    this.icon,
     this.leading,
     required this.title,
     this.hint,
@@ -67,9 +52,9 @@ class SettingRow extends StatelessWidget {
     this.enabled = true,
     this.danger = false,
     this.external = false,
+    this.handwritten = false,
   });
 
-  final IconData? icon;
   final Widget? leading;
   final String title;
   final String? hint;
@@ -94,6 +79,9 @@ class SettingRow extends StatelessWidget {
   /// 会离开 App，用外链图标代替箭头。
   final bool external;
 
+  /// 名称是卡组名或题面时写成手写体。
+  final bool handwritten;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -111,17 +99,18 @@ class SettingRow extends StatelessWidget {
         ? null
         : Icon(external ? Icons.open_in_new : Icons.chevron_right, size: external ? 18 : 20, color: scheme.outline);
     return RowLine(
-      indent: icon == null && leading == null ? 16 : _iconIndent,
       child: ListTile(
         enabled: enabled,
         minTileHeight: 52,
         minVerticalPadding: 10,
         horizontalTitleGap: 16,
         minLeadingWidth: ReadingLayout.actionIcon,
-        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-        leading: leading ?? _icon(context, icon, danger: danger),
+        contentPadding: EdgeInsets.zero,
+        leading: leading,
         title: Text(title, style: danger && enabled ? TextStyle(color: scheme.error) : null),
-        titleTextStyle: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
+        titleTextStyle: handwritten
+            ? written(20, height: 1.3, color: scheme.onSurface)
+            : theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
         subtitle: subtitle.isEmpty
             ? null
             : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: subtitle),
@@ -148,7 +137,6 @@ class SettingRow extends StatelessWidget {
 class SettingChoice<T> extends StatelessWidget {
   const SettingChoice({
     super.key,
-    this.icon,
     required this.title,
     this.hint,
     required this.value,
@@ -157,7 +145,6 @@ class SettingChoice<T> extends StatelessWidget {
     this.placeholder,
   });
 
-  final IconData? icon;
   final String title;
   final String? hint;
   final T value;
@@ -167,7 +154,6 @@ class SettingChoice<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingRow(
-    icon: icon,
     title: title,
     hint: hint,
     value: options.where((option) => option.value == value).firstOrNull?.label ?? placeholder,
@@ -184,16 +170,8 @@ class SettingChoice<T> extends StatelessWidget {
 
 /// 开关行；整行都能点。
 class SettingSwitch extends StatelessWidget {
-  const SettingSwitch({
-    super.key,
-    this.icon,
-    required this.title,
-    this.hint,
-    required this.value,
-    required this.onChanged,
-  });
+  const SettingSwitch({super.key, required this.title, this.hint, required this.value, required this.onChanged});
 
-  final IconData? icon;
   final String title;
   final String? hint;
   final bool value;
@@ -201,16 +179,13 @@ class SettingSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RowLine(
-    indent: icon == null ? 16 : _iconIndent,
     child: ListTileTheme.merge(
       horizontalTitleGap: 16,
-      minLeadingWidth: ReadingLayout.actionIcon,
       minTileHeight: 52,
       minVerticalPadding: 10,
       titleTextStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface),
       child: SwitchListTile(
-        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-        secondary: _icon(context, icon),
+        contentPadding: EdgeInsets.zero,
         title: Text(title),
         subtitle: _hint(context, hint),
         value: value,
@@ -225,7 +200,6 @@ class SettingSlider extends StatelessWidget {
   const SettingSlider({
     super.key,
     this.sliderKey,
-    this.icon,
     required this.title,
     required this.value,
     this.min = 0,
@@ -237,7 +211,6 @@ class SettingSlider extends StatelessWidget {
   });
 
   final Key? sliderKey;
-  final IconData? icon;
   final String title;
   final double value;
   final double min;
@@ -250,20 +223,17 @@ class SettingSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final indent = icon == null ? 16.0 : _iconIndent;
     return RowLine(
-      indent: indent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 0),
+            padding: const EdgeInsets.only(top: 14),
             // 读屏只读滑杆本身，它带着名称和当前值。
             child: ExcludeSemantics(
               child: Row(
                 spacing: 16,
                 children: [
-                  ?_icon(context, icon),
                   Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
                   Text(
                     format(value),
@@ -277,11 +247,13 @@ class SettingSlider extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsetsDirectional.only(start: indent - 16, bottom: 4),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Semantics(
               label: title,
               child: Slider(
                 key: sliderKey,
+                // 轨道两端与上面的文字对齐，只给圆点留出半径。
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 value: value.clamp(min, max),
                 min: min,
                 max: max,

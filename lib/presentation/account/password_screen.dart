@@ -163,13 +163,8 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     final idle = !_busy && valid;
     final status = _status;
     final mail = status?.mailAvailable ?? widget.sendsEmail ?? true;
-    Widget section(String title, String footnote, List<Widget> children) => SectionCard(
-      title: title,
-      footnote: footnote,
-      padding: const EdgeInsets.all(16),
-      spacing: 16,
-      children: children,
-    );
+    Widget section(String title, String footnote, List<Widget> children) =>
+        SectionCard(title: title, footnote: footnote, spacing: 16, children: children);
     Widget button(String key, String label, VoidCallback action, {bool primary = false}) => primary
         ? FilledButton(key: ValueKey(key), onPressed: idle ? action : null, child: Text(label))
         : OutlinedButton(key: ValueKey(key), onPressed: idle ? action : null, child: Text(label));

@@ -13,6 +13,8 @@ import '../l10n/localization.dart';
 import '../layout/app_sheet.dart';
 import '../layout/deck_labels.dart';
 import '../layout/notice.dart';
+import '../layout/paper.dart';
+import '../layout/plain_chips.dart';
 import '../layout/reading_layout.dart';
 import '../layout/search_field.dart';
 import '../layout/status_badge.dart';
@@ -55,7 +57,6 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
   static const _log = Logger('community');
   static const _searchDelay = Duration(milliseconds: 300);
   static const _filteredPageBudget = 4;
-  static const _chipPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
   final _tagFrequency = <String, int>{};
   final _difficulties = {'introductory', 'intermediate', 'advanced'};
   final _search = TextEditingController();
@@ -455,9 +456,10 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
     final followed = subs?.asData?.value ?? const <String, CommunitySubscriptionEntry>{};
     final browseFollowing = _following && _term == null && !_invalid;
     final source = browseFollowing ? [for (final e in followed.values) e.deck] : _items;
-    final list = source.where(
-      (deck) => _matchesResult(deck) && (!_following || followed.containsKey(deck.publicDeckId)),
-    );
+    final list = source
+        .where((deck) => _matchesResult(deck) && (!_following || followed.containsKey(deck.publicDeckId)))
+        .toList();
+    final languages = {for (final deck in list) deck.language}.toList();
     final titleCounts = <String, int>{};
     for (final deck in list) {
       titleCounts.update(deck.title, (count) => count + 1, ifAbsent: () => 1);
@@ -478,8 +480,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           child: FilterChip(
             materialTapTargetSize: MaterialTapTargetSize.padded,
             visualDensity: VisualDensity.standard,
-            padding: _chipPadding,
-            label: Text(label),
+            label: PlainChips.label(context, label, selected: selected),
             selected: selected,
             showCheckmark: false,
             avatar: selected && removable ? const Icon(Icons.close, size: 18) : null,
@@ -543,21 +544,19 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                             animationDuration: reduceMotionOf(context)
                                 ? Duration.zero
                                 : const Duration(milliseconds: 100),
-                            side: WidgetStatePropertyAll(
-                              BorderSide(
-                                color: _following == following ? colors.onSurface : colors.outlineVariant,
-                                width: _following == following ? 1.5 : 1,
-                              ),
-                            ),
+                            side: WidgetStatePropertyAll(Paper.edgeSide(context)),
+                            textStyle: WidgetStatePropertyAll(written(18)),
+                            // 选中的一格反白，不靠红色。
                             backgroundColor: WidgetStatePropertyAll(
-                              _following == following ? colors.secondaryContainer : colors.surfaceContainerLowest,
+                              _following == following ? colors.inverseSurface : Colors.transparent,
                             ),
                             foregroundColor: WidgetStatePropertyAll(
-                              _following == following ? colors.onSecondaryContainer : colors.onSurface,
+                              _following == following ? colors.onInverseSurface : colors.onSurface,
                             ),
                           ),
                           onPressed: () => selectTab(following),
-                          child: Text(label, textAlign: TextAlign.center),
+                          // 大字号时缩小而不折断。
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
                         ),
                       ),
                     ),
@@ -578,61 +577,61 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           controller: _filterScroll,
           scrollDirection: Axis.horizontal,
           primary: false,
-          child: Row(
-            spacing: 8,
-            children: [
-              if (_sortable && !_following && search == null)
-                ActionChip(
-                  key: const ValueKey('catalog-sort'),
-                  tooltip: s.catalogSort,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  padding: _chipPadding,
-                  avatar: const Icon(Icons.sort),
-                  label: Text(sortLabel(_sort)),
-                  onPressed: () async {
-                    final chosen = await showChoiceSheet(
-                      context,
-                      title: s.catalogSort,
-                      selected: _sort,
-                      options: [for (final value in CatalogSort.values) SheetOption(value, sortLabel(value))],
-                    );
-                    if (chosen != null && mounted && chosen.value != _sort) _changeFilter(() => _sort = chosen.value);
-                  },
-                ),
-              if (_language case final language?) languageChip(language),
-              if (_tag case final tag?) tagChip(tag),
-              if (_difficulty case final difficulty?)
-                filterChip(
-                  difficultyLabel(difficulty),
-                  selected: true,
-                  action: () => _changeFilter(() => _difficulty = null),
-                ),
-              if (_search.text.isNotEmpty || _guest)
-                ActionChip(
-                  tooltip: s.catalogDifficulty,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  padding: _chipPadding,
-                  avatar: const Icon(Icons.expand_more),
-                  label: Text(s.catalogDifficulty),
-                  onPressed: () async {
-                    final chosen = await showChoiceSheet<String?>(
-                      context,
-                      title: s.catalogDifficulty,
-                      selected: _difficulty,
-                      options: [
-                        SheetOption(null, s.catalogAllDifficulties),
-                        for (final value in _difficulties) SheetOption(value, difficultyLabel(value)),
-                      ],
-                    );
-                    if (chosen != null && mounted) _changeFilter(() => _difficulty = chosen.value);
-                  },
-                ),
-              for (final language in <String?>[null, 'zh', 'en'])
-                if (language != _language || language == null) languageChip(language),
-              if (_language != 'other') languageChip('other'),
-              for (final tag in tags)
-                if (tag != _tag) tagChip(tag),
-            ],
+          child: PlainChips(
+            child: Row(
+              spacing: 8,
+              children: [
+                if (_sortable && !_following && search == null)
+                  ActionChip(
+                    key: const ValueKey('catalog-sort'),
+                    tooltip: s.catalogSort,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    avatar: const Icon(Icons.sort),
+                    label: Text(sortLabel(_sort)),
+                    onPressed: () async {
+                      final chosen = await showChoiceSheet(
+                        context,
+                        title: s.catalogSort,
+                        selected: _sort,
+                        options: [for (final value in CatalogSort.values) SheetOption(value, sortLabel(value))],
+                      );
+                      if (chosen != null && mounted && chosen.value != _sort) _changeFilter(() => _sort = chosen.value);
+                    },
+                  ),
+                if (_language case final language?) languageChip(language),
+                if (_tag case final tag?) tagChip(tag),
+                if (_difficulty case final difficulty?)
+                  filterChip(
+                    difficultyLabel(difficulty),
+                    selected: true,
+                    action: () => _changeFilter(() => _difficulty = null),
+                  ),
+                if (_search.text.isNotEmpty || _guest)
+                  ActionChip(
+                    tooltip: s.catalogDifficulty,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    avatar: const Icon(Icons.expand_more),
+                    label: Text(s.catalogDifficulty),
+                    onPressed: () async {
+                      final chosen = await showChoiceSheet<String?>(
+                        context,
+                        title: s.catalogDifficulty,
+                        selected: _difficulty,
+                        options: [
+                          SheetOption(null, s.catalogAllDifficulties),
+                          for (final value in _difficulties) SheetOption(value, difficultyLabel(value)),
+                        ],
+                      );
+                      if (chosen != null && mounted) _changeFilter(() => _difficulty = chosen.value);
+                    },
+                  ),
+                for (final language in <String?>[null, 'zh', 'en'])
+                  if (language != _language || language == null) languageChip(language),
+                if (_language != 'other') languageChip('other'),
+                for (final tag in tags)
+                  if (tag != _tag) tagChip(tag),
+              ],
+            ),
           ),
         ),
       ),
@@ -656,6 +655,8 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
       }
       if (widget.onGuestPreview case final preview?) {
         return _CatalogDeckCard(
+          position: languages.indexOf(deck.language),
+          last: identical(deck, list.last),
           deck: deck,
           actionName: uniqueName,
           search: search,
@@ -688,6 +689,8 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
           final own = mine[id];
           final canPick = own == null && copy == null && !update && !saving && !failed && lookup?.isLoading != true;
           return _CatalogDeckCard(
+            position: languages.indexOf(deck.language),
+            last: identical(deck, list.last),
             deck: deck,
             actionName: uniqueName,
             search: search,
@@ -793,6 +796,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
 
     final selection = ref.read(catalogSelectionProvider.notifier);
     final scaffold = Scaffold(
+      backgroundColor: Paper.desk(context),
       appBar: ReadingLayout.appBar(
         context,
         title: picked == null ? s.communityTitle : s.catalogSelected(picked.length),
@@ -899,6 +903,8 @@ class _CatalogDeckCard extends StatelessWidget {
   const _CatalogDeckCard({
     required this.deck,
     required this.actionName,
+    required this.position,
+    required this.last,
     this.primaryLabel,
     this.added = false,
     this.onPrimary,
@@ -910,6 +916,10 @@ class _CatalogDeckCard extends StatelessWidget {
     this.onLongPress,
     required this.onPreview,
   });
+
+  /// 同一种语言的标签在同一个位置。
+  final int position;
+  final bool last;
 
   /// 没能加入的原因。
   final String? problem;
@@ -938,7 +948,6 @@ class _CatalogDeckCard extends StatelessWidget {
     final previewLabel = s.catalogDeckAction(s.communityPreview, actionName);
     final count = s.deckCardCount(deck.cardCount);
     final language = deckLanguageLabel(context, deck.language);
-    final tags = deck.tags.toSet();
     final learners = deck.addedByCount > 0 ? s.catalogLearners(deck.addedByCount) : null;
     final search = this.search;
     final evidence = search == null ? null : deck.searchMatch;
@@ -947,28 +956,20 @@ class _CatalogDeckCard extends StatelessWidget {
         : [previewLabel, search!.summary(context, evidence), ...search.snippets(context, evidence)].join('. ');
     final onTap = picking ? onPick : onPreview;
     final metaStyle = theme.textTheme.bodySmall!.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final metadata = Wrap(
-      spacing: 8,
-      runSpacing: 2,
-      children: [
-        Text('$count · $language', style: metaStyle),
-        for (final tag in tags.take(2)) Text('#$tag', style: metaStyle),
-        if (learners != null) Text(learners, style: metaStyle),
-      ],
-    );
-    return Card(
+    final metadata = Text([count, deck.author.pseudonym, ?learners].join(' · '), style: metaStyle);
+    return BoxCard(
       key: ValueKey('catalog-deck-${deck.publicDeckId}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      // 没选中的卡组沿用主题的卡片颜色。
-      color: picked ? theme.colorScheme.secondaryContainer : null,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+      tab: language,
+      position: position,
+      last: last,
+      selected: picked,
+      builder: (context, onPressed) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
             label: picking ? s.catalogDeckAction(s.catalogPick, actionName) : evidenceLabel,
             checked: picking ? picked : null,
-            hint: [?summary, count, language, ?learners].join(' · '),
+            hint: [?summary, count, language, deck.author.pseudonym, ?learners].join(' · '),
             button: !picking,
             excludeSemantics: true,
             onTap: onTap,
@@ -976,21 +977,24 @@ class _CatalogDeckCard extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               onLongPress: onLongPress,
+              onHighlightChanged: onPressed,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: ReadingLayout.touchTarget),
                 child: Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(16, 7, 16, primaryLabel == null ? 7 : 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(16, 6, 16, primaryLabel == null ? 10 : 0),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(title, style: theme.textTheme.titleMedium?.copyWith(height: 1.3)),
+                      Text(title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      const HeadLine(),
+                      const SizedBox(height: 6),
                       if (summary != null)
                         Text(
                           summary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
                         ),
                       if (primaryLabel == null) metadata,
                       if (evidence != null) CatalogEvidence(search: search!, evidence: evidence),
@@ -1003,14 +1007,16 @@ class _CatalogDeckCard extends StatelessWidget {
           if (primaryLabel case final label?) ...[
             Padding(
               // 与上面的点按区隔开，免得想预览时点到「加入学习」。
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 2),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 6, 2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final details = ExcludeSemantics(child: metadata);
                   final button = _CatalogFocusTarget(
                     onActivate: onPrimary,
-                    child: FilledButton.tonalIcon(
-                      style: ReadingLayout.compactButtonStyle,
+                    child: TextButton.icon(
+                      style: ReadingLayout.compactButtonStyle.copyWith(
+                        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+                      ),
                       onPressed: onPrimary,
                       icon: added ? const Icon(Icons.check, size: 18) : null,
                       label: Text(
@@ -1104,7 +1110,7 @@ class _CatalogFocusTargetState extends State<_CatalogFocusTarget> {
     child: DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
         border: _highlight ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2) : null,
       ),
       child: widget.child,

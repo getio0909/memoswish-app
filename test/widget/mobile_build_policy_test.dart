@@ -9,6 +9,7 @@ import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,7 +73,7 @@ void main() {
     final s = lookupAppLocalizations(const Locale('zh'));
     expect(find.byKey(const ValueKey('debug-hud-button')), findsNothing);
     expect(find.textContaining('PCM'), findsNothing);
-    await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
+    await tester.tap(find.widgetWithText(NavigationTab, s.navProfile));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('debug-hud-button')), findsNothing);
     await tester.tap(find.text(s.settings));

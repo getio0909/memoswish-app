@@ -25,6 +25,7 @@ import 'data/storage/prefs_stores.dart';
 import 'data/storage/secure_session_store.dart';
 import 'engine/auth/session_bootstrap.dart';
 import 'presentation/appearance/appearance_controller.dart';
+import 'presentation/layout/paper.dart';
 import 'presentation/providers.dart';
 import 'presentation/startup_failure.dart';
 
@@ -41,10 +42,16 @@ Future<void> validateNativeIdentity(TargetPlatform platform) async {
   }
 }
 
+/// 依赖包的许可由 Flutter 收集，自带的字体要另外登记。
+void registerFontLicence() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks(const [paperFont], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});
+
 /// 独立宿主可以等待准备完成后，将返回的根组件交给 runApp。
 Future<Widget> prepareMemoswish({VoidCallback? onFirstMeaningfulFrame}) async {
   AppConfig.validateEnvironment();
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicence();
   await validateNativeIdentity(defaultTargetPlatform);
   final prefs = await SharedPreferences.getInstance();
   if (Platform.isAndroid) {

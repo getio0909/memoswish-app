@@ -132,7 +132,7 @@ class _UsagePanelState extends State<UsagePanel> {
                 RowLine(
                   key: ValueKey('usage-${metric.metric}'),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 6,

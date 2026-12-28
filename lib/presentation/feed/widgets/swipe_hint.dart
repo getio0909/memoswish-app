@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/localization.dart';
+import '../../layout/paper.dart';
+import '../../layout/reading_layout.dart';
 
 /// 松手后会发生什么：[armed] 表示已经滑过换页所需的距离。
 typedef SwipeIntent = ({int direction, bool armed});
@@ -30,9 +32,9 @@ class SwipeHint extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             // 达到距离后反色，红色只留给可以点的按钮。
-            color: intent.armed ? scheme.inverseSurface : scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: intent.armed ? scheme.inverseSurface : scheme.outline),
+            color: intent.armed ? scheme.inverseSurface : Paper.card(context),
+            borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
+            border: Border.fromBorderSide(Paper.edgeSide(context)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

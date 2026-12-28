@@ -18,6 +18,8 @@ import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
 import '../../layout/labeled_field.dart';
 import '../../layout/reading_layout.dart';
+import '../../layout/section_card.dart';
+import '../../layout/setting_row.dart';
 import '../../providers.dart';
 import '../../theme.dart';
 import 'card_metadata.dart';
@@ -341,7 +343,7 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
                       border: Border.all(color: accent.withValues(alpha: 0.4)),
                     ),
                     child: Row(
@@ -420,60 +422,47 @@ class _DeepExplainDrawerState extends ConsumerState<DeepExplainDrawer> {
                   ],
                 ],
                 if (!_loading && explanation != null) ...[
-                  _SectionCard(
-                    icon: Icons.bolt,
+                  SectionCard(
                     title: stringsOf(context).explainSummary,
-                    accent: accent,
-                    child: Text(explanation.summary, style: ReadingLayout.explanation),
+                    children: [Text(explanation.summary, style: ReadingLayout.explanation)],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
                   if (points != null && points.isNotEmpty) ...[
-                    _SectionCard(
-                      icon: Icons.auto_awesome_motion,
+                    SectionCard(
                       title: stringsOf(context).explainKeyPoints,
-                      accent: accent,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final point in points)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '• ',
-                                    style: TextStyle(color: accent, fontWeight: FontWeight.w700),
-                                  ),
-                                  Expanded(child: Text(point, style: ReadingLayout.explanation)),
-                                ],
-                              ),
+                      children: [
+                        for (final point in points)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '• ',
+                                  style: TextStyle(color: accent, fontWeight: FontWeight.w700),
+                                ),
+                                Expanded(child: Text(point, style: ReadingLayout.explanation)),
+                              ],
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 20),
                   ],
                   if (explanation.analogy.isNotEmpty)
-                    _SectionCard(
-                      icon: Icons.lightbulb_outline,
+                    SectionCard(
                       title: stringsOf(context).explainAnalogy,
-                      accent: Theme.of(context).colorScheme.secondary,
-                      child: Text(explanation.analogy, style: ReadingLayout.explanation),
+                      children: [Text(explanation.analogy, style: ReadingLayout.explanation)],
                     ),
                   if (explanation.followUpQuestions.isNotEmpty) ...[
                     const SizedBox(height: 16),
-                    Text(stringsOf(context).explainFollowUps, style: ReadingLayout.groupHeading(context)),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    SectionCard.rows(
+                      title: stringsOf(context).explainFollowUps,
                       children: [
                         for (final q in explanation.followUpQuestions)
-                          ActionChip(
-                            avatar: Icon(Icons.chat_bubble_outline, size: 15, color: accent),
-                            label: Text(q),
-                            onPressed: () => _loadExplanation(question: q),
+                          SettingRow(
+                            title: q,
+                            onTap: () => _loadExplanation(question: q),
                           ),
                       ],
                     ),
@@ -562,43 +551,6 @@ class _SentenceDialogState extends State<_SentenceDialog> {
           child: Text(s.byoAiCheck),
         ),
       ],
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.icon, required this.title, required this.accent, required this.child});
-
-  final IconData icon;
-  final String title;
-  final Color accent;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: accent),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(title, style: ReadingLayout.fieldLabel.copyWith(color: accent)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
     );
   }
 }

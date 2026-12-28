@@ -100,7 +100,7 @@ void main() {
       final styles = File('$res/values$mode-v31/styles.xml').readAsStringSync();
       expect(styles, contains('android:windowSplashScreenBackground">@color/launch_surface'));
       expect(styles, contains('android:windowSplashScreenAnimatedIcon">@drawable/brand_splash'));
-      final surface = buildMemoswishTheme(brightness: brightness).colorScheme.surface.toARGB32();
+      final surface = buildMemoswishTheme(brightness: brightness).colorScheme.surfaceDim.toARGB32();
       final hex = (surface & 0xffffff).toRadixString(16).padLeft(6, '0').toUpperCase();
       expect(File('$res/values$mode/launch_colors.xml').readAsStringSync(), contains('>#$hex<'));
       expect(styles, contains('android:windowBackground">@color/launch_surface'));

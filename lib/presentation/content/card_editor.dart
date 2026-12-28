@@ -488,12 +488,8 @@ class CardEditorPageState extends State<CardEditorPage> {
       key: const ValueKey('card-details'),
       title: Text(s.contentOrigin),
       subtitle: Text(s.contentOriginHint, style: style),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       initiallyExpanded: !widget.canEdit,
       maintainState: true,
-      shape: const Border(),
-      collapsedShape: const Border(),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Column(
@@ -586,7 +582,6 @@ class ConflictCard extends StatelessWidget {
     final s = stringsOf(context);
     return SectionCard(
       title: title,
-      padding: const EdgeInsets.all(16),
       spacing: 12,
       children: [
         SelectableText(lines.join('\n')),
@@ -799,7 +794,6 @@ class _CardHistoryPageState extends _PagedState<CardHistoryPage, CardRevision> {
         for (final revision in items)
           SectionCard(
             title: s.communityVersion(revision.revision),
-            padding: const EdgeInsets.all(16),
             children: [
               SelectableText(_faceLines(revision.card).join('\n')),
               if (revision.revision != widget.card.revision)

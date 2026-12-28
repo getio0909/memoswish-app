@@ -11,6 +11,7 @@ import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/card_view.dart';
+import 'package:memoswish/presentation/feed/widgets/flip_card.dart';
 import 'package:memoswish/presentation/feed/widgets/tiktok_viewport.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
@@ -429,9 +430,9 @@ void main() {
     await gesture.moveBy(const Offset(0, -60));
     await tester.pump();
     expect(find.descendant(of: armed, matching: find.text('Release for the next card')), findsOneWidget);
-    // 提示压在两张卡片的交界上。
-    final seam = tester.getRect(_pager).bottom - _pages(tester).page! * 600;
-    expect(tester.getCenter(armed).dy, closeTo(seam, 1));
+    // 提示压在拿起的卡片的下边上。
+    final lifted = tester.getRect(find.byType(FlipCard).first);
+    expect((tester.getCenter(armed).dy - lifted.bottom).abs(), lessThan(24));
     await gesture.moveBy(const Offset(0, 40));
     await tester.pump();
     expect(pending, findsOneWidget);
@@ -683,8 +684,8 @@ void main() {
         expect(tester.getTopLeft(_pager).dy, frontTop);
         await tester.pumpAndSettle();
       }
-      expect(header, findsNothing);
-      expect(tester.getTopLeft(_examples).dy, closeTo(frontTop + (reduceMotion ? 0 : 56), 0.01));
+      expect(header.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(_examples).dy, greaterThan(frontTop + 56));
       final position = _position(tester, _examples);
       expect(position.maxScrollExtent, greaterThan(100));
       clock.advance(const Duration(seconds: 3));

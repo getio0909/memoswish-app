@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,6 +124,38 @@ void main() {
       }
     });
   }
+  testWidgets('cards appear before their saved marks are written to the device', (tester) async {
+    final store = _SlowFavorites();
+    final sessions = MemorySessionStore()
+      ..session = Session(
+        mode: ConnectionMode.selfHosted,
+        baseUrl: 'http://local.example',
+        serverInfo: ServerInfo.fromJson({
+          ...loadFixture('server-info.json'),
+          'features': ['personal-library-v1'],
+        }),
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(sessions),
+          libraryRepositoryProvider.overrideWithValue(LibraryFake()),
+          feedbackQueueStoreProvider.overrideWithValue(store),
+        ],
+        child: const MaterialApp(home: LibraryScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('front card'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsNothing);
+
+    // 本机还有没上传的收藏，写完以后以它为准。
+    store.values['card'] = const FavoriteState(cardId: 'card', starred: true, revision: 1);
+    store.written.complete();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+  });
   testWidgets('old capability never issues a library request', (tester) async {
     final repo = LibraryFake();
     final sessions = MemorySessionStore()
@@ -241,4 +275,10 @@ void main() {
     expect(opened.last, (null, testCard('card').deckId));
     expect(find.text('open'), findsOneWidget);
   });
+}
+
+class _SlowFavorites extends MemoryFeedbackQueueStore with FavoriteMemory {
+  final written = Completer<void>();
+  @override
+  Future<void> cacheFavorite(FavoriteState state) => written.future;
 }

@@ -234,14 +234,12 @@ class PrivacyScreen extends ConsumerWidget {
               children: [
                 SettingRow(
                   key: const ValueKey('privacy-policy-link'),
-                  icon: Icons.shield_outlined,
                   title: s.privacyPolicy,
                   external: true,
                   onTap: () => open(policy.privacyUrl),
                 ),
                 SettingRow(
                   key: const ValueKey('privacy-terms-link'),
-                  icon: Icons.description_outlined,
                   title: s.privacyTerms,
                   external: true,
                   onTap: () => open(policy.termsUrl),
@@ -290,13 +288,11 @@ class PrivacyScreen extends ConsumerWidget {
               children: [
                 SettingRow(
                   key: const ValueKey('privacy-account-rights'),
-                  icon: Icons.person_outline,
                   title: s.privacyRights,
                   onTap: () => openPage(context, const AccountScreen()),
                 ),
                 SettingRow(
                   key: const ValueKey('privacy-logout'),
-                  icon: Icons.logout,
                   title: s.signOut,
                   trailing: const SizedBox.shrink(),
                   onTap: () async {

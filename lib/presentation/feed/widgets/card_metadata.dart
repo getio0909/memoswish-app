@@ -188,6 +188,7 @@ class CardCommunityCredit extends ConsumerWidget {
         padding: EdgeInsets.zero,
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+        textStyle: Theme.of(context).textTheme.bodySmall,
       ),
       // 文字贴着左下角，按钮的圆角不能裁到它。
       clipBehavior: Clip.none,

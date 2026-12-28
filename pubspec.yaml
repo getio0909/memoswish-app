@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.7.0+16
+version: 1.8.0+17
 
 environment:
   sdk: ^3.13.7
@@ -82,6 +82,13 @@ flutter:
   uses-material-design: true
   assets:
     - packages/memoswish/assets/brand/icon.png
+    - assets/fonts/OFL.txt
+
+  # 卡片上的字，原样收录，未作修改；许可见 assets/fonts/OFL.txt。
+  fonts:
+    - family: LXGW WenKai Lite
+      fonts:
+        - asset: assets/fonts/LXGWWenKaiLite-Medium.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

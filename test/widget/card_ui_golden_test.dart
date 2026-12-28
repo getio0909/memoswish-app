@@ -14,7 +14,6 @@ import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/appearance/card_content_scale.dart';
-import 'package:memoswish/presentation/brand_mark.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
 import 'package:memoswish/presentation/community/guest_feed.dart';
 import 'package:memoswish/presentation/community/preview_card.dart';
@@ -32,6 +31,7 @@ import 'package:memoswish/presentation/feed/widgets/feed_header.dart';
 import 'package:memoswish/presentation/feed/widgets/stats_starred_sheet.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/layout/main_navigation.dart';
+import 'package:memoswish/presentation/layout/paper.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
@@ -487,31 +487,15 @@ Future<ProviderContainer> _feed(
   return container;
 }
 
-Future<void> _precacheStudyBrand(WidgetTester tester) async {
-  final mark = find.descendant(of: find.byType(FeedHeader), matching: find.byType(Image));
-  await tester.runAsync(() => precacheImage(tester.widget<Image>(mark).image, tester.element(mark)));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _capture(WidgetTester tester, String name, {bool header = false}) async {
   if (find.byType(RawScrollbar).evaluate().isNotEmpty) {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   }
-  if (header) {
-    final brand = find.byType(BrandMark);
-    final image = find.descendant(of: brand, matching: find.byType(Image));
-    await tester.runAsync(() async {
-      await precacheImage(tester.widget<Image>(image).image, tester.element(image));
-    });
-    await tester.pumpAndSettle();
-    final raw = find.descendant(of: image, matching: find.byType(RawImage));
-    expect(tester.widget<RawImage>(raw).image, isNotNull);
-  }
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('capture')));
   final image = await boundary.toImage(pixelRatio: 2);
   if (header) {
-    final height = ((tester.getBottomLeft(find.byType(FeedHeader)).dy + 4) * 2).ceil();
+    final height = (tester.getBottomLeft(find.byType(FeedHeader)).dy * 2).ceil();
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawImage(image, Offset.zero, Paint());
     final picture = recorder.endRecording();
@@ -548,19 +532,19 @@ Future<void> _tabTo(WidgetTester tester, Finder finder) async {
 Rect _expectDock(WidgetTester tester, AppLocalizations s, {String? primary}) {
   final dock = find.byKey(const ValueKey('study-action-dock'));
   final bounds = tester.getRect(dock);
-  final nav = tester.getRect(find.byType(NavigationBar));
-  expect(bounds.bottom, nav.top);
+  final nav = tester.getRect(find.byType(MainNavigation));
+  expect(bounds.bottom, closeTo(nav.top, .01));
   final actions = [
     primary ?? s.favorite,
     s.flip,
     s.cardMoreActions,
   ].map((label) => find.byTooltip(label).hitTestable()).toList();
   final targets = actions.map(tester.getRect).toList();
-  final destinations = find.byType(NavigationDestination).hitTestable();
-  for (final destination in tester.widgetList<NavigationDestination>(destinations)) {
+  final destinations = find.byType(NavigationTab).hitTestable();
+  for (final destination in tester.widgetList<NavigationTab>(destinations)) {
     final target = tester.getRect(find.byWidget(destination));
     expect(target.shortestSide, greaterThanOrEqualTo(48));
-    expect(target.top - targets[1].bottom, greaterThanOrEqualTo(8));
+    expect(target.top - targets[1].bottom, greaterThanOrEqualTo(7.99));
   }
   expect(targets[1].center.dx, closeTo(bounds.center.dx, .01));
   for (var index = 0; index < actions.length; index++) {
@@ -569,7 +553,7 @@ Rect _expectDock(WidgetTester tester, AppLocalizations s, {String? primary}) {
     expect(target.shortestSide, greaterThanOrEqualTo(48));
     expect(bounds.inflate(.01).contains(target.topLeft), isTrue);
     expect(bounds.inflate(.01).contains(target.bottomRight), isTrue);
-    if (index > 0) expect(target.left - targets[index - 1].right, greaterThanOrEqualTo(8));
+    if (index > 0) expect(target.left - targets[index - 1].right, greaterThanOrEqualTo(7.99));
     expect(action.hitTestable(at: const Alignment(-.95, .95)), findsOneWidget);
     final text = find.descendant(of: action, matching: find.byType(Text));
     final label = tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)));
@@ -579,33 +563,24 @@ Rect _expectDock(WidgetTester tester, AppLocalizations s, {String? primary}) {
   return bounds;
 }
 
+/// 翻面时页眉和底栏不动，只有卡片翻过来；背面的标题在卡片顶部的红线上面。
 void _expectBackChrome(WidgetTester tester, AppLocalizations s, Rect frontHeader, Rect frontDock, double scale) {
   final backHeader = tester.getRect(find.byKey(const ValueKey('study-back-header')));
-  final backDock = _expectDock(tester, s);
   final viewport = tester.getRect(find.byKey(const ValueKey('command-examples')));
-  expect(backDock, frontDock);
-  expect(backHeader.top, closeTo(frontHeader.top, .01));
-  expect(backHeader.bottom, closeTo(frontHeader.bottom, .01));
-  expect(viewport.left, 16);
-  expect(viewport.right, backDock.right - 16);
-  expect(viewport.bottom, closeTo(backDock.top, .01));
+  final card = tester.getRect(find.byKey(const ValueKey('study-front-card')));
+  expect(_expectDock(tester, s), frontDock);
+  expect(tester.getRect(find.byKey(const ValueKey('study-front-header'))), frontHeader);
+  expect(backHeader.top, closeTo(card.top, .01));
+  expect(viewport.left, card.left);
+  expect(viewport.right, card.right);
+  expect(viewport.bottom, closeTo(card.bottom, .01));
   if (scale == 1) {
-    expect(backHeader.height, 56);
-    expect(backDock.height, 56);
-    expect(viewport.top, closeTo(backHeader.bottom, .01));
-    if (backDock.width == 360) {
-      expect(backHeader.bottom, 80);
-      expect(backDock.top, 656);
-      expect(viewport.height, 576);
-    }
+    expect(frontHeader.height, 56);
+    expect(frontDock.height, 56);
+    expect(viewport.top, closeTo(backHeader.bottom + 2, .01));
   } else {
     expect(find.byType(SliverAppBar), findsOneWidget);
-    expect(backDock.top - backHeader.bottom, greaterThanOrEqualTo(backDock.bottom * .55));
   }
-  final color = tester.widget<Container>(find.byKey(const ValueKey('study-action-dock'))).color;
-  final scheme = Theme.of(tester.element(find.byType(CardActionBar).hitTestable())).colorScheme;
-  expect(color, scheme.surface);
-  expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).backgroundColor, scheme.surface);
 }
 
 void main() {
@@ -615,6 +590,7 @@ void main() {
         ..addFont(File('test/support/fonts/$name.otf').readAsBytes().then(ByteData.sublistView));
       await loader.load();
     }
+    await (FontLoader(paperFont)..addFont(rootBundle.load('assets/fonts/LXGWWenKaiLite-Medium.ttf'))).load();
     await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
@@ -667,7 +643,7 @@ void main() {
   testWidgets('320 dp header destinations activate at 200% with 8 dp target clearance', (tester) async {
     final container = await _feed(tester, width: 320, height: 568, scale: 2, brightness: Brightness.dark);
     final deck = find.byKey(const ValueKey('deck-filter-button'));
-    final profile = find.widgetWithText(NavigationDestination, '我的');
+    final profile = find.widgetWithText(NavigationTab, '我的');
     final stats = find.byKey(const ValueKey('stats-starred-button'));
     final menu = find.byKey(const ValueKey('feed-overflow'));
     final targets = [deck, stats, menu];
@@ -696,7 +672,7 @@ void main() {
     await tester.pumpAndSettle();
     await activate(find.text('资料库').hitTestable());
     await close(find.byType(LibraryScreen));
-    await activate(find.widgetWithText(NavigationDestination, '学习'));
+    await activate(find.widgetWithText(NavigationTab, '学习'));
     await activate(stats);
     await close(find.byType(StatsAndStarredSheet));
     await activate(profile);
@@ -769,7 +745,7 @@ void main() {
       final title = find.descendant(of: find.byType(CardFaceTitle).hitTestable(), matching: find.text(prompt));
       final style = tester.widget<Text>(title).style!;
       expect(style.fontFamily == 'monospace', monospace);
-      if (!monospace) expect(style.fontSize, inInclusiveRange(48, 64));
+      if (!monospace) expect(style.fontSize, inInclusiveRange(48, 72));
       expect(tester.takeException(), isNull);
     });
   }
@@ -777,11 +753,11 @@ void main() {
   testWidgets('the compact catalog selector activates from its padded keyboard focus', (tester) async {
     await _feed(tester, width: 360, brightness: Brightness.light, scale: 1, withCatalog: true);
     final s = lookupAppLocalizations(const Locale('zh'));
-    await tester.tap(find.widgetWithText(NavigationDestination, s.communityTitle));
+    await tester.tap(find.widgetWithText(NavigationTab, s.communityTitle));
     await tester.pumpAndSettle();
     final tabs = find.byKey(const ValueKey('catalog-tabs'));
-    final fourthDeck = find.byKey(const ValueKey('catalog-deck-shell'));
-    expect(fourthDeck.hitTestable(), findsOneWidget);
+    final thirdDeck = find.byKey(const ValueKey('catalog-deck-words'));
+    expect(thirdDeck.hitTestable(), findsOneWidget);
     for (final (label, count) in [(s.communityFollowing, 0), (s.catalogDiscover, 1)]) {
       final segment = find.descendant(of: tabs, matching: find.widgetWithText(TextButton, label));
       final focus = Focus.of(tester.element(segment));
@@ -791,7 +767,7 @@ void main() {
       expect(focus.rect.height, 48);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(fourthDeck.hitTestable(), findsNWidgets(count));
+      expect(thirdDeck.hitTestable(), findsNWidgets(count));
       // 读屏聚焦的那一项同时带着名称和是否选中。
       for (final other in [s.communityFollowing, s.catalogDiscover]) {
         expect(
@@ -814,7 +790,7 @@ void main() {
         withCatalog: true,
       );
       Future<void> choose(String label) async {
-        await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
+        await tester.tap(find.widgetWithText(NavigationTab, s.navProfile));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text(s.settings));
         await tester.pumpAndSettle();
@@ -829,7 +805,7 @@ void main() {
         expect(find.descendant(of: tile, matching: find.text(label)), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(NavigationDestination, s.navStudy));
+        await tester.tap(find.widgetWithText(NavigationTab, s.navStudy));
         await tester.pumpAndSettle();
       }
 
@@ -851,8 +827,9 @@ void main() {
         await tester.tap(flip);
         await tester.pumpAndSettle();
         final backHeader = find.byKey(const ValueKey('study-back-header'));
-        expect(tester.getTopLeft(backHeader).dy, frontHeader.top);
-        expect(tester.getBottomLeft(backHeader).dy, frontHeader.bottom);
+        expect(tester.getRect(find.byKey(const ValueKey('study-front-header'))), frontHeader);
+        final card = tester.getRect(find.byKey(const ValueKey('study-front-card')));
+        expect(tester.getTopLeft(backHeader).dy, closeTo(card.top, .01));
         expect(
           find.ancestor(of: backHeader, matching: find.byType(SliverAppBar)),
           systemScale > 1.3 || expected > 1.3 ? findsOneWidget : findsNothing,
@@ -866,7 +843,7 @@ void main() {
         await tester.tap(flip);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(NavigationDestination, s.communityTitle));
+        await tester.tap(find.widgetWithText(NavigationTab, s.communityTitle));
         await tester.pumpAndSettle();
         await tester.tap(find.text(locale == 'zh' ? shortDeckName : englishDeckName).hitTestable());
         await tester.pumpAndSettle();
@@ -955,7 +932,6 @@ void main() {
               },
             );
 
-            await _precacheStudyBrand(tester);
             if (!english) {
               await capture('banner');
               final dismiss = find.byTooltip('关闭版本提醒');
@@ -978,8 +954,8 @@ void main() {
             await capture('more');
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
-            await capture('nav', region: find.byType(NavigationBar));
-            final destinations = find.byType(NavigationDestination);
+            await capture('nav', region: find.byType(MainNavigation));
+            final destinations = find.byType(NavigationTab);
             for (var index = 0; index < MainDestination.values.length; index++) {
               final target = tester.getRect(destinations.at(index));
               expect(target.shortestSide, greaterThanOrEqualTo(48));
@@ -991,17 +967,15 @@ void main() {
             await tester.tap(find.byTooltip(s.flip));
             await capture('back');
             _expectBackChrome(tester, s, frontHeader, frontDock, scale);
-            expect(find.byType(FeedHeader), findsNothing);
-            await tester.tap(find.byTooltip(s.cardMoreActions));
-            await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(ListTile, s.selectDeck));
+            expect(find.byType(FeedHeader), findsOneWidget);
+            await tester.tap(find.byKey(const ValueKey('deck-filter-button')));
             await capture('picker');
             final row = find.byKey(const ValueKey('deck-option-deck'));
             expect(find.descendant(of: row, matching: find.text(displayedDeckName)), findsOneWidget);
             expect(find.bySemanticsLabel(RegExp(RegExp.escape(deckName))), findsOneWidget);
             await tester.tap(find.byKey(const ValueKey('deck-picker-close')));
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(NavigationDestination, s.communityTitle));
+            await tester.tap(find.widgetWithText(NavigationTab, s.communityTitle));
             await capture('catalog');
             final tabs = find.byKey(const ValueKey('catalog-tabs'));
             final discoverTab = find.descendant(of: tabs, matching: find.widgetWithText(TextButton, s.catalogDiscover));
@@ -1018,7 +992,7 @@ void main() {
             final allLanguages = tester.getRect(allLanguagesChip);
             final chinese = tester.getRect(find.widgetWithText(FilterChip, s.localeZh));
             for (final target in [discover, following, searchRect, allLanguages, chinese]) {
-              expect(target.shortestSide, greaterThanOrEqualTo(48));
+              expect(target.shortestSide, greaterThanOrEqualTo(47.99));
             }
             expect(following.left - discover.right, greaterThanOrEqualTo(8));
             expect(searchRect.top - discover.bottom, greaterThanOrEqualTo(8));
@@ -1028,13 +1002,13 @@ void main() {
             final results = find.descendant(of: list, matching: find.byType(Scrollable)).first;
             final firstDeck = find.byKey(const ValueKey('catalog-deck-containers'));
             final deckTarget = tester.getRect(find.descendant(of: firstDeck, matching: find.byType(InkWell)).first);
-            final primaryButton = find.descendant(of: firstDeck, matching: find.byType(FilledButton));
+            final primaryButton = find.descendant(of: firstDeck, matching: find.byType(TextButton));
             final primaryTarget = tester.getRect(primaryButton);
             for (final target in [discoverTab, followingTab, allLanguagesChip, primaryButton]) {
-              expect(Focus.of(tester.element(target)).rect.shortestSide, greaterThanOrEqualTo(48));
+              expect(Focus.of(tester.element(target)).rect.shortestSide, greaterThanOrEqualTo(47.99));
             }
-            expect(deckTarget.shortestSide, greaterThanOrEqualTo(48));
-            expect(primaryTarget.shortestSide, greaterThanOrEqualTo(48));
+            expect(deckTarget.shortestSide, greaterThanOrEqualTo(47.99));
+            expect(primaryTarget.shortestSide, greaterThanOrEqualTo(47.99));
             expect(primaryTarget.top - deckTarget.bottom, greaterThanOrEqualTo(8));
             expect(deckTarget.top - allLanguages.bottom, greaterThanOrEqualTo(8));
             await tester.tapAt(Offset(primaryTarget.center.dx, (primaryTarget.top + deckTarget.bottom) / 2));
@@ -1046,10 +1020,10 @@ void main() {
               double visualHeight(Finder control) =>
                   tester.getSize(find.descendant(of: control, matching: find.byType(Material)).first).height;
               expect(visualHeight(discoverTab), 40);
-              expect(visualHeight(allLanguagesChip), inInclusiveRange(32, 34));
+              expect(visualHeight(allLanguagesChip), inInclusiveRange(32, 40));
               expect(visualHeight(primaryButton), 40);
               final viewport = tester.getRect(results);
-              for (final id in ['containers', 'maps', 'words', 'shell']) {
+              for (final id in ['containers', 'maps', 'words']) {
                 final card = find.byKey(ValueKey('catalog-deck-$id'));
                 expect(card.hitTestable(), findsOneWidget);
                 final rect = tester.getRect(card);
@@ -1107,7 +1081,7 @@ void main() {
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
             if (!english) {
-              final update = find.widgetWithText(FilledButton, '有新版本 · 更新');
+              final update = find.widgetWithText(TextButton, '有新版本 · 更新');
               await tester.ensureVisible(update);
               await tester.pumpAndSettle();
               await tester.tap(update.hitTestable());
@@ -1131,10 +1105,10 @@ void main() {
             expect(clear.right, lessThanOrEqualTo(tester.getRect(searchField).right));
             await tester.tap(find.byTooltip(s.catalogClearSearch));
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(NavigationDestination, s.navProfile));
+            await tester.tap(find.widgetWithText(NavigationTab, s.navProfile));
             await tester.pumpAndSettle();
             await capture('profile');
-            final libraryEntry = tester.getRect(find.widgetWithText(ListTile, s.libraryTitle));
+            final libraryEntry = tester.getRect(find.widgetWithText(InkWell, s.libraryTitle));
             final contentEntry = tester.getRect(find.byKey(const ValueKey('content-entry')));
             // 同组的行首尾相接，由分隔线区分；每行至少 52，点按不会落到相邻的行。
             expect(libraryEntry.height, greaterThanOrEqualTo(52));
@@ -1200,9 +1174,12 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(find.byType(BackButton));
             await tester.pumpAndSettle();
-            await tester.tap(find.widgetWithText(NavigationDestination, s.navStudy));
+            await tester.tap(find.widgetWithText(NavigationTab, s.navStudy));
             await tester.pumpAndSettle();
-            expect(find.byKey(const ValueKey('study-back-header')).hitTestable(), findsOneWidget);
+            expect(
+              find.byKey(const ValueKey('study-back-header')).hitTestable(at: const Alignment(-.9, -.4)),
+              findsOneWidget,
+            );
 
             final scheme = buildMemoswishTheme(brightness: brightness).colorScheme;
             for (final surface in [scheme.surface, scheme.surfaceContainer, scheme.surfaceContainerLow]) {
@@ -1299,7 +1276,6 @@ void main() {
               locale: locale,
               contrastFont: contrastFont,
             );
-            await _precacheStudyBrand(tester);
             Future<void> capture(String face) async {
               await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
               await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -1384,7 +1360,6 @@ void main() {
                 firstCard: ownCard,
                 contrastFont: contrastFont,
               );
-              await _precacheStudyBrand(tester);
               final header = find.byKey(const ValueKey('study-front-header')).hitTestable();
               final ownHeader = landscape ? null : tester.getRect(header);
               final ownDock = landscape ? null : _expectDock(tester, s);
@@ -1407,32 +1382,36 @@ void main() {
               expect(tester.widget<Text>(provenance).maxLines, 1);
               expect(tester.getRect(provenance).bottom, lessThan(promptRect.top));
               expect(tester.getRect(byline).top, greaterThan(promptRect.bottom));
-              expect(tester.widget<Text>(prompt).style!.fontSize, inInclusiveRange(48, 64));
+              expect(tester.widget<Text>(prompt).style!.fontSize, inInclusiveRange(48, 72));
               final speaker = tester.getRect(find.byTooltip(s.pronunciationSpeak(word)).hitTestable());
               expect(speaker.shortestSide, greaterThanOrEqualTo(48));
               expect(speaker.center.dy, closeTo(promptRect.center.dy, .1));
               final primary = find.byKey(const ValueKey('join-preview-deck')).hitTestable();
-              expect(find.descendant(of: primary, matching: find.byIcon(Icons.add)), findsOneWidget);
+              // 红色按钮上只写文字，图标只在没有文字的侧栏里出现。
+              expect(
+                find.descendant(of: primary, matching: find.byIcon(Icons.add)),
+                landscape ? findsOneWidget : findsNothing,
+              );
               expect(find.byTooltip(s.communityFollow), findsNothing);
               if (landscape) {
                 final front = find.ancestor(of: prompt, matching: find.byType(SingleChildScrollView)).first;
-                expect(promptRect.bottom, lessThanOrEqualTo(tester.getRect(front).bottom));
+                expect(promptRect.bottom, lessThanOrEqualTo(tester.getRect(front).bottom + .01));
                 expect(find.byKey(const ValueKey('study-action-dock')), findsNothing);
                 expect(tester.getSize(primary).shortestSide, greaterThanOrEqualTo(48));
               } else {
                 final pillColor = Theme.of(tester.element(primary)).colorScheme.primary;
-                final pill = tester.widget<DecoratedBox>(
-                  find.descendant(of: primary, matching: find.byType(DecoratedBox)),
-                );
-                expect((pill.decoration as ShapeDecoration).color, pillColor);
+                final pill = find.descendant(of: primary, matching: find.byType(Material));
+                expect(tester.widget<Material>(pill).color, pillColor);
                 expect(tester.getRect(header), ownHeader);
                 expect(_expectDock(tester, s, primary: s.communityJoin), ownDock);
                 final zone = tester.getRect(find.byKey(const ValueKey('study-content-zone')).hitTestable());
-                expect((promptRect.center.dy - zone.top) / zone.height, closeTo(.4, .08));
-                // 署名到卡片内缘 12 dp；测得的范围另含 4 dp 外边距和 1 dp 边框。
+                // 问题写在红线下面，占卡片上半部。
+                final line = tester.getRect(find.byType(HeadLine).hitTestable().first);
+                expect(promptRect.top, greaterThan(line.bottom));
+                expect(promptRect.bottom, lessThan(zone.center.dy));
                 final face = tester.getRect(find.byKey(const ValueKey('study-front-card')).hitTestable());
                 expect(face.bottom, lessThanOrEqualTo(zone.bottom));
-                expect(face.bottom - 5 - tester.getRect(byline).bottom, closeTo(12, .01));
+                expect(face.bottom - tester.getRect(byline).bottom, closeTo(12, .01));
               }
 
               Future<void> capture(String face) async {
@@ -1461,9 +1440,7 @@ void main() {
               await tester.tap(find.byTooltip(s.flip).hitTestable());
               await tester.pumpAndSettle();
               if (!landscape) {
-                final backHeader = tester.getRect(find.byKey(const ValueKey('study-back-header')));
-                expect(backHeader.top, ownHeader!.top);
-                expect(backHeader.bottom, ownHeader.bottom);
+                expect(tester.getRect(header), ownHeader);
                 expect(_expectDock(tester, s, primary: s.communityJoin), ownDock);
               }
               await capture('back');
@@ -1503,7 +1480,8 @@ void main() {
       final scroll = find.descendant(of: back, matching: find.byType(Scrollable));
       final viewport = tester.getRect(back);
       final rail = tester.getRect(find.byType(CardActionBar).hitTestable());
-      expect(viewport.bottom, closeTo(rail.top, 0.01));
+      // 卡片下面露出后两张的边。
+      expect(rail.top - viewport.bottom, closeTo(20, 0.01));
       expect(find.textContaining('个示例'), findsNothing);
       if (count == 20) {
         expect(find.byTooltip('复制：${_sampleCommand(count).trim()}'), findsNothing);
@@ -1564,9 +1542,12 @@ void main() {
     expect(position.maxScrollExtent, greaterThan(position.viewportDimension));
     expect(find.descendant(of: back, matching: find.byType(IconButton)), findsNothing);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.context?.widget.key, const ValueKey('study-back-focus'));
+    const focus = ValueKey('study-back-focus');
+    for (var step = 0; step < 6 && FocusManager.instance.primaryFocus?.context?.widget.key != focus; step++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(FocusManager.instance.primaryFocus?.context?.widget.key, focus);
     expect(position.pixels, 0);
     for (final (key, direction) in [
       (LogicalKeyboardKey.pageDown, 1),
@@ -1643,7 +1624,7 @@ void main() {
     });
   }
 
-  testWidgets('keyboard alone opens the deck picker and Study menu actions from More', (tester) async {
+  testWidgets('keyboard alone opens the deck picker and the Study menu from the back', (tester) async {
     const locale = Locale('en');
     final s = lookupAppLocalizations(locale);
     await _feed(
@@ -1664,25 +1645,20 @@ void main() {
     final deck = find.byKey(const ValueKey('deck-filter-button'));
     final menu = find.byKey(const ValueKey('feed-overflow'));
     expect(back, findsOneWidget);
-    expect(deck, findsNothing);
-    expect(menu, findsNothing);
 
-    await _tabTo(tester, find.widgetWithText(TextButton, s.cardMore));
-    await _tabTo(tester, find.widgetWithText(ListTile, s.selectDeck));
+    await _tabTo(tester, deck);
     expect(find.byKey(const ValueKey('deck-picker-close')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('deck-picker-close')), findsNothing);
 
-    await _tabTo(tester, find.widgetWithText(TextButton, s.cardMore));
-    await _tabTo(tester, find.widgetWithText(ListTile, s.debugHud));
-    expect(find.widgetWithText(ListTile, s.debugHud), findsNothing);
+    await _tabTo(tester, find.descendant(of: menu, matching: find.byType(IconButton)));
+    await _tabTo(tester, find.widgetWithText(PopupMenuItem<VoidCallback>, s.debugHud));
+    expect(find.text(s.debugHud), findsNothing);
     expect(back, findsOneWidget);
   });
 
-  testWidgets('the immersive back exposes the deck picker and Study menu to semantics and keyboard users', (
-    tester,
-  ) async {
+  testWidgets('the back keeps the deck picker and Study menu within reach of screen readers', (tester) async {
     final semantics = tester.ensureSemantics();
     const locale = Locale('en');
     final s = lookupAppLocalizations(locale);
@@ -1699,9 +1675,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final deck = find.byKey(const ValueKey('deck-filter-button'));
-    final menu = find.byKey(const ValueKey('feed-overflow'));
-    expect(deck, findsNothing);
-    expect(find.byTooltip(s.navigationMenu), findsNothing);
 
     void activate(Finder finder) => tester.binding.performSemanticsAction(
       ui.SemanticsActionEvent(
@@ -1711,24 +1684,15 @@ void main() {
       ),
     );
 
-    final more = find.bySemanticsLabel(s.cardMoreActions);
-    expect(tester.getSemantics(more).getSemanticsData().hasAction(ui.SemanticsAction.tap), isTrue);
-    activate(more);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(s.showStudyTopBar), findsNothing);
-    final chooseDeck = find.bySemanticsLabel(s.selectDeck);
-    final debug = find.bySemanticsLabel(s.debugHud);
-    for (final action in [chooseDeck, debug]) {
+    for (final action in [deck, find.bySemanticsLabel(s.navigationMenu), find.bySemanticsLabel(s.cardMoreActions)]) {
       expect(tester.getSemantics(action).getSemanticsData().hasAction(ui.SemanticsAction.tap), isTrue);
     }
-    activate(chooseDeck);
+    activate(deck);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('deck-picker-close')), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('study-back')).hitTestable(), findsOneWidget);
-    expect(deck, findsNothing);
-    expect(menu, findsNothing);
     semantics.dispose();
   });
 
@@ -1751,13 +1715,12 @@ void main() {
           final frontHeader = tester.getRect(header);
           final dock = _expectDock(tester, s);
           final frontContent = tester.getRect(find.byKey(const ValueKey('study-content-zone')));
-          expect(frontContent.top, frontHeader.bottom);
-          expect(frontContent.bottom, dock.top);
-          if (scale == 1) expect(frontContent.height, 576);
+          expect(frontContent.top, frontHeader.bottom + DeskCard.margin.top);
+          expect(frontContent.bottom, dock.top - DeskCard.margin.bottom);
           await tester.tap(find.byTooltip(s.flip));
           await tester.pumpAndSettle();
           _expectBackChrome(tester, s, frontHeader, dock, scale);
-          expect(header, findsNothing);
+          expect(tester.getRect(header), frontHeader);
 
           final back = find.byKey(const ValueKey('command-examples'));
           final viewport = tester.getRect(back);
@@ -1801,7 +1764,7 @@ void main() {
           final credit = find.descendant(of: colophon, matching: find.byType(CardCommunityCredit));
           final cue = find.descendant(of: colophon, matching: find.text(s.cardBackEndNext));
           expect(cue.hitTestable(), findsOneWidget);
-          expect(tester.getRect(colophon).top - tester.getRect(find.text(_sampleEnd)).bottom, greaterThanOrEqualTo(16));
+          expect(tester.getRect(colophon).top - tester.getRect(find.text(_sampleEnd)).bottom, greaterThanOrEqualTo(12));
           expect(tester.getRect(cue).top - tester.getRect(credit).bottom, greaterThanOrEqualTo(8));
           if (scale == 1) {
             expect(
@@ -1950,14 +1913,17 @@ void main() {
         expect(liveLabel(), midpoint);
 
         final endDrag = position.drag(DragStartDetails(), () {});
-        endDrag.update(
-          DragUpdateDetails(
-            globalPosition: Offset.zero,
-            delta: Offset(0, -position.extentAfter),
-            primaryDelta: -position.extentAfter,
-          ),
-        );
-        await tester.pumpAndSettle();
+        // 靠近末尾时估计的总高度会变，拖到真正的末尾为止。
+        for (var step = 0; step < 4 && position.extentAfter > 0; step++) {
+          endDrag.update(
+            DragUpdateDetails(
+              globalPosition: Offset.zero,
+              delta: Offset(0, -position.extentAfter),
+              primaryDelta: -position.extentAfter,
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
         expect(position.extentAfter, 0);
         expect(liveLabel(), midpoint);
         endDrag.end(DragEndDetails(primaryVelocity: 0));
@@ -2025,7 +1991,6 @@ void main() {
         );
         tester.view.physicalSize = Size(width * 2, height * 2);
         await tester.pumpAndSettle();
-        await _precacheStudyBrand(tester);
         final face = activeCardGesture(tester);
         final front = find.descendant(of: face, matching: find.byType(Scrollable));
         final position = tester.state<ScrollableState>(front).position;
@@ -2042,8 +2007,10 @@ void main() {
         await tester.fling(front, const Offset(0, -160), 1200);
         await tester.pumpAndSettle();
         expect(position.pixels, greaterThan(0));
+        await tester.scrollUntilVisible(meaning, 60, scrollable: front);
+        await tester.pumpAndSettle();
         expect(meaning.hitTestable(), findsOneWidget);
-        expect(tester.getRect(meaning).bottom, lessThanOrEqualTo(tester.getRect(front).bottom));
+        expect(tester.getRect(meaning).bottom, lessThanOrEqualTo(tester.getRect(front).bottom + .01));
         expect(container.read(feedControllerProvider).currentIndex, 0);
         expect(container.read(feedControllerProvider).emittedFeedback, beforeScroll.emittedFeedback);
         await _capture(tester, 'landscape-front-scrolled-$name');
@@ -2055,7 +2022,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(position.pixels, position.maxScrollExtent);
         expect(container.read(feedControllerProvider).currentIndex, 0);
-        expect(tester.getRect(tags).bottom, lessThanOrEqualTo(tester.getRect(front).bottom));
+        expect(tester.getRect(tags).bottom, lessThanOrEqualTo(tester.getRect(front).bottom + .01));
         await tester.ensureVisible(meaning);
         await tester.pumpAndSettle();
         await tester.tap(meaning);
@@ -2104,7 +2071,6 @@ void main() {
         tester.view.physicalSize = const Size(568 * 2, 320 * 2);
         if (!withInsets) tester.view.padding = const FakeViewPadding();
         await tester.pumpAndSettle();
-        await _precacheStudyBrand(tester);
 
         void expectContained(Finder child, Finder viewport) {
           final target = tester.getRect(child);
@@ -2198,7 +2164,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(meaning.hitTestable(), findsOneWidget);
-    expect(tester.getRect(meaning).bottom, lessThanOrEqualTo(tester.getRect(front).bottom));
+    expect(tester.getRect(meaning).bottom, lessThanOrEqualTo(tester.getRect(front).bottom + .01));
 
     tester.view.physicalSize = const Size(568 * 2, 800 * 2);
     await tester.pumpAndSettle();

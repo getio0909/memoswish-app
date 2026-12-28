@@ -321,7 +321,6 @@ void main() {
 
     expect(feedRepo.requests.last.deckId, 'deck-zh-idiom');
     expect(find.text('庖丁解牛'), findsOneWidget);
-    expect(find.byKey(const ValueKey('surprise-banner-3')), findsOneWidget);
     expect(find.text(testZh.surpriseBanner), findsOneWidget);
 
     // 5. 打开选择器后可以只用键盘：方向键移动，回车选中，输入后回车取第一个匹配

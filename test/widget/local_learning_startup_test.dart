@@ -344,7 +344,7 @@ void main() {
     final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
     expect(controller.tracker.currentCardId, 'pip');
 
-    await tester.tap(find.widgetWithText(NavigationDestination, en.navProfile));
+    await tester.tap(find.widgetWithText(NavigationTab, en.navProfile));
     await tester.pumpAndSettle();
     pages.jumpToPage(1);
     await tester.pumpAndSettle();
@@ -354,7 +354,7 @@ void main() {
     fixture.clock.advance(const Duration(seconds: 3));
 
     final shownAt = fixture.clock.nowUtc();
-    await tester.tap(find.widgetWithText(NavigationDestination, en.navStudy));
+    await tester.tap(find.widgetWithText(NavigationTab, en.navStudy));
     await tester.pumpAndSettle();
     expect(controller.tracker.currentCardId, 'grep');
     expect(controller.tracker.currentDwellMs(), 0);
@@ -382,16 +382,9 @@ void main() {
     await tester.tap(flip);
     await tester.pumpAndSettle();
     expect(back, findsOneWidget);
-    expect(header, findsNothing);
-    expect(status, findsNothing);
-
-    await tester.tap(find.byTooltip(en.cardMoreActions));
-    await tester.pumpAndSettle();
-    expect(find.text(details).hitTestable(), findsOneWidget);
-    expect(find.text(en.showStudyTopBar), findsNothing);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(status, findsNothing);
+    // 翻面后页眉和状态仍在，只有卡片翻过来。
+    expect(header, findsOneWidget);
+    expect(find.byTooltip(details), findsOneWidget);
 
     fixture.currentPolicy.complete(policy.toJson());
     fixture.currentState.complete(eligible());
@@ -399,7 +392,7 @@ void main() {
     await fixture.tick(tester);
     expect(fixture.currentId, 'pip');
     expect(back, findsOneWidget);
-    expect(header, findsNothing);
+    expect(header, findsOneWidget);
     expect(status, findsNothing);
 
     await tester.tap(flip);

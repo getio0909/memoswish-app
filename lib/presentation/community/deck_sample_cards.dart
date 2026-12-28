@@ -10,6 +10,7 @@ import '../feed/widgets/code_block.dart';
 import '../feed/widgets/command_examples.dart';
 import '../feed/widgets/flip_card.dart';
 import '../l10n/localization.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
 
 class DeckSampleCards extends StatefulWidget {
@@ -73,15 +74,15 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ReadingLayout.gap,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             spacing: ReadingLayout.gap,
             children: [
-              Semantics(
-                header: true,
-                hint: s.previewPracticeOnly,
-                child: Text(s.previewTryCards(count), style: theme.textTheme.titleMedium?.copyWith(height: 1.2)),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  hint: s.previewPracticeOnly,
+                  child: Text(s.previewTryCards(count), style: theme.textTheme.titleMedium?.copyWith(height: 1.2)),
+                ),
               ),
               Semantics(
                 liveRegion: true,
@@ -98,53 +99,62 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
                 ),
             ],
           ),
-          Material(
-            color: theme.colorScheme.surfaceContainerLowest,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(ReadingLayout.cardRadius),
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SizedBox(
-              height: widget.viewportHeight,
-              child: PageView.builder(
-                key: const ValueKey('deck-sample-pages'),
-                controller: _pages,
-                physics: const ClampingScrollPhysics(),
-                itemCount: count,
-                onPageChanged: (index) => setState(() {
-                  _index = index;
-                  _back = false;
-                }),
-                itemBuilder: (context, index) {
-                  final card = widget.cards[index];
-                  final active = index == _index;
-                  Widget face({required bool back}) => SingleChildScrollView(
-                    key: ValueKey((index, back)),
-                    primary: false,
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: ReadingLayout.faceInset, vertical: 12),
-                    child: PublicStudyFace(card: card, back: back),
-                  );
-                  return ExcludeSemantics(
-                    excluding: !active,
-                    child: ExcludeFocus(
-                      excluding: !active,
-                      child: GestureDetector(
-                        excludeFromSemantics: true,
-                        behavior: HitTestBehavior.opaque,
-                        onTap: active ? _turn : null,
-                        child: PronunciationScope(
-                          key: ObjectKey(card),
-                          serverPath: widget.pronunciationSource?.call(index),
-                          active: active,
-                          back: active && _back,
-                          child: FlipCard(showBack: active && _back, front: face(back: false), back: face(back: true)),
+          PaperPile(
+            count: next == null ? 0 : 2,
+            child: ClipRect(
+              clipper: const _RoomToTurn(),
+              child: SizedBox(
+                height: widget.viewportHeight,
+                child: PageView.builder(
+                  clipBehavior: Clip.none,
+                  key: const ValueKey('deck-sample-pages'),
+                  controller: _pages,
+                  physics: const ClampingScrollPhysics(),
+                  itemCount: count,
+                  onPageChanged: (index) => setState(() {
+                    _index = index;
+                    _back = false;
+                  }),
+                  itemBuilder: (context, index) {
+                    final card = widget.cards[index];
+                    final active = index == _index;
+                    Widget face({required bool back}) => PaperCard(
+                      child: SizedBox.expand(
+                        child: SingleChildScrollView(
+                          key: ValueKey((index, back)),
+                          primary: false,
+                          physics: const ClampingScrollPhysics(),
+                          child: RuledRest(
+                            minHeight: widget.viewportHeight,
+                            child: PublicStudyFace(card: card, back: back, onCard: true),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                    return ExcludeSemantics(
+                      excluding: !active,
+                      child: ExcludeFocus(
+                        excluding: !active,
+                        child: GestureDetector(
+                          excludeFromSemantics: true,
+                          behavior: HitTestBehavior.opaque,
+                          onTap: active ? _turn : null,
+                          child: PronunciationScope(
+                            key: ObjectKey(card),
+                            serverPath: widget.pronunciationSource?.call(index),
+                            active: active,
+                            back: active && _back,
+                            child: FlipCard(
+                              showBack: active && _back,
+                              front: face(back: false),
+                              back: face(back: true),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -176,12 +186,26 @@ class _DeckSampleCardsState extends State<DeckSampleCards> {
   }
 }
 
+/// 左右只露出当前的一张，上下给翻面时拿起来的卡片留出地方。
+class _RoomToTurn extends CustomClipper<Rect> {
+  const _RoomToTurn();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, -48, size.width, size.height + 48);
+
+  @override
+  bool shouldReclip(_RoomToTurn oldClipper) => false;
+}
+
 // 复用学习卡面的标题和内容块渲染。公开文本按原文显示，保留净化边界。
 class PublicStudyFace extends StatelessWidget {
-  const PublicStudyFace({super.key, required this.card, required this.back});
+  const PublicStudyFace({super.key, required this.card, required this.back, this.onCard = false});
 
   final PublicCardSnapshot card;
   final bool back;
+
+  /// 画在卡片上时，第一行小标题写在红线上面，内容下面有一条蓝线。
+  final bool onCard;
 
   @override
   Widget build(BuildContext context) {
@@ -197,8 +221,10 @@ class PublicStudyFace extends StatelessWidget {
         ? commandPrompt(title, CardFace(blocks: [for (final block in card.back) block.content]))
         : null;
     final prompt = title == null ? null : CardFaceTitle(title: title, command: command);
-    Widget heading(String label) =>
-        Semantics(header: true, child: Text(label, style: theme.textTheme.labelLarge?.copyWith(height: 1.2)));
+    Widget heading(String label) => Semantics(
+      header: true,
+      child: Text(label, style: theme.textTheme.labelLarge?.copyWith(height: 1.2, color: theme.colorScheme.primary)),
+    );
     Widget blockView(PublicBlock block) => PronunciationRow(
       value: PronunciationText.block(block.content, markdown: block.content is! TextBlock),
       child: CardContentScale(
@@ -213,11 +239,12 @@ class PublicStudyFace extends StatelessWidget {
         },
       ),
     );
-    return Column(
+    final label = heading(back ? s.previewAnswer : s.previewPrompt);
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: ReadingLayout.gap,
       children: [
-        heading(back ? s.previewAnswer : s.previewPrompt),
+        if (!onCard) label,
         if (title != null && prompt != null)
           PronunciationRow(
             value: PronunciationText.of(title, titleLang, audio: lead?.assetRef),
@@ -231,6 +258,20 @@ class PublicStudyFace extends StatelessWidget {
           blockView(blocks.first),
         if (back && blocks.length > 1) heading(s.previewExplanation),
         for (final block in blocks.skip(1)) blockView(block),
+      ],
+    );
+    if (!onCard) return content;
+    const inset = ReadingLayout.faceInset;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(padding: const EdgeInsets.fromLTRB(inset, 10, inset, 10), child: label),
+        const HeadLine(),
+        Container(
+          padding: const EdgeInsets.fromLTRB(inset, 12, inset, 12),
+          decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
+          child: content,
+        ),
       ],
     );
   }

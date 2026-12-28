@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 
 class CommunityUpdateBanner extends StatelessWidget {
@@ -62,8 +63,11 @@ class CommunityUpdateBanner extends StatelessWidget {
     return Semantics(
       container: true,
       child: Material(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
+        color: Paper.card(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
+          side: Paper.edgeSide(context),
+        ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
           child: Row(
@@ -86,10 +90,7 @@ class CommunityUpdateBanner extends StatelessWidget {
               OutlinedButton(
                 key: const ValueKey('community-source-update'),
                 onPressed: onUpdate,
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: theme.colorScheme.surfaceContainerLowest,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                ),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
                 child: Text(
                   s.communityUpdateAction,
                   semanticsLabel: s.catalogDeckAction(s.communityUpdateAction, title),

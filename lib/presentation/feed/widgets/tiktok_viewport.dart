@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../../../engine/feedback/implicit_feedback_tracker.dart';
 import '../../accessibility/motion.dart';
+import 'card_pile.dart';
 import 'swipe_hint.dart';
 
 /// 全屏吸附滑动容器。
@@ -27,6 +28,8 @@ class TikTokViewport extends StatefulWidget {
     this.findChildIndexCallback,
     this.onIdlePage,
     this.chainInnerScrolls = false,
+    this.pile = false,
+    this.cardInset = 0,
   });
 
   /// 页面控制器。
@@ -40,6 +43,12 @@ class TikTokViewport extends StatefulWidget {
   final int? Function(Key)? findChildIndexCallback;
   final bool chainInnerScrolls;
   final IndexedWidgetBuilder itemBuilder;
+
+  /// 按卡片堆的样子换页：最上面一张滑走，其余不动。
+  final bool pile;
+
+  /// 卡片下缘到视口下缘的距离，换页提示压在卡片边上。
+  final double cardInset;
 
   /// 手指开始拖动。
   final VoidCallback onSwipeStarted;
@@ -58,6 +67,7 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
   static const _pageEpsilon = 1e-6;
   static const _edgeTolerance = 1.0;
   final Set<int> _pointers = {};
+  final _pile = PileState();
   final _intent = ValueNotifier<SwipeIntent?>(null);
   late final AnimationController _animation;
   _PagingDrag? _drag;
@@ -134,6 +144,8 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
     final origin = widget.currentIndex;
     final page = controller.page;
     if (page == null || (page + widget.baseOffset - origin).abs() > _pageEpsilon) return;
+    final width = context.size?.width ?? 0;
+    if (width > 0) _pile.grip = (event.localPosition.dx / width * 2 - 1).clamp(-1.0, 1.0);
     _drag = _PagingDrag(
       event,
       origin: origin,
@@ -176,8 +188,8 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
         alignment: intent.direction > 0 ? Alignment.bottomCenter : Alignment.topCenter,
         child: Padding(
           padding: intent.direction > 0
-              ? EdgeInsets.fromLTRB(16, 0, 16, math.max(seam, 40))
-              : EdgeInsets.fromLTRB(16, math.max(seam, 40), 16, 0),
+              ? EdgeInsets.fromLTRB(16, 0, 16, math.max(seam + widget.cardInset, 40))
+              : EdgeInsets.fromLTRB(16, math.max(seam - widget.cardInset, 40), 16, 0),
           child: FractionalTranslation(
             translation: Offset(0, intent.direction > 0 ? .5 : -.5),
             child: SwipeHint(intent: intent),
@@ -363,8 +375,25 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
               dragAllowed: () => _drag?.cancelled == false && _snap == null,
             ),
             itemCount: widget.itemCount,
-            itemBuilder: widget.itemBuilder,
-            findChildIndexCallback: widget.findChildIndexCallback,
+            // 滑走的卡片可以越过状态栏，不在边上被切断。
+            clipBehavior: widget.pile ? Clip.none : Clip.hardEdge,
+            itemBuilder: !widget.pile
+                ? widget.itemBuilder
+                : (context, index) {
+                    final child = widget.itemBuilder(context, index);
+                    return PilePage(
+                      key: _PileKey(child.key),
+                      index: index,
+                      logicalIndex: index + widget.baseOffset,
+                      controller: widget.controller,
+                      state: _pile,
+                      child: child,
+                    );
+                  },
+            findChildIndexCallback: switch (widget.findChildIndexCallback) {
+              final find? when widget.pile => (key) => key is _PileKey && key.page != null ? find(key.page!) : null,
+              final find => find,
+            },
           ),
           Positioned.fill(
             child: IgnorePointer(
@@ -375,6 +404,19 @@ class _TikTokViewportState extends State<TikTokViewport> with SingleTickerProvid
       ),
     ),
   );
+}
+
+/// 卡片堆的一层沿用它里面那一页的标识，页面回收后仍能对上。
+class _PileKey extends LocalKey {
+  const _PileKey(this.page);
+
+  final Key? page;
+
+  @override
+  bool operator ==(Object other) => other is _PileKey && other.page == page;
+
+  @override
+  int get hashCode => Object.hash(_PileKey, page);
 }
 
 class _PagingDrag {

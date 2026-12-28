@@ -100,8 +100,8 @@ class SharedDecksScreen extends ConsumerWidget {
             children: [
               for (final proposal in proposals)
                 SettingRow(
-                  icon: Icons.pending_actions_outlined,
                   title: shortDeckTitle(context, proposal.snapshot.title),
+                  handwritten: true,
                   hint: proposal.clientLabel == null ? null : s.publishPreparedBy(proposal.clientLabel!),
                   onTap: () => unawaited(publish(proposal: proposal)),
                 ),
@@ -114,8 +114,8 @@ class SharedDecksScreen extends ConsumerWidget {
               for (final deck in published)
                 SettingRow(
                   key: ValueKey(('published', deck.publicDeckId)),
-                  icon: Icons.public,
                   title: shortDeckTitle(context, deck.title),
+                  handwritten: true,
                   hint: [
                     s.deckCardCount(deck.cardCount),
                     if (deck.addedByCount > 0) s.communityAddedCount(deck.addedByCount),
@@ -139,7 +139,6 @@ class SharedDecksScreen extends ConsumerWidget {
             if (name.hasValue)
               SettingRow(
                 key: const ValueKey('public-name'),
-                icon: Icons.badge_outlined,
                 title: s.communityName,
                 value: name.value ?? s.publicNameUnset,
                 onTap: rename,
@@ -147,7 +146,6 @@ class SharedDecksScreen extends ConsumerWidget {
             if (ref.watch(communityCardReportsProvider).asData?.value == true)
               SettingRow(
                 key: const ValueKey('owner-card-reports'),
-                icon: Icons.flag_outlined,
                 title: s.communityOwnerReports,
                 onTap: () => openOwnerCardReports(context),
               ),

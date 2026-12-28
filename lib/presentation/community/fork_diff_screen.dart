@@ -149,7 +149,6 @@ class _DiffCard extends StatelessWidget {
       CommunityDiffKind.unknown => s.communityDiffTitle,
     };
     return SectionCard(
-      padding: const EdgeInsets.all(ReadingLayout.sectionGap),
       children: [
         if (entry.title case final title? when title.isNotEmpty)
           Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
@@ -193,7 +192,7 @@ class _ChangeSide extends StatelessWidget {
                 padding: const EdgeInsets.all(ReadingLayout.gap),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
                 ),
                 child: Text(part.text, style: ReadingLayout.stripCode, textDirection: TextDirection.ltr),
               )
