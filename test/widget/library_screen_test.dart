@@ -179,4 +179,66 @@ void main() {
     expect((repo.queries.last.query, repo.queries.last.cursor), ('ho', null));
     expect(more, findsOneWidget);
   });
+
+  testWidgets('a card opens for editing or shows its deck, from the list and from the history', (tester) async {
+    final repo = LibraryFake();
+    final opened = <(String?, String?)>[];
+    final sessions = MemorySessionStore()
+      ..session = Session(
+        mode: ConnectionMode.selfHosted,
+        baseUrl: 'http://local.example',
+        serverInfo: ServerInfo.fromJson({
+          ...loadFixture('server-info.json'),
+          'features': ['personal-library-v1'],
+        }),
+      );
+    var studying = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(sessions),
+          libraryRepositoryProvider.overrideWithValue(repo),
+          feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => LibraryScreen(
+                    onOpenContent: ({card, deckId}) async {
+                      opened.add((card?.id, deckId));
+                      return studying;
+                    },
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('front card'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reader-edit')));
+    await tester.pumpAndSettle();
+    expect(opened, [('card', null)]);
+    // 回到原来的清单，只重新读取这一张。
+    expect(repo.queries.last.cardId, 'card');
+    expect(find.text('front card'), findsOneWidget);
+
+    await tester.tap(find.text('front card'));
+    await tester.pumpAndSettle();
+    studying = true;
+    await tester.tap(find.byKey(const ValueKey('reader-deck')));
+    await tester.pumpAndSettle();
+    expect(opened.last, (null, testCard('card').deckId));
+    expect(find.text('open'), findsOneWidget);
+  });
 }

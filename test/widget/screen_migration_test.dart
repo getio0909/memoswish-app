@@ -103,7 +103,7 @@ class _Content extends EditorRepository {
     ),
   ];
   @override
-  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async => [latest];
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0, String query = ''}) async => [latest];
 }
 
 class _FailingAuth implements AuthRepository {

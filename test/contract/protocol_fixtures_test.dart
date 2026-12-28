@@ -346,6 +346,16 @@ final Map<String, _Codec> _codecs = {
     encode: (o) => (o as ContentApkgImport).toJson(),
     schema: 'content-apkg-import',
   ),
+  'deck-cards-add.json': (
+    parse: DeckCardsAdd.fromJson,
+    encode: (o) => (o as DeckCardsAdd).toJson(),
+    schema: 'deck-cards-add',
+  ),
+  'deck-cards-added.json': (
+    parse: DeckCardsAdded.fromJson,
+    encode: (o) => (o as DeckCardsAdded).toJson(),
+    schema: 'deck-cards-added',
+  ),
   'content-import.json': (
     parse: ContentImport.fromJson,
     encode: (o) => (o as ContentImport).toJson(),
@@ -1117,9 +1127,14 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.43.0 single-user', () {
+    test('server-info.json is protocol 2.44.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.43.0');
+      expect(info.protocolVersion, '2.44.0');
+      expect(info.supportsDeckLists, isTrue);
+      expect(
+        ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': '2.43.0'}).supportsDeckLists,
+        isFalse,
+      );
       expect(info.supportsReviewPortions, isTrue);
       expect(
         ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': '2.42.0'}).supportsReviewPortions,

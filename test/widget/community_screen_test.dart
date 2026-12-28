@@ -119,7 +119,7 @@ class _ExistingContent extends Fake implements ContentRepository {
   ];
 
   @override
-  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async {
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0, String query = ''}) async {
     opened.add(deckId);
     return [LearnCard.fromJson(loadFixture('card.json'))];
   }

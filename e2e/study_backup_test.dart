@@ -161,4 +161,41 @@ void main() {
     expect((back.decks, back.progressCards, back.failed.length), (1, 2, 0));
     await check();
   });
+
+  test('a list joins an existing deck, cards are found, moved and listed for a spreadsheet', () async {
+    final server = await _Server.start();
+    try {
+      if (!(await server.api.serverInfo()).supportsDeckLists) return markTestSkipped('needs protocol 2.44');
+      final repository = server.repository;
+      final list = parseWordList('apple - 苹果\npear - 梨\nplum - 李子').entries;
+      final fruit = await repository.createDeck('Fruit', '', 'en-US');
+      await repository.addCards(fruit.id, DeckCardsAdd(cards: wordListCards(list.take(2).toList()), publish: true));
+      final batch = DeckCardsAdd(cards: wordListCards(list), publish: true);
+      final added = await repository.addCards(fruit.id, batch);
+      expect((added.added, added.skipped), (1, 2));
+      expect((await repository.addCards(fruit.id, batch)).added, 0);
+
+      final plum = (await repository.cards(fruit.id, query: '李子')).single;
+      expect(plum.front.title, 'plum');
+      final other = await repository.createDeck('Other', '', 'en-US');
+      final moved = await repository.save(
+        CardSave(
+          card: CardDraft(
+            id: plum.id,
+            expectedRevision: plum.revision,
+            deckId: other.id,
+            language: plum.language,
+            front: plum.front,
+            back: plum.back,
+          ),
+          publish: true,
+        ),
+      );
+      expect((moved.id, moved.deckId), (plum.id, other.id));
+      expect({for (final card in await repository.allCards(fruit.id)) card.front.title}, {'apple', 'pear'});
+      expect((await repository.allCards(other.id)).single.back.title, '李子');
+    } finally {
+      await server.stop();
+    }
+  });
 }

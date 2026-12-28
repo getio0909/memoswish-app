@@ -78,10 +78,10 @@ abstract interface class DeckFileTransfer {
 }
 
 /// 导出文件名只保留可移植字符，避免标题中的路径分隔符或控制字符进入文件系统。
-String deckExportFileName(String title) {
+String deckExportFileName(String title, {String extension = 'memoswish.json'}) {
   final cleaned = title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   final base = cleaned.isEmpty ? 'deck' : (cleaned.length > 80 ? cleaned.substring(0, 80).trim() : cleaned);
-  return '$base.memoswish.json';
+  return '$base.$extension';
 }
 
 /// 导出正文与服务端 PortableDeckPack JSON 逐字段一致，可原样导入。

@@ -393,7 +393,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceTitle => '选择工作区';
 
   @override
-  String get noWorkspaces => '这个账号已经没有可以学习的工作区。可以删除账号后用同一个邮箱重新注册，也可以退出后换一个账号。';
+  String get noWorkspaces => '这个账号已经没有可以学习的工作区。可以删除账号，再用同一个邮箱注册一个新的空账号，也可以退出后换一个账号。';
 
   @override
   String get logoutEverywhere => '退出所有设备';
@@ -2073,7 +2073,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dailyNewTitle => '每天的新卡';
 
   @override
-  String get dailyNewHelp => '只限制没学过的卡片。每天零点重新计算。';
+  String get dailyNewHelp => '只限制没学过的卡片。每天凌晨 4 点重新计算。';
 
   @override
   String get dailyNewNoLimit => '不限';
@@ -2681,7 +2681,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get closeAccountTitle => '删除你的账号？';
 
   @override
-  String get closeAccountWarning => '你的账号、学习进度，以及只有你在用的卡片会从这台服务器删除，且无法恢复。想保留的话，请先备份。';
+  String get closeAccountWarning =>
+      '你的账号会从这台服务器删除，所有工作区里的学习进度和只有你在用的卡片也一起删除，且无法恢复。用同一个邮箱重新注册，得到的是新的空账号。\n\n想保留卡片和进度，请先备份。';
 
   @override
   String closeAccountWorkspaces(int count) {
@@ -2987,7 +2988,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityTurnedOff => '你在设置里关闭了社区。';
 
   @override
-  String get emptyAccountWarning => '你的登录信息会从这台服务器删除，之后可以用同一个邮箱重新注册。';
+  String get emptyAccountWarning => '你的登录信息会从这台服务器删除。之后可以用同一个邮箱重新注册，得到的是新的空账号。';
 
   @override
   String get unlinkError => '没有成功。请重试；如果还不行，重新登录后再试。最后一种登录方式不能断开。';
@@ -3109,4 +3110,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ankiNoCards => '这个 Anki 文件里没有能在这里显示的卡片。';
+
+  @override
+  String get contentListTarget => '加到';
+
+  @override
+  String get contentAddList => '添加一份清单';
+
+  @override
+  String contentListAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '添加了 $count 张卡片。', zero: '没有新的卡片。');
+    return '$_temp0';
+  }
+
+  @override
+  String contentListSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '有 $count 张卡组里已经有了。');
+    return '$_temp0';
+  }
+
+  @override
+  String get contentListOnly => '请选择 .csv、.tsv 或 .txt 文件。Anki 和 .json 文件会导入成新卡组。';
+
+  @override
+  String get contentListFileHint => 'CSV、TSV 或文本，最大 4 MB';
+
+  @override
+  String get contentDeckSearch => '在这个卡组里查找';
+
+  @override
+  String get contentMove => '移到另一个卡组';
+
+  @override
+  String contentMoved(String deck) {
+    return '已移到「$deck」';
+  }
+
+  @override
+  String get contentMoveNone => '还没有别的卡组。';
+
+  @override
+  String get contentExportSheet => '存成表格';
+
+  @override
+  String get contentExportSheetHint => 'CSV 文件，可以用 Excel 打开';
+
+  @override
+  String get contentRestore => '用这个版本';
+
+  @override
+  String get contentRestored => '已填入以前的内容，保存后生效。';
+
+  @override
+  String get contentOpenDeck => '打开所在的卡组';
+
+  @override
+  String get closeAccountEach => '每份备份只包含当前打开的工作区，请逐个备份。';
+
+  @override
+  String get closeAccountBackup => '先去备份';
+
+  @override
+  String get contentExportTooBig => '这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。';
 }

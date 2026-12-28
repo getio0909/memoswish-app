@@ -212,6 +212,44 @@ class StarterDeck {
   };
 }
 
+/// 要添加的一张新卡片，语言跟随卡组。
+class NewCard {
+  const NewCard({required this.front, required this.back, this.tags = const []});
+  factory NewCard.fromJson(JsonMap j) => NewCard(
+    front: j.reqObject('front', CardFace.fromJson),
+    back: j.reqObject('back', CardFace.fromJson),
+    tags: j.stringList('tags'),
+  );
+  final CardFace front, back;
+  final List<String> tags;
+  JsonMap toJson() => {'front': front.toJson(), 'back': back.toJson(), if (tags.isNotEmpty) 'tags': tags};
+}
+
+/// 往已有卡组里一次添加一批；组内已有的跳过，原样重试不会重复。
+class DeckCardsAdd {
+  const DeckCardsAdd({required this.cards, this.publish = false});
+  factory DeckCardsAdd.fromJson(JsonMap j) =>
+      DeckCardsAdd(cards: j.objectList('cards', NewCard.fromJson), publish: j.boolOr('publish', false));
+
+  /// 服务端单次请求的上限。
+  static const limit = 200;
+  final List<NewCard> cards;
+  final bool publish;
+  JsonMap toJson() => {
+    'cards': [for (final card in cards) card.toJson()],
+    'publish': publish,
+  };
+}
+
+class DeckCardsAdded {
+  const DeckCardsAdded({required this.added, required this.skipped, required this.deck});
+  factory DeckCardsAdded.fromJson(JsonMap j) =>
+      DeckCardsAdded(added: j.reqInt('added'), skipped: j.reqInt('skipped'), deck: j.reqObject('deck', Deck.fromJson));
+  final int added, skipped;
+  final Deck deck;
+  JsonMap toJson() => {'added': added, 'skipped': skipped, 'deck': deck.toJson()};
+}
+
 class StarterInstall {
   const StarterInstall({required this.idempotencyKey});
   factory StarterInstall.fromJson(JsonMap j) => StarterInstall(idempotencyKey: j.reqString('idempotency_key'));

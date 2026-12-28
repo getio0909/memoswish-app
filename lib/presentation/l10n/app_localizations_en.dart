@@ -405,7 +405,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noWorkspaces =>
-      'This account has no workspace left to study in. Delete the account to start again with the same email, or sign out and use another one.';
+      'This account has no workspace left to study in. Delete the account and sign up again with the same email to start with a new, empty one, or sign out and use another one.';
 
   @override
   String get logoutEverywhere => 'Sign out everywhere';
@@ -2143,7 +2143,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyNewTitle => 'New cards a day';
 
   @override
-  String get dailyNewHelp => 'Only limits cards you haven’t seen. Starts again at midnight.';
+  String get dailyNewHelp => 'Only limits cards you haven’t seen. A new day starts at 4 AM.';
 
   @override
   String get dailyNewNoLimit => 'No limit';
@@ -2828,7 +2828,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closeAccountWarning =>
-      'Your account, your progress and the cards only you use are deleted from this server. This can’t be undone. Save a backup first if you want to keep them.';
+      'Your account is deleted from this server, with your progress and the cards only you use in every workspace. This can’t be undone. Signing up again with the same email starts a new, empty account.\n\nTo keep your cards and progress, save a backup first.';
 
   @override
   String closeAccountWorkspaces(int count) {
@@ -3143,7 +3143,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emptyAccountWarning =>
-      'Your sign-in is deleted from this server. You can then sign up again with the same email.';
+      'Your sign-in is deleted from this server. You can sign up again with the same email, but that starts a new, empty account.';
 
   @override
   String get unlinkError =>
@@ -3315,4 +3315,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ankiNoCards => 'There are no cards in this Anki file that can be shown here.';
+
+  @override
+  String get contentListTarget => 'Add to';
+
+  @override
+  String get contentAddList => 'Add a list of cards';
+
+  @override
+  String contentListAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards added.',
+      one: '1 card added.',
+      zero: 'No new cards.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentListSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already in the deck.',
+      one: '1 was already in the deck.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentListOnly => 'Choose a .csv, .tsv or .txt file. Anki and .json files are imported as a new deck.';
+
+  @override
+  String get contentListFileHint => 'CSV, TSV or text, up to 4 MB';
+
+  @override
+  String get contentDeckSearch => 'Search this deck';
+
+  @override
+  String get contentMove => 'Move to another deck';
+
+  @override
+  String contentMoved(String deck) {
+    return 'Moved to $deck';
+  }
+
+  @override
+  String get contentMoveNone => 'You have no other deck yet.';
+
+  @override
+  String get contentExportSheet => 'Save as a spreadsheet';
+
+  @override
+  String get contentExportSheetHint => 'A CSV file for Excel or Google Sheets';
+
+  @override
+  String get contentRestore => 'Use this version';
+
+  @override
+  String get contentRestored => 'Earlier version filled in. Save to keep it.';
+
+  @override
+  String get contentOpenDeck => 'Open its deck';
+
+  @override
+  String get closeAccountEach => 'A backup holds only the workspace you have open, so make one for each.';
+
+  @override
+  String get closeAccountBackup => 'Back up first';
+
+  @override
+  String get contentExportTooBig =>
+      'This deck is too big for one deck file, which holds up to 500 cards and 8 MB of pictures and sound. Save it as a spreadsheet, or use Back up or move in Settings.';
 }

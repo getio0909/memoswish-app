@@ -112,7 +112,7 @@ class _ImportRepository implements ContentRepository {
   }
 
   @override
-  Future<List<LearnCard>> cards(String deckId, {int offset = 0}) async {
+  Future<List<LearnCard>> cards(String deckId, {int offset = 0, String query = ''}) async {
     cardReads.add((deckId, offset));
     if (cardsFail) throw const NetworkException('Card read failed');
     if (deckCards.isNotEmpty) return deckCards.skip(offset).take(50).toList();

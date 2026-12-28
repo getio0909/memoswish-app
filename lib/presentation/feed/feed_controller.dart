@@ -287,12 +287,15 @@ class FeedController extends Notifier<FeedViewState> {
   String? _nextCursor;
   String? _firstRequestId;
   int _generation = 0;
+
+  /// 主动停下以后，要等明确重新开始；内容改动引起的重建不算停下。
+  bool stopped = false;
   // 卡组列表独立于信息流重试；重建、退役或更新的卡组请求使旧响应失效。
   int _decksGeneration = 0;
 
   @override
   FeedViewState build() {
-    _disposed = false;
+    _disposed = stopped = false;
     final owner = _audioOwner = Object();
     _readers = 0;
     final generation = ++_generation;
@@ -465,6 +468,7 @@ class FeedController extends Notifier<FeedViewState> {
 
   /// 进入信息流页面时调用。
   void start() {
+    stopped = false;
     dispatch(const FeedRequested());
     unawaited(loadDecks());
   }
@@ -860,6 +864,9 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  /// 学习页正被别的页面盖住，不出声也不计时。
+  bool get covered => _readers > 0;
+
   /// 阅读器绑定资源所有者，普通刷新保留阻塞，关闭回调只释放一次。
   void Function() openReader() {
     if (_disposed) return () {};
@@ -967,6 +974,7 @@ class FeedController extends Notifier<FeedViewState> {
 
   /// 离开信息流（登出前调用）。
   void stop() {
+    stopped = true;
     _generation++;
     _undone = null;
     _decksGeneration++;
