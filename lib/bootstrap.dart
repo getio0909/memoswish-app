@@ -97,6 +97,8 @@ Future<Widget> prepareMemoswish({VoidCallback? onFirstMeaningfulFrame}) async {
 Future<void> runMemoswish() async {
   final started = Stopwatch()..start();
   final binding = WidgetsFlutterBinding.ensureInitialized()..deferFirstFrame();
+  // Android 14 及更早的版本也让页面画到手势条下面，否则那里会露出一条别的颜色。
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   var released = false;
   void reveal({required bool ready}) {
     if (released) return;

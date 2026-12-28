@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'accessibility/motion.dart';
 
@@ -144,6 +145,18 @@ const _dark = ColorScheme(
   surfaceTint: Color(0x00000000),
 );
 
+/// 状态栏和手势条都透明，图标的深浅跟着页面走。
+SystemUiOverlayStyle systemBars(Brightness brightness) {
+  final icons = brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+  );
+}
+
 /// 构建应用主题。颜色、圆角和选中样式集中在这里，各页面不再单独指定。
 ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
   final scheme = brightness == Brightness.dark ? _dark : _light;
@@ -188,6 +201,8 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
+      // 标题栏透明时框架会当成黑底，状态栏的图标变成白色，浅色页面上看不见。
+      systemOverlayStyle: systemBars(brightness),
     ),
     // 短通知是一张浮起的小卡片，操作用中性胶囊按钮。
     snackBarTheme: SnackBarThemeData(
