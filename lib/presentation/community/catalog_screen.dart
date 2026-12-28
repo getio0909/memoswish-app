@@ -33,13 +33,15 @@ class CommunityCatalogScreen extends ConsumerStatefulWidget {
     this.observedCopies = const {},
     this.onContinue,
     this.onBrowse,
+    this.onPickStarter,
   }) : onGuestPreview = null;
 
   const CommunityCatalogScreen.guest({super.key, required GuestCatalogPreview this.onGuestPreview})
     : embedded = false,
       observedCopies = const {},
       onContinue = null,
-      onBrowse = null;
+      onBrowse = null,
+      onPickStarter = null;
 
   final GuestCatalogPreview? onGuestPreview;
   final bool embedded;
@@ -48,6 +50,9 @@ class CommunityCatalogScreen extends ConsumerStatefulWidget {
 
   /// 逐张浏览社区卡片；服务端不支持时为空。
   final VoidCallback? onBrowse;
+
+  /// 社区还是空的时，先去选现成的卡组；不能添加卡组时为空。
+  final VoidCallback? onPickStarter;
 
   @override
   ConsumerState<CommunityCatalogScreen> createState() => _CommunityCatalogState();
@@ -766,6 +771,8 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
                   liveRegion: true,
                   child: Text(status, style: ReadingLayout.description, textAlign: TextAlign.center),
                 ),
+                if (status == s.communityEmpty && widget.onPickStarter != null)
+                  FilledButton.tonal(onPressed: widget.onPickStarter, child: Text(s.contentStarter)),
                 if (noFollows) FilledButton.tonal(onPressed: () => selectTab(false), child: Text(s.communityFindDecks)),
               ],
             ),

@@ -21,4 +21,7 @@ abstract interface class StudyReminder {
 
   /// 今天已经学过，今天不再提醒。
   Future<void> studied();
+
+  /// [until] 之前没有要学的卡片，不提醒；为空表示有卡片可学，照常提醒。
+  Future<void> quietUntil(DateTime? until);
 }

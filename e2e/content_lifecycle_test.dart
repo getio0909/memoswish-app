@@ -94,7 +94,7 @@ void main() {
       final api = client(url, token);
       expect(await api.decks(), isEmpty);
       expect((await api.feed(requestId: 'new-empty')).items, isEmpty);
-      final starter = (await api.contentStarters()).single;
+      final starter = (await api.contentStarters()).singleWhere((s) => s.id == 'learning-basics-v1');
       final installed = await api.installContentStarter(starter.id, 'live-starter');
       expect((await api.installContentStarter(starter.id, 'live-starter')).id, installed.id);
       expect(

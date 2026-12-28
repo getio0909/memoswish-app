@@ -8,10 +8,22 @@ class AndroidStudyReminder implements StudyReminder {
   static const channel = MethodChannel('com.memoswish.app/study-reminder');
   final Clock _clock;
   DateTime? _studied;
+  (DateTime?,)? _quiet;
 
   Future<StudyReminderState> _call(String method, [Map<String, Object>? arguments]) async {
     final state = await channel.invokeMapMethod<String, Object?>(method, arguments);
     return StudyReminderState(minutes: state?['minutes'] as int?, allowed: state?['allowed'] as bool? ?? true);
+  }
+
+  /// 失败时只影响今天是否多提醒一次。
+  Future<void> _tell(String method, [Object? argument]) async {
+    try {
+      await channel.invokeMethod<void>(method, argument);
+    } on PlatformException {
+      // 同上。
+    } on MissingPluginException {
+      // 同上。
+    }
   }
 
   @override
@@ -30,12 +42,13 @@ class AndroidStudyReminder implements StudyReminder {
     final today = DateTime(now.year, now.month, now.day);
     if (_studied == today) return;
     _studied = today;
-    try {
-      await channel.invokeMethod<void>('studied');
-    } on PlatformException {
-      // 只影响今天是否多提醒一次。
-    } on MissingPluginException {
-      // 同上。
-    }
+    await _tell('studied');
+  }
+
+  @override
+  Future<void> quietUntil(DateTime? until) async {
+    if (_quiet == (until,)) return;
+    _quiet = (until,);
+    await _tell('quietUntil', until?.millisecondsSinceEpoch);
   }
 }

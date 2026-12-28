@@ -240,9 +240,15 @@ void main() {
     final clock = FakeClock();
     final scheduler = ManualScheduler(clock);
     final players = FakePlayerFactory();
-    final demoPage = buildDemoFeedPage();
+    final demoPage = FeedPage.fromJson({
+      ...buildDemoFeedPage(language: 'zh').toJson(),
+      'items': [
+        for (final item in buildDemoFeedPage(language: 'zh').items)
+          {...item.toJson(), if (item.card.id == 'demo-chinese-idiom') 'reason': 'surprise'},
+      ],
+    });
     final manyDecks = [
-      ...demoDecks,
+      ...demoDecksIn('zh'),
       for (var i = 0; i < 60; i++)
         Deck(id: 'extra-$i', title: 'Extra $i', language: 'en', cardCount: 1, createdAt: DateTime.utc(2026)),
     ];

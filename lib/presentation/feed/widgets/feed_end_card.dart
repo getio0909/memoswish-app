@@ -134,7 +134,11 @@ class FeedEndCard extends StatelessWidget {
     this.error,
     this.finished,
     this.offline = false,
+    this.onLeaveDemo,
   });
+
+  /// 演示看完后，退出演示去登录或连接服务器；不在演示里时为空。
+  final VoidCallback? onLeaveDemo;
 
   /// 学完的是断网前存到手机上的卡片。
   final bool offline;
@@ -152,6 +156,7 @@ class FeedEndCard extends StatelessWidget {
     final s = stringsOf(context);
     final finished = loading || hasMore || error != null ? null : this.finished;
     final active = onPrevious != null || onRefresh != null;
+    final demo = loading || error != null ? null : onLeaveDemo;
     return ExcludeFocus(
       excluding: !active,
       child: StudyActionScope(
@@ -160,20 +165,25 @@ class FeedEndCard extends StatelessWidget {
         child: DeskCard(
           title:
               finished?.title(context) ??
+              (demo == null ? null : s.demoEnd) ??
               error ??
               (loading || hasMore ? s.loading : (offline ? s.offlineEnd : s.feedEnd)),
           live: loading || finished != null,
           children: [
             ...?finished?.rows(context),
+            if (demo != null) ...[
+              Text(s.demoEndBody),
+              FilledButton(style: ReadingLayout.buttonStyle, onPressed: demo, child: Text(s.leaveDemo)),
+            ],
             Wrap(
               spacing: 20,
               children: [
-                if (finished != null)
+                if (finished != null || demo != null)
                   TextButton(
                     key: const ValueKey('reshuffle-feed-button'),
                     style: ReadingLayout.inlineButtonStyle,
                     onPressed: onRefresh,
-                    child: Text(s.controlsReload),
+                    child: Text(demo != null ? s.demoRestart : s.controlsReload),
                   )
                 else if (!loading)
                   FilledButton(

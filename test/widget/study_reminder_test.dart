@@ -44,6 +44,9 @@ class _Reminder implements StudyReminder {
 
   @override
   Future<void> studied() async {}
+
+  @override
+  Future<void> quietUntil(DateTime? until) async {}
 }
 
 Widget _app(Widget child) => MaterialApp(
@@ -125,6 +128,24 @@ void main() {
     final state = await reminder.set(60, title: 'a', text: 'b');
     expect((state.minutes, state.allowed), (60, false));
     expect(calls.last.arguments, {'minutes': 60, 'title': 'a', 'text': 'b'});
+  });
+
+  testWidgets('the phone is told how long there is nothing to study, once per change', (tester) async {
+    final calls = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(AndroidStudyReminder.channel, (call) async {
+      calls.add((call.method, call.arguments));
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(AndroidStudyReminder.channel, null),
+    );
+    final reminder = AndroidStudyReminder(FakeClock());
+    final until = DateTime.utc(2027, 1, 2, 12);
+    await reminder.quietUntil(null);
+    await reminder.quietUntil(until);
+    await reminder.quietUntil(until);
+    await reminder.quietUntil(null);
+    expect(calls, [('quietUntil', null), ('quietUntil', until.millisecondsSinceEpoch), ('quietUntil', null)]);
   });
 
   for (final (installed, server, shown) in [

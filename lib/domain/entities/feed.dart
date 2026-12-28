@@ -37,6 +37,7 @@ class FeedItem {
     this.deliveryId,
     this.retrievability,
     this.communityReportTarget,
+    this.lapses = 0,
   });
 
   /// 从 JSON 解析。
@@ -47,6 +48,7 @@ class FeedItem {
     deliveryId: json.optString('delivery_id'),
     retrievability: json.optDouble('retrievability'),
     communityReportTarget: json.optObject('community_report_target', CommunityCardTarget.fromJson),
+    lapses: json['lapses'] == null ? 0 : json.reqInt('lapses'),
   );
 
   /// 会话内全局递增序号，埋点必须原样回传。
@@ -61,6 +63,9 @@ class FeedItem {
   /// 服务端对当前投递修订核验的逐卡报告目标。
   final CommunityCardTarget? communityReportTarget;
 
+  /// 记住后又忘记的次数；旧服务端不提供，按 0 处理。
+  final int lapses;
+
   /// FSRS 可提取度（可选）。
   final double? retrievability;
 
@@ -73,6 +78,7 @@ class FeedItem {
     putIfNotNull(map, 'retrievability', retrievability);
     putIfNotNull(map, 'delivery_id', deliveryId);
     putIfNotNull(map, 'community_report_target', communityReportTarget?.toJson());
+    if (lapses > 0) map['lapses'] = lapses;
     return map;
   }
 }

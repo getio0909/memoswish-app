@@ -269,10 +269,22 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     widget.onDoubleTap();
   }
 
-  void _toggleRecallFailed() {
+  /// 记下「没记住」后直接到下一张，和「记住了」一样只按一下；按错了可以撤销刚才的作答。
+  void _forgot() {
     if (!_available) return;
-    final failed = !_recallFailed;
-    if (widget.onRecallFailed?.call(failed) ?? false) setState(() => _recallFailed = failed);
+    final next = widget.onNext;
+    final failed = next != null || !_recallFailed;
+    if (!(widget.onRecallFailed?.call(failed) ?? false)) return;
+    HapticFeedback.selectionClick();
+    setState(() => _recallFailed = failed);
+    next?.call();
+  }
+
+  void _remembered() {
+    if (!_available || (_recallFailed && !(widget.onRecallFailed?.call(false) ?? false))) return;
+    HapticFeedback.selectionClick();
+    setState(() => _recallFailed = false);
+    widget.onNext?.call();
   }
 
   void _invoke(VoidCallback? callback) {
@@ -351,7 +363,9 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       secondaryActions: widget.previewActions,
       explanationLabel: widget.explanationLabel,
       onCheckSentence: widget.onCheckSentence == null ? null : () => _invoke(widget.onCheckSentence),
-      recall: _isBack && widget.onRecallFailed != null ? (failed: _recallFailed, onPressed: _toggleRecallFailed) : null,
+      recall: _isBack && widget.onRecallFailed != null
+          ? (failed: _recallFailed, onForgot: _forgot, onRemembered: widget.onNext == null ? null : _remembered)
+          : null,
       studyActions: [
         if (_isBack && widget.onToggleTopBar != null)
           (
@@ -484,6 +498,8 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                 titleLines: titleLines,
                                 repeatFullTitle: repeatFullTitle,
                                 credit: docked || studyPreview ? credit : null,
+                                lapses: widget.item.lapses,
+                                onEdit: widget.onEdit == null ? null : () => _invoke(widget.onEdit),
                                 scrollController: _scrollController(_CardScroll.back),
                               );
                         final frontCredit = Padding(
@@ -935,6 +951,9 @@ class _TagRow extends StatelessWidget {
   );
 }
 
+/// 忘记这么多次后，多半是卡片本身不好记，建议改写。
+const _oftenForgotten = 5;
+
 class _StudyBack extends StatefulWidget {
   const _StudyBack({
     required this.card,
@@ -951,6 +970,8 @@ class _StudyBack extends StatefulWidget {
     this.readingGesture,
     required this.paper,
     this.credit,
+    this.lapses = 0,
+    this.onEdit,
     required this.scrollController,
   });
 
@@ -966,6 +987,10 @@ class _StudyBack extends StatefulWidget {
   final int titleLines;
   final bool repeatFullTitle;
   final Widget Function(Widget)? readingGesture;
+
+  /// 记住后又忘记的次数。
+  final int lapses;
+  final VoidCallback? onEdit;
   final Color paper;
   final Widget? credit;
   final ScrollController? scrollController;
@@ -1203,7 +1228,8 @@ class _StudyBackState extends State<_StudyBack> {
                   itemBuilder: (_, index) {
                     if (index == rowCount) {
                       final cue = _StudyBackEnd(progress: widget.progress, hint: hint);
-                      if (!widget.docked && widget.credit == null) return cue;
+                      final forgotten = widget.lapses >= _oftenForgotten;
+                      if (!widget.docked && widget.credit == null && !forgotten) return cue;
                       return Container(
                         key: const ValueKey('study-back-colophon'),
                         padding: widget.docked ? const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 8) : EdgeInsets.zero,
@@ -1217,6 +1243,20 @@ class _StudyBackState extends State<_StudyBack> {
                               const SizedBox(height: 8),
                             ],
                             if (widget.credit == null) const SizedBox(height: 12),
+                            if (forgotten) ...[
+                              Text(
+                                s.cardOftenForgotten(widget.lapses),
+                                key: const ValueKey('often-forgotten'),
+                                style: ReadingLayout.metadata.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                              if (widget.onEdit != null)
+                                TextButton(
+                                  style: ReadingLayout.inlineButtonStyle,
+                                  onPressed: widget.onEdit,
+                                  child: Text(s.contentEditCard),
+                                ),
+                              const SizedBox(height: 8),
+                            ],
                             cue,
                           ],
                         ),

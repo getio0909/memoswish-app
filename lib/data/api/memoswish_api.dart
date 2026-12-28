@@ -36,6 +36,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     Dio? dio,
     Dio? assetDio,
     this.mode = ConnectionMode.selfHosted,
+    this.demoLanguage,
   }) : baseUrl = mode == ConnectionMode.demo ? '' : normalizeBaseUrl(baseUrl),
        _accessToken = mode == ConnectionMode.demo ? null : accessToken,
        _dio = dio ?? createDio(),
@@ -84,6 +85,10 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
 
   /// 是否处于离线演示模式。
   bool get isOfflineDemo => mode == ConnectionMode.demo;
+
+  /// 演示内容跟随界面的语言。
+  final String Function()? demoLanguage;
+  String get _demoLanguage => demoLanguage?.call() ?? 'en';
 
   final ConnectionMode mode;
 
@@ -374,7 +379,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/account/export`（导出个人账户与学习数据）。
   Future<Map<String, Object?>> exportAccountData() async {
     if (isOfflineDemo) {
-      return {'decks': demoDecks.length, 'cards': demoCards.length};
+      return {'decks': demoDecksIn(_demoLanguage).length, 'cards': demoCardsIn(_demoLanguage).length};
     }
     return Map<String, Object?>.from(asJsonMap(await _get('/v1/account/export')));
   }
@@ -487,7 +492,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/feed`。
   Future<FeedPage> feed({String? sessionId, String? cursor, String? requestId, int? limit, String? deckId}) async {
     if (isOfflineDemo) {
-      return buildDemoFeedPage(deckId: deckId);
+      return buildDemoFeedPage(deckId: deckId, language: _demoLanguage);
     }
     final query = FeedQuery(
       sessionId: sessionId,
@@ -517,7 +522,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/stats`（支持可选 `deck_id` 过滤）。
   Future<LearningStats> stats({String? deckId}) async {
     if (isOfflineDemo) {
-      return buildDemoLearningStats(deckId: deckId);
+      return buildDemoLearningStats(deckId: deckId, language: _demoLanguage);
     }
     final query = <String, dynamic>{..._today};
     putIfNotNull(query, 'deck_id', deckId);
@@ -531,7 +536,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/starred`（获取重点收藏卡片列表，支持可选 `deck_id` 过滤）。
   Future<List<LearnCard>> starredCards({String? deckId}) async {
     if (isOfflineDemo) {
-      return buildDemoStarredCards(deckId: deckId);
+      return buildDemoStarredCards(deckId: deckId, language: _demoLanguage);
     }
     final query = <String, dynamic>{};
     putIfNotNull(query, 'deck_id', deckId);
@@ -547,7 +552,8 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
     ExplainTask? task,
   }) async {
     if (isOfflineDemo) {
-      final matched = demoCards.firstWhere((c) => c.id == cardId, orElse: () => demoCards.first);
+      final cards = demoCardsIn(_demoLanguage);
+      final matched = cards.firstWhere((c) => c.id == cardId, orElse: () => cards.first);
       return buildDemoCardExplanation(matched, question: question, locale: locale);
     }
     final req = ExplainRequest(question: question, locale: locale, requestId: requestId, task: task);
@@ -569,7 +575,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/decks/{deck_id}/export`（导出卡组内容包）。
   Future<DeckPack> exportDeck(String deckId) async {
     if (isOfflineDemo) {
-      return buildDemoDeckPack(deckId);
+      return buildDemoDeckPack(deckId, language: _demoLanguage);
     }
     return DeckPack.fromJson(asJsonMap(await _get('/v1/decks/${Uri.encodeComponent(deckId)}/export')));
   }
@@ -617,7 +623,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// 获取卡组列表。
   Future<List<Deck>> decks() async {
     if (isOfflineDemo) {
-      return demoDecks;
+      return demoDecksIn(_demoLanguage);
     }
     return asJsonList(await _get('/v1/decks')).map((e) => Deck.fromJson(asJsonMap(e))).toList();
   }
@@ -625,7 +631,7 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/decks/{deck_id}/cards`。
   Future<List<LearnCard>> deckCards(String deckId) async {
     if (isOfflineDemo) {
-      return demoCards.where((c) => c.deckId == deckId).toList();
+      return demoCardsIn(_demoLanguage).where((c) => c.deckId == deckId).toList();
     }
     return asJsonList(await _get('/v1/decks/${Uri.encodeComponent(deckId)}/cards'))
         .map((e) => LearnCard.fromJson(asJsonMap(e)))
@@ -635,7 +641,8 @@ class MemoswishApi implements OidcGateway, OpaqueOidcGateway {
   /// `GET /v1/cards/{card_id}`。
   Future<LearnCard> card(String cardId) async {
     if (isOfflineDemo) {
-      return demoCards.firstWhere((c) => c.id == cardId, orElse: () => demoCards.first);
+      final cards = demoCardsIn(_demoLanguage);
+      return cards.firstWhere((c) => c.id == cardId, orElse: () => cards.first);
     }
     return LearnCard.fromJson(asJsonMap(await _get('/v1/cards/${Uri.encodeComponent(cardId)}')));
   }

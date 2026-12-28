@@ -204,7 +204,9 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
             _guestAction(CommunityAction.follow);
           } else {
             await repo.subscribe(CommunitySubscription(publicDeckId: id, subscribed: followed != true));
-            if (mounted) ref.invalidate(subscriptionsProvider);
+            if (!mounted) return;
+            ref.invalidate(subscriptionsProvider);
+            communityToast(context, followed == true ? s.communityUnfollowed : s.communityFollowed);
           }
         case _DeckAction.copy:
           await copyCommunityLink(context, repo.shareLink(id));

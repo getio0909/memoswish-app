@@ -2527,7 +2527,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: flutter_markdown_plus 1.0.12
+pub-mobile: flutter_markdown_plus 1.1.0
 Source: https://pub.dev
 Upstream: https://github.com/foresightmobile/flutter_markdown_plus
 --- AUTHORS ---
@@ -6184,7 +6184,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: markdown 7.3.1
+pub-mobile: markdown 7.4.0
 Source: https://pub.dev
 Upstream: https://github.com/dart-lang/tools/tree/main/pkgs/markdown
 --- AUTHORS ---
@@ -6793,7 +6793,7 @@ SOFTWARE.
 
 
 ==============================================================================
-pub-mobile: path_provider 2.1.6
+pub-mobile: path_provider 2.1.7
 Source: https://pub.dev
 Upstream: https://github.com/flutter/packages/tree/main/packages/path_provider/path_provider
 --- AUTHORS ---
@@ -38827,7 +38827,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: sqflite 2.4.6
+pub-mobile: sqflite 2.4.8
 Source: https://pub.dev
 Upstream: https://github.com/tekartik/sqflite/tree/master/sqflite
 --- LICENSE ---
@@ -38859,7 +38859,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: sqflite_android 2.4.6
+pub-mobile: sqflite_android 2.4.8
 Source: https://pub.dev
 Upstream: https://github.com/tekartik/sqflite/tree/master/sqflite_android
 --- LICENSE ---
@@ -38891,7 +38891,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: sqflite_common 2.5.17
+pub-mobile: sqflite_common 2.5.19
 Source: https://pub.dev
 Upstream: https://github.com/tekartik/sqflite/tree/master/sqflite_common
 --- LICENSE ---
@@ -38923,7 +38923,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: sqflite_common_ffi 2.4.7
+pub-mobile: sqflite_common_ffi 2.4.8
 Source: https://pub.dev
 Upstream: https://github.com/tekartik/sqflite/tree/master/sqflite_common_ffi
 --- LICENSE ---
@@ -40179,7 +40179,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-pub-mobile: uuid 4.6.0
+pub-mobile: uuid 4.7.0
 Source: https://pub.dev
 Upstream: https://github.com/Daegalus/dart-uuid
 --- LICENSE ---

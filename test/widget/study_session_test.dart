@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memoswish/data/demo/demo_feed.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
+import 'package:memoswish/domain/ports/study_reminder.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
@@ -56,7 +58,11 @@ class _SlowFeed extends FakeFeedRepository {
   }
 }
 
-Future<(ProviderContainer, FakeFeedbackRepository)> _open(WidgetTester tester, FakeFeedRepository feed) async {
+Future<(ProviderContainer, FakeFeedbackRepository)> _open(
+  WidgetTester tester,
+  FakeFeedRepository feed, {
+  StudyReminder? reminder,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final players = FakePlayerFactory();
@@ -65,6 +71,7 @@ Future<(ProviderContainer, FakeFeedbackRepository)> _open(WidgetTester tester, F
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        studyReminderProvider.overrideWithValue(reminder),
         appearanceStoreProvider.overrideWithValue(testAppearanceStore(prefs)),
         sessionStoreProvider.overrideWithValue(MemorySessionStore()),
         clockProvider.overrideWithValue(_clock),
@@ -105,7 +112,58 @@ Widget _card(StudyFinished finished) => Builder(
   builder: (context) => DeskCard(title: finished.title(context), children: finished.rows(context)),
 );
 
+class _Quiet implements StudyReminder {
+  final until = <DateTime?>[];
+  @override
+  Future<void> quietUntil(DateTime? until) async => this.until.add(until);
+  @override
+  Future<void> studied() async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 void main() {
+  testWidgets('the reminder stays quiet from the last answer until the next card is due', (tester) async {
+    final due = _clock.nowUtc().add(const Duration(days: 2));
+    final reminder = _Quiet();
+    await _open(
+      tester,
+      FakeFeedRepository([_page(1), _page(0, nextDueAt: due), _page(0, nextDueAt: due)]),
+      reminder: reminder,
+    );
+    expect(reminder.until.nonNulls, isEmpty);
+    await _swipe(tester);
+    expect(reminder.until.last, due);
+  });
+
+  testWidgets('the demo speaks the app’s language and ends with a way out', (tester) async {
+    for (final language in ['en', 'zh']) {
+      final cards = demoCardsIn(language);
+      expect(cards.map((card) => card.deckId).toSet(), demoDecksIn(language).map((deck) => deck.id).toSet());
+      // 正面只有问题，也不显示原始属性。
+      expect(cards.every((card) => card.attributes.isEmpty && card.tags.isEmpty), isTrue);
+      final chinese = RegExp('[一-鿿]');
+      final text = [for (final card in cards) card.toJson()].toString();
+      expect(chinese.hasMatch(text), language == 'zh');
+    }
+    expect(demoCardsIn('fr'), demoCardsIn('en'));
+    var left = 0, again = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Material(
+          child: FeedEndCard(onRefresh: () => again++, onPrevious: () {}, onLeaveDemo: () => left++),
+        ),
+      ),
+    );
+    expect(find.text('That’s the end of the demo'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave the demo'));
+    await tester.tap(find.text('Start again'));
+    expect((left, again), (1, 1));
+  });
+
   testWidgets('a session asks once more after the last answers, then says it is done', (tester) async {
     final due = _clock.nowUtc().add(const Duration(days: 2));
     final feed = FakeFeedRepository([
@@ -128,7 +186,7 @@ void main() {
     await _swipe(tester);
     expect(feed.requests, hasLength(5));
     expect(find.text('All done for now').hitTestable(), findsOneWidget);
-    expect(find.textContaining('Next review: ').hitTestable(), findsOneWidget);
+    expect(find.textContaining('Next cards: ').hitTestable(), findsOneWidget);
     expect(container.read(feedControllerProvider).emittedFeedback, 3);
 
     await tester.tap(find.text('Keep practicing').hitTestable());
@@ -147,7 +205,7 @@ void main() {
     final feed = FakeFeedRepository([_page(0, practice: 2, nextDueAt: due)]);
     await _open(tester, feed);
     expect(find.text('All done for now'), findsOneWidget);
-    expect(find.textContaining('Next review: '), findsOneWidget);
+    expect(find.textContaining('Next cards: '), findsOneWidget);
     expect(find.text('Keep practicing'), findsOneWidget);
     expect(find.textContaining('No cards to study yet'), findsNothing);
   });
@@ -233,7 +291,7 @@ void main() {
     final due = _clock.nowUtc().add(const Duration(hours: 16));
     await _open(tester, FakeFeedRepository([_page(0, nextDueAt: due)]));
     expect(find.text('All done for now'), findsOneWidget);
-    expect(find.textContaining('Next review: '), findsOneWidget);
+    expect(find.textContaining('Next cards: '), findsOneWidget);
     expect(find.text('Keep practicing'), findsNothing);
   });
 
@@ -310,11 +368,11 @@ void main() {
       ),
     );
     await show(DateTime(2026, 11, 8, 4));
-    expect(find.text('Next review: tomorrow'), findsOneWidget);
+    expect(find.text('Next cards: tomorrow'), findsOneWidget);
     await show(DateTime(2026, 11, 10, 4));
-    expect(find.text('Next review: Tue, Nov 10'), findsOneWidget);
+    expect(find.text('Next cards: Tue, Nov 10'), findsOneWidget);
     await show(DateTime(2026, 11, 10, 15, 30));
-    expect(find.text('Next review: Tue, Nov 10 3:30 PM'), findsOneWidget);
+    expect(find.text('Next cards: Tue, Nov 10 3:30 PM'), findsOneWidget);
   });
 
   testWidgets('reaching the end before the last page arrives still checks for forgotten cards', (tester) async {

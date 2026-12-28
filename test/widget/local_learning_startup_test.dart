@@ -395,7 +395,9 @@ void main() {
     expect(header, findsOneWidget);
     expect(status, findsNothing);
 
-    await tester.tap(flip);
+    await tester.tap(find.byTooltip(en.cardMoreActions).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.flipToFront));
     await tester.pumpAndSettle();
     expect(find.text('front pip').hitTestable(), findsOneWidget);
     expect(header.hitTestable(), findsOneWidget);

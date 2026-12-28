@@ -251,7 +251,7 @@ class _StatsLedger extends StatelessWidget {
       children: [
         for (final (label, value, highlighted) in [
           (s.statsDueCards, localizedNumber(context, stats.dueCards), stats.dueCards > 0),
-          (s.statsRetrievability, s.hitRate(stats.averageRetrievability), false),
+          (s.statsRetrievability, stats.seenCards == 0 ? '–' : s.hitRate(stats.averageRetrievability), false),
           (s.statsSeenCards, localizedNumber(context, stats.seenCards), false),
           (s.statsTotalCards, localizedNumber(context, stats.totalCards), false),
           (s.statsStarredCards, localizedNumber(context, stats.starredCards), false),
