@@ -139,22 +139,35 @@ void main() {
       ProviderScope(
         overrides: [
           sessionStoreProvider.overrideWithValue(sessions),
-          libraryRepositoryProvider.overrideWithValue(LibraryFake()),
+          libraryRepositoryProvider.overrideWithValue(_TwoPages()),
           feedbackQueueStoreProvider.overrideWithValue(store),
         ],
-        child: const MaterialApp(home: LibraryScreen()),
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LibraryScreen(),
+        ),
       ),
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('front card'), findsOneWidget);
+    expect(find.text('front one'), findsOneWidget);
     expect(find.byIcon(Icons.favorite), findsNothing);
 
+    // 前一页还没写完就翻页，前一页的收藏也要对上。
+    await tester.tap(find.text(AppLocalizationsEn().libraryNext));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('front three'), findsOneWidget);
+
     // 本机还有没上传的收藏，写完以后以它为准。
-    store.values['card'] = const FavoriteState(cardId: 'card', starred: true, revision: 1);
+    for (final id in ['one', 'two', 'three']) {
+      store.values[id] = FavoriteState(cardId: id, starred: true, revision: 1);
+    }
     store.written.complete();
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsNWidgets(3));
   });
   testWidgets('old capability never issues a library request', (tester) async {
     final repo = LibraryFake();
@@ -281,4 +294,18 @@ class _SlowFavorites extends MemoryFeedbackQueueStore with FavoriteMemory {
   final written = Completer<void>();
   @override
   Future<void> cacheFavorite(FavoriteState state) => written.future;
+}
+
+class _TwoPages extends LibraryFake {
+  @override
+  Future<LibraryPage> library(LibraryQuery q) async => LibraryPage(
+    nextCursor: q.cursor == null ? 'page-2' : null,
+    items: [
+      for (final id in q.cursor == null ? ['one', 'two'] : ['three'])
+        LibraryEntry(
+          card: testCard(id),
+          favorite: FavoriteState(cardId: id, starred: false, revision: 0),
+        ),
+    ],
+  );
 }
