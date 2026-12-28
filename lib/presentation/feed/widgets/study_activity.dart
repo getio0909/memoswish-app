@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import '../../../domain/domain.dart';
 import '../../l10n/localization.dart';
 import '../../layout/notice.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 import '../../layout/section_card.dart';
 import '../../providers.dart';
@@ -69,7 +70,9 @@ class _StudyActivitySectionState extends ConsumerState<StudyActivitySection> {
       key: const ValueKey('study-activity'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(s.activityTitle, style: ReadingLayout.groupHeading(context))),
+        Semantics(header: true, child: Text(s.activityTitle, style: ReadingLayout.sectionTitle(context))),
+        const SizedBox(height: 2),
+        const HeadLine(),
         const SizedBox(height: 8),
         if (_failed) ...[
           Notice(message: s.activityUnavailable, tone: NoticeTone.error, action: s.retry, onAction: _load),
@@ -77,27 +80,15 @@ class _StudyActivitySectionState extends ConsumerState<StudyActivitySection> {
           const Center(child: CircularProgressIndicator())
         else ...[
           SectionCard(
-            padding: const EdgeInsets.all(16),
             spacing: 4,
             children: [
-              Row(
-                spacing: 6,
-                children: [
-                  Icon(Icons.local_fire_department, size: 22, color: colors.secondary),
-                  Expanded(
-                    child: Text(
-                      s.activityStreak(activity.streakDays),
-                      style: ReadingLayout.sectionHeading.copyWith(color: colors.secondary),
-                    ),
-                  ),
-                ],
-              ),
+              Text(s.activityStreak(activity.streakDays), style: ReadingLayout.sectionHeading),
               const SizedBox(height: 4),
               Text(s.activityReviews, style: caption),
-              _DayBars(days: activity.reviews, color: colors.tertiary),
+              _DayBars(days: activity.reviews, color: colors.onSurface),
               const SizedBox(height: 8),
               Text(s.activityUpcoming, style: caption),
-              _DayBars(days: activity.upcoming, color: colors.secondary),
+              _DayBars(days: activity.upcoming, color: colors.primary),
             ],
           ),
         ],
@@ -145,7 +136,7 @@ class _DayBars extends StatelessWidget {
                         height: max(2, _height * day.count / highest),
                         decoration: BoxDecoration(
                           color: day.count > 0 ? color : colors.outlineVariant,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(1)),
                         ),
                       ),
                       const SizedBox(height: 2),

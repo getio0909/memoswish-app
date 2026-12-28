@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 
 import 'labeled_field.dart';
+import 'paper.dart';
 import 'reading_layout.dart';
 
-/// 一组相关内容共用的圆角底板。标题放在底板上方，[footnote] 是底板下方的小字说明。
-///
-/// [SettingRow] 等行自带上方细线，用 [SectionCard.rows] 排列；第一行的细线与底板边框重合，不用区分首行。
+/// 一组相关内容：标题写在红线上，下面逐行排开，不再另加底板。[footnote] 是这一组下方的小字说明。
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     this.title,
     this.footnote,
     this.error,
-    this.padding,
     this.spacing = ReadingLayout.gap,
     required this.children,
-  });
+  }) : _rows = false;
 
+  /// [SettingRow] 等行自带下方的蓝线，紧挨着排列。
   const SectionCard.rows({super.key, this.title, this.footnote, this.error, required this.children})
-    : padding = EdgeInsets.zero,
+    : _rows = true,
       spacing = 0;
 
   final String? title;
@@ -26,40 +25,29 @@ class SectionCard extends StatelessWidget {
 
   /// 这一组还缺什么；出现时取代 [footnote]。
   final String? error;
-  final EdgeInsetsGeometry? padding;
   final double spacing;
   final List<Widget> children;
+  final bool _rows;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (title case final title?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Semantics(header: true, child: Text(title, style: ReadingLayout.groupHeading(context))),
-          ),
-        Material(
-          color: scheme.surfaceContainerLowest,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          child: Padding(
-            padding: padding ?? const EdgeInsets.symmetric(vertical: ReadingLayout.gap),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: spacing, children: children),
-          ),
-        ),
-        if (error ?? footnote case final note?)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: FieldNote(note, error: error != null),
-          ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (title case final title?) ...[
+        const SizedBox(height: 8),
+        Semantics(header: true, child: Text(title, style: ReadingLayout.sectionTitle(context))),
+        const SizedBox(height: 2),
+        const HeadLine(),
       ],
-    );
-  }
+      Padding(
+        padding: EdgeInsets.only(top: _rows || title == null ? 0 : 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: spacing, children: children),
+      ),
+      if (error ?? footnote case final note?)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FieldNote(note, error: error != null),
+        ),
+    ],
+  );
 }

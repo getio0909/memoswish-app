@@ -152,7 +152,7 @@ def generate(source, render):
     put(f'{res}/values/brand_colors.xml',
         f'<resources><color name="brand_background">{bg}</color>'
         f'<color name="brand_launch">{LEGACY_LAUNCH}</color></resources>\n')
-    for night, surface in [('', '#FAF8F6'), ('-night', '#121012')]:
+    for night, surface in [('', '#BCD7F0'), ('-night', '#0E1630')]:
         put(f'{res}/values{night}/launch_colors.xml',
             f'<resources><color name="launch_surface">{surface}</color></resources>\n')
     for kind in ('foreground', 'monochrome'):

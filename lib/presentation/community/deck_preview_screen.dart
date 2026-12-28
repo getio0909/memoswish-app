@@ -367,6 +367,8 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
     final s = stringsOf(context);
     final theme = Theme.of(context);
     final snapshot = deck.snapshot;
+    // 按钮的字本来就大；系统字号很大时少放一点，不让底栏盖住试学卡片。
+    final barScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final title = shortDeckTitle(context, snapshot.title);
     final summary = deckSummary(snapshot.description);
     final count = snapshot.cards.length;
@@ -500,6 +502,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
             child: Text(
               failed ? s.retry : (update ? s.communityUpdateAction : s.catalogJoin),
               textAlign: TextAlign.center,
+              textScaler: barScaler,
             ),
           );
     final secondary = OutlinedButton(
@@ -514,7 +517,7 @@ class _CommunityDeckState extends ConsumerState<CommunityDeckScreen> {
                 ),
               );
             },
-      child: Text(s.previewViewAll(count), textAlign: TextAlign.center),
+      child: Text(s.previewViewAll(count), textAlign: TextAlign.center, textScaler: barScaler),
     );
     return (children: children, primary: primary, secondary: secondary);
   }
@@ -607,7 +610,6 @@ class _SourceAndLicence extends StatelessWidget {
           title: title(s.previewSourceLicence),
           expansionAnimationStyle: motionStyleOf(context),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, ReadingLayout.sectionGap),
           children: [
             SelectableText(attribution.author.pseudonym),
             if (licenceUrl == null) SelectableText(licence) else link(licence, licenceUrl),

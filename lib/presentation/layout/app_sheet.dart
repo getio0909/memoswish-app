@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../accessibility/motion.dart';
+import 'paper.dart';
 import 'reading_layout.dart';
 
 /// 底部面板只做一件短事：选一项、看几项操作。都有标题和关闭按钮，内容过长时在面板里滚动。
@@ -46,7 +47,7 @@ class AppSheet extends StatelessWidget {
   );
 }
 
-/// 所有底部面板的开头：拖动条、标题和关闭。
+/// 所有底部面板的开头：标题、关闭和红线。
 class SheetHeader extends StatelessWidget {
   const SheetHeader({super.key, required this.title, this.closeKey, this.inset = 0});
 
@@ -60,19 +61,8 @@ class SheetHeader extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Center(
-        child: Container(
-          margin: const EdgeInsets.only(top: 8),
-          width: 32,
-          height: 4,
-          decoration: ShapeDecoration(
-            color: Theme.of(context).colorScheme.outlineVariant,
-            shape: const StadiumBorder(),
-          ),
-        ),
-      ),
       Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(20 - inset, 8, (8 - inset).clamp(0, 8), 4),
+        padding: EdgeInsetsDirectional.fromSTEB(20 - inset, 12, (8 - inset).clamp(0, 8), 2),
         child: Row(
           children: [
             Expanded(
@@ -82,6 +72,12 @@ class SheetHeader extends StatelessWidget {
           ],
         ),
       ),
+      // 面板的标题与卡片一样写在红线上。
+      Padding(
+        padding: EdgeInsetsDirectional.only(start: 20 - inset, end: 20 - inset),
+        child: const HeadLine(),
+      ),
+      const SizedBox(height: 8),
     ],
   );
 }

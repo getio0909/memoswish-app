@@ -1890,10 +1890,6 @@
       }
     }
   },
-  "cardBackContext": "卡片背面",
-  "@cardBackContext": {
-    "description": "无命令示例的学习卡片背面标题栏副标题"
-  },
   "cardBackContextProgress": "用法示例 · 示例 {current} / {total}",
   "@cardBackContextProgress": {
     "description": "学习卡片背面标题栏中的当前命令示例和总数",
@@ -1922,14 +1918,6 @@
         "type": "String"
       }
     }
-  },
-  "profileLibraryHint": "全部卡片、收藏和复习历史",
-  "@profileLibraryHint": {
-    "description": "界面文案 profileLibraryHint"
-  },
-  "profileContentHint": "创建和编辑卡组",
-  "@profileContentHint": {
-    "description": "界面文案 profileContentHint"
   },
   "profileMetric": "{metric} {count}",
   "@profileMetric": {
@@ -3073,18 +3061,9 @@
       }
     }
   },
-  "studyLeft": "剩 {count} 张",
-  "@studyLeft": {
-    "description": "Short count of cards left to study today, next to the deck name.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "studyLeftLabel": "还有 {count} 张要学",
   "@studyLeftLabel": {
-    "description": "Screen reader text for the short count next to the deck name.",
+    "description": "Cards left to study today, under the deck name in the Study title bar.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -3584,10 +3563,6 @@
   "@unsavedKeep": {
     "description": "返回继续编辑"
   },
-  "profileSharedHint": "公开卡组给大家一起学",
-  "@profileSharedHint": {
-    "description": "我的页面：公开的卡组说明"
-  },
   "publishCredits": "要感谢的人（可不填）",
   "@publishCredits": {
     "description": "Optional credits field when publishing a deck"
@@ -3611,6 +3586,10 @@
   "settingsMore": "其他",
   "@settingsMore": {
     "description": "Last settings group: advanced and about"
+  },
+  "settingsLicences": "开放源代码许可",
+  "@settingsLicences": {
+    "description": "Opens the list of licences for the packages and the font in the app"
   },
   "settingsAdvancedHint": "AI 密钥、已连接的应用、服务器和故障排查",
   "@settingsAdvancedHint": {
@@ -3828,10 +3807,6 @@
   "logoutEverywhereTitle": "退出所有设备？",
   "@logoutEverywhereTitle": {
     "description": "Confirmation title"
-  },
-  "profileSettingsHint": "提醒、声音、外观和账号",
-  "@profileSettingsHint": {
-    "description": "Hint under Settings in My space"
   },
   "accessDevicesTitle": "登录过的设备",
   "@accessDevicesTitle": {

@@ -64,6 +64,8 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await tester.scrollUntilVisible(find.byType(Switch), -180, scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(find.byType(Switch));
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(Switch));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text(image.alt), 180, scrollable: find.byType(Scrollable).first);

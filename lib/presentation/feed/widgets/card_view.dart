@@ -16,6 +16,7 @@ import '../../appearance/appearance_background.dart';
 import '../../appearance/card_content_scale.dart';
 import '../../audio/pronunciation.dart';
 import '../../l10n/localization.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 import '../../theme.dart';
@@ -23,6 +24,7 @@ import '../reader_screen.dart';
 import 'card_action_bar.dart';
 import 'card_face_title.dart';
 import 'card_metadata.dart';
+import 'card_pile.dart';
 import 'code_block.dart';
 import 'command_examples.dart';
 import 'flip_card.dart';
@@ -32,22 +34,23 @@ import 'undo_answer_button.dart';
 
 enum _CardScroll { front, back, actions }
 
-TextStyle _studyContextTitleStyle(bool command) =>
-    TextStyle(fontFamily: command ? 'monospace' : null, fontSize: 20, height: 1.2, fontWeight: FontWeight.w700);
+const _commandTitleStyle = TextStyle(fontFamily: 'monospace', fontSize: 20, height: 1.25, fontWeight: FontWeight.w700);
+final _writtenTitleStyle = written(22, height: 1.25);
 
-double _studyHeaderHeight(
+TextStyle _backTitleStyle(bool command) => command ? _commandTitleStyle : _writtenTitleStyle;
+
+/// 卡片顶部红线以上的高度；字号正常时正反两面一样高。
+double _backHeaderHeight(
   BuildContext context,
   TextScaler titleScaler, {
-  required bool large,
   required int titleLines,
+  required bool hasExamples,
 }) {
-  if (!large) return 56;
-  final scale = MediaQuery.textScalerOf(context);
-  final titleSize = math.max(scale.scale(20), titleScaler.scale(20));
-  return 16 + titleSize * 1.2 * titleLines + scale.scale(12) * 4 / 3;
+  final progress = hasExamples ? MediaQuery.textScalerOf(context).scale(12) * 4 / 3 : 0;
+  return math.max(Paper.headHeight, 18 + titleScaler.scale(22) * 1.25 * titleLines + progress);
 }
 
-typedef _BackProgress = ({int current, int total, bool atEnd, bool scrolled});
+typedef _BackProgress = ({int current, int total, bool atEnd});
 
 /// 保留已加载卡片的阅读状态，卡片出窗后由信息流释放。
 class CardReadingState {
@@ -144,7 +147,6 @@ class LearnCardView extends ConsumerStatefulWidget {
     this.readingState,
     this.studyHeader,
     this.studyNotices,
-    this.backActions = const [],
     this.onToggleTopBar,
     this.topBarShown = false,
     this.pronunciationActive,
@@ -156,7 +158,6 @@ class LearnCardView extends ConsumerStatefulWidget {
   final CardReadingState? readingState;
   final Widget? studyHeader;
   final Widget? studyNotices;
-  final List<(String, IconData, VoidCallback?)> backActions;
   final VoidCallback? onToggleTopBar;
   final bool topBarShown;
   final bool? pronunciationActive;
@@ -207,7 +208,7 @@ class LearnCardView extends ConsumerStatefulWidget {
 class _LearnCardViewState extends ConsumerState<LearnCardView> {
   final HeartBurstController _hearts = HeartBurstController();
   final _scrollControllers = <_CardScroll, ScrollController>{};
-  final _backProgress = ValueNotifier<_BackProgress>((current: 0, total: 0, atEnd: false, scrolled: false));
+  final _backProgress = ValueNotifier<_BackProgress>((current: 0, total: 0, atEnd: false));
   bool _showBack = false;
   bool _recallFailed = false;
   Offset _lastDoubleTap = Offset.zero;
@@ -298,11 +299,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final s = stringsOf(context);
     final scheme = Theme.of(context).colorScheme;
     final custom = BackgroundSelection.customOf(context);
-    final rawBackground = parseHexColor(card.visual.background, BrandColors.defaultCardBackground).withValues(alpha: 1);
-    // 未指定颜色的卡片用纯净的卡片底色，不混入默认值带来的灰调。
-    final cardColor = rawBackground == BrandColors.defaultCardBackground
-        ? scheme.surfaceContainerLowest
-        : Color.alphaBlend(scheme.surfaceContainerLowest.withValues(alpha: 0.96), rawBackground);
+    final cardColor = Paper.card(context);
     final accent = readableAccent(parseHexColor(card.visual.accent, scheme.primary), scheme.surface);
     String? path;
     if (card.visual.image != null) {
@@ -334,7 +331,6 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final studyPreview = widget.previewPrimary != null;
     final guestPreview = isPreview && !studyPreview;
     final docked = !guestPreview && !widget.compact;
-    final immersiveBack = _isBack && !guestPreview;
     final canAdvance = widget.hasNextPage ?? (widget.onNext != null);
     final buffering = widget.buffering && widget.isActive;
     final credit = CardCommunityCredit(
@@ -343,11 +339,10 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       compact: widget.compact && !studyPreview,
       alignBottom: docked,
     );
-    Widget actions({bool scrolled = false}) => CardActionBar(
+    Widget actions() => CardActionBar(
       scrollController: docked ? null : _scrollController(_CardScroll.actions),
       compact: widget.compact,
       docked: docked,
-      scrolled: scrolled,
       credit: widget.compact && !studyPreview ? credit : null,
       previewPrimary: widget.previewPrimary,
       callbacks: callbacks,
@@ -358,7 +353,6 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       onCheckSentence: widget.onCheckSentence == null ? null : () => _invoke(widget.onCheckSentence),
       recall: _isBack && widget.onRecallFailed != null ? (failed: _recallFailed, onPressed: _toggleRecallFailed) : null,
       studyActions: [
-        if (_isBack) ...widget.backActions,
         if (_isBack && widget.onToggleTopBar != null)
           (
             widget.topBarShown ? s.hideStudyTopBar : s.showStudyTopBar,
@@ -378,7 +372,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
           widget.item.card.id == card.id &&
           (capturedGuard?.call() ?? true),
     );
-    final cardImage = custom || immersiveBack || image == null
+    final cardImage = image == null || (guestPreview && custom)
         ? null
         : Positioned.fill(
             child: ExcludeSemantics(
@@ -404,11 +398,11 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
             enabled: widget.isActive,
             child: Container(
               key: guestPreview ? null : const ValueKey('study-card-surface'),
-              // 页面与安全区同色，正面题目放在页面上的一张卡片里。
-              decoration: BoxDecoration(color: custom || immersiveBack ? null : (docked ? scheme.surface : cardColor)),
+              // 学习时卡片放在桌面上，底色由整个页面画；其他布局整页就是卡片。
+              decoration: BoxDecoration(color: guestPreview && !custom ? cardColor : null),
               child: Stack(
                 children: [
-                  if (!docked) ?cardImage,
+                  if (guestPreview) ?cardImage,
                   SafeArea(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -428,14 +422,14 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                         // 横屏大字号时让署名随正面一起滚动，给题面留出首屏高度。
                         final compactLargeText = widget.compact && CardActionBar.stacksLabels(context);
                         final scrollCredit = studyPreview && compactLargeText;
-                        final front = _FaceView(
+                        Widget front({Widget? footer}) => _FaceView(
                           scrollController: _scrollController(_CardScroll.front),
                           item: widget.item,
                           previewHeader: widget.previewHeader,
                           studyFront: !guestPreview,
-                          raisedPrompt: studyPreview && docked,
-                          shortPromptMaxSize: compactLargeText ? 48 : 64,
-                          footer: scrollCredit ? credit : null,
+                          onPaper: docked,
+                          shortPromptMaxSize: compactLargeText ? 48 : (docked ? 72 : 64),
+                          footer: footer,
                           accent: accent,
                           command: command,
                           positionStream: widget.isActive ? widget.positionStream : null,
@@ -444,24 +438,25 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                         final largeHeader =
                             docked && (CardActionBar.stacksLabels(context) || titleScaler.scale(20) > 26);
                         final contextTitle = command ?? card.front.title;
-                        final titleWidth = constraints.maxWidth - 32 - (frontSpeech == null ? 0 : 56);
-                        final titleStyle = _studyContextTitleStyle(command != null);
+                        final titleWidth =
+                            math.min(constraints.maxWidth, ReadingLayout.maxWidth) -
+                            DeskCard.margin.horizontal -
+                            _headPadding.horizontal -
+                            (frontSpeech == null ? 0 : 56);
+                        final titleStyle = _backTitleStyle(command != null);
                         final titleIsLong =
                             docked &&
                             (contextTitle.contains('\n') ||
                                 ReadingLayout.textWidth(context, contextTitle, titleStyle, scaler: titleScaler) >
                                     titleWidth);
-                        final twoLineHeight = _studyHeaderHeight(context, titleScaler, large: true, titleLines: 2);
+                        final hasExamples = shellExamples(card.back).isNotEmpty;
+                        double backHeader(int lines) =>
+                            _backHeaderHeight(context, titleScaler, titleLines: lines, hasExamples: hasExamples);
                         final spaceForTwoLines =
-                            constraints.maxHeight - twoLineHeight - CardActionBar.dockHeight(context) >=
+                            constraints.maxHeight - backHeader(2) - CardActionBar.dockHeight(context) >=
                             constraints.maxHeight * .55;
                         final titleLines = largeHeader && titleIsLong && spaceForTwoLines ? 2 : 1;
-                        final headerHeight = _studyHeaderHeight(
-                          context,
-                          titleScaler,
-                          large: largeHeader,
-                          titleLines: titleLines,
-                        );
+                        final headerHeight = backHeader(titleLines);
                         final repeatFullTitle =
                             titleIsLong &&
                             (titleLines == 1 ||
@@ -483,6 +478,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                 progress: _backProgress,
                                 docked: docked,
                                 readingGesture: docked ? gesture : null,
+                                paper: cardColor,
                                 headerHeight: headerHeight,
                                 floatingHeader: largeHeader,
                                 titleLines: titleLines,
@@ -508,85 +504,117 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                   ),
                                 ],
                               );
-                        final frontContent = docked
-                            ? Column(
-                                key: const ValueKey('study-content-zone'),
+                        final ribbon = isPreview && !widget.isFavorite
+                            ? null
+                            : PositionedDirectional(
+                                top: 0,
+                                end: 14,
+                                child: SavedRibbon(saved: widget.isFavorite, animate: !reduceMotionOf(context)),
+                              );
+                        final frontPaper = PaperCard(
+                          color: cardColor,
+                          child: LayoutBuilder(
+                            builder: (context, area) {
+                              // 提示占去太多高度时，署名随题面一起滚动。
+                              final short = area.maxHeight < 220;
+                              return Stack(
                                 children: [
-                                  ?widget.studyNotices,
-                                  Expanded(
-                                    child: Container(
-                                      key: const ValueKey('study-front-card'),
-                                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                                      clipBehavior: Clip.antiAlias,
-                                      decoration: BoxDecoration(
-                                        color: custom ? null : cardColor,
-                                        borderRadius: BorderRadius.circular(ReadingLayout.studyRadius),
-                                        border: Border.all(color: scheme.outlineVariant),
-                                      ),
-                                      child: Stack(
-                                        children: [
-                                          ?cardImage,
+                                  ?cardImage,
+                                  Column(
+                                    key: const ValueKey('study-content-zone'),
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        child: gesture(
                                           Column(
+                                            crossAxisAlignment: CrossAxisAlignment.stretch,
                                             children: [
-                                              Expanded(
-                                                child: gesture(
-                                                  Padding(
-                                                    padding: const EdgeInsets.symmetric(
-                                                      horizontal: ReadingLayout.faceInset,
-                                                    ),
-                                                    child: front,
-                                                  ),
-                                                ),
-                                              ),
-                                              if (buffering) Text(s.buffering),
-                                              frontCredit,
+                                              _CardHead(item: widget.item, header: widget.previewHeader),
+                                              const HeadLine(),
+                                              Expanded(child: front(footer: short ? credit : null)),
                                             ],
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
+                                      if (buffering) Center(child: Text(s.buffering)),
+                                      if (!short) frontCredit,
+                                    ],
                                   ),
+                                  ?ribbon,
                                 ],
-                              )
-                            : front;
-                        final face = ClipRect(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: docked ? 0 : ReadingLayout.faceInset),
-                            child: FlipCard(
-                              showBack: _isBack,
-                              front: docked
-                                  ? Column(
-                                      children: [
-                                        // 没有学习页眉（例如未登录预览）时不预留空白。
-                                        if (widget.studyHeader != null)
-                                          SizedBox(
-                                            key: const ValueKey('study-front-header'),
-                                            height: headerHeight,
-                                            child: Center(child: widget.studyHeader),
-                                          ),
-                                        Expanded(child: withUndo(frontContent)),
-                                      ],
-                                    )
-                                  : studyPreview
-                                  ? Column(
-                                      children: [
-                                        Expanded(child: gesture(front)),
-                                        if (!scrollCredit) frontCredit,
-                                      ],
-                                    )
-                                  : withUndo(gesture(front)),
-                              back: docked ? back : gesture(back),
-                            ),
+                              );
+                            },
+                          ),
+                        );
+                        // 横屏时没有页眉和底栏，卡片占满左侧。
+                        Widget compactPaper(Widget child) => guestPreview
+                            ? child
+                            : PaperCard(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                  child: child,
+                                ),
+                              );
+                        final face = Padding(
+                          padding: docked
+                              ? EdgeInsets.zero
+                              : EdgeInsets.symmetric(
+                                  horizontal: ReadingLayout.faceInset,
+                                  vertical: guestPreview ? 0 : 4,
+                                ),
+                          child: FlipCard(
+                            showBack: _isBack,
+                            front: docked
+                                ? frontPaper
+                                : compactPaper(
+                                    studyPreview
+                                        ? Column(
+                                            children: [
+                                              Expanded(child: gesture(front(footer: scrollCredit ? credit : null))),
+                                              if (!scrollCredit) frontCredit,
+                                            ],
+                                          )
+                                        : withUndo(gesture(front())),
+                                  ),
+                            back: docked
+                                ? PaperCard(
+                                    color: cardColor,
+                                    child: Stack(children: [back, ?ribbon]),
+                                  )
+                                : compactPaper(gesture(back)),
                           ),
                         );
                         if (docked) {
                           return Column(
                             children: [
-                              Expanded(child: face),
-                              ValueListenableBuilder(
-                                valueListenable: _backProgress,
-                                builder: (_, progress, _) => actions(scrolled: _isBack && progress.scrolled),
+                              // 没有学习页眉（例如未登录预览）时不预留空白。
+                              if (widget.studyHeader case final header?)
+                                PileFixed(
+                                  child: KeyedSubtree(key: const ValueKey('study-front-header'), child: header),
+                                ),
+                              if (widget.studyNotices case final notices?) PileFixed(child: notices),
+                              Expanded(
+                                child: withUndo(
+                                  Center(
+                                    child: Container(
+                                      constraints: const BoxConstraints(maxWidth: ReadingLayout.maxWidth),
+                                      padding: DeskCard.margin,
+                                      child: Stack(
+                                        key: const ValueKey('study-front-card'),
+                                        fit: StackFit.expand,
+                                        children: [
+                                          // 后面还有卡片时，下面露出压着的两张。
+                                          PileFixed(
+                                            child: PaperPile(count: canAdvance ? 2 : 0, child: const SizedBox.expand()),
+                                          ),
+                                          PileCard(child: face),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
+                              PileFixed(child: actions()),
                             ],
                           );
                         }
@@ -680,7 +708,7 @@ class _FaceView extends StatelessWidget {
     this.command,
     this.back = false,
     this.studyFront = false,
-    this.raisedPrompt = false,
+    this.onPaper = false,
     this.shortPromptMaxSize = 64,
     this.footer,
     this.positionStream,
@@ -691,7 +719,9 @@ class _FaceView extends StatelessWidget {
   final ScrollController? scrollController;
   final bool back;
   final bool studyFront;
-  final bool raisedPrompt;
+
+  /// 写在有红线的卡片上；页眉里的内容由 [_CardHead] 显示。
+  final bool onPaper;
   final double shortPromptMaxSize;
   final Widget? footer;
   final String? command;
@@ -703,114 +733,177 @@ class _FaceView extends StatelessWidget {
     final card = item.card;
     final face = back ? card.back : card.front;
     final scheme = Theme.of(context).colorScheme;
-    final s = stringsOf(context);
-    final reason = switch (item.reason) {
-      FeedReason.due => s.due,
-      FeedReason.new_ => s.newCard,
-      FeedReason.reinforce => s.reinforce,
-      FeedReason.surprise => s.surprise,
-    };
-    final template = switch (card.template) {
-      'formula' => s.cardFormula,
-      'cloze' => s.cardCloze,
-      _ => null,
-    };
     final large = MediaQuery.textScalerOf(context).scale(12) > 12;
+    final content = Focus(
+      canRequestFocus: large,
+      includeSemantics: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onPaper)
+            ...const []
+          else if (previewHeader case final header?) ...[
+            header,
+            const SizedBox(height: ReadingLayout.gap),
+          ] else if (!back) ...[
+            _CardLabels(item: item),
+            const SizedBox(height: ReadingLayout.gap),
+          ],
+          if (face.title.isNotEmpty)
+            PronunciationRow(
+              value: PronunciationText.of(face.title, face.titleLang, audio: face.titlePronunciationAudio),
+              child: CardContentScale(
+                child: CardFaceTitle(
+                  title: face.title,
+                  command: command,
+                  enlargeShortPrompt: studyFront,
+                  shortPromptMaxSize: shortPromptMaxSize,
+                ),
+              ),
+            ),
+          if (face.subtitle?.isNotEmpty == true) ...[
+            const SizedBox(height: ReadingLayout.descriptionGap),
+            CardContentScale(
+              child: Text(face.subtitle!, style: ReadingLayout.description.copyWith(color: scheme.onSurfaceVariant)),
+            ),
+          ],
+          if (!onPaper && !back && card.tags.isNotEmpty) ...[
+            const SizedBox(height: ReadingLayout.gap),
+            _TagRow(tags: card.tags),
+          ],
+          if (!back && card.tts != null) ...[
+            const SizedBox(height: ReadingLayout.sectionGap),
+            CardContentScale(
+              child: KaraokeText(track: card.tts!, accent: accent, positionStream: positionStream),
+            ),
+          ],
+          if (!back)
+            for (final label in visibleCardAttributes(card))
+              Text(label, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),
+          for (final block in face.blocks) ...[
+            const SizedBox(height: ReadingLayout.sectionGap),
+            PronunciationRow(
+              value: PronunciationText.block(block),
+              child: CardContentScale(
+                child: ContentBlockView(block: block, accent: accent, textAlign: TextAlign.start),
+              ),
+            ),
+          ],
+          if (footer != null) ...[
+            const SizedBox(height: ReadingLayout.gap),
+            Align(alignment: AlignmentDirectional.centerStart, child: footer),
+          ],
+        ],
+      ),
+    );
+    // 实际内容超出可用高度时才接管纵向手势。
+    final physics = studyFront ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics();
+    if (onPaper) {
+      return LayoutBuilder(
+        builder: (context, area) => SingleChildScrollView(
+          key: ValueKey(back),
+          controller: scrollController,
+          primary: false,
+          physics: physics,
+          child: RuledRest(
+            minHeight: area.maxHeight,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+              decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
+              child: content,
+            ),
+          ),
+        ),
+      );
+    }
     final faceView = Align(
-      alignment: raisedPrompt ? const AlignmentDirectional(-1, -.2) : AlignmentDirectional.centerStart,
+      alignment: AlignmentDirectional.centerStart,
       child: SingleChildScrollView(
         key: ValueKey(back),
         controller: scrollController,
         primary: false,
-        // 实际内容超出可用高度时才接管纵向手势。
-        physics: studyFront ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
-        child: Focus(
-          canRequestFocus: large,
-          includeSemantics: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (previewHeader case final header?) ...[
-                header,
-                const SizedBox(height: ReadingLayout.gap),
-              ] else if (!back) ...[
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    DecoratedBox(
-                      decoration: ShapeDecoration(color: accent.withValues(alpha: 0.1), shape: const StadiumBorder()),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        child: Text(
-                          reason,
-                          style: ReadingLayout.metadata.copyWith(fontWeight: FontWeight.w700, color: accent),
-                        ),
-                      ),
-                    ),
-                    if (template != null)
-                      Text(template, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),
-                  ],
-                ),
-                if (item.reason == FeedReason.surprise) _SurpriseCelebrationBanner(slot: item.slot),
-                const SizedBox(height: ReadingLayout.gap),
-              ],
-              if (face.title.isNotEmpty)
-                PronunciationRow(
-                  value: PronunciationText.of(face.title, face.titleLang, audio: face.titlePronunciationAudio),
-                  child: CardContentScale(
-                    child: CardFaceTitle(
-                      title: face.title,
-                      command: command,
-                      enlargeShortPrompt: studyFront,
-                      shortPromptMaxSize: shortPromptMaxSize,
-                    ),
-                  ),
-                ),
-              if (face.subtitle?.isNotEmpty == true) ...[
-                const SizedBox(height: ReadingLayout.descriptionGap),
-                CardContentScale(
-                  child: Text(
-                    face.subtitle!,
-                    style: ReadingLayout.description.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-              if (!back && card.tags.isNotEmpty) ...[
-                const SizedBox(height: ReadingLayout.gap),
-                _TagRow(tags: card.tags),
-              ],
-              if (!back && card.tts != null) ...[
-                const SizedBox(height: ReadingLayout.sectionGap),
-                CardContentScale(
-                  child: KaraokeText(track: card.tts!, accent: accent, positionStream: positionStream),
-                ),
-              ],
-              if (!back)
-                for (final label in visibleCardAttributes(card))
-                  Text(label, style: ReadingLayout.metadata.copyWith(color: scheme.onSurfaceVariant)),
-              for (final block in face.blocks) ...[
-                const SizedBox(height: ReadingLayout.sectionGap),
-                PronunciationRow(
-                  value: PronunciationText.block(block),
-                  child: CardContentScale(
-                    child: ContentBlockView(block: block, accent: accent, textAlign: TextAlign.start),
-                  ),
-                ),
-              ],
-              if (footer != null) ...[
-                const SizedBox(height: ReadingLayout.gap),
-                Align(alignment: AlignmentDirectional.centerStart, child: footer),
-              ],
-            ],
-          ),
-        ),
+        physics: physics,
+        child: content,
       ),
     );
     if (previewHeader == null) return faceView;
     // 保留页面滑动的手势所有权，完整卡面可在卡组预览中阅读。
     return ClipRect(child: faceView);
+  }
+}
+
+/// 卡片顶部留给收藏丝带的位置。
+const _headPadding = EdgeInsetsDirectional.only(start: 16, end: 44);
+
+/// 红线以上：左边是为什么出现这张卡片，右边是标签。
+class _CardHead extends StatelessWidget {
+  const _CardHead({required this.item, this.header});
+
+  final FeedItem item;
+  final Widget? header;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: Paper.headHeight),
+    child: Padding(
+      padding: _headPadding.add(const EdgeInsets.symmetric(vertical: 8)),
+      child: header == null
+          ? LayoutBuilder(
+              builder: (context, constraints) => Row(
+                spacing: 16,
+                children: [
+                  // 大字号时说明可以换行，标签用剩下的宽度。
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth - 16),
+                    child: _CardLabels(item: item),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: item.card.tags.isEmpty ? null : _TagRow(tags: item.card.tags),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: header),
+    ),
+  );
+}
+
+class _CardLabels extends StatelessWidget {
+  const _CardLabels({required this.item});
+
+  final FeedItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = stringsOf(context);
+    final scheme = Theme.of(context).colorScheme;
+    final reason = switch (item.reason) {
+      FeedReason.due => s.due,
+      FeedReason.new_ => s.newCard,
+      FeedReason.reinforce => s.reinforce,
+      FeedReason.surprise => s.surpriseBanner,
+    };
+    final template = switch (item.card.template) {
+      'formula' => s.cardFormula,
+      'cloze' => s.cardCloze,
+      _ => null,
+    };
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          reason,
+          style: ReadingLayout.metadata.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: scheme.primary),
+        ),
+        if (template != null)
+          Text(template, style: ReadingLayout.metadata.copyWith(fontSize: 13, color: scheme.onSurfaceVariant)),
+      ],
+    );
   }
 }
 
@@ -822,7 +915,7 @@ class _TagRow extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final style = ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-      for (var n = tags.length.clamp(0, 2); n >= 0; n--) {
+      for (var n = tags.length.clamp(0, 2); n > 0; n--) {
         final labels = [
           for (final tag in tags.take(n)) '#$tag',
           if (n < tags.length) stringsOf(context).cardMoreTags(tags.length - n),
@@ -830,7 +923,7 @@ class _TagRow extends StatelessWidget {
         final width =
             labels.fold<double>(0, (sum, label) => sum + ReadingLayout.textWidth(context, label, style)) +
             ReadingLayout.gap * (labels.length - 1);
-        if (width <= constraints.maxWidth || n == 0) {
+        if (width <= constraints.maxWidth) {
           return Wrap(
             spacing: ReadingLayout.gap,
             children: [for (final label in labels) Text(label, style: style)],
@@ -856,6 +949,7 @@ class _StudyBack extends StatefulWidget {
     required this.titleLines,
     required this.repeatFullTitle,
     this.readingGesture,
+    required this.paper,
     this.credit,
     required this.scrollController,
   });
@@ -872,6 +966,7 @@ class _StudyBack extends StatefulWidget {
   final int titleLines;
   final bool repeatFullTitle;
   final Widget Function(Widget)? readingGesture;
+  final Color paper;
   final Widget? credit;
   final ScrollController? scrollController;
 
@@ -908,12 +1003,7 @@ class _StudyBackState extends State<_StudyBack> {
       if (!position.hasContentDimensions) return;
       final atEnd = position.extentAfter == 0;
       final current = atEnd ? _exampleCount : _leadingExample();
-      widget.progress.value = (
-        current: current,
-        total: _exampleCount,
-        atEnd: atEnd,
-        scrolled: position.extentBefore > 0,
-      );
+      widget.progress.value = (current: current, total: _exampleCount, atEnd: atEnd);
       if (!position.isScrollingNotifier.value) {
         final s = stringsOf(context);
         _announcement.value = atEnd
@@ -1047,7 +1137,13 @@ class _StudyBackState extends State<_StudyBack> {
       progress: widget.progress,
       height: widget.headerHeight,
       titleLines: widget.titleLines,
-      gutter: floatingHeader ? 0 : ReadingLayout.faceInset,
+    );
+    // 每块内容占满整行，下面画一条线。
+    Widget onRule(Widget child, {Key? key}) => Container(
+      key: key,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
+      decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
+      child: child,
     );
     final scrollView = NotificationListener<ScrollMetricsNotification>(
       onNotification: (notification) {
@@ -1064,80 +1160,82 @@ class _StudyBackState extends State<_StudyBack> {
           interactive: false,
           thickness: 3,
           radius: const Radius.circular(2),
-          crossAxisMargin: widget.docked ? 0.5 : 0,
+          crossAxisMargin: widget.docked ? 2 : 0,
           thumbColor: colors.onSurfaceVariant.withValues(alpha: .4),
           timeToFade: const Duration(seconds: 1),
           // 指示条单独占用尾侧留白，始终避开正文和复制目标。
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(end: widget.docked ? 4 : 0),
-            child: CustomScrollView(
-              key: ValueKey(hasExamples ? 'command-examples' : 'study-back'),
-              controller: _controller,
-              primary: false,
-              physics: const ClampingScrollPhysics(),
-              scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-              slivers: [
-                if (floatingHeader)
-                  SliverAppBar(
-                    automaticallyImplyLeading: false,
-                    primary: false,
-                    floating: true,
-                    snap: !reduceMotionOf(context),
-                    toolbarHeight: header.height,
-                    backgroundColor: colors.surface,
-                    surfaceTintColor: Colors.transparent,
-                    flexibleSpace: header,
-                  ),
-                if (widget.repeatFullTitle)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      // 标题栏已经提供完整的读屏名称，正文只补足视觉上的换行。
-                      child: ExcludeSemantics(
-                        child: CardContentScale(
-                          child: CardFaceTitle(title: card.front.title, command: widget.command, compact: true),
-                        ),
+          child: CustomScrollView(
+            key: ValueKey(hasExamples ? 'command-examples' : 'study-back'),
+            controller: _controller,
+            primary: false,
+            physics: const ClampingScrollPhysics(),
+            scrollBehavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            slivers: [
+              if (floatingHeader)
+                SliverAppBar(
+                  automaticallyImplyLeading: false,
+                  primary: false,
+                  floating: true,
+                  snap: !reduceMotionOf(context),
+                  toolbarHeight: header.height + 2,
+                  backgroundColor: widget.paper,
+                  surfaceTintColor: Colors.transparent,
+                  flexibleSpace: Column(children: [header, const HeadLine()]),
+                ),
+              if (widget.repeatFullTitle)
+                SliverToBoxAdapter(
+                  child: onRule(
+                    // 标题栏已经提供完整的读屏名称，正文只补足视觉上的换行。
+                    ExcludeSemantics(
+                      child: CardContentScale(
+                        child: CardFaceTitle(title: card.front.title, command: widget.command, compact: true),
                       ),
                     ),
                   ),
-                SliverPadding(
-                  padding: widget.docked
-                      ? const EdgeInsets.only(top: 12, bottom: 16)
-                      : const EdgeInsetsDirectional.only(end: ReadingLayout.gap, bottom: ReadingLayout.gap),
-                  sliver: SliverList.builder(
-                    key: _rowList,
-                    itemCount: rowCount + 1,
-                    itemBuilder: (_, index) {
-                      if (index == rowCount) {
-                        final cue = _StudyBackEnd(progress: widget.progress, hint: hint);
-                        if (!widget.docked && widget.credit == null) return cue;
-                        return Column(
-                          key: const ValueKey('study-back-colophon'),
+                ),
+              SliverPadding(
+                padding: widget.docked
+                    ? EdgeInsets.zero
+                    : const EdgeInsetsDirectional.only(end: ReadingLayout.gap, bottom: ReadingLayout.gap),
+                sliver: SliverList.builder(
+                  key: _rowList,
+                  itemCount: rowCount + 1,
+                  itemBuilder: (_, index) {
+                    if (index == rowCount) {
+                      final cue = _StudyBackEnd(progress: widget.progress, hint: hint);
+                      if (!widget.docked && widget.credit == null) return cue;
+                      return Container(
+                        key: const ValueKey('study-back-colophon'),
+                        padding: widget.docked ? const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 8) : EdgeInsets.zero,
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Divider(height: 1, thickness: 1, color: colors.outlineVariant),
+                            if (!widget.docked) Divider(height: 1, thickness: 1, color: colors.outlineVariant),
                             if (widget.credit case final credit?) ...[
                               const SizedBox(height: 12),
                               credit,
                               const SizedBox(height: 8),
                             ],
+                            if (widget.credit == null) const SizedBox(height: 12),
                             cue,
                           ],
-                        );
-                      }
-                      final row = heading != null && index == 0
-                          ? heading
-                          : CardContentScale(child: rows[index - (heading == null ? 0 : 1)]);
-                      return Padding(
-                        key: _markdownRows[index],
-                        padding: EdgeInsets.only(bottom: gap),
-                        child: row,
+                        ),
                       );
-                    },
-                  ),
+                    }
+                    final row = heading != null && index == 0
+                        ? heading
+                        : CardContentScale(child: rows[index - (heading == null ? 0 : 1)]);
+                    if (widget.docked) return onRule(row, key: _markdownRows[index]);
+                    return Padding(
+                      key: _markdownRows[index],
+                      padding: EdgeInsets.only(bottom: gap),
+                      child: row,
+                    );
+                  },
                 ),
-              ],
-            ),
+              ),
+              if (widget.docked) const SliverFillRemaining(hasScrollBody: false, child: RuledSpace()),
+            ],
           ),
         ),
       ),
@@ -1186,15 +1284,9 @@ class _StudyBackState extends State<_StudyBack> {
     if (readingGesture == null) return reading;
     return Column(
       children: [
-        if (!floatingHeader) header,
+        if (!floatingHeader) ...[header, const HeadLine()],
         Expanded(
-          child: readingGesture(
-            Padding(
-              key: const ValueKey('study-content-zone'),
-              padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-              child: reading,
-            ),
-          ),
+          child: readingGesture(KeyedSubtree(key: const ValueKey('study-content-zone'), child: reading)),
         ),
       ],
     );
@@ -1210,7 +1302,6 @@ class _StudyBackHeader extends StatelessWidget {
     required this.progress,
     required this.height,
     required this.titleLines,
-    required this.gutter,
   });
 
   final String title;
@@ -1220,7 +1311,6 @@ class _StudyBackHeader extends StatelessWidget {
   final ValueNotifier<_BackProgress> progress;
   final double height;
   final int titleLines;
-  final double gutter;
 
   @override
   Widget build(BuildContext context) {
@@ -1232,62 +1322,37 @@ class _StudyBackHeader extends StatelessWidget {
         key: const ValueKey('study-back-header'),
         width: double.infinity,
         height: height,
-        child: Material(
-          color: colors.surface,
-          elevation: status.scrolled ? 1 : 0,
-          shadowColor: Colors.transparent,
-          surfaceTintColor: colors.surfaceTint,
-          child: Stack(
-            alignment: AlignmentDirectional.centerStart,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: gutter),
-                child: PronunciationRow(
-                  value: speech,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          textScaler: CardContentScale.scalerOf(context),
-                          maxLines: titleLines,
-                          overflow: TextOverflow.ellipsis,
-                          style: _studyContextTitleStyle(command).copyWith(color: colors.onSurface),
-                        ),
-                      ),
-                      Semantics(
-                        container: true,
-                        child: Text(
-                          !hasExamples
-                              ? s.cardBackContext
-                              : status.total == 0
-                              ? s.cardExamples
-                              : s.cardBackContextProgress(status.current, status.total),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ReadingLayout.metadata.copyWith(
-                            height: 4 / 3,
-                            color: colors.onSurfaceVariant,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ],
+        child: Padding(
+          padding: _headPadding,
+          child: PronunciationRow(
+            value: speech,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    textScaler: CardContentScale.scalerOf(context),
+                    maxLines: titleLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: _backTitleStyle(command).copyWith(color: colors.onSurface),
                   ),
                 ),
-              ),
-              if (status.scrolled)
-                PositionedDirectional(
-                  bottom: 0,
-                  start: 0,
-                  end: 0,
-                  child: ColoredBox(color: colors.outlineVariant, child: const SizedBox(height: 1)),
-                ),
-            ],
+                if (hasExamples)
+                  Text(
+                    status.total == 0 ? s.cardExamples : s.cardBackContextProgress(status.current, status.total),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ReadingLayout.metadata.copyWith(
+                      height: 4 / 3,
+                      color: colors.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1314,49 +1379,6 @@ class _StudyBackEnd extends StatelessWidget {
           maintainSize: true,
           child: Text(hint, style: style),
         ),
-      ),
-    );
-  }
-}
-
-class _SurpriseCelebrationBanner extends StatelessWidget {
-  const _SurpriseCelebrationBanner({required this.slot});
-
-  final int slot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: ValueKey('surprise-banner-$slot'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Theme.of(context).colorScheme.secondary.withValues(alpha: 0.22),
-            Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.22),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.55)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.auto_awesome, size: 15, color: Theme.of(context).colorScheme.secondary),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              stringsOf(context).surpriseBanner,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Icon(Icons.celebration, size: 15, color: Theme.of(context).colorScheme.tertiary),
-        ],
       ),
     );
   }

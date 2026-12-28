@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import 'paper.dart';
 
 /// 共享阅读布局遵守系统缩放，操作区保持最小触达尺寸。
 abstract final class ReadingLayout {
@@ -6,14 +10,17 @@ abstract final class ReadingLayout {
   static const touchTarget = 48.0;
   static const faceInset = 16.0;
   static const sectionGap = 16.0;
+
+  /// 页面里两组内容之间的距离。
+  static const groupGap = 24.0;
   static const exampleGap = 12.0;
   static const actionIcon = 22.0;
   static const actionGap = 4.0;
   static const descriptionGap = 6.0;
   static const commandSizes = [28.0, 26.0, 24.0];
   static const proseSizes = [30.0, 26.0, 22.0];
-  static const titleStyle = TextStyle(fontSize: 30, height: 1.2, fontWeight: FontWeight.w700);
-  static const sectionHeading = TextStyle(fontSize: 18, height: 4 / 3, fontWeight: FontWeight.w700);
+  static final titleStyle = written(30, height: 1.25);
+  static final sectionHeading = written(22, height: 4 / 3);
   static const commandStyle = TextStyle(
     fontFamily: 'monospace',
     fontWeight: FontWeight.w700,
@@ -39,6 +46,15 @@ abstract final class ReadingLayout {
     painter.dispose();
     return width;
   }
+
+  /// 并排的几个标签各有多宽的位置；返回能让它们全部放下的同一个缩放比例，免得字号各不相同。
+  static double fitTogether(
+    BuildContext context,
+    Iterable<(String, double)> labels,
+    TextStyle style, {
+    TextScaler? scaler,
+  }) =>
+      labels.fold(1, (scale, label) => math.min(scale, label.$2 / textWidth(context, label.$1, style, scaler: scaler)));
 
   static bool fitsPrompt(BuildContext context, String text, TextStyle style, double width, TextScaler scaler) {
     final painter = _textPainter(context, text, style, maxLines: 2, scaler: scaler)..layout(maxWidth: width);
@@ -70,12 +86,10 @@ abstract final class ReadingLayout {
 
   static const gap = 8.0;
 
-  /// 圆角分四级：按钮、输入框与筛选项、分组与列表卡片、底部面板与对话框、学习卡片。
-  static const fieldRadius = 12.0;
-  static const groupRadius = 16.0;
-  static const cardRadius = 16.0;
-  static const sheetRadius = 20.0;
-  static const studyRadius = 24.0;
+  /// 圆角分两级：按钮、输入框和菜单像裁出来的小纸片，卡片和面板略圆。
+  static const fieldRadius = 5.0;
+  static const cardRadius = Paper.radius;
+  static const sheetRadius = 10.0;
   static const maxChromeFraction = 0.4;
   static const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(touchTarget, touchTarget)));
 
@@ -95,6 +109,18 @@ abstract final class ReadingLayout {
   /// 分组标题与输入框名称同一字号、粗细和左边线，一页里只有一种小标题。
   static TextStyle groupHeading(BuildContext context) =>
       fieldLabel.copyWith(color: Theme.of(context).colorScheme.onSurface);
+
+  /// 一组内容的标题，写在红线上。
+  static TextStyle sectionTitle(BuildContext context) =>
+      written(21, height: 4 / 3, color: Theme.of(context).colorScheme.primary);
+
+  /// 选中的筛选项：加粗，下面画一条红线。
+  static TextStyle chosenFilter(BuildContext context) => TextStyle(
+    fontWeight: FontWeight.w700,
+    decoration: TextDecoration.underline,
+    decorationColor: Theme.of(context).colorScheme.primary,
+    decorationThickness: 2,
+  );
 
   static ListTileThemeData compactListTiles(BuildContext context) {
     final text = Theme.of(context).textTheme;

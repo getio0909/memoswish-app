@@ -14,6 +14,7 @@ import 'package:memoswish/presentation/connect/connect_screen.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/l10n/localization.dart';
+import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,7 +92,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(FeedScreen), findsOneWidget);
-        await tester.tap(find.widgetWithText(NavigationDestination, testZh.navProfile));
+        await tester.tap(find.widgetWithText(NavigationTab, testZh.navProfile));
         await tester.pumpAndSettle();
         await tester.tap(find.text(testZh.settings));
         await tester.pumpAndSettle();

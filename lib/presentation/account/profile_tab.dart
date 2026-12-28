@@ -5,11 +5,9 @@ import '../../domain/domain.dart';
 import '../connect/connect_controller.dart';
 import '../l10n/localization.dart';
 import '../layout/metric_tile.dart';
-import '../layout/name_avatar.dart';
 import '../layout/notice.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
-import '../layout/section_card.dart';
 import '../layout/setting_row.dart';
 import '../providers.dart';
 import '../settings/app_update.dart';
@@ -41,104 +39,127 @@ class ProfileTab extends ConsumerWidget {
     final isPublic =
         !demo && session != null && publicUrl != null && AccountScope.canonicalServer(session.baseUrl) == publicUrl;
 
+    final server = demo || session == null
+        ? null
+        : isPublic
+        ? s.publicServer(s.appName)
+        : serverLabel(session.serverInfo, session.baseUrl);
+    const inset = 16.0;
+    final width = MediaQuery.sizeOf(context).width;
+
+    Widget entry(String title, VoidCallback? onTap, {Key? key}) => RowLine(
+      key: key,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(inset, 14, 12, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: written(23, color: onTap == null ? theme.disabledColor : theme.colorScheme.onSurface),
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.outline),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
     return Scaffold(
-      appBar: ReadingLayout.appBar(context, title: s.navProfile),
-      body: ScreenList(
-        spacing: ReadingLayout.sectionGap,
-        children: [
-          if (ref.watch(appUpdateProvider) != null) const SectionCard.rows(children: [AppUpdateTile()]),
-          SectionCard(
-            padding: const EdgeInsets.all(16),
-            spacing: 12,
-            children: [
-              Row(
-                spacing: 12,
-                children: [
-                  NameAvatar(name: name),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Semantics(header: true, child: Text(name, style: ReadingLayout.sectionHeading)),
-                        if (!demo && session != null)
-                          Text(
-                            isPublic ? s.publicServer(s.appName) : serverLabel(session.serverInfo, session.baseUrl),
-                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      backgroundColor: Paper.desk(context),
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: width < 600 ? 18 : 28, vertical: 16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: ReadingLayout.maxWidth),
+                child: PaperCard(
+                  under: 2,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: RuledRest(
+                      // 整张卡片铺到底栏上方，下面空着的地方留蓝线。
+                      minHeight: constraints.maxHeight - 32,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(inset, 14, inset, 6),
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(name, style: written(30, color: theme.colorScheme.onSurface)),
+                                ),
+                                if (server != null)
+                                  Text(
+                                    server,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                      ],
+                          const HeadLine(),
+                          if (ref.watch(appUpdateProvider) != null)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: inset),
+                              child: AppUpdateTile(),
+                            ),
+                          if (stats case AsyncData(:final value))
+                            for (final (label, count, highlighted) in [
+                              (s.statsDueCards, value.dueCards, value.dueCards > 0),
+                              (s.statsSeenCards, value.seenCards, false),
+                            ])
+                              MetricRow(
+                                label: label,
+                                value: localizedNumber(context, count),
+                                semanticsLabel: s.profileMetric(label, count),
+                                highlighted: highlighted,
+                                inset: inset,
+                              )
+                          else if (stats?.isLoading == true)
+                            Padding(padding: const EdgeInsets.all(inset), child: Text(s.loading))
+                          else if (stats?.hasError == true)
+                            Padding(
+                              padding: const EdgeInsets.all(inset),
+                              child: Notice(
+                                message: s.statsLoadFailed,
+                                action: s.retry,
+                                onAction: () => ref.invalidate(_profileStatsProvider),
+                              ),
+                            ),
+                          const RowLine(child: SizedBox(height: 28)),
+                          entry(s.contentTitle, onContent, key: const ValueKey('content-entry')),
+                          entry(s.libraryTitle, onLibrary),
+                          if (onPublish != null)
+                            entry(s.sharedDecksTitle, onPublish, key: const ValueKey('publish-entry')),
+                          entry(
+                            s.settings,
+                            () => openPage(context, const SettingsScreen()),
+                            key: const ValueKey('settings-entry'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
-              if (stats case AsyncData(:final value))
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: ReadingLayout.gap,
-                    children: [
-                      for (final (label, count, highlighted) in [
-                        (s.statsDueCards, value.dueCards, value.dueCards > 0),
-                        (s.statsSeenCards, value.seenCards, false),
-                      ])
-                        Expanded(
-                          child: MetricTile(
-                            label: label,
-                            value: localizedNumber(context, count),
-                            semanticsLabel: s.profileMetric(label, count),
-                            highlighted: highlighted,
-                          ),
-                        ),
-                    ],
-                  ),
-                )
-              else if (stats?.isLoading == true)
-                Text(s.loading)
-              else if (stats?.hasError == true)
-                Notice(
-                  message: s.statsLoadFailed,
-                  action: s.retry,
-                  onAction: () => ref.invalidate(_profileStatsProvider),
                 ),
-            ],
-          ),
-          SectionCard.rows(
-            children: [
-              SettingRow(
-                key: const ValueKey('content-entry'),
-                icon: Icons.edit_note,
-                title: s.contentTitle,
-                hint: s.profileContentHint,
-                onTap: onContent,
               ),
-              SettingRow(
-                icon: Icons.local_library_outlined,
-                title: s.libraryTitle,
-                hint: s.profileLibraryHint,
-                onTap: onLibrary,
-              ),
-              if (onPublish != null)
-                SettingRow(
-                  key: const ValueKey('publish-entry'),
-                  icon: Icons.public,
-                  title: s.sharedDecksTitle,
-                  hint: s.profileSharedHint,
-                  onTap: onPublish,
-                ),
-            ],
+            ),
           ),
-          SectionCard.rows(
-            children: [
-              SettingRow(
-                key: const ValueKey('settings-entry'),
-                icon: Icons.settings_outlined,
-                title: s.settings,
-                hint: s.profileSettingsHint,
-                onTap: () => openPage(context, const SettingsScreen()),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

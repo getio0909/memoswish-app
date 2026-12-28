@@ -33,7 +33,7 @@ class McpHelpScreen extends ConsumerWidget {
     final workspace = session.user!.tenantId;
     Widget copyField(String label, String value) => RowLine(
       child: ListTile(
-        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+        contentPadding: EdgeInsets.zero,
         title: Text(label),
         subtitle: SelectableText(value, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
         trailing: IconButton(
@@ -75,7 +75,6 @@ class McpHelpScreen extends ConsumerWidget {
             children: [
               if (session.isOpaque && session.serverInfo.supportsAccessInventory)
                 SettingRow(
-                  icon: Icons.key_outlined,
                   title: s.accessAppsTitle,
                   hint: s.mcpGrantHelp,
                   onTap: () => openPage(context, AccessScreen(session: session, initialKind: AccessKind.grants)),

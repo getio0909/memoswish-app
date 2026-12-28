@@ -1401,9 +1401,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get cardBackContext => '卡片背面';
-
-  @override
   String cardBackContextProgress(int current, int total) {
     return '用法示例 · 示例 $current / $total';
   }
@@ -1418,12 +1415,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String cardCopyExact(String command) {
     return '复制：$command';
   }
-
-  @override
-  String get profileLibraryHint => '全部卡片、收藏和复习历史';
-
-  @override
-  String get profileContentHint => '创建和编辑卡组';
 
   @override
   String profileMetric(String metric, int count) {
@@ -2187,11 +2178,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String studyLeft(int count) {
-    return '剩 $count 张';
-  }
-
-  @override
   String studyLeftLabel(int count) {
     return '还有 $count 张要学';
   }
@@ -2517,9 +2503,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unsavedKeep => '继续编辑';
 
   @override
-  String get profileSharedHint => '公开卡组给大家一起学';
-
-  @override
   String get publishCredits => '要感谢的人（可不填）';
 
   @override
@@ -2536,6 +2519,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsMore => '其他';
+
+  @override
+  String get settingsLicences => '开放源代码许可';
 
   @override
   String get settingsAdvancedHint => 'AI 密钥、已连接的应用、服务器和故障排查';
@@ -2692,9 +2678,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logoutEverywhereTitle => '退出所有设备？';
-
-  @override
-  String get profileSettingsHint => '提醒、声音、外观和账号';
 
   @override
   String get accessDevicesTitle => '登录过的设备';

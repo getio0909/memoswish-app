@@ -61,7 +61,6 @@ class AdvancedScreen extends ConsumerWidget {
             children: [
               SettingRow(
                 key: const ValueKey('byo-ai-settings'),
-                icon: Icons.auto_awesome_outlined,
                 title: s.byoAiTitle,
                 hint: s.byoAiHint,
                 value: ownAi == null ? null : (ownAi ? s.settingOn : s.settingOff),
@@ -70,7 +69,6 @@ class AdvancedScreen extends ConsumerWidget {
               if (!demo && session.user != null)
                 SettingRow(
                   key: const ValueKey('mcp-help'),
-                  icon: Icons.hub_outlined,
                   title: s.mcpHelpTitle,
                   hint: s.mcpHint,
                   onTap: () => openPage(context, McpHelpScreen(session: session)),
@@ -78,7 +76,6 @@ class AdvancedScreen extends ConsumerWidget {
               if (session.isOpaque && session.serverInfo.supportsAccessInventory)
                 SettingRow(
                   key: const ValueKey('connected-apps'),
-                  icon: Icons.key_outlined,
                   title: s.accessAppsTitle,
                   hint: s.accessAppsHint,
                   onTap: () => openPage(context, AccessScreen(session: session, initialKind: AccessKind.grants)),
@@ -92,14 +89,12 @@ class AdvancedScreen extends ConsumerWidget {
               if (!demo)
                 SettingRow(
                   key: const ValueKey('plan-usage'),
-                  icon: Icons.data_usage_outlined,
                   title: s.usageTitle,
                   onTap: () => openPage(context, const UsageScreen()),
                 ),
               if (ref.watch(publicServerUrlProvider) != null && !demo)
                 SettingRow(
                   key: const ValueKey('switch-server'),
-                  icon: Icons.swap_horiz,
                   title: s.changeServerAction,
                   hint: s.changeServerHint,
                   onTap: () => confirmSignOut(context, ref, changeServer: true),
@@ -114,7 +109,6 @@ class AdvancedScreen extends ConsumerWidget {
               if (session.serverInfo.mode == DeploymentMode.multiTenant || session.accessToken != null)
                 SettingRow(
                   key: const ValueKey('refresh-token-button'),
-                  icon: Icons.refresh,
                   title: s.refreshToken,
                   trailing: const SizedBox.shrink(),
                   onTap: renew,
@@ -122,7 +116,6 @@ class AdvancedScreen extends ConsumerWidget {
               const DiagnosticControl(),
               if (ref.watch(debugHudAvailableProvider))
                 SettingSwitch(
-                  icon: Icons.bug_report_outlined,
                   title: s.debugHud,
                   value: ref.watch(settingsProvider.select((settings) => settings.showDebugHud)),
                   onChanged: ref.read(settingsProvider.notifier).setShowDebugHud,
@@ -154,7 +147,6 @@ class _ServerRow extends ConsumerWidget {
         AccountScope.canonicalServer(session.baseUrl) == publicUrl;
     return SettingRow(
       key: const ValueKey('server-info'),
-      icon: Icons.dns_outlined,
       title: isPublic ? s.publicServer(s.appName) : serverLabel(info, session.baseUrl),
       hint: [
         if (session.baseUrl.isNotEmpty) session.baseUrl,
@@ -178,13 +170,11 @@ class _LearningDiagnostics extends ConsumerWidget {
     return Column(
       children: [
         SettingRow(
-          icon: Icons.cloud_upload_outlined,
           title: s.pendingFeedback,
           value: localizedNumber(context, uploader.pendingCount),
           onTap: () => openPage(context, const DeliveryScreen()),
         ),
         SettingRow(
-          icon: Icons.bolt_outlined,
           title: s.prefetchHitRate,
           value:
               '${s.hitRate(stats.hitRate)} '

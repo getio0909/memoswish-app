@@ -1890,10 +1890,6 @@
       }
     }
   },
-  "cardBackContext": "Card back",
-  "@cardBackContext": {
-    "description": "无命令示例的学习卡片背面标题栏副标题"
-  },
   "cardBackContextProgress": "Examples · {current} of {total}",
   "@cardBackContextProgress": {
     "description": "学习卡片背面标题栏中的当前命令示例和总数",
@@ -1922,14 +1918,6 @@
         "type": "String"
       }
     }
-  },
-  "profileLibraryHint": "All your cards, saved ones and your history",
-  "@profileLibraryHint": {
-    "description": "界面文案 profileLibraryHint"
-  },
-  "profileContentHint": "Create and edit decks",
-  "@profileContentHint": {
-    "description": "界面文案 profileContentHint"
   },
   "profileMetric": "{metric} {count}",
   "@profileMetric": {
@@ -2094,7 +2082,7 @@
   "@previewShowPrompt": {
     "description": "社区目录及卡组预览 previewShowPrompt"
   },
-  "previewViewAll": "{count, plural, =1{View 1 card} other{View all {count} cards}}",
+  "previewViewAll": "{count, plural, =1{See the card} other{All {count} cards}}",
   "@previewViewAll": {
     "description": "社区目录及卡组预览 previewViewAll",
     "placeholders": {
@@ -3073,18 +3061,9 @@
       }
     }
   },
-  "studyLeft": "{count} left",
-  "@studyLeft": {
-    "description": "Short count of cards left to study today, next to the deck name.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "studyLeftLabel": "{count, plural, =1{1 card left to study} other{{count} cards left to study}}",
   "@studyLeftLabel": {
-    "description": "Screen reader text for the short count next to the deck name.",
+    "description": "Cards left to study today, under the deck name in the Study title bar.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -3584,10 +3563,6 @@
   "@unsavedKeep": {
     "description": "返回继续编辑"
   },
-  "profileSharedHint": "Publish a deck for everyone",
-  "@profileSharedHint": {
-    "description": "我的页面：公开的卡组说明"
-  },
   "publishCredits": "People to credit (optional)",
   "@publishCredits": {
     "description": "Optional credits field when publishing a deck"
@@ -3611,6 +3586,10 @@
   "settingsMore": "More",
   "@settingsMore": {
     "description": "Last settings group: advanced and about"
+  },
+  "settingsLicences": "Open-source licenses",
+  "@settingsLicences": {
+    "description": "Opens the list of licences for the packages and the font in the app"
   },
   "settingsAdvancedHint": "AI keys, connected apps, server and troubleshooting",
   "@settingsAdvancedHint": {
@@ -3828,10 +3807,6 @@
   "logoutEverywhereTitle": "Sign out everywhere?",
   "@logoutEverywhereTitle": {
     "description": "Confirmation title"
-  },
-  "profileSettingsHint": "Reminders, sound, look and account",
-  "@profileSettingsHint": {
-    "description": "Hint under Settings in My space"
   },
   "accessDevicesTitle": "Signed-in devices",
   "@accessDevicesTitle": {

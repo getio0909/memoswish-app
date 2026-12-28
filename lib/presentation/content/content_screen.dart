@@ -708,7 +708,7 @@ class _WorkspaceState extends State<_Workspace> {
         SheetOption(_Step.paste, s.contentPaste, icon: Icons.content_paste, hint: s.contentPasteShort),
         SheetOption(_Step.import, s.contentImport, icon: Icons.upload_file, hint: s.contentImportShort),
         SheetOption(_Step.starter, s.contentStarter, icon: Icons.auto_stories_outlined, hint: s.contentStarterHint),
-        SheetOption(_Step.agent, s.contentAgent, icon: Icons.auto_awesome_outlined, hint: s.contentAgentShort),
+        SheetOption(_Step.agent, s.contentAgent, icon: Icons.smart_toy_outlined, hint: s.contentAgentShort),
       ],
     );
     if (!mounted || chosen == null) return;
@@ -866,8 +866,8 @@ class _WorkspaceState extends State<_Workspace> {
             for (final item in decks)
               SettingRow(
                 key: ValueKey(('deck', item.id)),
-                icon: Icons.style_outlined,
                 title: shortDeckTitle(context, item.title),
+                handwritten: true,
                 hint: [s.deckCardCount(item.cardCount), if (item.description.isNotEmpty) item.description].join(' · '),
                 hintLines: 2,
                 onTap: () => _openDeck(item),
@@ -955,6 +955,7 @@ class _WorkspaceState extends State<_Workspace> {
                 SettingRow(
                   key: ValueKey(('card', item.id)),
                   title: item.front.title.isEmpty ? item.front.primaryText : item.front.title,
+                  handwritten: true,
                   hint: item.back.title.isNotEmpty ? item.back.title : item.back.primaryText,
                   hintLines: 1,
                   value: item.published ? null : s.contentDraft,
@@ -1059,7 +1060,6 @@ class _WorkspaceState extends State<_Workspace> {
           ),
         for (final item in starters)
           SectionCard(
-            padding: const EdgeInsets.all(16),
             children: [
               Text(shortDeckTitle(context, item.title), style: theme.textTheme.titleMedium),
               Text(item.description),
@@ -1120,7 +1120,6 @@ class _WorkspaceState extends State<_Workspace> {
     children: [
       SettingRow(
         key: ValueKey(key),
-        icon: Icons.description_outlined,
         title: file.name,
         trailing: IconButton(
           tooltip: s.contentClearFile,
@@ -1154,9 +1153,6 @@ class _WorkspaceState extends State<_Workspace> {
               ExpansionTile(
                 key: const ValueKey('import-json'),
                 title: Text(s.contentImportJson),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                shape: const Border(),
-                collapsedShape: const Border(),
                 maintainState: true,
                 children: [
                   LabeledField(
@@ -1237,7 +1233,6 @@ class _WorkspaceState extends State<_Workspace> {
               children: [
                 SettingRow(
                   key: const ValueKey('list-choose-file'),
-                  icon: Icons.upload_file,
                   title: s.contentChooseFile,
                   hint: s.contentListFileHint,
                   onTap: busy ? null : _pickFile,
@@ -1264,7 +1259,7 @@ class _WorkspaceState extends State<_Workspace> {
             title: s.contentPastePreview,
             children: [
               for (final entry in entries.take(twoWay ? 6 : 5))
-                SettingRow(title: entry.front, hint: entry.back, hintLines: 1),
+                SettingRow(title: entry.front, hint: entry.back, hintLines: 1, handwritten: true),
             ],
           ),
         if (listTarget == null) ...[
@@ -1299,7 +1294,6 @@ class _WorkspaceState extends State<_Workspace> {
           children: [
             SettingRow(
               key: const ValueKey('content-mcp-help'),
-              icon: Icons.hub_outlined,
               title: s.mcpHelpTitle,
               hint: s.mcpHelpEntryHint,
               onTap: () => openPage(context, McpHelpScreen(session: widget.session)),
@@ -1311,9 +1305,6 @@ class _WorkspaceState extends State<_Workspace> {
           ExpansionTile(
             key: const ValueKey('agent-steps'),
             title: Text(s.contentAgentSteps),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            shape: const Border(),
-            collapsedShape: const Border(),
             maintainState: true,
             children: [SelectableText(s.contentAgentRecipe)],
           ),

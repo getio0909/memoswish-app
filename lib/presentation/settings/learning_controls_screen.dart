@@ -93,7 +93,6 @@ class _ReviewPaceCard extends ConsumerWidget {
     return SectionCard(
       title: s.dailyReviewTitle,
       footnote: s.dailyReviewHelp,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       children: [
         Wrap(
           spacing: ReadingLayout.gap,
@@ -285,7 +284,6 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
                 SectionCard(
                   title: s.dailyNewTitle,
                   footnote: s.dailyNewHelp,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   spacing: 4,
                   children: [
                     Wrap(
@@ -315,7 +313,6 @@ class _LearningControlsPanelState extends State<LearningControlsPanel> {
                 SectionCard(
                   title: s.retentionTitle,
                   footnote: s.retentionHelp,
-                  padding: EdgeInsets.zero,
                   spacing: 0,
                   children: [
                     SettingSlider(

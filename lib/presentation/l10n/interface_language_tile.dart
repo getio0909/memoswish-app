@@ -21,7 +21,6 @@ class InterfaceLanguageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stringsOf(context);
     return SettingChoice<String>(
-      icon: Icons.language_outlined,
       title: s.languageLabel,
       value: value,
       options: [

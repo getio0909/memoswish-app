@@ -10,6 +10,7 @@ import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
 import '../../layout/deck_labels.dart';
 import '../../layout/notice.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 import '../../layout/search_field.dart';
 import '../../providers.dart';
@@ -134,14 +135,7 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
     ];
     final highlighted = _highlighted != null && _highlighted! < options.length ? _highlighted : null;
 
-    Widget option(
-      _Option value, {
-      required String title,
-      required IconData icon,
-      String? fullTitle,
-      String? summary,
-      Widget? toggle,
-    }) {
+    Widget option(_Option value, {required String title, String? fullTitle, String? summary, Widget? toggle}) {
       final selected = state.selectedDeckId == value.id && state.discovering == value.discover;
       final active = highlighted != null && options[highlighted] == value;
       return Semantics(
@@ -151,7 +145,6 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
           key: ValueKey('deck-option-${value.id ?? (value.discover ? 'discover' : 'all')}'),
           minTileHeight: 56,
           contentPadding: EdgeInsetsDirectional.only(start: 12, end: toggle == null ? 12 : 4),
-          leading: Icon(icon, color: color.onSurfaceVariant),
           trailing: !selected && toggle == null
               ? null
               : Row(
@@ -169,7 +162,11 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
             borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
             side: active ? BorderSide(color: color.onSurface, width: 2) : BorderSide.none,
           ),
-          title: Text(title, semanticsLabel: fullTitle),
+          title: Text(
+            title,
+            semanticsLabel: fullTitle,
+            style: written(20, height: 1.3, color: color.onSurface),
+          ),
           subtitle: summary == null ? null : Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: () => _select(value),
         ),
@@ -181,7 +178,6 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
       return option(
         (id: deck.id, discover: false),
         title: shortDeckTitle(context, deck.title),
-        icon: Icons.style_outlined,
         fullTitle: deck.title,
         summary: entry == null
             ? deckSummary(deck.description) ?? s.deckCardCount(deck.cardCount)
@@ -233,9 +229,8 @@ class _DeckPickerState extends ConsumerState<DeckPicker> {
                 ),
               ),
             ),
-            if (_query.isEmpty) option((id: null, discover: false), title: s.allDecks, icon: Icons.all_inbox_outlined),
-            if (_query.isEmpty && canBrowse)
-              option((id: null, discover: true), title: s.communityBrowse, icon: Icons.explore_outlined),
+            if (_query.isEmpty) option((id: null, discover: false), title: s.allDecks),
+            if (_query.isEmpty && canBrowse) option((id: null, discover: true), title: s.communityBrowse),
             if (_failed)
               Semantics(
                 liveRegion: true,

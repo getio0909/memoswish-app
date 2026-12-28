@@ -292,7 +292,6 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
         SectionCard.rows(
           children: [
             SettingSwitch(
-              icon: Icons.auto_awesome_outlined,
               title: s.byoAiEnable,
               value: _enabled,
               onChanged: editable ? (value) => setState(() => _enabled = value) : null,
@@ -301,7 +300,6 @@ class _AiSettingsFormState extends ConsumerState<_AiSettingsForm>
         ),
         SectionCard(
           title: s.byoAiProvider,
-          padding: const EdgeInsets.all(16),
           spacing: 16,
           children: [
             LabeledField(

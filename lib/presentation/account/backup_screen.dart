@@ -97,7 +97,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               children: [
                 SettingRow(
                   key: const ValueKey('backup-save'),
-                  icon: Icons.save_alt,
                   title: s.backupSave,
                   hint: s.backupSaveHint,
                   enabled: !_busy,
@@ -106,7 +105,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 ),
                 SettingRow(
                   key: const ValueKey('backup-restore'),
-                  icon: Icons.settings_backup_restore,
                   title: s.backupRestore,
                   hint: s.backupRestoreHint,
                   enabled: !_busy,

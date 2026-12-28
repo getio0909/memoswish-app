@@ -33,11 +33,6 @@ class AppVersionTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
     if (version == null) return const SizedBox.shrink();
-    return SettingRow(
-      key: const ValueKey('app-version'),
-      icon: Icons.info_outline,
-      title: stringsOf(context).appVersionTitle,
-      value: version,
-    );
+    return SettingRow(key: const ValueKey('app-version'), title: stringsOf(context).appVersionTitle, value: version);
   }
 }

@@ -19,7 +19,6 @@ class DiagnosticControl extends ConsumerWidget {
       children: [
         SettingSwitch(
           key: const ValueKey('diagnostic-consent'),
-          icon: Icons.monitor_heart_outlined,
           title: strings.diagnosticTitle,
           hint: [
             strings.diagnosticDescription,

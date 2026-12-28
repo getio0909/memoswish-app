@@ -432,7 +432,7 @@ void main() {
       }),
     );
     await tester.pumpWidget(host(study(item: item)));
-    await tester.tap(find.byIcon(Icons.flip));
+    await tester.tap(find.byTooltip('Flip'));
     await tester.pumpAndSettle();
 
     final back = find.byKey(const ValueKey('command-examples'));
@@ -440,7 +440,8 @@ void main() {
     final rail = find.byType(CardActionBar);
     final s = lookupAppLocalizations(const Locale('en'));
     expect(find.text(s.cardBackContextProgress(1, 3)), findsOneWidget);
-    expect(tester.getRect(back).bottom, closeTo(tester.getRect(rail).top, 0.1));
+    // 卡片下面露出后两张的边。
+    expect(tester.getRect(rail).top - tester.getRect(back).bottom, closeTo(20, 0.1));
     for (final label in [
       'Speak: Practice commands',
       'Speak: Print a label.',

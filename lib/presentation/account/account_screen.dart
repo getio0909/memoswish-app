@@ -12,7 +12,6 @@ import '../../engine/auth/social_login.dart';
 import '../accessibility/motion.dart';
 import '../l10n/localization.dart';
 import '../layout/confirm.dart';
-import '../layout/name_avatar.dart';
 import '../layout/notice.dart';
 import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
@@ -281,7 +280,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       for (final identity in identities)
         SettingRow(
           key: ValueKey('identity-${identity.provider}-${identity.subject}'),
-          icon: Icons.link,
           title: providers.where((p) => p.id == identity.provider).firstOrNull?.name ?? identity.provider,
           hint: identity.email ?? identity.issuer,
           action: _action(
@@ -296,7 +294,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         for (final provider in providers)
           if (identities.every((identity) => identity.provider != provider.id))
             SettingRow(
-              icon: Icons.add_link,
               title: provider.name,
               hint: s.notLinked,
               action: _action(s.linkAction, key: ValueKey('link-${provider.id}'), () async {
@@ -324,7 +321,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (account != null && info.supportsPasswordLifecycle)
         SettingRow(
           key: const ValueKey('account-password'),
-          icon: Icons.password_outlined,
           title: s.passwordTitle,
           onTap: () =>
               openPage(context, PasswordScreen(baseUrl: session.baseUrl, session: session, email: account.email)),
@@ -332,14 +328,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (session.isOpaque && info.supportsAccessInventory)
         SettingRow(
           key: const ValueKey('account-devices'),
-          icon: Icons.devices_outlined,
           title: s.accessDevicesTitle,
           onTap: () => openPage(context, AccessScreen(session: session)),
         ),
       if (session.isOpaque)
         SettingRow(
           key: const ValueKey('logout-everywhere'),
-          icon: Icons.phonelink_erase_outlined,
           title: s.logoutEverywhere,
           enabled: !_busy,
           trailing: const SizedBox.shrink(),
@@ -352,21 +346,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         spacing: ReadingLayout.sectionGap,
         children: [
           if (session.user case final user?)
-            Row(
-              spacing: 12,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                NameAvatar(name: user.displayName),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user.displayName, style: ReadingLayout.sectionHeading),
-                      Text(
-                        account?.email ?? s.accountRole(user.role),
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
+                Text(user.displayName, style: ReadingLayout.sectionHeading),
+                Text(
+                  account?.email ?? s.accountRole(user.role),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -400,7 +386,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               SettingRow(
                 key: const ValueKey('export-account'),
-                icon: Icons.download_outlined,
                 title: s.exportAction,
                 hint: s.exportHint,
                 enabled: !_busy,
@@ -410,7 +395,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               if (info.supportsLifecycle)
                 SettingRow(
                   key: const ValueKey('export-workspace'),
-                  icon: Icons.folder_zip_outlined,
                   title: s.workspaceExport,
                   hint: s.workspaceExportHint,
                   enabled: !_busy,
@@ -431,7 +415,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 if (session.isOpaque)
                   SettingRow(
                     key: const ValueKey('choose-workspace'),
-                    icon: Icons.workspaces_outline,
                     title: s.workspaceSwitch,
                     enabled: !_busy,
                     onTap: () => _leave((sessions) => sessions.chooseWorkspace()),
@@ -439,7 +422,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 if (info.supportsLifecycle) ...[
                   SettingRow(
                     key: const ValueKey('leave-workspace'),
-                    icon: Icons.exit_to_app,
                     title: s.leaveWorkspace,
                     enabled: !_busy,
                     danger: true,
@@ -448,7 +430,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   if (owner)
                     SettingRow(
                       key: const ValueKey('delete-workspace'),
-                      icon: Icons.folder_delete_outlined,
                       title: s.deleteWorkspace,
                       enabled: !_busy,
                       danger: true,
@@ -462,7 +443,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               SettingRow(
                 key: ValueKey(info.supportsLifecycle ? 'close-account' : 'erase-account'),
-                icon: Icons.person_remove_outlined,
                 title: s.closeAccount,
                 enabled: !_busy,
                 danger: true,

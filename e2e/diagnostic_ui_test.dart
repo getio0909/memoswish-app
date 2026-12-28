@@ -17,6 +17,7 @@ import 'package:memoswish/domain/ports/audio_session.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/diagnostics/diagnostic_controller.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/main_navigation.dart';
 import 'package:memoswish/presentation/providers.dart';
 import 'package:memoswish/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -157,11 +158,11 @@ diagnostics = "diagnostics-v1"
     await tester.runAsync(() async {
       expect((await api.exportAccountData())['diagnostic_reports'], isEmpty);
     });
-    final profile = find.widgetWithText(NavigationDestination, testZh.navProfile);
+    final profile = find.widgetWithText(NavigationTab, testZh.navProfile);
     await until(tester, () => profile.hitTestable().evaluate().isNotEmpty);
     await tester.tap(profile);
     await tester.pumpAndSettle();
-    final settings = find.widgetWithText(ListTile, testZh.settings);
+    final settings = find.text(testZh.settings);
     await tester.ensureVisible(settings);
     await tester.tap(settings.hitTestable());
     await tester.pumpAndSettle();

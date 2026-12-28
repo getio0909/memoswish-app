@@ -9,15 +9,15 @@ import '../../domain/domain.dart';
 import '../accessibility/motion.dart';
 import '../brand_mark.dart';
 import '../connect/connect_controller.dart';
+import '../feed/widgets/card_action_bar.dart';
 import '../feed/widgets/feed_end_card.dart';
 import '../feed/widgets/study_loading_card.dart';
 import '../feed/widgets/tiktok_viewport.dart';
 import '../l10n/interface_language_tile.dart';
 import '../l10n/localization.dart';
 import '../layout/main_navigation.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
-import '../layout/section_card.dart';
 import '../layout/setting_row.dart';
 import '../providers.dart';
 import '../settings/app_version.dart';
@@ -226,142 +226,158 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     final canReportCards = ref.watch(guestCardReportsProvider).asData?.value == true;
     final s = stringsOf(context);
     final preview = Scaffold(
-      appBar: AppBar(
-        leadingWidth: 44,
-        leading: const Center(child: BrandMark(size: 28)),
-        titleSpacing: 4,
-        title: Text(s.communityTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            tooltip: s.catalogSearch,
-            style: ReadingLayout.buttonStyle,
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-              motionPageRoute<void>(
-                context,
-                builder: (_) => CommunityCatalogScreen.guest(
-                  onGuestPreview: (context, deck, search) {
-                    final snapshot = _items
-                        .map((entry) => entry.preview)
-                        .where(
-                          (preview) =>
-                              preview.publicDeckId == deck.publicDeckId && preview.publicVersion == deck.publicVersion,
-                        )
-                        .firstOrNull;
-                    void closeCatalog() {
-                      final route = ModalRoute.of(context);
-                      if (route != null && route.isActive) route.navigator!.removeRoute(route);
-                    }
+      backgroundColor: Paper.desk(context),
+      // 标题栏画在卡片下面，滑走的卡片从它上面经过。
+      body: Column(
+        children: [
+          AppBar(
+            leadingWidth: 44,
+            leading: const Center(child: BrandMark(size: 28)),
+            titleSpacing: 4,
+            title: Text(s.communityTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            actions: [
+              IconButton(
+                tooltip: s.catalogSearch,
+                style: ReadingLayout.buttonStyle,
+                icon: const Icon(Icons.search),
+                onPressed: () => Navigator.of(context).push(
+                  motionPageRoute<void>(
+                    context,
+                    builder: (_) => CommunityCatalogScreen.guest(
+                      onGuestPreview: (context, deck, search) {
+                        final snapshot = _items
+                            .map((entry) => entry.preview)
+                            .where(
+                              (preview) =>
+                                  preview.publicDeckId == deck.publicDeckId &&
+                                  preview.publicVersion == deck.publicVersion,
+                            )
+                            .firstOrNull;
+                        void closeCatalog() {
+                          final route = ModalRoute.of(context);
+                          if (route != null && route.isActive) route.navigator!.removeRoute(route);
+                        }
 
-                    return openCommunityDetail(
-                      context,
-                      deck.publicDeckId,
-                      preview: snapshot,
-                      search: search,
-                      guestSummary: deck,
-                      onGuestAction: (action) {
-                        closeCatalog();
-                        _connectFor(action, deckId: deck.publicDeckId, version: deck.publicVersion);
+                        return openCommunityDetail(
+                          context,
+                          deck.publicDeckId,
+                          preview: snapshot,
+                          search: search,
+                          guestSummary: deck,
+                          onGuestAction: (action) {
+                            closeCatalog();
+                            _connectFor(action, deckId: deck.publicDeckId, version: deck.publicVersion);
+                          },
+                          onGuestReport: (target) {
+                            closeCatalog();
+                            _connectCardReport(target);
+                          },
+                        );
                       },
-                      onGuestReport: (target) {
-                        closeCatalog();
-                        _connectCardReport(target);
-                      },
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: ReadingLayout.gap),
+              IconButton(
+                tooltip: s.selectDemo,
+                style: ReadingLayout.buttonStyle,
+                onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
+                icon: const Icon(Icons.play_circle_outline),
+              ),
+            ],
           ),
-          const SizedBox(width: ReadingLayout.gap),
-          IconButton(
-            tooltip: s.selectDemo,
-            style: ReadingLayout.buttonStyle,
-            onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
-            icon: const Icon(Icons.play_circle_outline),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: _items.isEmpty
+                  ? _busy
+                        ? const StudyLoadingCard()
+                        : DeskCard(
+                            title: _error == null ? s.communityEmpty : communityError(context, _error!),
+                            children: [
+                              FilledButton(
+                                onPressed: () => _load(_next),
+                                child: Text(
+                                  _error != null ? s.retry : (_next == null ? s.controlsReload : s.communityMore),
+                                ),
+                              ),
+                            ],
+                          )
+                  : TikTokViewport(
+                      controller: _pages,
+                      itemCount: _items.length + 1,
+                      contextGeneration: _generation,
+                      pile: !reduceMotionOf(context),
+                      cardInset: CardActionBar.dockHeight(context) + DeskCard.margin.bottom,
+                      baseOffset: _base,
+                      currentIndex: _current,
+                      onSwipeStarted: () {},
+                      onSettled: _settle,
+                      // 与学习页一致：长卡在卡内滚到底后，继续上滑进入下一张。
+                      chainInnerScrolls: _destination == MainDestination.community,
+                      findChildIndexCallback: (key) {
+                        if (key == const ValueKey('guest-end')) return _items.length;
+                        if (key case ValueKey<(int, int)>(value: (final generation, final logical))) {
+                          if (generation == _generation && logical >= _base && logical < _end) return logical - _base;
+                        }
+                        return null;
+                      },
+                      itemBuilder: (ctx, i) {
+                        final logical = _base + i;
+                        final active = _destination == MainDestination.community && _current == logical;
+                        final previous = active && i > 0 ? () => _pages.jumpToPage(logical - 1 - _base) : null;
+                        if (logical == _end) {
+                          return FeedEndCard(
+                            key: const ValueKey('guest-end'),
+                            loading: _busy,
+                            hasMore: _next != null,
+                            error: _error == null ? null : communityError(context, _error!),
+                            onRefresh: active && !_busy ? () => _load(_next, refresh: _next == null) : null,
+                            onPrevious: previous,
+                          );
+                        }
+                        final p = _items[i].preview;
+                        final next = active ? () => _pages.jumpToPage(logical + 1 - _base) : null;
+                        return LayoutBuilder(
+                          key: ValueKey((_generation, logical)),
+                          builder: (_, bounds) => CommunityPreviewCard(
+                            compact: bounds.maxHeight <= 300,
+                            active: _current == logical,
+                            tabSelected: _destination == MainDestination.community,
+                            preview: p,
+                            onPrevious: previous,
+                            onNext: next,
+                            canInteract: () =>
+                                mounted && _destination == MainDestination.community && _current == logical,
+                            onReportCard: canReportCards
+                                ? (target) async {
+                                    if (await confirmGuestCardReport(ctx) && mounted) {
+                                      _connectCardReport(target);
+                                    }
+                                  }
+                                : null,
+                            onAction: (action) {
+                              if (action == CommunityAction.detail) {
+                                return openGuestCommunityDetail(
+                                  ctx,
+                                  p,
+                                  (action) => _connect(action, p),
+                                  onReport: _connectCardReport,
+                                );
+                              }
+                              _connect(action, p);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),
-      body: _items.isEmpty
-          ? Center(
-              child: _busy
-                  ? const StudyLoadingCard()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_error == null ? s.communityEmpty : communityError(context, _error!)),
-                        TextButton(
-                          onPressed: () => _load(_next),
-                          child: Text(_error != null ? s.retry : (_next == null ? s.controlsReload : s.communityMore)),
-                        ),
-                      ],
-                    ),
-            )
-          : TikTokViewport(
-              controller: _pages,
-              itemCount: _items.length + 1,
-              contextGeneration: _generation,
-              baseOffset: _base,
-              currentIndex: _current,
-              onSwipeStarted: () {},
-              onSettled: _settle,
-              // 与学习页一致：长卡在卡内滚到底后，继续上滑进入下一张。
-              chainInnerScrolls: _destination == MainDestination.community,
-              findChildIndexCallback: (key) {
-                if (key == const ValueKey('guest-end')) return _items.length;
-                if (key case ValueKey<(int, int)>(value: (final generation, final logical))) {
-                  if (generation == _generation && logical >= _base && logical < _end) return logical - _base;
-                }
-                return null;
-              },
-              itemBuilder: (ctx, i) {
-                final logical = _base + i;
-                final active = _destination == MainDestination.community && _current == logical;
-                final previous = active && i > 0 ? () => _pages.jumpToPage(logical - 1 - _base) : null;
-                if (logical == _end) {
-                  return FeedEndCard(
-                    key: const ValueKey('guest-end'),
-                    loading: _busy,
-                    hasMore: _next != null,
-                    error: _error == null ? null : communityError(context, _error!),
-                    onRefresh: active && !_busy ? () => _load(_next, refresh: _next == null) : null,
-                    onPrevious: previous,
-                  );
-                }
-                final p = _items[i].preview;
-                final next = active ? () => _pages.jumpToPage(logical + 1 - _base) : null;
-                return LayoutBuilder(
-                  key: ValueKey((_generation, logical)),
-                  builder: (_, bounds) => CommunityPreviewCard(
-                    compact: bounds.maxHeight <= 300,
-                    active: _current == logical,
-                    tabSelected: _destination == MainDestination.community,
-                    preview: p,
-                    onPrevious: previous,
-                    onNext: next,
-                    canInteract: () => mounted && _destination == MainDestination.community && _current == logical,
-                    onReportCard: canReportCards
-                        ? (target) async {
-                            if (await confirmGuestCardReport(ctx) && mounted) {
-                              _connectCardReport(target);
-                            }
-                          }
-                        : null,
-                    onAction: (action) {
-                      if (action == CommunityAction.detail) {
-                        return openGuestCommunityDetail(
-                          ctx,
-                          p,
-                          (action) => _connect(action, p),
-                          onReport: _connectCardReport,
-                        );
-                      }
-                      _connect(action, p);
-                    },
-                  ),
-                );
-              },
-            ),
     );
     return PopScope<void>(
       canPop: _destination == MainDestination.community,
@@ -375,18 +391,25 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
           index: _destination.index,
           children: [
             Scaffold(
+              backgroundColor: Paper.desk(context),
               appBar: AppBar(title: Text(s.navStudy)),
-              body: _GuestEmptyState(
-                icon: Icons.style_outlined,
+              body: DeskCard(
                 title: s.guestStudyTitle,
-                body: s.guestStudyBody,
-                actions: [
-                  FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
-                  OutlinedButton(
-                    onPressed: () => setState(() => _destination = MainDestination.community),
-                    child: Text(s.guestBrowseCommunity),
+                children: [
+                  Text(s.guestStudyBody),
+                  Wrap(
+                    spacing: ReadingLayout.gap,
+                    runSpacing: ReadingLayout.gap,
+                    children: [
+                      FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
+                      OutlinedButton(
+                        onPressed: () => setState(() => _destination = MainDestination.community),
+                        child: Text(s.guestBrowseCommunity),
+                      ),
+                    ],
                   ),
                   TextButton(
+                    style: ReadingLayout.inlineButtonStyle,
                     onPressed: () => ref.read(connectControllerProvider.notifier).selectDemo(),
                     child: Text(s.selectDemo),
                   ),
@@ -395,50 +418,32 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
             ),
             preview,
             Scaffold(
+              backgroundColor: Paper.desk(context),
               appBar: AppBar(title: Text(s.navProfile)),
-              body: ScreenList(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              // 顶部说明未登录能做什么，并给出唯一主要操作。
+              body: DeskCard(
+                title: s.guestProfileTitle,
+                rows: [
+                  SettingRow(
+                    title: s.communityPublish,
+                    hint: s.guestAfterSignIn,
+                    onTap: () => _connect(CommunityAction.publish),
+                  ),
+                  SettingRow(
+                    title: s.communityAgent,
+                    hint: s.guestAfterSignIn,
+                    onTap: () => _connect(CommunityAction.agent),
+                  ),
+                  InterfaceLanguageTile(
+                    key: const ValueKey('guest-interface-language'),
+                    value: ref.watch(settingsProvider).locale,
+                    onChanged: ref.read(settingsProvider.notifier).setLocale,
+                  ),
+                  const AppVersionTile(),
+                ],
                 children: [
-                  // 顶部说明未登录能做什么，并给出唯一主要操作。
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(s.guestProfileTitle, style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 4),
-                          Text(s.guestProfileBody),
-                          const SizedBox(height: 12),
-                          FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SectionCard.rows(
-                    children: [
-                      SettingRow(
-                        icon: Icons.public,
-                        title: s.communityPublish,
-                        hint: s.guestAfterSignIn,
-                        onTap: () => _connect(CommunityAction.publish),
-                      ),
-                      SettingRow(
-                        icon: Icons.hub_outlined,
-                        title: s.communityAgent,
-                        hint: s.guestAfterSignIn,
-                        onTap: () => _connect(CommunityAction.agent),
-                      ),
-                      InterfaceLanguageTile(
-                        key: const ValueKey('guest-interface-language'),
-                        value: ref.watch(settingsProvider).locale,
-                        onChanged: ref.read(settingsProvider.notifier).setLocale,
-                      ),
-                      const AppVersionTile(),
-                    ],
-                  ),
+                  Text(s.guestProfileBody),
+                  FilledButton(onPressed: _connect, child: Text(s.communitySignIn)),
                 ],
               ),
             ),
@@ -447,61 +452,6 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         bottomNavigationBar: MainNavigation(
           selected: _destination,
           onSelected: (value) => setState(() => _destination = value),
-        ),
-      ),
-    );
-  }
-}
-
-/// 未登录页面的空状态：图标、标题、说明和一组纵向按钮，垂直居中且大字号时可滚动。
-class _GuestEmptyState extends StatelessWidget {
-  const _GuestEmptyState({required this.icon, required this.title, required this.body, required this.actions});
-  final IconData icon;
-  final String title;
-  final String body;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: (constraints.maxHeight - 32).clamp(0, double.infinity)),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: colors.primaryContainer, shape: BoxShape.circle),
-                        child: Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Icon(icon, size: 36, color: colors.onPrimaryContainer),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 8),
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 28),
-                    for (final (i, action) in actions.indexed) ...[if (i > 0) const SizedBox(height: 12), action],
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

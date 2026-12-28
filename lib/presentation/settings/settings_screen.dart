@@ -59,14 +59,12 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               if (supportsPronunciation) ...[
                 SettingSwitch(
-                  icon: Icons.record_voice_over_outlined,
                   title: s.listenMode,
                   hint: s.listenModeDescription,
                   value: settings.listenMode,
                   onChanged: controller.setListenMode,
                 ),
                 SettingSlider(
-                  icon: Icons.speed_outlined,
                   title: s.pronunciationRate,
                   value: settings.speechRate,
                   min: 0.5,
@@ -77,14 +75,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
               SettingSlider(
-                icon: Icons.music_note_outlined,
                 title: s.bgmVolume,
                 value: settings.bgmVolume,
                 format: s.hitRate,
                 onChanged: controller.setBgmVolume,
               ),
               SettingSwitch(
-                icon: Icons.volume_off_outlined,
                 title: s.muteAll,
                 hint: s.muteAllHint,
                 value: settings.muted,
@@ -112,7 +108,6 @@ class SettingsScreen extends ConsumerWidget {
                 const CommunityPreferenceTile(),
                 SettingRow(
                   key: const ValueKey('community-controls'),
-                  icon: Icons.visibility_off_outlined,
                   title: s.communityHiddenBlocked,
                   onTap: () => openPage(context, const CommunityControlsScreen()),
                 ),
@@ -124,14 +119,12 @@ class SettingsScreen extends ConsumerWidget {
               if (!demo) ...[
                 SettingRow(
                   key: const ValueKey('manage-account'),
-                  icon: Icons.person_outline,
                   title: s.accountTitle,
                   hint: session.serverInfo.requiresLogin ? s.accountHint : null,
                   onTap: () => openPage(context, const AccountScreen()),
                 ),
                 SettingRow(
                   key: const ValueKey('backup-entry'),
-                  icon: Icons.drive_file_move_outlined,
                   title: s.backupTitle,
                   hint: s.backupHint,
                   onTap: () => openPage(context, const BackupScreen()),
@@ -139,7 +132,6 @@ class SettingsScreen extends ConsumerWidget {
               ],
               SettingRow(
                 key: const ValueKey('privacy-settings'),
-                icon: Icons.shield_outlined,
                 title: s.privacyTitle,
                 hint: s.privacyHint,
                 onTap: () => openPage(context, const PrivacyScreen()),
@@ -151,7 +143,6 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               SettingRow(
                 key: const ValueKey('advanced-settings'),
-                icon: Icons.tune,
                 title: s.settingsAdvanced,
                 hint: s.settingsAdvancedHint,
                 onTap: () => openPage(context, const AdvancedScreen()),
@@ -162,13 +153,17 @@ class SettingsScreen extends ConsumerWidget {
                 hint: s.slogan,
                 value: ref.watch(appVersionProvider).value,
               ),
+              SettingRow(
+                key: const ValueKey('open-source-licences'),
+                title: s.settingsLicences,
+                onTap: () => openPage(context, LicensePage(applicationName: s.appName)),
+              ),
             ],
           ),
           SectionCard.rows(
             children: [
               SettingRow(
                 key: const ValueKey('sign-out'),
-                icon: Icons.logout,
                 title: signOutLabel(s, session),
                 trailing: const SizedBox.shrink(),
                 onTap: () => confirmSignOut(context, ref),
@@ -190,7 +185,6 @@ class _StudyPlanRow extends ConsumerWidget {
     final plan = ref.watch(learnerPreferencesProvider).value;
     return SettingRow(
       key: const ValueKey('study-plan'),
-      icon: Icons.event_note_outlined,
       title: s.learningControls,
       hint: s.learningControlsHint,
       // 旧服务端不返回今日新卡数，也就没有每日上限可显示。

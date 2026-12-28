@@ -94,19 +94,11 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
       darkTheme: buildMemoswishTheme(),
       themeMode: ref.watch(appearanceProvider).mode,
       builder: (context, child) {
-        final scheme = Theme.of(context).colorScheme;
-        final icons = scheme.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
         return MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(disableAnimations: _nativeReduceMotion || MediaQuery.disableAnimationsOf(context)),
           child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarBrightness: scheme.brightness,
-              statusBarIconBrightness: icons,
-              systemNavigationBarColor: scheme.surface,
-              systemNavigationBarIconBrightness: icons,
-            ),
+            value: systemBars(Theme.of(context).brightness),
             child: AppearanceBackground(child: child!),
           ),
         );

@@ -13,7 +13,9 @@ import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
 import '../../layout/metric_tile.dart';
 import '../../layout/notice.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
+import '../../layout/setting_row.dart';
 import '../../providers.dart';
 import '../feed_controller.dart';
 import '../reader_screen.dart';
@@ -157,7 +159,7 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                 )
               else if (stats != null) ...[
                 if (_statsDemo) Text(stringsOf(context).demoModeBadge),
-                _StatsGrid(stats: stats),
+                _StatsLedger(stats: stats),
               ],
               if (_starredDemo) Text(stringsOf(context).demoModeBadge),
               if (_pendingIds.isNotEmpty)
@@ -172,9 +174,11 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                     _starredLoading || _starredError != null
                         ? s.starredLibraryTitle
                         : '${s.starredLibraryTitle} (${localizedNumber(context, _starred.length)})',
-                    style: ReadingLayout.groupHeading(context),
+                    style: ReadingLayout.sectionTitle(context),
                   ),
                 ),
+                const SizedBox(height: 2),
+                const HeadLine(),
                 const SizedBox(height: ReadingLayout.gap),
               ],
               if (_starredError case final error? when !offline) ...[
@@ -189,31 +193,17 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                 const SizedBox(height: ReadingLayout.gap),
               ],
               if (!_starredLoading && _starredError == null && _starred.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
-                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-                  ),
-                  child: Text(
-                    stringsOf(context).emptyStarredCards,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
+                Text(
+                  stringsOf(context).emptyStarredCards,
+                  style: ReadingLayout.description.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 )
               else
                 for (final card in _starred)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                  RowLine(
                     child: ListTile(
                       key: ValueKey('starred-card-${card.id}'),
-                      tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(ReadingLayout.groupRadius),
-                        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-                      ),
-                      title: Text(card.front.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(card.front.title, style: Theme.of(context).textTheme.titleMedium),
                       subtitle: Text(
                         card.back.title.isNotEmpty ? card.back.title : card.front.primaryText,
                         maxLines: 1,
@@ -221,8 +211,7 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
                       ),
                       trailing: IconButton(
                         tooltip: stringsOf(context).explainCard,
-                        color: Theme.of(context).colorScheme.secondary,
-                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        icon: const Icon(Icons.subject, size: 20),
                         onPressed: () => showDeepExplainDrawer(
                           context,
                           card,
@@ -249,50 +238,27 @@ class _StatsAndStarredSheetState extends ConsumerState<StatsAndStarredSheet> {
   }
 }
 
-/// 汇总数字按可用宽度排成两列或三列，大字号时单列显示。
-class _StatsGrid extends StatelessWidget {
-  const _StatsGrid({required this.stats});
+/// 汇总数字像账本一样逐行写。
+class _StatsLedger extends StatelessWidget {
+  const _StatsLedger({required this.stats});
 
   final LearningStats stats;
 
   @override
   Widget build(BuildContext context) {
     final s = stringsOf(context);
-    final tiles = [
-      MetricTile(
-        outlined: true,
-        label: s.statsDueCards,
-        value: localizedNumber(context, stats.dueCards),
-        highlighted: stats.dueCards > 0,
-      ),
-      MetricTile(outlined: true, label: s.statsRetrievability, value: s.hitRate(stats.averageRetrievability)),
-      MetricTile(outlined: true, label: s.statsSeenCards, value: localizedNumber(context, stats.seenCards)),
-      MetricTile(outlined: true, label: s.statsTotalCards, value: localizedNumber(context, stats.totalCards)),
-      MetricTile(outlined: true, label: s.statsStarredCards, value: localizedNumber(context, stats.starredCards)),
-      MetricTile(outlined: true, label: s.statsExposures, value: localizedNumber(context, stats.totalExposures)),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 每格至少容纳约九个汉字或一个较长的英文标签。
-        final minimum = MediaQuery.textScalerOf(context).scale(12) * 11;
-        final columns = (constraints.maxWidth / minimum).floor().clamp(1, 3);
-        return Column(
-          spacing: ReadingLayout.gap,
-          children: [
-            for (var start = 0; start < tiles.length; start += columns)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: ReadingLayout.gap,
-                  children: [
-                    for (var i = start; i < start + columns; i++)
-                      Expanded(child: i < tiles.length ? tiles[i] : const SizedBox.shrink()),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
+    return Column(
+      children: [
+        for (final (label, value, highlighted) in [
+          (s.statsDueCards, localizedNumber(context, stats.dueCards), stats.dueCards > 0),
+          (s.statsRetrievability, s.hitRate(stats.averageRetrievability), false),
+          (s.statsSeenCards, localizedNumber(context, stats.seenCards), false),
+          (s.statsTotalCards, localizedNumber(context, stats.totalCards), false),
+          (s.statsStarredCards, localizedNumber(context, stats.starredCards), false),
+          (s.statsExposures, localizedNumber(context, stats.totalExposures), false),
+        ])
+          MetricRow(label: label, value: value, highlighted: highlighted),
+      ],
     );
   }
 }

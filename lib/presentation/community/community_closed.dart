@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../l10n/localization.dart';
-import '../layout/empty_state.dart';
+import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
-import '../layout/screen_list.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 import '../settings/sign_out.dart';
@@ -26,43 +25,34 @@ class CommunityClosed extends ConsumerWidget {
       ref.invalidate(communityPreferenceProvider);
     }
 
+    DeskCard page(String title, {String? action, VoidCallback? onAction}) => DeskCard(
+      title: title,
+      children: [if (action != null) FilledButton(onPressed: onAction, child: Text(action))],
+    );
     final Widget content;
     if (session?.mode == ConnectionMode.demo) {
-      content = EmptyState(
-        icon: Icons.groups_outlined,
-        message: s.communityNeedsServer,
-        action: s.leaveDemo,
-        onAction: () => confirmSignOut(context, ref),
-      );
+      content = page(s.communityNeedsServer, action: s.leaveDemo, onAction: () => confirmSignOut(context, ref));
     } else if (!ref.watch(communityAccountProvider)) {
-      content = EmptyState(icon: Icons.groups_outlined, message: s.navUnavailable);
+      content = page(s.navUnavailable);
     } else if (access == StudyAccess.checking || preference.isLoading) {
-      content = const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      content = page(s.loading);
     } else if (access == StudyAccess.offline) {
-      content = EmptyState(icon: Icons.cloud_off_outlined, message: s.networkError, action: s.retry, onAction: retry);
+      content = page(s.networkError, action: s.retry, onAction: retry);
     } else if (preference.error case final error?) {
-      content = EmptyState(
-        icon: Icons.cloud_off_outlined,
-        message: localizedError(s, error),
-        action: s.retry,
-        onAction: retry,
-      );
+      content = page(localizedError(s, error), action: s.retry, onAction: retry);
     } else if (access == StudyAccess.confirmed && preference.value == true) {
-      content = EmptyState(
-        icon: Icons.groups_outlined,
-        message: s.communityTurnedOff,
+      content = page(
+        s.communityTurnedOff,
         action: s.communityShow,
         onAction: () => ref.read(communityPreferenceProvider.notifier).save(false),
       );
     } else {
-      content = EmptyState(icon: Icons.groups_outlined, message: s.communityUnavailable);
+      content = page(s.communityUnavailable);
     }
     return Scaffold(
+      backgroundColor: Paper.desk(context),
       appBar: ReadingLayout.appBar(context, title: s.communityTitle),
-      body: ScreenList(children: [content]),
+      body: content,
     );
   }
 }

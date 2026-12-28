@@ -39,10 +39,10 @@ import 'package:memoswish/presentation/feed/widgets/card_metadata.dart';
 import 'package:memoswish/presentation/feed/widgets/code_block.dart';
 import 'package:memoswish/presentation/feed/widgets/deep_explain_drawer.dart';
 import 'package:memoswish/presentation/feed/widgets/feed_end_card.dart';
-import 'package:memoswish/presentation/feed/widgets/feed_header.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/layout/app_sheet.dart';
 import 'package:memoswish/presentation/layout/main_navigation.dart';
+import 'package:memoswish/presentation/layout/paper.dart';
 import 'package:memoswish/presentation/library/library_screen.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
@@ -468,6 +468,9 @@ class _Feed extends FakeFeedRepository {
     );
   }
 }
+
+/// 目录里的操作写成文字按钮，详情页和对话框里是实心按钮；这里只关心名称。
+Finder _button(String label) => find.ancestor(of: find.text(label), matching: find.bySubtype<ButtonStyleButton>());
 
 void main() {
   setUpAll(() async {
@@ -987,7 +990,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await show(tester, const FeedScreen());
-    await tester.tap(find.widgetWithText(NavigationDestination, 'My space'));
+    await tester.tap(find.widgetWithText(NavigationTab, 'My space'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings').hitTestable());
     await tester.pumpAndSettle();
@@ -1005,10 +1008,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 568));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await show(tester, const FeedScreen(), textScale: 2);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Community'));
+    await tester.tap(find.widgetWithText(NavigationTab, 'Community'));
     await tester.pumpAndSettle();
     expect(find.byType(CommunityCatalogScreen), findsOneWidget);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'My space'));
+    await tester.tap(find.widgetWithText(NavigationTab, 'My space'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Shared decks'));
     await tester.tap(find.text('Shared decks').hitTestable());
@@ -1041,7 +1044,7 @@ void main() {
       );
       final preview = find.byType(CommunityPreviewCard).hitTestable();
       expect(preview, findsNothing);
-      expect(find.widgetWithText(NavigationDestination, label).hitTestable(), findsOneWidget);
+      expect(find.widgetWithText(NavigationTab, label).hitTestable(), findsOneWidget);
       await tester.fling(find.byType(PageView), const Offset(0, -550), 1800);
       await tester.pumpAndSettle();
       expect(preview, findsOneWidget);
@@ -1053,11 +1056,6 @@ void main() {
         expect(find.descendant(of: preview, matching: find.text(text)).hitTestable(), findsOneWidget);
       }
       if (locale == 'en') {
-        final brand = find.descendant(of: find.byType(FeedHeader), matching: find.byType(Image));
-        await tester.runAsync(() async {
-          await precacheImage(tester.widget<Image>(brand).image, tester.element(brand));
-        });
-        await tester.pumpAndSettle();
         await expectLater(
           find.byKey(const ValueKey('mixed-feed-golden')),
           matchesGoldenFile('goldens/community_preview.png'),
@@ -1143,7 +1141,7 @@ void main() {
         final wording = tester.widget<Text>(visibleLabel).data!;
         expect(wording, label);
         expect(tester.getSemantics(button).label, contains(wording));
-        expect(find.widgetWithText(NavigationDestination, studyTab).hitTestable(), findsOneWidget);
+        expect(find.widgetWithText(NavigationTab, studyTab).hitTestable(), findsOneWidget);
         expect(wording, isNot(studyTab));
         final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(of: visibleLabel, matching: find.byType(RichText)),
@@ -1218,7 +1216,7 @@ void main() {
     expect(shared.single.$2, repo.shareLink('public-deck-7'));
   });
 
-  Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
+  Finder tab(String label) => find.widgetWithText(NavigationTab, label);
   MainDestination destination(WidgetTester tester) =>
       tester.widget<MainNavigation>(find.byType(MainNavigation)).selected;
 
@@ -1386,7 +1384,9 @@ void main() {
       final widths = [
         for (final f in [join, flip, more]) tester.getSize(f.hitTestable()).width,
       ];
-      expect(widths.toSet(), hasLength(1), reason: '$widths');
+      // 红色的「加入」宽一些，其余两个等宽。
+      expect(widths[1], closeTo(widths[2], .01), reason: '$widths');
+      expect(widths[0], greaterThanOrEqualTo(widths[1]), reason: '$widths');
       final tops = [
         for (final f in [join, flip, more]) tester.getTopLeft(f).dy,
       ];
@@ -1442,7 +1442,7 @@ void main() {
         final target = finder.hitTestable();
         expect(target, findsOneWidget, reason: finder.toString());
         expect(tester.getSize(target).shortestSide, greaterThanOrEqualTo(48), reason: finder.toString());
-        expect(tester.getRect(target).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(NavigationBar)).dy));
+        expect(tester.getRect(target).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(MainNavigation)).dy));
       }
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -1506,7 +1506,7 @@ void main() {
 
     await tester.tap(tab('Community'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'New version · Update'), findsOneWidget);
+    expect(_button('New version · Update'), findsOneWidget);
     await tester.tap(tab('Study'));
     await tester.pumpAndSettle();
     container.invalidate(communityVersionNoticesProvider);
@@ -1556,7 +1556,7 @@ void main() {
     expect(repo.calls, contains('detail:public-deck-7'));
     await tester.tap(tab('Community'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'New version · Update'));
+    await tester.tap(_button('New version · Update'));
     await tester.pumpAndSettle();
     expect(find.textContaining('keeps its review history'), findsOneWidget);
     expect(find.textContaining('removed by the author leave your study feed'), findsOneWidget);
@@ -1600,7 +1600,7 @@ void main() {
     c.invalidate(currentCommunityForkProvider((publicDeckId: older.publicDeckId, deckId: null)));
     await tester.tap(tab('Community'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Joined · Keep studying'));
+    await tester.tap(_button('Joined · Keep studying'));
     await tester.pumpAndSettle();
     expect(destination(tester), MainDestination.study);
     expect(c.read(feedControllerProvider).selectedDeckId, privateDeck);
@@ -1656,7 +1656,7 @@ void main() {
         false,
       );
       await show(tester, const CommunityCatalogScreen(), content: content, textScale: 2);
-      final join = find.widgetWithText(FilledButton, 'Add to study').first;
+      final join = _button('Add to study').first;
       await tester.ensureVisible(join);
       await tester.tap(join.hitTestable());
       await tester.pumpAndSettle();
@@ -1684,7 +1684,7 @@ void main() {
     final c = await show(tester, const FeedScreen(), content: _ExistingContent());
     await tester.tap(tab('Community'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Add to study').hitTestable());
+    await tester.tap(_button('Add to study').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open Existing shell deck').hitTestable());
     await tester.pumpAndSettle();
@@ -1714,7 +1714,7 @@ void main() {
       ),
       workspaceGate: workspaceGate,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Add to study').hitTestable());
+    await tester.tap(_button('Add to study').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Other workspace'));
     await tester.pumpAndSettle();
@@ -1786,7 +1786,7 @@ void main() {
               await tester.pumpAndSettle();
               action = find.widgetWithText(FilledButton, 'Update');
             } else {
-              action = find.widgetWithText(FilledButton, 'New version · Update');
+              action = _button('New version · Update');
             }
           }
           expect(action.hitTestable(), findsOneWidget);
@@ -1828,11 +1828,12 @@ void main() {
     expect(find.text(session.baseUrl), findsNothing);
     expect(find.bySemanticsLabel(RegExp(r'^Due [0-9]+$')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Studied [0-9]+$')), findsOneWidget);
-    expect(find.text('All your cards, saved ones and your history'), findsOneWidget);
-    expect(find.text('Create and edit decks'), findsOneWidget);
+    for (final entry in ['My content', 'Library', 'Settings']) {
+      expect(find.text(entry), findsOneWidget);
+    }
     // 技术性的入口不在“我的”和设置首页，都在“高级”里。
     expect(find.textContaining('MCP'), findsNothing);
-    final settings = find.widgetWithText(ListTile, 'Settings');
+    final settings = find.text('Settings');
     await tester.ensureVisible(settings);
     await tester.tap(settings);
     await tester.pumpAndSettle();
@@ -1872,7 +1873,7 @@ void main() {
 
   testWidgets('first run restores guest position locally and gates a fork at public sign-in', (tester) async {
     final c = await show(tester, const RootGate(), guest: true);
-    expect(find.widgetWithText(NavigationDestination, 'Community'), findsOneWidget);
+    expect(find.widgetWithText(NavigationTab, 'Community'), findsOneWidget);
     expect(find.byType(PageView), findsOneWidget);
     expect(find.byType(ConnectScreen), findsNothing);
     await tester.fling(find.byType(PageView), const Offset(0, -550), 1400);
@@ -2184,7 +2185,7 @@ void main() {
       clock.advance(const Duration(seconds: 3));
 
       if (scenario == 'Profile to Content') {
-        final content = find.widgetWithText(ListTile, 'My content');
+        final content = find.text('My content');
         await tester.ensureVisible(content);
         await tester.tap(content);
         await tester.pumpAndSettle();
@@ -2374,7 +2375,7 @@ void main() {
   testWidgets('the community tab opens card browsing', (tester) async {
     feed.discoverPages = [previewPage()];
     final c = await show(tester, const FeedScreen());
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Community'));
+    await tester.tap(find.widgetWithText(NavigationTab, 'Community'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('community-menu')).hitTestable());
     await tester.pumpAndSettle();
@@ -2467,7 +2468,7 @@ void main() {
 
     Finder button(int i, String label) => find.descendant(
       of: find.byKey(ValueKey('catalog-deck-deck-$i')),
-      matching: find.widgetWithText(FilledButton, label),
+      matching: find.widgetWithText(TextButton, label),
     );
 
     /// 读完两页共 60 个卡组，停在接近末尾的位置。
@@ -2511,8 +2512,8 @@ void main() {
       await tester.pump();
       // 保存还没完成，按钮已经显示结果，其他卡组仍可加入。
       expect(button(55, 'Added'), findsOneWidget);
-      expect(tester.widget<FilledButton>(button(55, 'Added')).onPressed, isNull);
-      expect(tester.widget<FilledButton>(button(56, 'Add to study')).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(button(55, 'Added')).onPressed, isNull);
+      expect(tester.widget<TextButton>(button(56, 'Add to study')).onPressed, isNotNull);
       await tester.tap(button(56, 'Add to study'));
       await tester.pump();
       expect(button(56, 'Added'), findsOneWidget);
@@ -2540,7 +2541,7 @@ void main() {
       await tester.tap(button(55, 'Add to study'));
       await tester.pumpAndSettle();
       expect(button(55, 'Add to study'), findsOneWidget);
-      expect(tester.widget<FilledButton>(button(55, 'Add to study')).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(button(55, 'Add to study')).onPressed, isNotNull);
       expect(find.byType(SnackBar), findsOneWidget);
       expect(offset(tester), before);
       expect(repo.catalogCursors, isEmpty);
@@ -2869,7 +2870,7 @@ void main() {
     await tester.tap(geometry);
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'catalog:null:null');
-    expect(find.widgetWithText(FilledButton, 'Add to study'), findsOneWidget);
+    expect(_button('Add to study'), findsOneWidget);
     await tester.tap(find.text('Squares').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More'));
@@ -3116,7 +3117,7 @@ void main() {
     expect(contentLinks, isEmpty);
   });
 
-  testWidgets('catalog preview announces the summary and learner count while tags stay visible', (tester) async {
+  testWidgets('catalog preview announces the summary and learner count without its tags', (tester) async {
     final semantics = tester.ensureSemantics();
     await show(tester, const CommunityCatalogScreen());
     final preview = find.bySemanticsLabel(RegExp(r'^Preview deck.*Squares$'));
@@ -3127,8 +3128,8 @@ void main() {
       expect(data.hint, contains(field));
     }
     expect(data.hint, isNot(contains('#geometry')));
-    final card = find.ancestor(of: preview, matching: find.byType(Card));
-    expect(find.descendant(of: card, matching: find.text('#geometry')), findsOneWidget);
+    final card = find.ancestor(of: preview, matching: find.byType(BoxCard));
+    expect(find.descendant(of: card, matching: find.textContaining('3 learners')), findsOneWidget);
     semantics.dispose();
   });
 
@@ -3186,9 +3187,9 @@ void main() {
       await tester.tap(find.text(action).hitTestable());
       await tester.pumpAndSettle();
 
-      final all = find.widgetWithText(OutlinedButton, 'View all 84 cards');
+      final all = find.widgetWithText(OutlinedButton, 'All 84 cards');
       expect(tester.widget<OutlinedButton>(all).onPressed, isNull);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add to study')).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(_button('Add to study')).onPressed, isNull);
       final deckMore = find.descendant(
         of: find.byType(AppBar),
         matching: find.widgetWithIcon(IconButton, Icons.more_horiz),
@@ -3226,7 +3227,7 @@ void main() {
     repo.deck = linuxDeck(description: '');
     await show(tester, const CommunityDeckScreen(id: 'public-deck-7'));
     expect(find.text('Try a card to see what you’ll learn.'), findsOneWidget);
-    await tester.tap(find.text('View all 84 cards').hitTestable());
+    await tester.tap(find.text('All 84 cards').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('如何查找文件？ 1').hitTestable(), findsOneWidget);
     final list = find.byKey(const ValueKey('all-deck-cards'));
@@ -3291,7 +3292,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(licence.hitTestable());
     expect(contentLinks, [licenceUri]);
-    final start = find.widgetWithText(FilledButton, 'Add to study');
+    final start = _button('Add to study');
     await tester.tap(start.hitTestable());
     await tester.pumpAndSettle();
     expect(find.byType(ConnectScreen), findsOneWidget);
@@ -3634,7 +3635,7 @@ void main() {
       expect(repo.searches, hasLength(2));
       expect(repo.catalogCursors, [null]);
     }
-    final join = find.widgetWithText(FilledButton, 'Add to study');
+    final join = _button('Add to study');
     await tester.ensureVisible(join);
     await tester.tap(join);
     await tester.pumpAndSettle();

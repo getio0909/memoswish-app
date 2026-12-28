@@ -2648,12 +2648,6 @@ abstract class AppLocalizations {
   /// **'{count} 人在学'**
   String catalogLearners(int count);
 
-  /// 无命令示例的学习卡片背面标题栏副标题
-  ///
-  /// In zh, this message translates to:
-  /// **'卡片背面'**
-  String get cardBackContext;
-
   /// 学习卡片背面标题栏中的当前命令示例和总数
   ///
   /// In zh, this message translates to:
@@ -2677,18 +2671,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'复制：{command}'**
   String cardCopyExact(String command);
-
-  /// 界面文案 profileLibraryHint
-  ///
-  /// In zh, this message translates to:
-  /// **'全部卡片、收藏和复习历史'**
-  String get profileLibraryHint;
-
-  /// 界面文案 profileContentHint
-  ///
-  /// In zh, this message translates to:
-  /// **'创建和编辑卡组'**
-  String get profileContentHint;
 
   /// 界面文案 profileMetric
   ///
@@ -4058,13 +4040,7 @@ abstract class AppLocalizations {
   /// **'今天复习了 {count} 次'**
   String studyTodayReviews(int count);
 
-  /// Short count of cards left to study today, next to the deck name.
-  ///
-  /// In zh, this message translates to:
-  /// **'剩 {count} 张'**
-  String studyLeft(int count);
-
-  /// Screen reader text for the short count next to the deck name.
+  /// Cards left to study today, under the deck name in the Study title bar.
   ///
   /// In zh, this message translates to:
   /// **'还有 {count} 张要学'**
@@ -4628,12 +4604,6 @@ abstract class AppLocalizations {
   /// **'继续编辑'**
   String get unsavedKeep;
 
-  /// 我的页面：公开的卡组说明
-  ///
-  /// In zh, this message translates to:
-  /// **'公开卡组给大家一起学'**
-  String get profileSharedHint;
-
   /// Optional credits field when publishing a deck
   ///
   /// In zh, this message translates to:
@@ -4669,6 +4639,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'其他'**
   String get settingsMore;
+
+  /// Opens the list of licences for the packages and the font in the app
+  ///
+  /// In zh, this message translates to:
+  /// **'开放源代码许可'**
+  String get settingsLicences;
 
   /// Hint under Advanced in settings
   ///
@@ -4957,12 +4933,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'退出所有设备？'**
   String get logoutEverywhereTitle;
-
-  /// Hint under Settings in My space
-  ///
-  /// In zh, this message translates to:
-  /// **'提醒、声音、外观和账号'**
-  String get profileSettingsHint;
 
   /// Page listing devices that are signed in
   ///

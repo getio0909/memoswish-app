@@ -10,9 +10,13 @@ import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
 import 'package:memoswish/presentation/feed/widgets/card_view.dart';
 import 'package:memoswish/presentation/feed/widgets/feed_end_card.dart';
+import 'package:memoswish/presentation/feed/widgets/feed_header.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
+import 'package:memoswish/presentation/layout/paper.dart';
+import 'package:memoswish/presentation/layout/reading_layout.dart';
 import 'package:memoswish/presentation/privacy/privacy_controller.dart';
 import 'package:memoswish/presentation/providers.dart';
+import 'package:memoswish/presentation/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/appearance.dart';
@@ -97,6 +101,10 @@ Future<void> _swipeBack(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Widget _card(StudyFinished finished) => Builder(
+  builder: (context) => DeskCard(title: finished.title(context), children: finished.rows(context)),
+);
+
 void main() {
   testWidgets('a session asks once more after the last answers, then says it is done', (tester) async {
     final due = _clock.nowUtc().add(const Duration(days: 2));
@@ -144,13 +152,51 @@ void main() {
     expect(find.textContaining('No cards to study yet'), findsNothing);
   });
 
-  testWidgets('the deck button counts what is left today', (tester) async {
+  testWidgets('the title names the deck, counts what is left today and opens the picker', (tester) async {
     final feed = FakeFeedRepository([_page(2, due: 5, fresh: 3), _page(0, due: 5, fresh: 3)]);
     await _open(tester, feed);
-    expect(find.text('10 left').hitTestable(), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('10 cards left to study')), findsOneWidget);
+    final title = find.byKey(const ValueKey('deck-filter-button'));
+    expect(find.text('10 cards left to study').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('All decks\n10 cards left to study')), findsOneWidget);
     await _swipe(tester);
-    expect(find.text('9 left').hitTestable(), findsOneWidget);
+    expect(find.text('9 cards left to study').hitTestable(), findsOneWidget);
+
+    // 名称右边的空白也能点。
+    await tester.tapAt(tester.getRect(title).centerRight - const Offset(12, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('deck-picker')), findsOneWidget);
+  });
+
+  testWidgets('the deck name stays put while the count comes and goes', (tester) async {
+    Future<Rect> name({int? left, double scale = 1}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildMemoswishTheme(brightness: Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: MediaQuery(
+            data: MediaQueryData(size: const Size(360, 800), textScaler: TextScaler.linear(scale)),
+            child: Builder(
+              builder: (context) => Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 360,
+                  height: FeedHeader.heightOf(context),
+                  child: FeedHeader(deck: 'Spanish', left: left, selectDeck: () {}, stats: () {}, menu: const []),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getRect(find.text('Spanish'));
+    }
+
+    for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+      expect(await name(scale: scale), await name(left: 12, scale: scale));
+    }
+    // 与其他标签页的标题同一条左边线。
+    expect((await name()).left, ReadingLayout.faceInset);
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
@@ -166,8 +212,8 @@ void main() {
             child: child!,
           ),
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: StudyFinished(
+            body: _card(
+              StudyFinished(
                 progress: const StudyProgress(due: 0, fresh: 0, practice: 4),
                 practised: false,
                 now: _clock.nowUtc(),
@@ -253,10 +299,12 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: StudyFinished(
-            progress: StudyProgress(due: 0, fresh: 0, practice: 0, nextDueAt: due.toUtc()),
-            practised: false,
-            now: now.toUtc(),
+          body: _card(
+            StudyFinished(
+              progress: StudyProgress(due: 0, fresh: 0, practice: 0, nextDueAt: due.toUtc()),
+              practised: false,
+              now: now.toUtc(),
+            ),
           ),
         ),
       ),

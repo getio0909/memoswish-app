@@ -377,7 +377,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             children: [
               SettingRow(
                 key: const ValueKey('publish-deck'),
-                icon: Icons.style_outlined,
                 title: deck == null ? s.selectDeck : shortDeckTitle(context, deck.title),
                 hint: deck == null
                     ? null
@@ -510,15 +509,11 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             ),
       children: [
         if (preview.clientLabel case final client?) Notice(message: s.publishPreparedBy(client)),
-        SectionCard(
-          padding: const EdgeInsets.all(16),
-          children: [PublicDeckSummaryView(snapshot: snapshot)],
-        ),
+        SectionCard(children: [PublicDeckSummaryView(snapshot: snapshot)]),
         if (preview.omittedItems.isNotEmpty) Notice(message: s.communityOmitted),
         SectionCard(
           title: s.deckCardCount(snapshot.cards.length),
           spacing: 0,
-          padding: EdgeInsets.zero,
           children: [
             for (final (index, card) in cards.indexed) ...[
               if (index > 0) const Divider(height: 1),
@@ -592,7 +587,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           children: [
             SettingRow(
               key: const ValueKey('publish-copy'),
-              icon: Icons.link,
               title: s.communityCopy,
               trailing: const SizedBox.shrink(),
               onTap: () => copyCommunityLink(context, link),
@@ -600,7 +594,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             if (ref.watch(communityVisibleProvider))
               SettingRow(
                 key: const ValueKey('publish-open'),
-                icon: Icons.groups_outlined,
                 title: s.publishOpen,
                 onTap: () => openCommunityDetail(context, deck.publicDeckId),
               ),
