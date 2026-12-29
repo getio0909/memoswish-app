@@ -6,84 +6,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'appearance_controller.dart';
 import 'card_content_scale.dart';
 
-/// 最小主题遮罩覆盖任意图片与预设，图片调暗位于遮罩下方。
-const backgroundScrimLight = 0.94;
-const backgroundScrimDark = 0.90;
+/// 自选图片上盖的桌面颜色的浓度：再深或再浅的图片，桌面上的字也看得清。
+const imageDeskLight = 0.75;
+const imageDeskDark = 0.80;
 
-class BackgroundSelection extends InheritedWidget {
-  const BackgroundSelection({super.key, required this.custom, required super.child});
-  final bool custom;
-  static bool customOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<BackgroundSelection>()?.custom ?? false;
-  @override
-  bool updateShouldNotify(BackgroundSelection oldWidget) => custom != oldWidget.custom;
-}
-
-/// 内置背景的颜色；设置页的色样用同一份。
-const backgroundColors = {
-  'rose': [Color(0xFFC44A71), Color(0xFF35234D)],
-  'ocean': [Color(0xFF007D92), Color(0xFF183563)],
-  'forest': [Color(0xFF237C60), Color(0xFF237C60)],
-};
-
-class AppearanceBackground extends ConsumerWidget {
-  const AppearanceBackground({super.key, required this.child});
-  final Widget child;
+/// 卡片下面的桌面：默认的蓝色、内置颜色，或用户自己的图片。
+class AppearanceDesk extends ConsumerWidget {
+  const AppearanceDesk({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
     final scheme = Theme.of(context).colorScheme;
-    final colors = backgroundColors[appearance.background] ?? [scheme.surface, scheme.surface];
-    Widget background = DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(colors: colors)),
+    if (appearance.background != 'image') return ColoredBox(color: scheme.surfaceDim);
+    Widget image = FutureBuilder(
+      future: ref.read(appearanceStoreProvider).file(appearance.image),
+      builder: (context, snapshot) => snapshot.data == null
+          ? const SizedBox.expand()
+          : Image.file(
+              snapshot.data!,
+              fit: BoxFit.cover,
+              gaplessPlayback: false,
+              cacheWidth: 2048,
+              errorBuilder: (_, _, _) => const SizedBox.expand(),
+            ),
     );
-    if (appearance.background == 'image') {
-      background = FutureBuilder(
-        future: ref.read(appearanceStoreProvider).file(appearance.image),
-        builder: (context, snapshot) => snapshot.data == null
-            ? const SizedBox.expand()
-            : Image.file(
-                snapshot.data!,
-                fit: BoxFit.cover,
-                gaplessPlayback: false,
-                cacheWidth: 2048,
-                errorBuilder: (_, _, _) => const SizedBox.expand(),
-              ),
+    if (appearance.blur > 0) {
+      image = ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: appearance.blur, sigmaY: appearance.blur),
+        child: image,
       );
-      if (appearance.blur > 0) {
-        background = ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: appearance.blur, sigmaY: appearance.blur),
-          child: background,
-        );
-      }
     }
-    final minimum = scheme.brightness == Brightness.light ? backgroundScrimLight : backgroundScrimDark;
-    return BackgroundSelection(
-      custom: appearance.background != 'default',
+    return ExcludeSemantics(
       child: ColoredBox(
-        color: scheme.surface,
+        color: scheme.surfaceDim,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(child: ExcludeSemantics(child: background)),
-            if (appearance.background == 'image')
-              Positioned.fill(
-                child: ColoredBox(
-                  key: const ValueKey('background-dimming'),
-                  color: Colors.black.withValues(alpha: appearance.dim),
-                ),
-              ),
-            Positioned.fill(
-              child: ColoredBox(
-                key: const ValueKey('background-readability-scrim'),
-                color: scheme.surface.withValues(alpha: minimum),
+            image,
+            ColoredBox(
+              key: const ValueKey('background-dimming'),
+              color: Colors.black.withValues(alpha: appearance.dim),
+            ),
+            ColoredBox(
+              key: const ValueKey('background-readability-scrim'),
+              color: scheme.surfaceDim.withValues(
+                alpha: scheme.brightness == Brightness.light ? imageDeskLight : imageDeskDark,
               ),
             ),
-            CardTextSizeScope(size: appearance.cardTextSize, child: child),
           ],
         ),
       ),
     );
   }
+}
+
+/// 桌面铺在整个 App 后面。三个首页透出桌面，其他页面是盖在上面的一张纸。
+class AppearanceBackground extends ConsumerWidget {
+  const AppearanceBackground({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const Positioned.fill(child: AppearanceDesk()),
+      CardTextSizeScope(size: ref.watch(appearanceProvider.select((state) => state.cardTextSize)), child: child),
+    ],
+  );
 }

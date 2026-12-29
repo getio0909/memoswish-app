@@ -50,7 +50,7 @@ class CommunityClosed extends ConsumerWidget {
       content = page(s.communityUnavailable);
     }
     return Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       appBar: ReadingLayout.appBar(context, title: s.communityTitle),
       body: content,
     );

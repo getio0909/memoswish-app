@@ -622,7 +622,8 @@ void main() {
               disableAnimations: reduceMotion,
               padding: withPhoneInsets ? const EdgeInsets.symmetric(vertical: 24) : null,
             ),
-            child: child!,
+            // App 把桌面铺在所有页面后面。
+            child: ColoredBox(color: Theme.of(context).colorScheme.surfaceDim, child: child),
           ),
           home: home,
         ),

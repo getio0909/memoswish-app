@@ -985,7 +985,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customBackground => '背景';
 
   @override
-  String get backgroundDefault => '纯色';
+  String get backgroundDefault => '天空';
 
   @override
   String get backgroundRose => '玫瑰';

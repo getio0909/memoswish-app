@@ -72,12 +72,12 @@ class ProfileTab extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: width < 600 ? 18 : 28, vertical: 16),
+            padding: EdgeInsets.symmetric(horizontal: width < 600 ? Paper.deskMargin : 28, vertical: 16),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: ReadingLayout.maxWidth),

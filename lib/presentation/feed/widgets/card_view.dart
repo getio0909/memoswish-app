@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../domain/domain.dart';
 import '../../accessibility/motion.dart';
 import '../../accessibility/study_actions.dart';
-import '../../appearance/appearance_background.dart';
 import '../../appearance/card_content_scale.dart';
 import '../../audio/pronunciation.dart';
 import '../../l10n/localization.dart';
@@ -310,7 +309,6 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final card = widget.item.card;
     final s = stringsOf(context);
     final scheme = Theme.of(context).colorScheme;
-    final custom = BackgroundSelection.customOf(context);
     final cardColor = Paper.card(context);
     final accent = readableAccent(parseHexColor(card.visual.accent, scheme.primary), scheme.surface);
     String? path;
@@ -345,12 +343,13 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
     final docked = !guestPreview && !widget.compact;
     final canAdvance = widget.hasNextPage ?? (widget.onNext != null);
     final buffering = widget.buffering && widget.isActive;
-    final credit = CardCommunityCredit(
+    CardCommunityCredit creditOf(VerticalDirection rule) => CardCommunityCredit(
       card: card,
       onOpened: widget.onReaderOpened,
       compact: widget.compact && !studyPreview,
-      alignBottom: docked,
+      rule: docked ? rule : null,
     );
+    final credit = creditOf(VerticalDirection.up);
     Widget actions() => CardActionBar(
       scrollController: docked ? null : _scrollController(_CardScroll.actions),
       compact: widget.compact,
@@ -386,7 +385,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
           widget.item.card.id == card.id &&
           (capturedGuard?.call() ?? true),
     );
-    final cardImage = image == null || (guestPreview && custom)
+    final cardImage = image == null
         ? null
         : Positioned.fill(
             child: ExcludeSemantics(
@@ -413,7 +412,7 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
             child: Container(
               key: guestPreview ? null : const ValueKey('study-card-surface'),
               // 学习时卡片放在桌面上，底色由整个页面画；其他布局整页就是卡片。
-              decoration: BoxDecoration(color: guestPreview && !custom ? cardColor : null),
+              decoration: BoxDecoration(color: guestPreview ? cardColor : null),
               child: Stack(
                 children: [
                   if (guestPreview) ?cardImage,
@@ -496,16 +495,19 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                 headerHeight: headerHeight,
                                 floatingHeader: largeHeader,
                                 titleLines: titleLines,
+                                saved: widget.isFavorite,
                                 repeatFullTitle: repeatFullTitle,
-                                credit: docked || studyPreview ? credit : null,
+                                credit: docked || studyPreview ? creditOf(VerticalDirection.down) : null,
                                 lapses: widget.item.lapses,
                                 onEdit: widget.onEdit == null ? null : () => _invoke(widget.onEdit),
                                 scrollController: _scrollController(_CardScroll.back),
                               );
-                        final frontCredit = Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: Align(alignment: AlignmentDirectional.centerStart, child: credit),
-                        );
+                        final frontCredit = docked
+                            ? credit
+                            : Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                child: Align(alignment: AlignmentDirectional.centerStart, child: credit),
+                              );
                         final undo = widget.isActive ? widget.onUndoAnswer : null;
                         Widget withUndo(Widget child) => undo == null
                             ? child
@@ -545,7 +547,11 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
                                           Column(
                                             crossAxisAlignment: CrossAxisAlignment.stretch,
                                             children: [
-                                              _CardHead(item: widget.item, header: widget.previewHeader),
+                                              _CardHead(
+                                                item: widget.item,
+                                                header: widget.previewHeader,
+                                                saved: widget.isFavorite,
+                                              ),
                                               const HeadLine(),
                                               Expanded(child: front(footer: short ? credit : null)),
                                             ],
@@ -750,12 +756,13 @@ class _FaceView extends StatelessWidget {
     final face = back ? card.back : card.front;
     final scheme = Theme.of(context).colorScheme;
     final large = MediaQuery.textScalerOf(context).scale(12) > 12;
+    // 喇叭的按钮伸进右边的留白，图标才和文字、标签右边对齐；其余内容补回这段留白。
+    final bleed = onPaper ? PronunciationRow.iconBleed : 0.0;
     final content = Focus(
       canRequestFocus: large,
       includeSemantics: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+      child: _InsetColumn(
+        inset: bleed,
         children: [
           if (onPaper)
             ...const []
@@ -768,6 +775,7 @@ class _FaceView extends StatelessWidget {
           ],
           if (face.title.isNotEmpty)
             PronunciationRow(
+              textInset: bleed,
               value: PronunciationText.of(face.title, face.titleLang, audio: face.titlePronunciationAudio),
               child: CardContentScale(
                 child: CardFaceTitle(
@@ -800,6 +808,7 @@ class _FaceView extends StatelessWidget {
           for (final block in face.blocks) ...[
             const SizedBox(height: ReadingLayout.sectionGap),
             PronunciationRow(
+              textInset: bleed,
               value: PronunciationText.block(block),
               child: CardContentScale(
                 child: ContentBlockView(block: block, accent: accent, textAlign: TextAlign.start),
@@ -825,7 +834,7 @@ class _FaceView extends StatelessWidget {
           child: RuledRest(
             minHeight: area.maxHeight,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16 - PronunciationRow.iconBleed, 20),
               decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
               child: content,
             ),
@@ -849,21 +858,67 @@ class _FaceView extends StatelessWidget {
   }
 }
 
-/// 卡片顶部留给收藏丝带的位置。
+/// 竖排内容；除了自己处理右边留白的 [PronunciationRow]，其余都补上 [inset]。
+class _InsetColumn extends StatelessWidget {
+  const _InsetColumn({required this.inset, required this.children});
+
+  final double inset;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final child in children)
+        if (inset == 0 || child is PronunciationRow)
+          child
+        else
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: inset),
+            child: child,
+          ),
+    ],
+  );
+}
+
+/// 卡片顶部夹着收藏丝带时的留白。
 const _headPadding = EdgeInsetsDirectional.only(start: 16, end: 44);
+
+/// 右边对齐到同一条线；收藏时跟着丝带一起让开。
+class _HeadInset extends StatelessWidget {
+  const _HeadInset({required this.saved, this.bleed = 0, required this.child});
+
+  final bool saved;
+
+  /// 右边是喇叭时，按钮多占的宽度。
+  final double bleed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedPadding(
+    duration: reduceMotionOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+    curve: Curves.easeOutCubic,
+    padding: saved ? _headPadding : EdgeInsetsDirectional.only(start: 16, end: 16 - bleed),
+    child: child,
+  );
+}
 
 /// 红线以上：左边是为什么出现这张卡片，右边是标签。
 class _CardHead extends StatelessWidget {
-  const _CardHead({required this.item, this.header});
+  const _CardHead({required this.item, required this.saved, this.header});
 
   final FeedItem item;
+  final bool saved;
   final Widget? header;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
+  Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minHeight: Paper.headHeight),
-    child: Padding(
-      padding: _headPadding.add(const EdgeInsets.symmetric(vertical: 8)),
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    alignment: AlignmentDirectional.centerStart,
+    child: _HeadInset(
+      saved: saved,
       child: header == null
           ? LayoutBuilder(
               builder: (context, constraints) => Row(
@@ -877,7 +932,10 @@ class _CardHead extends StatelessWidget {
                   Expanded(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: item.card.tags.isEmpty ? null : _TagRow(tags: item.card.tags),
+                      child: item.card.tags.isEmpty
+                          ? null
+                          // 按有丝带时的宽度决定放几个，收藏时标签只移动，不增减。
+                          : _TagRow(tags: item.card.tags, reserve: saved ? 0 : _headPadding.end - 16),
                     ),
                   ),
                 ],
@@ -924,24 +982,40 @@ class _CardLabels extends StatelessWidget {
 }
 
 class _TagRow extends StatelessWidget {
-  const _TagRow({required this.tags});
+  const _TagRow({required this.tags, this.reserve = 0});
   final List<String> tags;
+
+  /// 不占用、但要为丝带留着的宽度。
+  final double reserve;
+
+  static final _cjk = RegExp(r'[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]', unicode: true);
+
+  /// 不少卡片把同一个标签用两种语言各写一遍，先放界面语言的那些。
+  static List<String> _ownLanguageFirst(BuildContext context, List<String> tags) {
+    final cjk = const {'zh', 'ja', 'ko'}.contains(Localizations.localeOf(context).languageCode);
+    return [...tags.where((tag) => _cjk.hasMatch(tag) == cjk), ...tags.where((tag) => _cjk.hasMatch(tag) != cjk)];
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final style = ReadingLayout.metadata.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+      final ordered = _ownLanguageFirst(context, tags);
       for (var n = tags.length.clamp(0, 2); n > 0; n--) {
         final labels = [
-          for (final tag in tags.take(n)) '#$tag',
+          for (final tag in ordered.take(n)) '#$tag',
           if (n < tags.length) stringsOf(context).cardMoreTags(tags.length - n),
         ];
         final width =
             labels.fold<double>(0, (sum, label) => sum + ReadingLayout.textWidth(context, label, style)) +
             ReadingLayout.gap * (labels.length - 1);
-        if (width <= constraints.maxWidth) {
-          return Wrap(
+        if (width <= constraints.maxWidth - reserve) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
             spacing: ReadingLayout.gap,
+            // 汉字和字母的行高不同，按基线对齐。
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [for (final label in labels) Text(label, style: style)],
           );
         }
@@ -964,6 +1038,7 @@ class _StudyBack extends StatefulWidget {
     required this.progress,
     required this.docked,
     required this.headerHeight,
+    required this.saved,
     required this.floatingHeader,
     required this.titleLines,
     required this.repeatFullTitle,
@@ -983,6 +1058,7 @@ class _StudyBack extends StatefulWidget {
   final ValueNotifier<_BackProgress> progress;
   final bool docked;
   final double headerHeight;
+  final bool saved;
   final bool floatingHeader;
   final int titleLines;
   final bool repeatFullTitle;
@@ -1101,11 +1177,13 @@ class _StudyBackState extends State<_StudyBack> {
     final colors = Theme.of(context).colorScheme;
     final hasExamples = shellExamples(back).isNotEmpty;
     final floatingHeader = widget.floatingHeader;
+    final bleed = widget.docked ? PronunciationRow.iconBleed : 0.0;
     final rows = hasExamples
         ? commandBackContent(back, widget.accent, pronunciation: true, study: widget.docked).toList()
         : <Widget>[
             if (back.title.isNotEmpty)
               PronunciationRow(
+                textInset: bleed,
                 value: PronunciationText.of(back.title, back.titleLang, audio: back.titlePronunciationAudio),
                 child: CardFaceTitle(title: back.title),
               ),
@@ -1113,6 +1191,7 @@ class _StudyBackState extends State<_StudyBack> {
               Text(back.subtitle!, style: ReadingLayout.description.copyWith(color: colors.onSurfaceVariant)),
             for (final block in back.blocks)
               PronunciationRow(
+                textInset: bleed,
                 value: PronunciationText.block(block),
                 child: ContentBlockView(block: block, accent: widget.accent, textAlign: TextAlign.start),
               ),
@@ -1162,11 +1241,12 @@ class _StudyBackState extends State<_StudyBack> {
       progress: widget.progress,
       height: widget.headerHeight,
       titleLines: widget.titleLines,
+      saved: widget.saved,
     );
     // 每块内容占满整行，下面画一条线。
-    Widget onRule(Widget child, {Key? key}) => Container(
+    Widget onRule(Widget child, {Key? key, double bleed = 0}) => Container(
       key: key,
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
+      padding: EdgeInsetsDirectional.fromSTEB(16, 12, 16 - bleed, 12),
       decoration: BoxDecoration(border: Border(bottom: Paper.rule(context))),
       child: child,
     );
@@ -1230,42 +1310,60 @@ class _StudyBackState extends State<_StudyBack> {
                       final cue = _StudyBackEnd(progress: widget.progress, hint: hint);
                       final forgotten = widget.lapses >= _oftenForgotten;
                       if (!widget.docked && widget.credit == null && !forgotten) return cue;
-                      return Container(
+                      final reminder = [
+                        if (forgotten) ...[
+                          Text(
+                            s.cardOftenForgotten(widget.lapses),
+                            key: const ValueKey('often-forgotten'),
+                            style: ReadingLayout.metadata.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                          if (widget.onEdit != null)
+                            TextButton(
+                              style: ReadingLayout.inlineButtonStyle,
+                              onPressed: widget.onEdit,
+                              child: Text(s.contentEditCard),
+                            ),
+                          const SizedBox(height: 8),
+                        ],
+                      ];
+                      if (widget.docked) {
+                        // 署名和到底提示各占一行，和上面的内容一样写在蓝线上。
+                        return Column(
+                          key: const ValueKey('study-back-colophon'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ?widget.credit,
+                            onRule(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...reminder, cue])),
+                          ],
+                        );
+                      }
+                      return KeyedSubtree(
                         key: const ValueKey('study-back-colophon'),
-                        padding: widget.docked ? const EdgeInsetsDirectional.fromSTEB(16, 0, 12, 8) : EdgeInsets.zero,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (!widget.docked) Divider(height: 1, thickness: 1, color: colors.outlineVariant),
+                            Divider(height: 1, thickness: 1, color: colors.outlineVariant),
                             if (widget.credit case final credit?) ...[
                               const SizedBox(height: 12),
                               credit,
                               const SizedBox(height: 8),
                             ],
                             if (widget.credit == null) const SizedBox(height: 12),
-                            if (forgotten) ...[
-                              Text(
-                                s.cardOftenForgotten(widget.lapses),
-                                key: const ValueKey('often-forgotten'),
-                                style: ReadingLayout.metadata.copyWith(color: colors.onSurfaceVariant),
-                              ),
-                              if (widget.onEdit != null)
-                                TextButton(
-                                  style: ReadingLayout.inlineButtonStyle,
-                                  onPressed: widget.onEdit,
-                                  child: Text(s.contentEditCard),
-                                ),
-                              const SizedBox(height: 8),
-                            ],
+                            ...reminder,
                             cue,
                           ],
                         ),
                       );
                     }
-                    final row = heading != null && index == 0
-                        ? heading
-                        : CardContentScale(child: rows[index - (heading == null ? 0 : 1)]);
-                    if (widget.docked) return onRule(row, key: _markdownRows[index]);
+                    final content = heading != null && index == 0 ? heading : rows[index - (heading == null ? 0 : 1)];
+                    final row = content == heading ? content : CardContentScale(child: content);
+                    if (widget.docked) {
+                      return onRule(
+                        row,
+                        key: _markdownRows[index],
+                        bleed: content is PronunciationRow ? PronunciationRow.iconBleed : 0,
+                      );
+                    }
                     return Padding(
                       key: _markdownRows[index],
                       padding: EdgeInsets.only(bottom: gap),
@@ -1342,8 +1440,10 @@ class _StudyBackHeader extends StatelessWidget {
     required this.progress,
     required this.height,
     required this.titleLines,
+    required this.saved,
   });
 
+  final bool saved;
   final String title;
   final bool command;
   final PronunciationText? speech;
@@ -1362,9 +1462,11 @@ class _StudyBackHeader extends StatelessWidget {
         key: const ValueKey('study-back-header'),
         width: double.infinity,
         height: height,
-        child: Padding(
-          padding: _headPadding,
+        child: _HeadInset(
+          saved: saved,
+          bleed: PronunciationRow.iconBleed,
           child: PronunciationRow(
+            textInset: PronunciationRow.iconBleed,
             value: speech,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

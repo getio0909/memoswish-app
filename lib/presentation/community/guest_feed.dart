@@ -226,7 +226,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
     final canReportCards = ref.watch(guestCardReportsProvider).asData?.value == true;
     final s = stringsOf(context);
     final preview = Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       // 标题栏画在卡片下面，滑走的卡片从它上面经过。
       body: Column(
         children: [
@@ -387,11 +387,12 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
         }
       },
       child: Scaffold(
+        backgroundColor: Paper.desk,
         body: IndexedStack(
           index: _destination.index,
           children: [
             Scaffold(
-              backgroundColor: Paper.desk(context),
+              backgroundColor: Paper.desk,
               appBar: AppBar(title: Text(s.navStudy)),
               body: DeskCard(
                 title: s.guestStudyTitle,
@@ -418,7 +419,7 @@ class _GuestFeedState extends ConsumerState<GuestFeed> {
             ),
             preview,
             Scaffold(
-              backgroundColor: Paper.desk(context),
+              backgroundColor: Paper.desk,
               appBar: AppBar(title: Text(s.navProfile)),
               // 顶部说明未登录能做什么，并给出唯一主要操作。
               body: DeskCard(

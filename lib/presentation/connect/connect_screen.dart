@@ -220,7 +220,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         : _displayHost(state.pendingBaseUrl!);
 
     return Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       appBar: widget.onBack == null ? null : AppBar(leading: BackButton(onPressed: widget.onBack)),
       body: SafeArea(
         child: Center(

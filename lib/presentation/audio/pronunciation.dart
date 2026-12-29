@@ -338,16 +338,29 @@ class _PronunciationAction extends InheritedWidget {
 
 /// 朗读按钮与所属文字同排，单独占用 48 dp 的点击区。
 class PronunciationRow extends StatelessWidget {
-  const PronunciationRow({super.key, required this.value, required this.child});
+  const PronunciationRow({super.key, required this.value, this.textInset = 0, required this.child});
+
+  /// 喇叭图标在按钮里四周留白；按钮往右多占这么多，图标才和文字右边对齐。
+  static const iconBleed = 15.0;
+
   final PronunciationText? value;
+
+  /// 没有喇叭时文字右边补上的留白；外层留白已减去 [iconBleed] 时使用。
+  final double textInset;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final speech = value;
-    if (speech == null) return child;
-    final action = context.dependOnInheritedWidgetOfExactType<_PronunciationAction>();
-    if (action == null) return child;
+    final action = speech == null ? null : context.dependOnInheritedWidgetOfExactType<_PronunciationAction>();
+    if (speech == null || action == null) {
+      return textInset == 0
+          ? child
+          : Padding(
+              padding: EdgeInsetsDirectional.only(end: textInset),
+              child: child,
+            );
+    }
     final speak = action.onSpeak;
     final label = speech.text.characters.take(80).join();
     return Row(

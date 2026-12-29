@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../accessibility/motion.dart';
-import '../appearance/appearance_background.dart';
 
 /// 写在卡片和标签上的字：标题、卡组名、题面、分组名和主要按钮。
 /// 其他说明文字用系统字体。
@@ -31,11 +30,16 @@ abstract final class Paper {
   static const lineGap = 36.0;
   static const headHeight = 48.0;
 
-  /// 三个首页和学习页的底色。用户选了背景图时让它露出来。
-  static Color desk(BuildContext context) =>
-      BackgroundSelection.customOf(context) ? Colors.transparent : Theme.of(context).colorScheme.surfaceDim;
+  /// 三个首页的底色：透明，露出整个 App 后面的桌面。
+  static const desk = Colors.transparent;
+
+  /// 桌面上的内容到屏幕两边的距离，标题、卡片、按钮和标签都在这两条线上。
+  static const deskMargin = 16.0;
 
   static Color card(BuildContext context) => Theme.of(context).colorScheme.surfaceContainerLowest;
+
+  /// 没有翻到的标签：介于桌面和卡片之间，深色里也比翻到的一张暗。
+  static Color behind(BuildContext context) => Color.lerp(Theme.of(context).colorScheme.surfaceDim, card(context), .5)!;
 
   /// 卡片和标签的描边。
   static Color edge(BuildContext context) => _edge(Theme.of(context).colorScheme);
@@ -89,7 +93,7 @@ class DeskCard extends StatelessWidget {
   });
 
   /// 学习卡片四周露出桌面的宽度；下面留出压着的卡片。
-  static const margin = EdgeInsets.fromLTRB(20, 8, 20, 20);
+  static const margin = EdgeInsets.fromLTRB(Paper.deskMargin, 8, Paper.deskMargin, 20);
   static const maxWidth = 760.0;
 
   final String title;
@@ -285,12 +289,15 @@ class RenderRuledRest extends RenderProxyBox {
   }
 }
 
-/// 从 [from] 往下每隔一行画一条线，最后一条离底边至少半行。
+/// 从 [from] 到底边均分成行，行距接近 [Paper.lineGap]，最后一行正好到底，不剩半截空白。
 void paintRules(Canvas canvas, Rect area, Color color, {double from = 0}) {
   final paint = Paint()
     ..color = color
     ..strokeWidth = 1;
-  for (var y = area.top + from + Paper.lineGap; y < area.bottom - Paper.lineGap / 2; y += Paper.lineGap) {
+  final rest = area.height - from;
+  final rows = (rest / Paper.lineGap).round();
+  for (var row = 1; row < rows; row++) {
+    final y = area.top + from + rest * row / rows;
     canvas.drawLine(Offset(area.left, y), Offset(area.right, y), paint);
   }
 }
@@ -330,11 +337,11 @@ class DividerTabBorder extends OutlinedBorder {
   /// 最后一张画出下缘；其余的下缘被后面一张挡住。
   final bool closed;
 
-  Path _path(Rect rect, {required bool close}) {
+  Path _path(Rect rect, {required bool close, double inset = 0}) {
     const h = tabHeight;
     const r = Paper.radius;
     final left = rect.left + tabStart;
-    final right = left + tabWidth;
+    final right = left + tabWidth - inset * 2;
     final top = rect.top;
     final body = top + h;
     final path = Path()
@@ -363,7 +370,8 @@ class DividerTabBorder extends OutlinedBorder {
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
-      canvas.drawPath(_path(rect.deflate(side.width / 2), close: closed), side.toPaint());
+      // 描边整条画在卡片里面；标签右边也往里收，否则会被裁掉一半。
+      canvas.drawPath(_path(rect.deflate(side.width / 2), close: closed, inset: side.width / 2), side.toPaint());
 
   @override
   DividerTabBorder copyWith({BorderSide? side}) =>

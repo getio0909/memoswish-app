@@ -22,8 +22,6 @@ class CardActionBar extends StatelessWidget {
     return (labelHeight + 40).clamp(64.0, double.infinity);
   }
 
-  static const _dockInset = 20.0;
-
   const CardActionBar({
     super.key,
     required this.callbacks,
@@ -210,7 +208,7 @@ class CardActionBar extends StatelessWidget {
         height: dockHeight(context),
         child: Padding(
           // 与下面的标签隔开 8，两边都不会误触。
-          padding: const EdgeInsets.fromLTRB(_dockInset, 0, _dockInset, 8),
+          padding: const EdgeInsets.fromLTRB(Paper.deskMargin, 0, Paper.deskMargin, 8),
           child: Row(
             spacing: ReadingLayout.gap,
             children: [
