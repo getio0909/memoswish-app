@@ -803,7 +803,7 @@ class _CommunityCatalogState extends ConsumerState<CommunityCatalogScreen> {
 
     final selection = ref.read(catalogSelectionProvider.notifier);
     final scaffold = Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       appBar: ReadingLayout.appBar(
         context,
         title: picked == null ? s.communityTitle : s.catalogSelected(picked.length),

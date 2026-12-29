@@ -153,13 +153,48 @@ SystemUiOverlayStyle systemBars(Brightness brightness) {
     statusBarBrightness: brightness,
     statusBarIconBrightness: icons,
     systemNavigationBarColor: Colors.transparent,
+    // 有些手机会在透明的手势条后面自己垫一层半透明的白，桌面就断成两截。
+    systemNavigationBarContrastEnforced: false,
     systemNavigationBarIconBrightness: icons,
   );
 }
 
-/// 构建应用主题。颜色、圆角和选中样式集中在这里，各页面不再单独指定。
-ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
-  final scheme = brightness == Brightness.dark ? _dark : _light;
+/// 可以换的桌面颜色（浅色、深色），亮度都与默认的蓝色桌面相近，字和白卡片一样清楚。
+const deskTones = {
+  'rose': (Color(0xFFF4CCD4), Color(0xFF2A1023)),
+  'ocean': (Color(0xFFA9DCDE), Color(0xFF07232B)),
+  'forest': (Color(0xFFC0DFC4), Color(0xFF0C241A)),
+};
+
+/// 某个背景的桌面颜色；没有自己的颜色时是默认的蓝色桌面。
+Color deskColor(String background, Brightness brightness) => switch (deskTones[background]) {
+  (final light, final dark) => brightness == Brightness.dark ? dark : light,
+  null => (brightness == Brightness.dark ? _dark : _light).surfaceDim,
+};
+
+/// 换了桌面以后，标签和选中行的底色跟着桌面走，卡片和字不变。
+ColorScheme _onDesk(ColorScheme scheme, String desk) {
+  final dark = scheme.brightness == Brightness.dark;
+  if (desk == 'image') {
+    // 图片深浅不一，桌面上的说明文字用更接近墨色的字。
+    return scheme.copyWith(onSurfaceVariant: dark ? const Color(0xFFCBD5EF) : const Color(0xFF28335C));
+  }
+  if (!deskTones.containsKey(desk)) return scheme;
+  final tone = deskColor(desk, scheme.brightness);
+  Color tint(double paper) => Color.lerp(tone, scheme.surfaceContainerLowest, paper)!;
+  return scheme.copyWith(
+    surfaceDim: tone,
+    surfaceContainerLow: tint(.84),
+    surfaceContainer: tint(.68),
+    surfaceContainerHigh: tint(.5),
+    surfaceContainerHighest: tint(.3),
+    secondaryContainer: tint(.5),
+  );
+}
+
+/// 构建应用主题。颜色、圆角和选中样式集中在这里，各页面不再单独指定。[desk] 是外观设置里选的背景。
+ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark, String desk = 'default'}) {
+  final scheme = _onDesk(brightness == Brightness.dark ? _dark : _light, desk);
   final base = ThemeData(useMaterial3: true, colorScheme: scheme);
   // 字号沿用 Material，排版测量与大字号规则不受影响；去掉默认的额外字距。
   // 全 App 只用常规和粗体两种字重：很多手机的中文字体没有中间字重，用 500、600 时
@@ -194,7 +229,7 @@ ThemeData buildMemoswishTheme({Brightness brightness = Brightness.dark}) {
   final field = OutlineInputBorder(borderRadius: corner, borderSide: edge);
   return base.copyWith(
     textTheme: text,
-    scaffoldBackgroundColor: Colors.transparent,
+    scaffoldBackgroundColor: scheme.surface,
     // 顶栏与页面同一张纸，不另设底色。
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,

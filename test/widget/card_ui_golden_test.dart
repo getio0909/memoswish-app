@@ -12,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memoswish/data/api/memoswish_api.dart';
 import 'package:memoswish/domain/domain.dart';
 import 'package:memoswish/domain/ports/audio_session.dart';
+import 'package:memoswish/presentation/appearance/appearance_background.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
-import 'package:memoswish/presentation/appearance/card_content_scale.dart';
 import 'package:memoswish/presentation/community/community_providers.dart';
 import 'package:memoswish/presentation/community/guest_feed.dart';
 import 'package:memoswish/presentation/community/preview_card.dart';
@@ -271,6 +271,7 @@ Future<void> _pumpStudyPane(
           child: child!,
         ),
         home: Scaffold(
+          backgroundColor: ThemeData().colorScheme.surfaceDim,
           body: Center(
             child: SizedBox(
               width: width,
@@ -448,13 +449,7 @@ Future<ProviderContainer> _feed(
                 .copyWith(textScaler: TextScaler.linear(scale), disableAnimations: disableAnimations),
             child: RepaintBoundary(
               key: const ValueKey('capture'),
-              child: ColoredBox(
-                color: theme.colorScheme.surface,
-                child: Consumer(
-                  builder: (_, ref, _) =>
-                      CardTextSizeScope(size: ref.watch(appearanceProvider).cardTextSize, child: child!),
-                ),
-              ),
+              child: AppearanceBackground(child: child!),
             ),
           ),
           home: withGuest ? GuestFeed(onConnect: () {}) : FeedScreen(key: ObjectKey(container)),
@@ -1428,7 +1423,8 @@ void main() {
                 expect(promptRect.bottom, lessThan(zone.center.dy));
                 final face = tester.getRect(find.byKey(const ValueKey('study-front-card')).hitTestable());
                 expect(face.bottom, lessThanOrEqualTo(zone.bottom));
-                expect(face.bottom - tester.getRect(byline).bottom, closeTo(12, .01));
+                // 署名写在卡片最后一行的中间。
+                expect(face.bottom - tester.getRect(byline).center.dy, closeTo(24, .01));
               }
 
               Future<void> capture(String face) async {

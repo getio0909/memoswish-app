@@ -1308,7 +1308,7 @@
   "@customBackground": {
     "description": "UI1 appearance control customBackground"
   },
-  "backgroundDefault": "纯色",
+  "backgroundDefault": "天空",
   "@backgroundDefault": {
     "description": "UI1 appearance control backgroundDefault"
   },

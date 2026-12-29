@@ -968,7 +968,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
 
     final study = Scaffold(
-      backgroundColor: Paper.desk(context),
+      backgroundColor: Paper.desk,
       // 解析面板自行处理键盘边距，底层卡片保持完整视口。
       resizeToAvoidBottomInset: false,
       body: SafeArea(
@@ -1127,14 +1127,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     ),
                   ),
                 if (!compact && updateNotice != null)
-                  Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, ReadingLayout.gap), child: updateNotice),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Paper.deskMargin, 0, Paper.deskMargin, ReadingLayout.gap),
+                    child: updateNotice,
+                  ),
                 if (feedbackWidgets.isNotEmpty)
                   ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: constraints.maxHeight * ReadingLayout.maxChromeFraction),
                     child: SingleChildScrollView(
                       child: FocusTraversalGroup(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: Paper.deskMargin, vertical: 4),
                           child: Column(children: feedbackWidgets),
                         ),
                       ),
@@ -1200,6 +1203,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         _selectDestination(MainDestination.study);
       },
       child: Scaffold(
+        backgroundColor: Paper.desk,
         resizeToAvoidBottomInset: false,
         body: IndexedStack(
           index: _destination.index,

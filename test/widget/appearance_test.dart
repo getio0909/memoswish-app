@@ -1070,23 +1070,32 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('AA text/control contrast over extreme images and readability scrim in $brightness', (tester) async {
+    testWidgets('AA text/control contrast on every desk and over extreme images in $brightness', (tester) async {
       final scheme = buildMemoswishTheme(brightness: brightness).colorScheme;
-      final minimum = brightness == Brightness.light ? backgroundScrimLight : backgroundScrimDark;
+      for (final desk in ['default', ...deskTones.keys]) {
+        final colors = buildMemoswishTheme(brightness: brightness, desk: desk).colorScheme;
+        expect(colors.surfaceDim, deskColor(desk, brightness));
+        for (final paper in [colors.surfaceDim, colors.surfaceContainerHigh, colors.surfaceContainerLowest]) {
+          for (final text in [colors.onSurface, colors.onSurfaceVariant]) {
+            expect(contrastRatio(text, paper), greaterThanOrEqualTo(4.5), reason: '$desk: $text on $paper');
+          }
+        }
+        final edge = brightness == Brightness.light ? colors.onSurface : colors.outline;
+        expect(contrastRatio(edge, colors.surfaceDim), greaterThanOrEqualTo(3), reason: '$desk: card edge');
+      }
+      final onImage = buildMemoswishTheme(brightness: brightness, desk: 'image').colorScheme;
+      final veil = brightness == Brightness.light ? imageDeskLight : imageDeskDark;
       for (final image in [Colors.white, Colors.black, Colors.red, Colors.cyan]) {
-        final background = Color.alphaBlend(scheme.surface.withValues(alpha: minimum), image);
-        for (final text in [
-          scheme.onSurface,
-          scheme.onSurfaceVariant,
-          scheme.primary,
-          scheme.secondary,
-          scheme.tertiary,
-        ]) {
-          expect(contrastRatio(text, background), greaterThanOrEqualTo(4.5), reason: '$text on $background');
+        final desk = Color.alphaBlend(onImage.surfaceDim.withValues(alpha: veil), image);
+        for (final text in [onImage.onSurface, onImage.onSurfaceVariant]) {
+          expect(contrastRatio(text, desk), greaterThanOrEqualTo(4.5), reason: '$text on $desk');
         }
-        for (final accent in [Colors.white, Colors.black, Colors.yellow, Colors.transparent]) {
-          expect(contrastRatio(readableAccent(accent, scheme.surface), background), greaterThanOrEqualTo(4.5));
-        }
+      }
+      for (final text in [scheme.primary, scheme.secondary, scheme.tertiary]) {
+        expect(contrastRatio(text, scheme.surface), greaterThanOrEqualTo(4.5), reason: '$text on a card');
+      }
+      for (final accent in [Colors.white, Colors.black, Colors.yellow, Colors.transparent]) {
+        expect(contrastRatio(readableAccent(accent, scheme.surface), scheme.surface), greaterThanOrEqualTo(4.5));
       }
       for (final pair in [
         (scheme.primary, scheme.onPrimary),
@@ -1097,9 +1106,6 @@ void main() {
         expect(contrastRatio(pair.$1, pair.$2), greaterThanOrEqualTo(4.5));
       }
       expect(contrastRatio(scheme.outline, scheme.surface), greaterThanOrEqualTo(3));
-      await tester.pumpWidget(controls(brightness: brightness));
-      final scrim = tester.widget<ColoredBox>(find.byKey(const ValueKey('background-readability-scrim')));
-      expect(scrim.color.a, greaterThanOrEqualTo(minimum));
     });
   }
 }

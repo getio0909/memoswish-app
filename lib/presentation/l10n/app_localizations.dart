@@ -1865,7 +1865,7 @@ abstract class AppLocalizations {
   /// UI1 appearance control backgroundDefault
   ///
   /// In zh, this message translates to:
-  /// **'纯色'**
+  /// **'天空'**
   String get backgroundDefault;
 
   /// UI1 appearance control backgroundRose

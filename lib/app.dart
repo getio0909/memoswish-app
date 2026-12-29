@@ -82,6 +82,7 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
     ref.watch(diagnosticControllerProvider);
     ref.listen(liveServerInfoProvider, (_, _) {});
     final language = ref.watch(settingsProvider.select((settings) => settings.locale));
+    final desk = ref.watch(appearanceProvider.select((state) => state.background));
     return MaterialApp(
       navigatorKey: _navigator,
       locale: language == 'system' ? null : resolveAppLocale(language),
@@ -90,8 +91,8 @@ class _MemoswishAppState extends ConsumerState<MemoswishApp> with WidgetsBinding
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       onGenerateTitle: (context) => stringsOf(context).appName,
       debugShowCheckedModeBanner: false,
-      theme: buildMemoswishTheme(brightness: Brightness.light),
-      darkTheme: buildMemoswishTheme(),
+      theme: buildMemoswishTheme(brightness: Brightness.light, desk: desk),
+      darkTheme: buildMemoswishTheme(desk: desk),
       themeMode: ref.watch(appearanceProvider).mode,
       builder: (context, child) {
         return MediaQuery(

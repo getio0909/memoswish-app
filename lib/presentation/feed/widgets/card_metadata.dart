@@ -12,6 +12,7 @@ import '../../accessibility/motion.dart';
 import '../../community/community_common.dart';
 import '../../l10n/localization.dart';
 import '../../layout/app_sheet.dart';
+import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 import '../../providers.dart';
 
@@ -111,12 +112,14 @@ class CardCommunityCredit extends ConsumerWidget {
     this.onOpened,
     this.sectionHeading,
     this.compact = false,
-    this.alignBottom = false,
+    this.rule,
   });
   final LearnCard card;
   final String? sectionHeading;
   final bool compact;
-  final bool alignBottom;
+
+  /// 写在卡片的一行里，占满整张卡片的宽度；蓝线画在这一行的上面或下面。
+  final VerticalDirection? rule;
   final VoidCallback Function()? onOpened;
 
   @override
@@ -184,14 +187,12 @@ class CardCommunityCredit extends ConsumerWidget {
     }
     final button = TextButton(
       style: TextButton.styleFrom(
-        alignment: alignBottom ? AlignmentDirectional.bottomStart : AlignmentDirectional.centerStart,
+        alignment: AlignmentDirectional.centerStart,
         padding: EdgeInsets.zero,
         minimumSize: const Size(48, 48),
         foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
         textStyle: Theme.of(context).textTheme.bodySmall,
       ),
-      // 文字贴着左下角，按钮的圆角不能裁到它。
-      clipBehavior: Clip.none,
       onPressed: open,
       child: Text(
         byline ?? s.communityCreditButton,
@@ -200,6 +201,17 @@ class CardCommunityCredit extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
       ),
     );
+    if (rule case final rule?) {
+      final line = Paper.rule(context);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          border: rule == VerticalDirection.up ? Border(top: line) : Border(bottom: line),
+        ),
+        alignment: AlignmentDirectional.centerStart,
+        child: button,
+      );
+    }
     if (sectionHeading == null) return button;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

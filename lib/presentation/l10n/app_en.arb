@@ -1308,7 +1308,7 @@
   "@customBackground": {
     "description": "UI1 appearance control customBackground"
   },
-  "backgroundDefault": "Plain",
+  "backgroundDefault": "Sky",
   "@backgroundDefault": {
     "description": "UI1 appearance control backgroundDefault"
   },

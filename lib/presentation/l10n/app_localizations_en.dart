@@ -1013,7 +1013,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customBackground => 'Background';
 
   @override
-  String get backgroundDefault => 'Plain';
+  String get backgroundDefault => 'Sky';
 
   @override
   String get backgroundRose => 'Rose';

@@ -10,6 +10,7 @@ import '../layout/reading_layout.dart';
 import '../layout/screen_list.dart';
 import '../layout/section_card.dart';
 import '../layout/setting_row.dart';
+import '../theme.dart';
 import 'appearance_background.dart';
 import 'appearance_controller.dart';
 
@@ -69,14 +70,26 @@ class BackgroundTile extends ConsumerWidget {
   }
 }
 
-/// 背景铺在整个 App 后面，选中后这一页就是预览。
+/// 选项写在桌面上的一张卡片里，选中后这一页就是预览。
 class BackgroundScreen extends StatelessWidget {
   const BackgroundScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: ReadingLayout.appBar(context, title: stringsOf(context).customBackground),
-    body: const ScreenList(children: [BackgroundOptions()]),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      const Positioned.fill(child: AppearanceDesk()),
+      Scaffold(
+        backgroundColor: Paper.desk,
+        appBar: ReadingLayout.appBar(context, title: stringsOf(context).customBackground),
+        body: const ScreenList(
+          children: [
+            PaperCard(
+              child: Padding(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: BackgroundOptions()),
+            ),
+          ],
+        ),
+      ),
+    ],
   );
 }
 
@@ -95,10 +108,10 @@ class BackgroundOptions extends ConsumerWidget {
       children: [
         SectionCard.rows(
           children: [
-            for (final background in ['default', ...backgroundColors.keys])
+            for (final background in ['default', ...deskTones.keys])
               _BackgroundRow(
                 key: ValueKey('background-$background'),
-                swatch: _Swatch(colors: backgroundColors[background]),
+                swatch: _Swatch(color: deskColor(background, Theme.of(context).brightness)),
                 title: _backgroundLabel(s, background),
                 selected: state.background == background,
                 onTap: () => _run(context, () => controller.select(background)),
@@ -110,7 +123,10 @@ class BackgroundOptions extends ConsumerWidget {
           children: [
             _BackgroundRow(
               key: const ValueKey('background-pick'),
-              swatch: const Icon(Icons.photo_library_outlined, size: ReadingLayout.actionIcon),
+              swatch: const SizedBox(
+                width: _Swatch.width,
+                child: Icon(Icons.photo_library_outlined, size: ReadingLayout.actionIcon),
+              ),
               title: photo ? s.backgroundChange : s.backgroundPick,
               selected: photo,
               onTap: () => _run(context, controller.pick),
@@ -171,21 +187,20 @@ class _BackgroundRow extends StatelessWidget {
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({this.colors});
+  const _Swatch({required this.color});
 
-  final List<Color>? colors;
+  static const width = 28.0;
+
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 28,
-      height: 20,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(3),
-        gradient: LinearGradient(colors: colors ?? [scheme.surface, scheme.surface]),
-        border: Border.fromBorderSide(Paper.edgeSide(context)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: 20,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(3),
+      color: color,
+      border: Border.fromBorderSide(Paper.edgeSide(context)),
+    ),
+  );
 }
