@@ -83,6 +83,28 @@ class StudyReminderTest {
     }
 
     @Test
+    fun staysQuietUntilACardIsDue() {
+        reminder.set(20 * 60, "Memoswish", "Time to study")
+        reminder.quietUntil(at(4, 0, 12))
+        time = at(20, 0, 11)
+        reminder.fire()
+        assertTrue(notifications.allNotifications.isEmpty())
+        time = at(20, 0, 12)
+        reminder.fire()
+        assertEquals(1, notifications.allNotifications.size)
+    }
+
+    @Test
+    fun remindsAgainAsSoonAsThereIsSomethingToStudy() {
+        reminder.set(20 * 60, "Memoswish", "Time to study")
+        reminder.quietUntil(at(4, 0, 20))
+        reminder.quietUntil(null)
+        time = at(20, 0)
+        reminder.fire()
+        assertEquals(1, notifications.allNotifications.size)
+    }
+
+    @Test
     fun turningItOffRemovesTheAlarm() {
         reminder.set(20 * 60, "Memoswish", "Time to study")
         reminder.clear()

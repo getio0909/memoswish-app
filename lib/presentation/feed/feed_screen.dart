@@ -34,6 +34,7 @@ import '../privacy/local_recovery_access.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
 import '../settings/learning_controls_screen.dart';
+import '../settings/sign_out.dart';
 import 'feed_controller.dart';
 import 'widgets/card_action_bar.dart';
 import 'widgets/card_pile.dart';
@@ -268,15 +269,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     if (studyListChanged) refreshStudyList();
   }
 
+  void _pickStarter() => unawaited(_openContent(pickStarter: true));
+
   /// 离开时选了卡组就去学它，返回 true；修改内容期间学习页停下，回来重新取卡。
-  Future<bool> _openContent({LearnCard? card, String? deckId}) async {
+  Future<bool> _openContent({LearnCard? card, String? deckId, bool pickStarter = false}) async {
     final session = ref.read(sessionProvider);
     _contentOpen = true;
     ref.read(feedControllerProvider.notifier).stop();
     final selectedDeck = await Navigator.of(context).push<String>(
       motionPageRoute<String>(
         context,
-        builder: (_) => ContentScreen(initialCard: card, initialDeckId: deckId),
+        builder: (_) => ContentScreen(initialCard: card, initialDeckId: deckId, pickStarter: pickStarter),
       ),
     );
     if (mounted && identical(ref.read(sessionProvider), session)) {
@@ -659,6 +662,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         state.source == FeedSource.practice ||
         (progress != null && (progress.practice > 0 || progress.later > 0 || progress.nextDueAt != null));
     final offerCommunity = visible && !dailyLimitReached && state.selectedDeckId == null;
+    final canAddDecks = online && session?.user?.role != 'learner' && (session?.serverInfo.contentLifecycle ?? false);
 
     Widget textAction(String label, VoidCallback onPressed) =>
         TextButton(style: ReadingLayout.inlineButtonStyle, onPressed: onPressed, child: Text(label));
@@ -699,23 +703,29 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ? strings.studyListEmpty
             : strings.contentEmpty,
         children: [
-          // 只突出一个下一步：先去社区挑卡组；没有社区时创建或导入自己的卡片。
+          // 只突出一个下一步：选现成的卡组，加入后马上能学；社区可能还是空的。
           if (dailyLimitReached) ...[
             FilledButton(onPressed: controller.retry, child: Text(strings.controlsReload)),
             adjustLimit,
             textAction(strings.contentTitle, _openContent),
           ] else ...[
-            if (offerCommunity)
-              Wrap(
-                spacing: ReadingLayout.gap,
-                runSpacing: ReadingLayout.gap,
-                children: [
-                  FilledButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse)),
-                  OutlinedButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
-                ],
-              )
-            else
-              FilledButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+            Wrap(
+              spacing: ReadingLayout.gap,
+              runSpacing: ReadingLayout.gap,
+              children: [
+                if (canAddDecks)
+                  FilledButton(
+                    key: const ValueKey('pick-starter'),
+                    onPressed: _pickStarter,
+                    child: _ButtonLabel(strings.contentStarter),
+                  ),
+                if (offerCommunity)
+                  canAddDecks
+                      ? OutlinedButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse))
+                      : FilledButton(onPressed: _browseCommunity, child: _ButtonLabel(strings.communityBrowse)),
+                OutlinedButton(onPressed: _openContent, child: _ButtonLabel(strings.studyCreateOrImport)),
+              ],
+            ),
             textAction(strings.controlsReload, controller.retry),
           ],
           if (session?.accessToken != null) textAction(strings.communityAgent, () => _act(CommunityAction.agent)),
@@ -759,8 +769,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   hasMore: state.prefetchHasMore,
                   error: state.audioInterrupted ? null : errorMessage,
                   finished: finished(active: active),
+                  onLeaveDemo: active && state.demoMode ? () => confirmSignOut(context, ref) : null,
                   offline: state.offlineMode,
-                  onRefresh: active && online && !state.loadingMore ? controller.retryMore : null,
+                  onRefresh: !active
+                      ? null
+                      : state.demoMode
+                      ? controller.retry
+                      : online && !state.loadingMore
+                      ? controller.retryMore
+                      : null,
                   onPrevious: active ? () => navigate(logicalIndex - 1) : null,
                 ),
               ),
@@ -858,7 +875,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   }
                 : null,
             explanationLabel: phoneAi ? strings.byoAiExplain : null,
-            onRecallFailed: studyInsights
+            onRecallFailed: studyInsights || state.demoMode
                 ? (failed) => controller.onRecallFailed(logicalIndex, failed, generation: viewportGeneration)
                 : null,
             onUndoAnswer: state.undo?.index == logicalIndex - 1
@@ -1196,6 +1213,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 embedded: true,
                 observedCopies: observedCopies,
                 onBrowse: session?.serverInfo.supportsStudyList == true ? _browseCommunity : null,
+                onPickStarter: canAddDecks ? _pickStarter : null,
                 onContinue: (deckId) {
                   if (deckId != ref.read(feedControllerProvider).selectedDeckId) _studyStale = false;
                   controller.selectDeck(deckId);

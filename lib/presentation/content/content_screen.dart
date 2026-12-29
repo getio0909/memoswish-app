@@ -43,9 +43,12 @@ import 'deck_sheet.dart';
 import 'language_field.dart';
 
 class ContentScreen extends ConsumerStatefulWidget {
-  const ContentScreen({super.key, this.initialCard, this.initialDeckId});
+  const ContentScreen({super.key, this.initialCard, this.initialDeckId, this.pickStarter = false});
   final LearnCard? initialCard;
   final String? initialDeckId;
+
+  /// 直接打开现成的卡组。
+  final bool pickStarter;
   @override
   ConsumerState<ContentScreen> createState() => _ContentScreenState();
 }
@@ -82,6 +85,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       canPublish: {'owner', 'admin'}.contains(role) && ref.watch(communityAccountProvider),
       initialCard: widget.initialCard,
       initialDeckId: widget.initialDeckId,
+      pickStarter: widget.pickStarter,
       // 社区页一直留在后台，原卡组删掉后让它重新核对哪些还能直接学。
       onDeckDeleted: () => ref.invalidate(ownSourceDecksProvider),
       // 从 Anki 带着进度来的人还没用过这里的操作。
@@ -118,6 +122,7 @@ class _Workspace extends StatefulWidget {
     required this.onProgressImported,
     this.initialCard,
     this.initialDeckId,
+    this.pickStarter = false,
   });
   final Session session;
   final ContentRepository repository;
@@ -128,6 +133,7 @@ class _Workspace extends StatefulWidget {
   final VoidCallback onProgressImported;
   final LearnCard? initialCard;
   final String? initialDeckId;
+  final bool pickStarter;
   @override
   State<_Workspace> createState() => _WorkspaceState();
 }
@@ -175,7 +181,11 @@ class _WorkspaceState extends State<_Workspace> {
   List<StarterDeck> starters = [];
   Deck? deck, deckConflict;
   LearnCard? selected;
-  late _Step _step = widget.initialCard == null ? _Step.home : _Step.card;
+  late _Step _step = widget.pickStarter
+      ? _Step.starter
+      : widget.initialCard == null
+      ? _Step.home
+      : _Step.card;
   final GlobalKey _titleKey = GlobalKey();
   final FocusNode _titleFocus = FocusNode();
 
@@ -212,7 +222,7 @@ class _WorkspaceState extends State<_Workspace> {
   void initState() {
     super.initState();
     selected = widget.initialCard;
-    unawaited(_load());
+    unawaited(widget.pickStarter ? _readStarters() : _load());
   }
 
   @override
@@ -226,10 +236,11 @@ class _WorkspaceState extends State<_Workspace> {
     super.dispose();
   }
 
-  /// 从学习里直接打开的卡片没有上一步，返回即离开。
+  /// 从学习里直接打开的卡片和现成卡组没有上一步，返回即离开。
   List<_Step> get _steps => switch (_step) {
     _Step.home => const [_Step.home],
     _Step.card when deck == null => const [_Step.card],
+    _Step.starter when widget.pickStarter => const [_Step.starter],
     _Step.card || _Step.editDeck => [_Step.home, _Step.deck, _step],
     _Step.paste when deck != null => const [_Step.home, _Step.deck, _Step.paste],
     _ => [_Step.home, _step],
@@ -1046,6 +1057,29 @@ class _WorkspaceState extends State<_Workspace> {
   Widget _starterPage(AppLocalizations s) {
     final theme = Theme.of(context);
     final variant = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    // 先列用界面语言讲解的；旧服务端不说明语言，照原样排在一起。
+    final spoken = Localizations.localeOf(context).languageCode;
+    bool foreign(StarterDeck item) => item.explainedIn != null && item.explainedIn!.split('-').first != spoken;
+    final others = starters.where(foreign).toList();
+    final own = starters.where((item) => !foreign(item)).toList();
+    Widget card(StarterDeck item) => SectionCard(
+      children: [
+        Text(shortDeckTitle(context, item.title), style: theme.textTheme.titleMedium),
+        Text(item.description),
+        Text(
+          [if (item.cardCount case final count?) s.deckCardCount(count), item.attribution, item.rights].join(' · '),
+          style: variant,
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton.tonal(
+            key: ValueKey(('install', item.id)),
+            onPressed: busy ? null : () => _install(item),
+            child: Text(s.contentInstall),
+          ),
+        ),
+      ],
+    );
     return FormPage(
       title: s.contentStarter,
       leading: _leading,
@@ -1058,37 +1092,23 @@ class _WorkspaceState extends State<_Workspace> {
             action: starters.isEmpty ? s.contentRetry : null,
             onAction: starters.isEmpty ? _readStarters : null,
           ),
-        for (final item in starters)
-          SectionCard(
-            children: [
-              Text(shortDeckTitle(context, item.title), style: theme.textTheme.titleMedium),
-              Text(item.description),
-              Text('${item.attribution} · ${item.rights}', style: variant),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonal(
-                  key: ValueKey(('install', item.id)),
-                  onPressed: busy
-                      ? null
-                      : () => _run(() async {
-                          final result = await widget.repository.install(
-                            item.id,
-                            installKeys.putIfAbsent(item.id, () => const Uuid().v4()),
-                          );
-                          if (!mounted) return;
-                          // 等待期间已经走开的，不打断手头的事，只把新卡组补进列表。
-                          if (_step == _Step.starter) return Navigator.of(context).pop(result.id);
-                          final latest = await widget.repository.decks();
-                          if (mounted) setState(() => decks = latest);
-                        }),
-                  child: Text(s.contentInstall),
-                ),
-              ),
-            ],
-          ),
+        ...own.map(card),
+        if (others.isNotEmpty) ...[
+          if (own.isNotEmpty) SectionCard(title: s.contentStarterOther, children: const []),
+          ...others.map(card),
+        ],
       ],
     );
   }
+
+  Future<void> _install(StarterDeck item) => _run(() async {
+    final result = await widget.repository.install(item.id, installKeys.putIfAbsent(item.id, () => const Uuid().v4()));
+    if (!mounted) return;
+    // 等待期间已经走开的，不打断手头的事，只把新卡组补进列表。
+    if (_step == _Step.starter) return Navigator.of(context).pop(result.id);
+    final latest = await widget.repository.decks();
+    if (mounted) setState(() => decks = latest);
+  });
 
   /// 加入学习是多数人要的结果，草稿放在旁边。
   Widget _importForm(

@@ -1283,10 +1283,10 @@ class FeedController extends Notifier<FeedViewState> {
 
   static String _answerKey(String sessionId, ImplicitFeedback fb) => fb.deliveryId ?? '$sessionId/${fb.slot}';
 
-  /// 往回翻或离开页面时没有看答案的卡片不算学过；已作答的卡片只在学习者又做了标记，或这次才看答案时再记。
+  /// 往回翻或离开页面不是作答，看过答案也一样；已作答的卡片只在学习者又做了标记，或这次才看答案时再记。
   bool _isNewAnswer(String sessionId, ImplicitFeedback fb) {
     if (fb.recallFailed || fb.doubleTapped || fb.longPressed) return true;
-    if (fb.swipeDirection != SwipeDirection.next && !fb.flipped) return false;
+    if (fb.swipeDirection != SwipeDirection.next) return false;
     final seenAnswer = _answered[_answerKey(sessionId, fb)];
     return seenAnswer == null || (fb.flipped && !seenAnswer);
   }
@@ -1383,6 +1383,7 @@ class FeedController extends Notifier<FeedViewState> {
       }
       _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
       _awaitingStartupPage = false;
+      if (result is Live<FeedPage>) _tellReminder(page);
       _sessionId = page.sessionId;
       _nextCursor = page.nextCursor;
       state = state.copyWith(
@@ -1416,6 +1417,23 @@ class FeedController extends Notifier<FeedViewState> {
     }
   }
 
+  /// 一张要学的卡片都没有时，安静到再次见到卡片为止。
+  static final _nothingToStudy = DateTime.utc(9999);
+
+  /// 全部卡组都学完时，提醒安静到下一次有卡片可学。
+  void _tellReminder(FeedPage page) {
+    final reminder = ref.read(studyReminderProvider);
+    final progress = page.progress;
+    if (reminder == null || progress == null) return;
+    if (state.source != FeedSource.study || state.discovering) return;
+    // 手上还有没学的卡片时不算学完。
+    final studied = state.lifecycle is FeedEnd || _ring.length == 0;
+    final done = studied && page.items.isEmpty && progress.due + progress.fresh == 0;
+    // 学完一个卡组不等于全部学完，但任何一个卡组有卡片就该照常提醒。
+    if (done && state.selectedDeckId != null) return;
+    unawaited(reminder.quietUntil(done ? progress.nextDueAt ?? _nothingToStudy : null));
+  }
+
   void _commitStartupRefresh() {
     final result = _settledStartupRefresh;
     if (result == null || state.lifecycle is FeedSettling) return;
@@ -1431,6 +1449,7 @@ class FeedController extends Notifier<FeedViewState> {
       return;
     }
     _awaitingStartupPage = false;
+    _tellReminder(page);
     // 首页已包含全部待学卡片却没有这张缓存卡时，这次浏览只是等待加载，不再多记一次复习。
     final progress = page.progress;
     final complete = progress != null && progress.due + progress.fresh == 0;
@@ -1500,6 +1519,7 @@ class FeedController extends Notifier<FeedViewState> {
         if (_disposed || generation != _generation) return;
       }
       _ring.appendPage(page, excludedCardIds: _hiddenCards.keys.toSet());
+      _tellReminder(page);
       _nextCursor = page.nextCursor;
       final wasAtEnd = state.lifecycle is FeedEnd;
       final arrived = wasAtEnd && state.currentIndex < _ring.baseOffset + _ring.length;

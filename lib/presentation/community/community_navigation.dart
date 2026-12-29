@@ -62,7 +62,7 @@ Future<void> communityAction(
               .subscribe(CommunitySubscription(publicDeckId: id, subscribed: action == CommunityAction.follow));
           if (context.mounted) {
             ref.invalidate(subscriptionsProvider);
-            communityToast(context, action == CommunityAction.follow ? s.communityFollowing : s.communityDone);
+            communityToast(context, action == CommunityAction.follow ? s.communityFollowed : s.communityUnfollowed);
           }
         }
     }

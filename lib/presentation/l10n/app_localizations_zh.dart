@@ -2133,7 +2133,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityBrowseBack => '回到我的卡片';
 
   @override
-  String get studyListEmpty => '还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。';
+  String get studyListEmpty => '还没有可学的卡片。先选一个现成的卡组，去社区找一个，或自己写几张。';
 
   @override
   String studyListCounts(int due, int fresh) {
@@ -2154,11 +2154,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyNextDue(String when) {
-    return '下次复习：$when';
+    return '下次学习：$when';
   }
 
   @override
-  String get studyNextDueTomorrow => '下次复习：明天';
+  String get studyNextDueTomorrow => '下次学习：明天';
 
   @override
   String get studyPractice => '继续练习';
@@ -2989,7 +2989,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyGuideTitle => '怎么学';
 
   @override
-  String get studyGuideBody => '点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。';
+  String get studyGuideBody => '点一下卡片看答案，再点「记住了」或「没记住」；直接向上滑也算记住。Memoswish 会安排它哪天再出现。';
 
   @override
   String get studyGuideDone => '知道了';
@@ -3155,4 +3155,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentExportTooBig => '这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。';
+
+  @override
+  String get recallRemembered => '记住了';
+
+  @override
+  String get recallRememberedAction => '我记住了';
+
+  @override
+  String get flipToFront => '翻回正面';
+
+  @override
+  String cardOftenForgotten(int count) {
+    return '这张卡片你忘过 $count 次。把问题改短一点，或写一个自己的例子，会好记得多。';
+  }
+
+  @override
+  String get contentStarterOther => '其他语言';
+
+  @override
+  String get demoEnd => '演示到这里就结束了';
+
+  @override
+  String get demoEndBody => '登录或连接服务器，就能学现成的卡组和自己的卡片，Memoswish 会在合适的日子让每张卡片再出现。';
+
+  @override
+  String get demoRestart => '再看一遍';
+
+  @override
+  String get communityFollowed => '已关注，有新版本时会显示在「已关注」里。';
+
+  @override
+  String get communityUnfollowed => '已取消关注。';
 }

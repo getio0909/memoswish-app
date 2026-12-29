@@ -2991,7 +2991,7 @@
   "@communityBrowseBack": {
     "description": "Leaves community browsing for the learner’s own cards."
   },
-  "studyListEmpty": "No cards to study yet. Add a deck you like from the community, or create your own cards.",
+  "studyListEmpty": "No cards to study yet. Start with a ready-made deck, find one in the community, or write your own.",
   "@studyListEmpty": {
     "description": "Shown on the study screen of a learner without any cards."
   },
@@ -3023,7 +3023,7 @@
   "@studyDone": {
     "description": "Title when no due or new cards are left to study."
   },
-  "studyNextDue": "Next review: {when}",
+  "studyNextDue": "Next cards: {when}",
   "@studyNextDue": {
     "description": "When the next card is due, already formatted for the locale.",
     "placeholders": {
@@ -3032,7 +3032,7 @@
       }
     }
   },
-  "studyNextDueTomorrow": "Next review: tomorrow",
+  "studyNextDueTomorrow": "Next cards: tomorrow",
   "@studyNextDueTomorrow": {
     "description": "The next cards are due on the next study day."
   },
@@ -4203,11 +4203,11 @@
   "@studyGuideTitle": {
     "description": "Title of the first-study guide."
   },
-  "studyGuideBody": "Tap the card to see the answer. Swipe up if you knew it, or tap Forgot if you didn’t. Memoswish then picks the day it comes back.",
+  "studyGuideBody": "Tap the card to see the answer, then tap Got it or Forgot. Swiping up counts as Got it. Memoswish then picks the day the card comes back.",
   "@studyGuideBody": {
     "description": "First-study guide: flip, swipe on, or mark as forgotten."
   },
-  "studyGuideDone": "Got it",
+  "studyGuideDone": "OK",
   "@studyGuideDone": {
     "description": "Dismisses the first-study guide."
   },
@@ -4465,5 +4465,50 @@
   "contentExportTooBig": "This deck is too big for one deck file, which holds up to 500 cards and 8 MB of pictures and sound. Save it as a spreadsheet, or use Back up or move in Settings.",
   "@contentExportTooBig": {
     "description": "Deck file export refused because of its size"
+  },
+  "recallRemembered": "Got it",
+  "@recallRemembered": {
+    "description": "卡片背面的回答按钮：记住了"
+  },
+  "recallRememberedAction": "I remembered this",
+  "@recallRememberedAction": {
+    "description": "回答按钮「记住了」的完整说法"
+  },
+  "flipToFront": "Flip back to the question",
+  "@flipToFront": {
+    "description": "更多菜单里从背面翻回正面"
+  },
+  "cardOftenForgotten": "You’ve forgotten this card {count} times. A shorter question, or an example of your own, usually helps.",
+  "@cardOftenForgotten": {
+    "description": "经常忘记的卡片背面的提示",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentStarterOther": "In other languages",
+  "@contentStarterOther": {
+    "description": "现成卡组页里不是界面语言的一组"
+  },
+  "demoEnd": "That’s the end of the demo",
+  "@demoEnd": {
+    "description": "演示模式的最后一页标题"
+  },
+  "demoEndBody": "Sign in or connect to a server to study ready-made decks or your own cards. Memoswish then brings each card back on the right day.",
+  "@demoEndBody": {
+    "description": "演示模式的最后一页说明"
+  },
+  "demoRestart": "Start again",
+  "@demoRestart": {
+    "description": "演示模式的最后一页：回到第一张"
+  },
+  "communityFollowed": "Followed. New versions show up under Following.",
+  "@communityFollowed": {
+    "description": "关注卡组后的提示"
+  },
+  "communityUnfollowed": "You no longer follow this deck.",
+  "@communityUnfollowed": {
+    "description": "取消关注后的提示"
   }
 }

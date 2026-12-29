@@ -7,8 +7,8 @@ import '../../layout/app_sheet.dart';
 import '../../layout/paper.dart';
 import '../../layout/reading_layout.dart';
 
-/// 卡片背面的「没记住」标记；离开卡片前可以撤销。
-typedef RecallAction = ({bool failed, VoidCallback onPressed});
+/// 看过背面后的回答：没记住或记住了，都接着到下一张；没有下一张时「没记住」只作标记，可以撤销。
+typedef RecallAction = ({bool failed, VoidCallback onForgot, VoidCallback? onRemembered});
 
 typedef PreviewPrimaryAction = ({String label, String? dockLabel, IconData icon, VoidCallback? onPressed});
 
@@ -23,15 +23,6 @@ class CardActionBar extends StatelessWidget {
   }
 
   static const _dockInset = 20.0;
-  static const _pairGap = 4.0;
-
-  /// 底部三格里一格的宽度。
-  static double _dockCell(BuildContext context) =>
-      (MediaQuery.sizeOf(context).width -
-          MediaQuery.paddingOf(context).horizontal -
-          _dockInset * 2 -
-          ReadingLayout.gap * 2) /
-      3;
 
   const CardActionBar({
     super.key,
@@ -87,14 +78,6 @@ class CardActionBar extends StatelessWidget {
     final width = secondaryActions == null ? studyWidth : null;
     final preview = previewPrimary;
     final saveLabel = isFavorite ? s.studyDockSaved : s.studyDockSave;
-    // 「收藏」和「没记住」并排时各占半格，用同一个字号。
-    final pairSize = docked && recall != null && preview == null
-        ? _RailButton.dockLabelSize *
-              ReadingLayout.fitTogether(context, [
-                for (final label in [saveLabel, s.recallFailedShort])
-                  (label, (_dockCell(context) - _pairGap) / 2 - _RailButton.dockLabelInset * 2),
-              ], _RailButton.dockLabelStyle(context, selected: true))
-        : null;
     final flip = _RailButton(
       emphasized: preview == null,
       docked: docked,
@@ -108,7 +91,6 @@ class CardActionBar extends StatelessWidget {
       docked: docked,
       iconOnly: iconOnly,
       width: width,
-      labelSize: pairSize,
       label: docked ? saveLabel : (favoriteLabel ?? s.favorite),
       tooltip: docked ? s.favorite : null,
       selected: isFavorite,
@@ -128,20 +110,34 @@ class CardActionBar extends StatelessWidget {
             icon: preview.icon,
             onPressed: preview.onPressed,
           );
-    final forgot = recall == null
-        ? null
-        : _RailButton(
-            key: const ValueKey('recall-failed'),
-            docked: docked,
-            iconOnly: iconOnly,
-            width: width,
-            labelSize: pairSize,
-            label: s.recallFailedShort,
-            tooltip: recall!.failed ? s.recallFailedUndo : s.recallFailedAction,
-            selected: recall!.failed,
-            icon: recall!.failed ? Icons.replay_circle_filled : Icons.replay,
-            onPressed: recall!.onPressed,
-          );
+    final answers = switch (recall) {
+      null => null,
+      final recall => [
+        _RailButton(
+          key: const ValueKey('recall-failed'),
+          docked: docked,
+          iconOnly: iconOnly,
+          width: width,
+          outlined: true,
+          label: s.recallFailedShort,
+          tooltip: recall.failed ? s.recallFailedUndo : s.recallFailedAction,
+          selected: recall.failed,
+          icon: recall.failed ? Icons.replay_circle_filled : Icons.replay,
+          onPressed: recall.onForgot,
+        ),
+        _RailButton(
+          key: const ValueKey('recall-remembered'),
+          docked: docked,
+          iconOnly: iconOnly,
+          width: width,
+          primary: true,
+          label: s.recallRemembered,
+          tooltip: s.recallRememberedAction,
+          icon: Icons.check,
+          onPressed: recall.onRemembered,
+        ),
+      ],
+    };
     final more = _RailButton(
       docked: docked,
       iconOnly: iconOnly,
@@ -161,6 +157,15 @@ class CardActionBar extends StatelessWidget {
               final secondary =
                   secondaryActions ??
                   [
+                    // 背面的按钮用来回答，收藏和翻回正面放到这里；双击和点卡片也可以。
+                    if (recall != null) ...[
+                      (
+                        isFavorite ? strings.studyDockSaved : strings.studyDockSave,
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        callbacks[StudyAction.favorite],
+                      ),
+                      (strings.flipToFront, Icons.flip, callbacks[StudyAction.flip]),
+                    ],
                     (strings.readFullContent, Icons.menu_book_outlined, callbacks[StudyAction.reader]),
                     (strings.previousCard, Icons.arrow_upward, callbacks[StudyAction.previous]),
                     (strings.nextCard, Icons.arrow_downward, callbacks[StudyAction.next]),
@@ -180,13 +185,6 @@ class CardActionBar extends StatelessWidget {
                   children: [
                     SheetHeader(title: strings.cardMoreActions, inset: 8),
                     for (final (label, icon, callback) in [
-                      // 停靠栏直接显示标记；其他布局把它放在菜单首项。
-                      if (recall case final mark? when !docked)
-                        (
-                          mark.failed ? strings.recallFailedUndo : strings.recallFailedAction,
-                          mark.failed ? Icons.replay_circle_filled : Icons.replay,
-                          mark.onPressed,
-                        ),
                       // 先是这张卡片能做的事，再是换卡组这类与卡片无关的。
                       ...secondary,
                       if (onReportCard != null) (strings.cardReportAction, Icons.flag_outlined, onReportCard),
@@ -216,19 +214,12 @@ class CardActionBar extends StatelessWidget {
           child: Row(
             spacing: ReadingLayout.gap,
             children: [
-              // 三格等宽，翻转在正反面和每张卡片上都在同一位置；「没记住」与收藏共用左侧一格。
-              Expanded(
-                child: forgot == null
-                    ? primary
-                    : Row(
-                        spacing: _pairGap,
-                        children: [
-                          for (final action in [primary, forgot]) Expanded(child: action),
-                        ],
-                      ),
-              ),
-              Expanded(child: flip),
-              Expanded(child: more),
+              // 三格等宽：正面是收藏和翻转，翻过来是没记住和记住了。中间总是最常用的一个，拇指不用挪。
+              for (final action in [
+                ...answers ?? [primary, flip],
+                more,
+              ])
+                Expanded(child: action),
             ],
           ),
         ),
@@ -245,7 +236,11 @@ class CardActionBar extends StatelessWidget {
         spacing: ReadingLayout.gap,
         children: compact
             ? [
-                Row(spacing: ReadingLayout.gap, children: preview == null ? [flip, primary] : [primary, flip]),
+                Row(
+                  spacing: ReadingLayout.gap,
+                  // 记住了接在翻转的位置，连按也不会碰到没记住。
+                  children: answers?.reversed.toList() ?? (preview == null ? [flip, primary] : [primary, flip]),
+                ),
                 Row(spacing: ReadingLayout.gap, children: [more, ?credit]),
               ]
             : [flip, favorite, more],
@@ -306,21 +301,10 @@ class _RailButton extends StatelessWidget {
     this.tooltip,
     this.emphasized = false,
     this.docked = false,
-    this.labelSize,
+    this.outlined = false,
   });
 
-  static const dockLabelSize = 13.0;
-  static const dockLabelInset = 2.0;
-
-  static TextStyle dockLabelStyle(BuildContext context, {required bool selected, double? size}) => Theme.of(context)
-      .textTheme
-      .labelLarge!
-      .copyWith(fontSize: size ?? dockLabelSize, height: 1.2, fontWeight: selected ? FontWeight.w700 : FontWeight.w400);
-
   final String label;
-
-  /// 停靠栏里与旁边的按钮共用的字号。
-  final double? labelSize;
   final bool primary;
   final IconData icon;
   final VoidCallback? onPressed;
@@ -330,6 +314,9 @@ class _RailButton extends StatelessWidget {
   final double? width;
   final bool emphasized;
   final bool docked;
+
+  /// 与红色按钮并排的第二个选择，写在白色卡片上。
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -396,8 +383,9 @@ class _RailButton extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final saved = selected == true;
-    // 每个界面只有一个红色按钮：学习时是翻转，社区预览时是加入。其余的直接写在桌面上。
+    // 每个界面只有一个红色按钮：学习时是翻转或记住了，社区预览时是加入。其余的直接写在桌面上。
     final filled = primary || emphasized;
+    final button = filled || outlined;
     final text = FittedBox(
       // 窄按钮上的较长标签缩小而不截断。
       fit: BoxFit.scaleDown,
@@ -406,7 +394,7 @@ class _RailButton extends StatelessWidget {
         maxLines: 1,
         softWrap: false,
         // 红色按钮的字本来就大，系统字号很大时不再同倍放大。
-        textScaler: filled ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4) : null,
+        textScaler: button ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4) : null,
         semanticsLabel: !primary && selected == null ? tooltip : null,
       ),
     );
@@ -418,17 +406,27 @@ class _RailButton extends StatelessWidget {
         child: TextButton(
           style: TextButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
-            padding: EdgeInsets.symmetric(horizontal: filled ? 4 : dockLabelInset),
-            backgroundColor: filled ? colors.primary : null,
+            padding: EdgeInsets.symmetric(horizontal: button ? 4 : 2),
+            backgroundColor: filled
+                ? colors.primary
+                : outlined
+                ? (saved ? colors.secondaryContainer : Paper.card(context))
+                : null,
             foregroundColor: filled ? colors.onPrimary : colors.onSurface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(ReadingLayout.fieldRadius),
-              side: filled ? Paper.edgeSide(context) : BorderSide.none,
+              side: button ? Paper.edgeSide(context) : BorderSide.none,
             ),
-            textStyle: filled ? written(20) : dockLabelStyle(context, selected: saved, size: labelSize),
+            textStyle: button
+                ? written(20)
+                : theme.textTheme.labelLarge!.copyWith(
+                    fontSize: 13,
+                    height: 1.2,
+                    fontWeight: saved ? FontWeight.w700 : FontWeight.w400,
+                  ),
           ),
           onPressed: onPressed,
-          child: filled
+          child: button
               ? text
               : Column(
                   mainAxisSize: MainAxisSize.min,

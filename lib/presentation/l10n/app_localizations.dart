@@ -3965,7 +3965,7 @@ abstract class AppLocalizations {
   /// Shown on the study screen of a learner without any cards.
   ///
   /// In zh, this message translates to:
-  /// **'还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。'**
+  /// **'还没有可学的卡片。先选一个现成的卡组，去社区找一个，或自己写几张。'**
   String get studyListEmpty;
 
   /// Due and new cards of one deck in the deck picker.
@@ -4001,13 +4001,13 @@ abstract class AppLocalizations {
   /// When the next card is due, already formatted for the locale.
   ///
   /// In zh, this message translates to:
-  /// **'下次复习：{when}'**
+  /// **'下次学习：{when}'**
   String studyNextDue(String when);
 
   /// The next cards are due on the next study day.
   ///
   /// In zh, this message translates to:
-  /// **'下次复习：明天'**
+  /// **'下次学习：明天'**
   String get studyNextDueTomorrow;
 
   /// Practises cards that are not due yet. Each answer still counts as a review.
@@ -5507,7 +5507,7 @@ abstract class AppLocalizations {
   /// First-study guide: flip, swipe on, or mark as forgotten.
   ///
   /// In zh, this message translates to:
-  /// **'点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。'**
+  /// **'点一下卡片看答案，再点「记住了」或「没记住」；直接向上滑也算记住。Memoswish 会安排它哪天再出现。'**
   String get studyGuideBody;
 
   /// Dismisses the first-study guide.
@@ -5779,6 +5779,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。'**
   String get contentExportTooBig;
+
+  /// 卡片背面的回答按钮：记住了
+  ///
+  /// In zh, this message translates to:
+  /// **'记住了'**
+  String get recallRemembered;
+
+  /// 回答按钮「记住了」的完整说法
+  ///
+  /// In zh, this message translates to:
+  /// **'我记住了'**
+  String get recallRememberedAction;
+
+  /// 更多菜单里从背面翻回正面
+  ///
+  /// In zh, this message translates to:
+  /// **'翻回正面'**
+  String get flipToFront;
+
+  /// 经常忘记的卡片背面的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'这张卡片你忘过 {count} 次。把问题改短一点，或写一个自己的例子，会好记得多。'**
+  String cardOftenForgotten(int count);
+
+  /// 现成卡组页里不是界面语言的一组
+  ///
+  /// In zh, this message translates to:
+  /// **'其他语言'**
+  String get contentStarterOther;
+
+  /// 演示模式的最后一页标题
+  ///
+  /// In zh, this message translates to:
+  /// **'演示到这里就结束了'**
+  String get demoEnd;
+
+  /// 演示模式的最后一页说明
+  ///
+  /// In zh, this message translates to:
+  /// **'登录或连接服务器，就能学现成的卡组和自己的卡片，Memoswish 会在合适的日子让每张卡片再出现。'**
+  String get demoEndBody;
+
+  /// 演示模式的最后一页：回到第一张
+  ///
+  /// In zh, this message translates to:
+  /// **'再看一遍'**
+  String get demoRestart;
+
+  /// 关注卡组后的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注，有新版本时会显示在「已关注」里。'**
+  String get communityFollowed;
+
+  /// 取消关注后的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消关注。'**
+  String get communityUnfollowed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

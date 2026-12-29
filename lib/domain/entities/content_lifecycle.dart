@@ -194,6 +194,8 @@ class StarterDeck {
     required this.description,
     required this.attribution,
     required this.rights,
+    this.explainedIn,
+    this.cardCount,
   });
   factory StarterDeck.fromJson(JsonMap j) => StarterDeck(
     id: j.reqString('id'),
@@ -201,14 +203,22 @@ class StarterDeck {
     description: j.reqString('description'),
     attribution: j.reqString('attribution'),
     rights: j.reqString('rights'),
+    explainedIn: j.optString('explained_in'),
+    cardCount: j['card_count'] == null ? null : j.reqInt('card_count'),
   );
   final String id, title, description, attribution, rights;
+
+  /// 释义所用的语言；旧服务端不提供。
+  final String? explainedIn;
+  final int? cardCount;
   JsonMap toJson() => {
     'id': id,
     'title': title,
     'description': description,
     'attribution': attribution,
     'rights': rights,
+    'explained_in': ?explainedIn,
+    'card_count': ?cardCount,
   };
 }
 

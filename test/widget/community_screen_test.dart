@@ -2204,8 +2204,8 @@ void main() {
       expect(pages.page, 2);
       expect(controller.tracker.currentSlot, own.slot + 1);
       expect(controller.tracker.currentDwellMs(), 0);
-      // 往回翻只有看过答案才算学过这张卡片。
-      controller.onFlipped(2, toBack: true);
+      // 往回翻只有作答过才算学过这张卡片。
+      expect(controller.onRecallFailed(2, true), isTrue);
       clock.advance(const Duration(seconds: 1));
       await tester.fling(viewport, Offset(0, tester.getSize(viewport).height * .8), 1800);
       await tester.pumpAndSettle();
@@ -2343,8 +2343,9 @@ void main() {
     feed = _Feed([emptyPage()])..discoverPages = [previewPage()];
     final c = await show(tester, const FeedScreen());
     expect(find.byType(CommunityPreviewCard), findsNothing);
-    expect(find.textContaining('Add a deck you like from the community'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+    expect(find.textContaining('Start with a ready-made deck'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Pick a ready-made deck'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Browse community cards'));
     await tester.pumpAndSettle();
     expect(find.byType(CommunityPreviewCard).hitTestable(), findsOneWidget);
     expect(feed.requests, hasLength(1));
@@ -2365,7 +2366,7 @@ void main() {
     useWorkspace('2.37.0', 'owner');
     feed = _Feed([emptyPage()]);
     await show(tester, const FeedScreen());
-    await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Browse community cards'));
     await tester.pumpAndSettle();
     expect(find.byType(CommunityCatalogScreen), findsOneWidget);
     expect(find.byTooltip('Browse community cards'), findsNothing);
@@ -2833,7 +2834,7 @@ void main() {
       useWorkspace('2.39.0', 'owner');
       feed = _Feed([emptyPage()])..discoverPages = [previewPage()];
       final c = await show(tester, const FeedScreen());
-      await tester.tap(find.widgetWithText(FilledButton, 'Browse community cards'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Browse community cards'));
       await tester.pumpAndSettle();
       final requests = feed.discoverRequests.length;
       final index = c.read(feedControllerProvider).currentIndex;
@@ -2878,6 +2879,7 @@ void main() {
     await tester.tap(find.text('Unfollow deck'));
     await tester.pumpAndSettle();
     expect(repo.followed, isFalse);
+    expect(find.text('You no longer follow this deck.'), findsOneWidget);
     await tester.tap(find.text('Add to study'));
     await tester.pumpAndSettle();
     expect(repo.calls, contains('fork:public-deck-7:2'));

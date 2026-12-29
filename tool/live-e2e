@@ -22,6 +22,7 @@ trap 'exit 143' TERM
 # 使用临时目录、系统分配的回环端口和确定性的语音夹具。
 cat > "$workspace/test.toml" <<'TOML'
 database_url = "sqlite::memory:"
+seed_demo = true
 
 [tts]
 default_engine = "placeholder"

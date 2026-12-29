@@ -51,10 +51,11 @@ class _ImportRepository implements ContentRepository {
     return listed;
   }
 
-  @override
-  Future<List<StarterDeck>> starters() async => const [
+  List<StarterDeck> ready = const [
     StarterDeck(id: 'one', title: 'Starter one', description: '', attribution: 'Memoswish', rights: 'MIT'),
   ];
+  @override
+  Future<List<StarterDeck>> starters() async => ready;
 
   Completer<void>? installGate;
   @override
@@ -149,6 +150,7 @@ Future<AppLocalizations> _openContent(
   LearnCard? initialCard,
   List<PublishedDeck> published = const [],
   String? protocol,
+  bool pickStarter = false,
 }) async {
   final session = Session(
     mode: ConnectionMode.selfHosted,
@@ -174,7 +176,11 @@ Future<AppLocalizations> _openContent(
   unawaited(
     tester
         .state<NavigatorState>(find.byType(Navigator))
-        .push<void>(MaterialPageRoute<void>(builder: (_) => ContentScreen(initialCard: initialCard))),
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ContentScreen(initialCard: initialCard, pickStarter: pickStarter),
+          ),
+        ),
   );
   await tester.pumpAndSettle();
   return lookupAppLocalizations(locale);
@@ -881,6 +887,36 @@ void main() {
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.text('Starter one'), findsOneWidget);
+  });
+
+  testWidgets('ready-made decks in the app’s language come first', (tester) async {
+    StarterDeck deck(String id, String? language) => StarterDeck(
+      id: id,
+      title: 'Deck $id',
+      description: '',
+      attribution: 'Memoswish',
+      rights: 'MIT',
+      explainedIn: language,
+      cardCount: language == null ? null : 40,
+    );
+    final repository = _ImportRepository()..ready = [deck('zh', 'zh-CN'), deck('en', 'en')];
+    final s = await _openContent(tester, repository, _Files(), pickStarter: true);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Deck en'), lessThan(top(s.contentStarterOther)));
+    expect(top(s.contentStarterOther), lessThan(top('Deck zh')));
+    expect(find.text('40 cards · Memoswish · MIT'), findsNWidgets(2));
+    // 从学习页直接打开时，返回就回到学习页。
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContentScreen), findsNothing);
+  });
+
+  testWidgets('older servers list ready-made decks without a language', (tester) async {
+    final repository = _ImportRepository();
+    final s = await _openContent(tester, repository, _Files(), pickStarter: true);
+    expect(find.text('Starter one'), findsOneWidget);
+    expect(find.text('Memoswish · MIT'), findsOneWidget);
+    expect(find.text(s.contentStarterOther), findsNothing);
   });
 
   testWidgets('a starter deck that finishes late leaves the new deck form alone', (tester) async {

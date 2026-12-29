@@ -16,7 +16,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.Calendar
 
-/** 每天在所选时间提醒一次学习，当天已经学过就跳过。时间大致准确即可，因此不申请精确闹钟权限。 */
+/** 每天在所选时间提醒一次学习，当天已经学过或没有卡片可学就跳过。时间大致准确即可，因此不申请精确闹钟权限。 */
 internal class StudyReminder(
     private val context: Context,
     private val now: () -> Long = System::currentTimeMillis,
@@ -47,6 +47,11 @@ internal class StudyReminder(
         notifications.cancel(NOTIFICATION)
     }
 
+    /** 这个时刻之前没有卡片可学；为空表示现在就有。 */
+    fun quietUntil(until: Long?) {
+        store.edit().apply { if (until == null) remove(QUIET) else putLong(QUIET, until) }.apply()
+    }
+
     fun schedule() {
         if (!store.contains(MINUTES)) return
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next(), alarm())
@@ -55,7 +60,7 @@ internal class StudyReminder(
     /** 闹钟到点：需要时提醒，并安排下一天。 */
     fun fire() {
         if (!store.contains(MINUTES)) return
-        if (store.getInt(STUDIED, -1) != day(now())) show()
+        if (store.getInt(STUDIED, -1) != day(now()) && now() >= store.getLong(QUIET, 0)) show()
         schedule()
     }
 
@@ -111,6 +116,7 @@ internal class StudyReminder(
         const val TITLE = "title"
         const val TEXT = "text"
         const val STUDIED = "studied"
+        const val QUIET = "quiet_until"
         const val CHANNEL = "study_reminder"
         const val NOTIFICATION = 1
         const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -148,6 +154,10 @@ internal class StudyReminderChannel(private val activity: Activity) {
             }
             "studied" -> {
                 reminder.studied()
+                result.success(null)
+            }
+            "quietUntil" -> {
+                reminder.quietUntil((call.arguments as Number?)?.toLong())
                 result.success(null)
             }
             else -> result.notImplemented()

@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsAction, SemanticsActionEvent;
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -148,11 +149,72 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('翻转'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('更多操作'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, '没记住，尽快再复习'));
+    // 横屏时两个回答也直接显示，不藏在菜单里。
+    await tester.tap(find.byTooltip('没记住，尽快再复习'));
     await tester.pumpAndSettle();
     expect(marks.last, isTrue);
+  });
+
+  testWidgets('both answers on the back move on, and an often forgotten card suggests rewriting it', (tester) async {
+    final marks = <bool>[];
+    var next = 0, edits = 0, flips = <bool>[];
+    final source = testPage(1).items.first;
+    Widget view(int lapses) => ProviderScope(
+      child: MaterialApp(
+        home: Scaffold(
+          body: LearnCardView(
+            key: ValueKey(lapses),
+            item: FeedItem(slot: source.slot, reason: source.reason, card: source.card, lapses: lapses),
+            isActive: true,
+            isFavorite: false,
+            muted: false,
+            buffering: false,
+            onDoubleTap: () {},
+            onFlip: flips.add,
+            onLongPress: () {},
+            onNext: () => next++,
+            onEdit: () => edits++,
+            onRecallFailed: (failed) {
+              marks.add(failed);
+              return true;
+            },
+            onToggleMute: () {},
+            onReplay: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(view(4));
+    expect(find.text('记住了'), findsNothing);
+    await tester.tap(find.byTooltip('翻转'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('often-forgotten')), findsNothing);
+    await tester.tap(find.text('记住了'));
+    await tester.pumpAndSettle();
+    // 记住了与上滑相同，不多报一次信号。
+    expect(next, 1);
+    expect(marks, isEmpty);
+    await tester.tap(find.text('没记住'));
+    await tester.pumpAndSettle();
+    expect(next, 2);
+    expect(marks, [true]);
+
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('翻回正面'));
+    await tester.pumpAndSettle();
+    expect(flips, [true, false]);
+
+    await tester.pumpWidget(view(5));
+    await tester.tap(find.byTooltip('翻转'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('你忘过 5 次'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(TextButton, '修改卡片'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '修改卡片'));
+    // 卡片也接受双击，单击要等双击的时限过去。
+    await tester.pump(kDoubleTapTimeout);
+    expect(edits, 1);
   });
 
   testWidgets('native Reduce Motion opens dropdowns and pages without transition frames', (tester) async {

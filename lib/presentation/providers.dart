@@ -102,8 +102,12 @@ final socialLoginProvider = Provider<SocialLogin>((ref) {
 /// API 客户端工厂。
 final apiFactoryProvider = Provider<MemoswishApiFactory>(
   (ref) =>
-      (baseUrl, {accessToken, mode = ConnectionMode.selfHosted}) =>
-          MemoswishApi(baseUrl: baseUrl, accessToken: accessToken, mode: mode),
+      (baseUrl, {accessToken, mode = ConnectionMode.selfHosted}) => MemoswishApi(
+        baseUrl: baseUrl,
+        accessToken: accessToken,
+        mode: mode,
+        demoLanguage: () => interfaceLanguageCode(ref.read(settingsProvider).locale),
+      ),
 );
 
 final initialSessionErrorProvider = Provider<MemoswishException?>((ref) => null);

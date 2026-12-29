@@ -1127,9 +1127,9 @@ void main() {
       expect(native.toJson(), {'attempt_id': 'attempt', 'expires_in': 300, 'nonce': 'nonce'});
     });
 
-    test('server-info.json is protocol 2.44.0 single-user', () {
+    test('server-info.json is protocol 2.45.0 single-user', () {
       final info = ServerInfo.fromJson(loadFixture('server-info.json'));
-      expect(info.protocolVersion, '2.44.0');
+      expect(info.protocolVersion, '2.45.0');
       expect(info.supportsDeckLists, isTrue);
       expect(
         ServerInfo.fromJson({...loadFixture('server-info.json'), 'protocol_version': '2.43.0'}).supportsDeckLists,
@@ -1209,7 +1209,7 @@ void main() {
       final encoded = _normalize(demo.toJson());
       final parsed = FeedPage.fromJson(asJsonMap(encoded));
       expect(_normalize(parsed.toJson()), equals(encoded));
-      expect(parsed.items, hasLength(4));
+      expect(parsed.items, hasLength(5));
     });
   });
 

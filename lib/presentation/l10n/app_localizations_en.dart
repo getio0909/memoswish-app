@@ -2218,7 +2218,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studyListEmpty =>
-      'No cards to study yet. Add a deck you like from the community, or create your own cards.';
+      'No cards to study yet. Start with a ready-made deck, find one in the community, or write your own.';
 
   @override
   String studyListCounts(int due, int fresh) {
@@ -2239,11 +2239,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyNextDue(String when) {
-    return 'Next review: $when';
+    return 'Next cards: $when';
   }
 
   @override
-  String get studyNextDueTomorrow => 'Next review: tomorrow';
+  String get studyNextDueTomorrow => 'Next cards: tomorrow';
 
   @override
   String get studyPractice => 'Keep practicing';
@@ -3141,10 +3141,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studyGuideBody =>
-      'Tap the card to see the answer. Swipe up if you knew it, or tap Forgot if you didn’t. Memoswish then picks the day it comes back.';
+      'Tap the card to see the answer, then tap Got it or Forgot. Swiping up counts as Got it. Memoswish then picks the day the card comes back.';
 
   @override
-  String get studyGuideDone => 'Got it';
+  String get studyGuideDone => 'OK';
 
   @override
   String reviewPaceTitle(int count) {
@@ -3367,4 +3367,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contentExportTooBig =>
       'This deck is too big for one deck file, which holds up to 500 cards and 8 MB of pictures and sound. Save it as a spreadsheet, or use Back up or move in Settings.';
+
+  @override
+  String get recallRemembered => 'Got it';
+
+  @override
+  String get recallRememberedAction => 'I remembered this';
+
+  @override
+  String get flipToFront => 'Flip back to the question';
+
+  @override
+  String cardOftenForgotten(int count) {
+    return 'You’ve forgotten this card $count times. A shorter question, or an example of your own, usually helps.';
+  }
+
+  @override
+  String get contentStarterOther => 'In other languages';
+
+  @override
+  String get demoEnd => 'That’s the end of the demo';
+
+  @override
+  String get demoEndBody =>
+      'Sign in or connect to a server to study ready-made decks or your own cards. Memoswish then brings each card back on the right day.';
+
+  @override
+  String get demoRestart => 'Start again';
+
+  @override
+  String get communityFollowed => 'Followed. New versions show up under Following.';
+
+  @override
+  String get communityUnfollowed => 'You no longer follow this deck.';
 }

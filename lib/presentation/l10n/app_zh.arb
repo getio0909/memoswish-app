@@ -2991,7 +2991,7 @@
   "@communityBrowseBack": {
     "description": "Leaves community browsing for the learner’s own cards."
   },
-  "studyListEmpty": "还没有可学的卡片。去社区挑一个喜欢的卡组加入，或创建自己的卡片。",
+  "studyListEmpty": "还没有可学的卡片。先选一个现成的卡组，去社区找一个，或自己写几张。",
   "@studyListEmpty": {
     "description": "Shown on the study screen of a learner without any cards."
   },
@@ -3023,7 +3023,7 @@
   "@studyDone": {
     "description": "Title when no due or new cards are left to study."
   },
-  "studyNextDue": "下次复习：{when}",
+  "studyNextDue": "下次学习：{when}",
   "@studyNextDue": {
     "description": "When the next card is due, already formatted for the locale.",
     "placeholders": {
@@ -3032,7 +3032,7 @@
       }
     }
   },
-  "studyNextDueTomorrow": "下次复习：明天",
+  "studyNextDueTomorrow": "下次学习：明天",
   "@studyNextDueTomorrow": {
     "description": "The next cards are due on the next study day."
   },
@@ -4203,7 +4203,7 @@
   "@studyGuideTitle": {
     "description": "Title of the first-study guide."
   },
-  "studyGuideBody": "点一下卡片看答案。记得就向上滑，没记住就点「没记住」。Memoswish 会安排它哪天再出现。",
+  "studyGuideBody": "点一下卡片看答案，再点「记住了」或「没记住」；直接向上滑也算记住。Memoswish 会安排它哪天再出现。",
   "@studyGuideBody": {
     "description": "First-study guide: flip, swipe on, or mark as forgotten."
   },
@@ -4465,5 +4465,50 @@
   "contentExportTooBig": "这个卡组太大，存不进一个卡组文件（最多 500 张卡片、8 MB 图片和声音）。可以存成表格，或在设置的「备份或搬家」里备份。",
   "@contentExportTooBig": {
     "description": "Deck file export refused because of its size"
+  },
+  "recallRemembered": "记住了",
+  "@recallRemembered": {
+    "description": "卡片背面的回答按钮：记住了"
+  },
+  "recallRememberedAction": "我记住了",
+  "@recallRememberedAction": {
+    "description": "回答按钮「记住了」的完整说法"
+  },
+  "flipToFront": "翻回正面",
+  "@flipToFront": {
+    "description": "更多菜单里从背面翻回正面"
+  },
+  "cardOftenForgotten": "这张卡片你忘过 {count} 次。把问题改短一点，或写一个自己的例子，会好记得多。",
+  "@cardOftenForgotten": {
+    "description": "经常忘记的卡片背面的提示",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentStarterOther": "其他语言",
+  "@contentStarterOther": {
+    "description": "现成卡组页里不是界面语言的一组"
+  },
+  "demoEnd": "演示到这里就结束了",
+  "@demoEnd": {
+    "description": "演示模式的最后一页标题"
+  },
+  "demoEndBody": "登录或连接服务器，就能学现成的卡组和自己的卡片，Memoswish 会在合适的日子让每张卡片再出现。",
+  "@demoEndBody": {
+    "description": "演示模式的最后一页说明"
+  },
+  "demoRestart": "再看一遍",
+  "@demoRestart": {
+    "description": "演示模式的最后一页：回到第一张"
+  },
+  "communityFollowed": "已关注，有新版本时会显示在「已关注」里。",
+  "@communityFollowed": {
+    "description": "关注卡组后的提示"
+  },
+  "communityUnfollowed": "已取消关注。",
+  "@communityUnfollowed": {
+    "description": "取消关注后的提示"
   }
 }
