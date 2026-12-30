@@ -662,10 +662,14 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         : null;
     final selectedDeck = state.decks.where((deck) => deck.id == state.selectedDeckId).firstOrNull;
     // 给卡组选过语言，或学习页上有外语词，才显示入口；一个卡组里只有零星几张像外语时不算。
-    final cards = [
+    var cards = [
       for (final entry in state.entries)
         if (entry is MixedLearningItem) entry.learning.card,
     ];
+    // 打开时今天的已经学完，页面上没有卡片，就看看学过的。
+    if (cards.isEmpty && showFinished && online && supportsPractice) {
+      cards = ref.watch(_learnedCardsProvider(state.selectedDeckId)).asData?.value ?? const [];
+    }
     final words = supportsPractice && !state.discovering ? cards.where((card) => wordOn(card) != null).length : 0;
     final hasWords =
         words > 0 &&
@@ -1331,6 +1335,15 @@ final _studyTodayProvider = FutureProvider.autoDispose<StudyToday?>((ref) async 
       ?.learningActivity(LearningActivityQuery(days: 1, utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes));
   if (activity == null || activity.reviews.isEmpty) return null;
   return (reviews: activity.reviews.last.count, streakDays: activity.streakDays);
+}, retry: (_, _) => null);
+
+/// 几张学过的卡片，用来判断卡组里有没有外语词。
+final _learnedCardsProvider = FutureProvider.autoDispose.family<List<LearnCard>, String?>((ref, deckId) async {
+  final result = await ref.watch(feedRepositoryProvider).fetchPractice(deckId: deckId, limit: 10);
+  return switch (result) {
+    RepositoryData<FeedPage>(:final value) => [for (final item in value.items) item.card],
+    _ => const [],
+  };
 }, retry: (_, _) => null);
 
 final _observedCommunityCopiesProvider = Provider.autoDispose<Map<String, CommunityCopy>>((ref) {

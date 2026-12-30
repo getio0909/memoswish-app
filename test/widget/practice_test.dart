@@ -524,6 +524,19 @@ void main() {
     expect(state.read(feedControllerProvider).emittedFeedback, 0);
   }, variant: _android);
 
+  testWidgets('with nothing left to study the learned words decide whether practice is offered', (tester) async {
+    const done = StudyProgress(due: 0, fresh: 0, practice: 9);
+    final phone = _Phone(tester);
+    await phone.open(
+      const FeedScreen(),
+      pages: [_page(const [], progress: done)],
+      learned: [_page(_words), _page(_words)],
+    );
+    await phone.tap('study-write-and-say');
+    expect(find.byType(PracticeScreen), findsOneWidget);
+    expect(find.text('2 words'), findsNWidgets(2));
+  }, variant: _android);
+
   testWidgets('decks without words of another language stay as they were', (tester) async {
     final phone = _Phone(tester);
     await phone.open(
