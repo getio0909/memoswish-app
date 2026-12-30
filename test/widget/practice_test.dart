@@ -131,6 +131,7 @@ class _Phone {
 
   /// 向服务端找过的发音。
   final asked = <String>[];
+  bool capped = false;
 
   Future<void> open(
     Widget home, {
@@ -182,7 +183,7 @@ class _Phone {
           voiceRecorderProvider.overrideWithValue(recorder),
           serverPronunciationProvider.overrideWithValue((path, _) async {
             asked.add(path);
-            return (asset: null, repository: null, offerConsent: false, quiet: false);
+            return (asset: null, repository: null, offerConsent: false, quiet: capped);
           }),
         ],
         child: MaterialApp(
@@ -324,7 +325,10 @@ void main() {
   }, variant: _android);
 
   testWidgets('a phone without a voice asks from the meaning', (tester) async {
-    final phone = _Phone(tester)..voiceError = 'missingVoice';
+    // 服务端今天的朗读额度用完也一样。
+    final phone = _Phone(tester)
+      ..voiceError = 'missingVoice'
+      ..capped = true;
     await phone.open(_practice([_card('house', '房子'), _card('the', 'the 表示特指')]));
     await phone.tap('practice-dictation');
     expect(find.text('Write the word for this'), findsOneWidget);

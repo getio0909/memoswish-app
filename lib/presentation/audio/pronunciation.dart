@@ -252,7 +252,12 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
       var offerConsent = false;
       if (serverPath ?? widget.serverPath case final prefix?) {
         final result = await ref.read(serverPronunciationProvider)('$prefix/${value.blockDigest}', superseded);
-        if (superseded() || result.quiet) return;
+        if (superseded()) return;
+        if (result.quiet) {
+          // 不再弹提示，但要让页面知道没有放出来。
+          failure = nativeFailure;
+          return;
+        }
         offerConsent = result.offerConsent;
         if (result.asset case final asset?) {
           await player.play(
