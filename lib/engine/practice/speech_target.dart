@@ -150,8 +150,14 @@ class SpeechLexicon {
     List<String>? match(int index, int at) {
       if (index == options.length) return at == text.length ? const [] : null;
       for (final syllable in options[index]) {
-        final (plain, tone) = pinyinTone(syllable);
-        for (final candidate in {syllable, if (tone != 0) plain, for (var t = 1; t <= 4; t++) withTone(plain, t)}) {
+        if (!text.startsWith(syllable, at)) continue;
+        final rest = match(index + 1, at + syllable.length);
+        if (rest != null) return [syllable, ...rest];
+      }
+      // 「好」这样只差声调的多音字，先找声调完全一样的，找不到才当作变调或没标声调。
+      for (final syllable in options[index]) {
+        final (plain, _) = pinyinTone(syllable);
+        for (final candidate in {plain, for (var t = 1; t <= 4; t++) withTone(plain, t)}) {
           if (!text.startsWith(candidate, at)) continue;
           final rest = match(index + 1, at + candidate.length);
           if (rest != null) return [syllable, ...rest];

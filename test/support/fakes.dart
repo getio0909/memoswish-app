@@ -104,7 +104,7 @@ class ManualScheduler implements Scheduler {
 }
 
 /// 可手动驱动的假播放器。
-class FakeAudioTrackPlayer implements AudioTrackPlayer {
+class FakeAudioTrackPlayer implements AudioTrackPlayer, AudioRateControl {
   /// 构造。
   FakeAudioTrackPlayer(this.name);
 
@@ -164,6 +164,9 @@ class FakeAudioTrackPlayer implements AudioTrackPlayer {
 
   @override
   Future<void> setVolume(double v) async => volume = v;
+
+  @override
+  Future<void> setRate(double rate) async => calls.add('rate:$rate');
 
   @override
   Future<void> setLoop(bool l) async => loop = l;

@@ -110,6 +110,11 @@ abstract interface class AudioTrackPlayer {
 /// 播放器工厂（按平台选择实现）。
 typedef AudioPlayerFactory = AudioTrackPlayer Function(String debugName);
 
+/// 能变速不变调的播放器的可选端口。
+abstract interface class AudioRateControl {
+  Future<void> setRate(double rate);
+}
+
 /// 原生异步播放错误的可选事件端口。
 abstract interface class AudioErrorSource {
   Stream<Object> get errors;

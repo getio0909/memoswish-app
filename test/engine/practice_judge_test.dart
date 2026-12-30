@@ -82,6 +82,10 @@ void main() {
       ))!.correct,
       isFalse,
     );
+    // 字表里没有「ệ」：不能一律说写错。
+    expect(await judge.read(_cat(), ['Việt']), isNull);
+    expect((await judge.read(_cat(), ['Việt', 'cat']))!.correct, isTrue);
+    expect((await judge.read(_cat(), ['été']))!.correct, isFalse);
     expect(judge.canRead('Привет'), isFalse);
     expect(judge.canRead('안녕'), isFalse);
   }, skip: _library == null);
@@ -110,6 +114,13 @@ void main() {
     final english = await judge.reading('house', 'en-US');
     expect([for (final unit in english!) unit.shown], ['haʊs']);
     expect([for (final unit in (await judge.reading('中午', 'zh-CN'))!) unit.shown], ['zhōng', 'wǔ']);
+    Future<List<String>> pinyin(String text, String? hint) async => [
+      for (final unit in (await judge.reading(text, 'zh-CN', hint: hint))!) unit.shown,
+    ];
+    // 只差声调的多音字按卡片上写的读。
+    expect(await pinyin('好', 'hào'), ['hào']);
+    expect(await pinyin('好', 'hǎo'), ['hǎo']);
+    expect(await pinyin('你好', 'ní hǎo'), ['nǐ', 'hǎo']);
     expect(await judge.reading('madrugar', 'es-ES'), isNull);
     expect(await judge.listen(_voice('house'), 'madrugar', 'es-ES'), isNull);
   }, skip: _library == null);

@@ -115,8 +115,8 @@ class HandwritingReader {
 
   void close() => _model.close();
 
-  /// [answers] 是都算对的写法，至少一个，文字相同。
-  WritingResult check(List<Stroke> strokes, List<String> answers) {
+  /// [answers] 是都算对的写法，至少一个，文字相同。没写对、但里面有模型不认识的字时不下结论，返回 null。
+  WritingResult? check(List<Stroke> strokes, List<String> answers) {
     final script = WritingScript.of(answers.first);
     if (script == null || strokes.isEmpty) return const WritingResult('');
     final digits = answers.any((answer) => answer.runes.any(_isDigit));
@@ -149,8 +149,13 @@ class HandwritingReader {
         }
       }
     }
+    if (answered == null && !answers.every(_knows)) return null;
     return WritingResult(shown, answer: answered);
   }
+
+  /// 越南语的「ệ」这类字母和一些生僻字不在字表里。
+  bool _knows(String answer) =>
+      _forms(answer).any((form) => form.runes.every((rune) => _index.containsKey(String.fromCharCode(rune))));
 
   List<int> _columns(WritingScript script, bool digits) => [
     0,

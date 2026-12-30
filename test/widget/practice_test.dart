@@ -88,15 +88,16 @@ class _Recorder implements VoiceRecorder {
   Future<void> openSettings() async => openedSettings = true;
 }
 
-LearnCard _card(String word, String meaning, {String lang = 'en-US', String deck = 'deck'}) => LearnCard(
-  id: word,
-  deckId: deck,
-  language: 'zh-CN',
-  front: CardFace(title: word, titleLang: lang),
-  back: CardFace(title: meaning),
-  createdAt: DateTime.utc(2026),
-  updatedAt: DateTime.utc(2026),
-);
+LearnCard _card(String word, String meaning, {String lang = 'en-US', String deck = 'deck', AssetRef? recording}) =>
+    LearnCard(
+      id: word,
+      deckId: deck,
+      language: 'zh-CN',
+      front: CardFace(title: word, titleLang: lang, titlePronunciationAudio: recording),
+      back: CardFace(title: meaning),
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
 
 List<FeedItem> _items(List<LearnCard> cards) => [
   for (final (slot, card) in cards.indexed) FeedItem(slot: slot, reason: FeedReason.new_, card: card),
@@ -116,6 +117,7 @@ class _Phone {
   final WidgetTester tester;
   final judge = _Judge();
   final recorder = _Recorder();
+  final recordings = FakePlayerFactory();
   final store = MemorySessionStore(
     session: Session(
       mode: ConnectionMode.selfHosted,
@@ -173,6 +175,7 @@ class _Phone {
           feedbackQueueStoreProvider.overrideWithValue(MemoryFeedbackQueueStore()),
           assetRepositoryProvider.overrideWithValue(FakeAssetRepository()),
           audioPlayerFactoryProvider.overrideWithValue(() => FakePlayerFactory().call),
+          audioBackendFactoryProvider.overrideWithValue(recordings.call),
           studyAccessProvider.overrideWithValue(StudyAccess.confirmed),
           audioSessionProvider.overrideWithValue(SilentAudioSession()),
           offlineStudyProvider.overrideWithValue(null),
@@ -356,6 +359,27 @@ void main() {
     await phone.tap('speaking-example');
     expect(phone.spoken.last.$1, 'learn');
     expect(find.byKey(const ValueKey('speaking-example')), findsOneWidget);
+  }, variant: _android);
+
+  testWidgets("a card's own recording can be slowed down too", (tester) async {
+    final phone = _Phone(tester);
+    const recording = AssetRef(
+      key: 'house.mp3',
+      url: '/v1/assets/house.mp3',
+      mime: 'audio/mpeg',
+      bytes: 1024,
+      sha256: 'recording-digest',
+    );
+    await phone.open(_practice([_card('house', '房子', recording: recording)]));
+    await phone.tap('practice-dictation');
+    expect(phone.recordings.players['pronunciation']!.calls, contains('play'));
+    expect(phone.recordings.players['pronunciation']!.calls, isNot(contains('rate:0.6')));
+    await phone.tap('dictation-slow');
+    // 上一次播放收尾时等的是测试时钟之外的 Future。
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pumpAndSettle();
+    expect(phone.recordings.players['pronunciation']!.calls, containsAllInOrder(['rate:0.6', 'play']));
+    expect(phone.spoken, isEmpty);
   }, variant: _android);
 
   testWidgets('sound that is off silences the learner too', (tester) async {

@@ -102,7 +102,7 @@ class PronunciationScope extends ConsumerStatefulWidget {
   final String? serverPath;
 
   /// 在外层的范围里读一段文字，读完才返回。放不出来时返回原因，由页面自己说明；正常或被打断时返回 null。
-  /// [pace] 乘在设置的语速上，[serverPath] 是这张卡片的服务端发音地址。
+  /// [pace] 乘在设置的语速上，录音也按它放慢，[serverPath] 是这张卡片的服务端发音地址。
   static Future<String?> say(
     BuildContext context,
     PronunciationText value, {
@@ -221,6 +221,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
             cancelled,
             managedFocus: widget.studyAudio != null,
             automatic: automatic,
+            pace: pace,
           );
           return;
         } catch (error, stack) {
@@ -266,6 +267,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
             cancelled,
             managedFocus: widget.studyAudio != null,
             automatic: automatic,
+            pace: pace,
           );
           return;
         }
