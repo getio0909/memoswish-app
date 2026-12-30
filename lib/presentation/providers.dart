@@ -1560,6 +1560,17 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> skipReviewPace() => _update(state.copyWith(reviewPaceAskedAt: ref.read(clockProvider).nowUtc()));
 
+  /// 指定卡组里的词是哪种语言；空表示按卡片上的标记。
+  Future<void> setPracticeLanguage(String deckId, String? language) => _update(
+    state.copyWith(
+      practiceLanguages: {
+        for (final entry in state.practiceLanguages.entries)
+          if (entry.key != deckId) entry.key: entry.value,
+        deckId: ?language,
+      },
+    ),
+  );
+
   Future<void> skipNewPace() => _update(state.copyWith(newPaceAsked: true));
 
   Future<void> _update(AppSettings next) async {

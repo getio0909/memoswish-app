@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     private val backgroundPicker by lazy { BackgroundPicker(this) }
     private val communitySpeech by lazy { CommunitySpeech(this) }
     private val studyReminder by lazy { StudyReminderChannel(this) }
+    private val voiceRecorder by lazy { VoiceRecorder(this) }
 
     override fun onResume() {
         super.onResume()
@@ -21,12 +22,19 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         communitySpeech.close()
+        voiceRecorder.cancel()
         super.onDestroy()
     }
 
     override fun onPause() {
         communitySpeech.pause()
         super.onPause()
+    }
+
+    // 权限弹窗只会让页面暂停；真正离开时才丢掉录到一半的声音。
+    override fun onStop() {
+        voiceRecorder.cancel()
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +58,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        if (!studyReminder.onPermissionResult(requestCode)) {
+        if (!studyReminder.onPermissionResult(requestCode) && !voiceRecorder.onPermissionResult(requestCode)) {
             super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         }
     }
@@ -67,6 +75,18 @@ class MainActivity : FlutterActivity() {
 
                 override fun onCancel(arguments: Any?) {
                     communitySpeech.listenForAccessibility(null)
+                }
+            })
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/voice")
+            .setMethodCallHandler(voiceRecorder::handle)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/voice-level")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    voiceRecorder.listenForLevels(events)
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    voiceRecorder.listenForLevels(null)
                 }
             })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.memoswish.app/study-reminder")

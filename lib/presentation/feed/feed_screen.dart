@@ -30,6 +30,9 @@ import '../layout/main_navigation.dart';
 import '../layout/paper.dart';
 import '../layout/reading_layout.dart';
 import '../library/library_screen.dart';
+import '../practice/practice_providers.dart';
+import '../practice/practice_round.dart';
+import '../practice/practice_screen.dart';
 import '../privacy/local_recovery_access.dart';
 import '../privacy/privacy_controller.dart';
 import '../providers.dart';
@@ -183,6 +186,24 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       _acting = false;
     }
   }
+
+  /// 学习页停下，练完回来接着学；练习不计入复习。
+  Future<void> _practise({required String? deckId, required Deck? deck}) => _holdStudy(() async {
+    final source = PracticeSource(
+      deckId: deckId,
+      loaded: [
+        for (final entry in ref.read(feedControllerProvider).entries)
+          if (entry case MixedLearningItem(:final learning) when deckId == null || learning.card.deckId == deckId)
+            learning,
+      ],
+    );
+    await Navigator.of(context).push(
+      motionPageRoute<void>(
+        context,
+        builder: (_) => PracticeScreen(source: source, deck: deck),
+      ),
+    );
+  });
 
   @override
   void initState() {
@@ -636,6 +657,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     // 到达终点且答案都已上传后才读取，离开终点后释放，下次重新读取。
     final today = showFinished ? ref.watch(_studyTodayProvider).asData?.value : null;
 
+    PracticeWord? wordOn(LearnCard card) => supportsPractice
+        ? practiceWord(card, interface: strings.localeName, chosen: settings.practiceLanguages[card.deckId])
+        : null;
+    final selectedDeck = state.decks.where((deck) => deck.id == state.selectedDeckId).firstOrNull;
+    // 给卡组选过语言，或学习页上有外语词，才显示入口；一个卡组里只有零星几张像外语时不算。
+    final cards = [
+      for (final entry in state.entries)
+        if (entry is MixedLearningItem) entry.learning.card,
+    ];
+    final words = supportsPractice && !state.discovering ? cards.where((card) => wordOn(card) != null).length : 0;
+    final hasWords =
+        words > 0 &&
+        (state.selectedDeckId == null ||
+            settings.practiceLanguages.containsKey(state.selectedDeckId) ||
+            words * 2 >= cards.length);
+    final practise = hasWords ? () => unawaited(_practise(deckId: state.selectedDeckId, deck: selectedDeck)) : null;
+
     StudyFinished? finished({required bool active}) {
       final progress = state.progress;
       if (progress == null || state.discovering) return null;
@@ -647,6 +685,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         onPractise: active && online ? controller.practise : null,
         onStudy: active && online ? () => controller.selectDeck(state.selectedDeckId) : null,
         perDay: settings.reviewsPerDay,
+        onWriteAndSay: active ? practise : null,
         onMore: active && online && settings.reviewsPerDay != null
             ? () {
                 ref.read(extraReviewsProvider.notifier).add(settings.reviewsPerDay!);
@@ -829,6 +868,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           final key = entryKey(entry, logicalIndex);
           final reportTarget = canReportCards ? item.communityReportTarget : null;
           final deck = state.decks.where((deck) => deck.id == item.card.deckId).firstOrNull;
+          final word = wordOn(item.card);
           bool canUseAi() =>
               mounted &&
               _destination == MainDestination.study &&
@@ -891,6 +931,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     if (sentence == null || !context.mounted || !canUseAi()) return;
                     await showDeepExplainDrawer(context, item.card, deck: deck, sentence: sentence);
                   }
+                : null,
+            onWriteWord: word == null
+                ? null
+                : () => unawaited(_holdStudy(() => openPracticeRound(context, PracticeKind.dictation, [word]))),
+            onSayWord: word == null
+                ? null
+                : () => unawaited(_holdStudy(() => openPracticeRound(context, PracticeKind.speaking, [word]))),
+            // 两面都是同一种文字又没有注明语言，例如英语和西班牙语，要学习者选一下。
+            onPractise: word == null && deck != null && supportsPractice && mayBeWord(item.card, strings.localeName)
+                ? () => unawaited(_practise(deckId: deck.id, deck: deck))
                 : null,
             onEdit:
                 online &&
@@ -998,6 +1048,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               selectDeck: online ? openDecks : null,
               deckFocusNode: compact ? _deckPickerFocus : null,
               compact: compact,
+              practise: practise,
               stats: online ? openStats : null,
               trailing: compact && (statusLabel != null || updateNotice != null)
                   ? Row(

@@ -23,6 +23,7 @@ class StudyFinished {
     this.onStudy,
     this.perDay,
     this.onMore,
+    this.onWriteAndSay,
   });
 
   final StudyProgress progress;
@@ -39,6 +40,9 @@ class StudyFinished {
   /// 本人选定的每日复习张数；今天的份学完后可以再要一份。
   final int? perDay;
   final VoidCallback? onMore;
+
+  /// 听写和跟读；没有外语词时为空。
+  final VoidCallback? onWriteAndSay;
 
   /// 新服务端按学习日排期，时间总是凌晨 4 点，只说明是哪一天；旧服务端给出具体时刻。
   String _nextReview(BuildContext context, DateTime due) {
@@ -118,6 +122,13 @@ class StudyFinished {
             ),
             Text(s.studyPracticeHint, style: Theme.of(context).textTheme.bodySmall),
           ],
+        ),
+      if (onWriteAndSay != null)
+        OutlinedButton.icon(
+          key: const ValueKey('study-write-and-say'),
+          onPressed: onWriteAndSay,
+          icon: const Icon(Icons.draw_outlined, size: 20),
+          label: Text(s.practiceOpen),
         ),
     ];
   }

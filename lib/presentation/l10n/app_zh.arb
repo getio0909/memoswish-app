@@ -4510,5 +4510,344 @@
   "communityUnfollowed": "已取消关注。",
   "@communityUnfollowed": {
     "description": "取消关注后的提示"
+  },
+  "practiceOpen": "听写和跟读",
+  "@practiceOpen": {
+    "description": "学习页和更多菜单里打开听写和跟读"
+  },
+  "practiceTitle": "听写和跟读",
+  "@practiceTitle": {
+    "description": "听写和跟读的页面标题"
+  },
+  "practiceWords": "{count} 个词",
+  "@practiceWords": {
+    "description": "这一轮练多少个词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceDictation": "听写",
+  "@practiceDictation": {
+    "description": "听写的名称"
+  },
+  "practiceDictationHint": "听一个词，用手写下来",
+  "@practiceDictationHint": {
+    "description": "听写的说明"
+  },
+  "practiceSpeaking": "跟读",
+  "@practiceSpeaking": {
+    "description": "跟读的名称"
+  },
+  "practiceSpeakingHint": "读一个词，看看哪个音不对",
+  "@practiceSpeakingHint": {
+    "description": "跟读的说明"
+  },
+  "practiceLanguage": "词的语言",
+  "@practiceLanguage": {
+    "description": "选择卡组里的词是哪种语言"
+  },
+  "practiceLanguageAuto": "按卡片上写的",
+  "@practiceLanguageAuto": {
+    "description": "不另外指定语言"
+  },
+  "practiceEmptyTitle": "这里没有可以练的词",
+  "@practiceEmptyTitle": {
+    "description": "没有外语词"
+  },
+  "practiceEmpty": "听写和跟读用的是一面写着外语词的卡片。这个卡组如果有这样的卡片，在下面选一下词的语言。",
+  "@practiceEmpty": {
+    "description": "没有外语词时的说明"
+  },
+  "practiceNote": "字迹和录音只在这部手机上核对，不保存，也不上传。练习不影响卡片什么时候再出现。",
+  "@practiceNote": {
+    "description": "说明不上传也不改变日程"
+  },
+  "practiceProgress": "第 {index} 个，共 {total} 个",
+  "@practiceProgress": {
+    "description": "练到第几个",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceNext": "下一个",
+  "@practiceNext": {
+    "description": "到下一个词"
+  },
+  "practiceFinish": "看结果",
+  "@practiceFinish": {
+    "description": "最后一个词之后"
+  },
+  "practiceCompare": "自己对照一下",
+  "@practiceCompare": {
+    "description": "手机不能判断时由学习者自己对照"
+  },
+  "practiceSkip": "跳过",
+  "@practiceSkip": {
+    "description": "跟读页没有录音就换下一个词"
+  },
+  "practiceNotYet": "还不对",
+  "@practiceNotYet": {
+    "description": "自己判断没有写对或读对"
+  },
+  "practiceSelfRight": "对了",
+  "@practiceSelfRight": {
+    "description": "自己判断写对或读对了"
+  },
+  "practiceSomeRight": "{total} 个词对了 {right} 个",
+  "@practiceSomeRight": {
+    "description": "一轮的结果",
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceAllRight": "{total} 个词全对",
+  "@practiceAllRight": {
+    "description": "一轮全对",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceRepeat": "{count, plural, =1{把错的这个再练一遍} other{把错的 {count} 个再练一遍}}",
+  "@practiceRepeat": {
+    "description": "重练错的词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceMore": "再来 {count} 个词",
+  "@practiceMore": {
+    "description": "练下一批词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceClose": "完成",
+  "@practiceClose": {
+    "description": "结束练习"
+  },
+  "practiceSoundOff": "App 已静音，听不到词。",
+  "@practiceSoundOff": {
+    "description": "静音时的提示"
+  },
+  "practiceSoundOn": "打开声音",
+  "@practiceSoundOn": {
+    "description": "取消静音"
+  },
+  "practiceNoVoice": "这部手机不能朗读{language}。",
+  "@practiceNoVoice": {
+    "description": "没有对应语言的语音",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceWriteWord": "手写这个词",
+  "@practiceWriteWord": {
+    "description": "更多菜单里练写一张卡片的词"
+  },
+  "practiceSayWord": "跟读这个词",
+  "@practiceSayWord": {
+    "description": "更多菜单里跟读一张卡片的词"
+  },
+  "dictationListen": "听一听，写下来",
+  "@dictationListen": {
+    "description": "听写的题目"
+  },
+  "dictationFromMeaning": "看意思，写出这个词",
+  "@dictationFromMeaning": {
+    "description": "没有声音时按意思写"
+  },
+  "dictationCopy": "看清楚，动笔后就盖住",
+  "@dictationCopy": {
+    "description": "没有声音也没有意思时先看再写"
+  },
+  "dictationReplay": "再听一遍",
+  "@dictationReplay": {
+    "description": "重放"
+  },
+  "dictationSlow": "慢一点",
+  "@dictationSlow": {
+    "description": "放慢重放"
+  },
+  "dictationBoard": "白板",
+  "@dictationBoard": {
+    "description": "手写区域的读屏名称"
+  },
+  "dictationBoardHint": "写在这里",
+  "@dictationBoardHint": {
+    "description": "空白板上的提示"
+  },
+  "dictationUndo": "撤回上一笔",
+  "@dictationUndo": {
+    "description": "撤回一笔"
+  },
+  "dictationClear": "擦掉重写",
+  "@dictationClear": {
+    "description": "清空白板"
+  },
+  "dictationCheck": "核对",
+  "@dictationCheck": {
+    "description": "核对写的字"
+  },
+  "dictationReveal": "看答案",
+  "@dictationReveal": {
+    "description": "不写了直接看答案"
+  },
+  "dictationType": "改用键盘",
+  "@dictationType": {
+    "description": "改用键盘输入"
+  },
+  "dictationHand": "改用手写",
+  "@dictationHand": {
+    "description": "改回手写"
+  },
+  "dictationTypeLabel": "你写的词",
+  "@dictationTypeLabel": {
+    "description": "键盘输入框的名称"
+  },
+  "dictationRight": "写对了",
+  "@dictationRight": {
+    "description": "听写正确"
+  },
+  "dictationWrong": "再看一眼",
+  "@dictationWrong": {
+    "description": "听写有错"
+  },
+  "dictationAnswer": "答案",
+  "@dictationAnswer": {
+    "description": "直接看答案时的标题"
+  },
+  "dictationRead": "认出来是「{text}」",
+  "@dictationRead": {
+    "description": "手机认出来的字",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dictationUnread": "没有认出写的是什么。",
+  "@dictationUnread": {
+    "description": "没认出来"
+  },
+  "dictationMine": "我写对了",
+  "@dictationMine": {
+    "description": "机器认错时由学习者改判"
+  },
+  "dictationAgain": "再写一遍",
+  "@dictationAgain": {
+    "description": "重写"
+  },
+  "speakingStart": "点一下，开始读",
+  "@speakingStart": {
+    "description": "开始录音"
+  },
+  "speakingStop": "读完了",
+  "@speakingStop": {
+    "description": "结束录音"
+  },
+  "speakingListening": "正在听",
+  "@speakingListening": {
+    "description": "录音中"
+  },
+  "speakingChecking": "正在核对",
+  "@speakingChecking": {
+    "description": "核对中"
+  },
+  "speakingExample": "示范",
+  "@speakingExample": {
+    "description": "听示范"
+  },
+  "speakingMine": "我的声音",
+  "@speakingMine": {
+    "description": "听自己的录音"
+  },
+  "speakingAgain": "再读一遍",
+  "@speakingAgain": {
+    "description": "重读"
+  },
+  "speakingGood": "每个音都对了",
+  "@speakingGood": {
+    "description": "跟读正确"
+  },
+  "speakingClose": "差一点，看标红的地方",
+  "@speakingClose": {
+    "description": "个别音不对"
+  },
+  "speakingDifferent": "听起来不像这个词",
+  "@speakingDifferent": {
+    "description": "整个不像"
+  },
+  "speakingUnheard": "没有听清，靠近一点再读一遍。",
+  "@speakingUnheard": {
+    "description": "没有听到"
+  },
+  "speakingHeard": "像 {sound}",
+  "@speakingHeard": {
+    "description": "听起来像哪个音",
+    "placeholders": {
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "speakingMissing": "没听到",
+  "@speakingMissing": {
+    "description": "漏读的音"
+  },
+  "speakingTone": "要读{expected, select, 0{轻声} other{第 {expected} 声}}，听起来像{heard, select, 0{轻声} other{第 {heard} 声}}",
+  "@speakingTone": {
+    "description": "声调不对",
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "speakingScope": "只核对读的是哪个音，不评价口音。",
+  "@speakingScope": {
+    "description": "说明核对的范围"
+  },
+  "speakingByEar": "这个词手机还核对不了。听听示范和自己的声音，比一比。",
+  "@speakingByEar": {
+    "description": "不支持的语言或词"
+  },
+  "speakingByEarAlone": "这个词手机还核对不了，也没有示范。听听自己读的，对照卡片上的读音。",
+  "@speakingByEarAlone": {
+    "description": "不支持的词且没有示范"
+  },
+  "speakingDenied": "没有麦克风权限，听不到你读的。",
+  "@speakingDenied": {
+    "description": "拒绝麦克风权限"
+  },
+  "speakingAllow": "去设置里打开",
+  "@speakingAllow": {
+    "description": "打开系统设置"
+  },
+  "speakingNoMic": "麦克风现在用不了，可能正被别的应用占用。",
+  "@speakingNoMic": {
+    "description": "麦克风不可用"
   }
 }

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
@@ -42,16 +43,22 @@ Future<void> validateNativeIdentity(TargetPlatform platform) async {
   }
 }
 
-/// 依赖包的许可由 Flutter 收集，自带的字体要另外登记。
-void registerFontLicence() => LicenseRegistry.addLicense(() async* {
+/// 依赖包的许可由 Flutter 收集，自带的字体、听写和跟读的模型与运行库要另外登记。
+void registerBundledLicences() => LicenseRegistry.addLicense(() async* {
   yield LicenseEntryWithLineBreaks(const [paperFont], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  final data = await rootBundle.load('assets/practice/licences.txt.gz');
+  final text = utf8.decode(gzip.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)));
+  for (final part in text.split('\f')) {
+    final name = part.indexOf('\n');
+    yield LicenseEntryWithLineBreaks([part.substring(0, name)], part.substring(name + 1));
+  }
 });
 
 /// 独立宿主可以等待准备完成后，将返回的根组件交给 runApp。
 Future<Widget> prepareMemoswish({VoidCallback? onFirstMeaningfulFrame}) async {
   AppConfig.validateEnvironment();
   WidgetsFlutterBinding.ensureInitialized();
-  registerFontLicence();
+  registerBundledLicences();
   await validateNativeIdentity(defaultTargetPlatform);
   final prefs = await SharedPreferences.getInstance();
   if (Platform.isAndroid) {

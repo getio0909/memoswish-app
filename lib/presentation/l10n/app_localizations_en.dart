@@ -3400,4 +3400,248 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityUnfollowed => 'You no longer follow this deck.';
+
+  @override
+  String get practiceOpen => 'Write and say the words';
+
+  @override
+  String get practiceTitle => 'Write and say';
+
+  @override
+  String practiceWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count words', one: '1 word');
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceDictation => 'Dictation';
+
+  @override
+  String get practiceDictationHint => 'Hear a word and write it by hand';
+
+  @override
+  String get practiceSpeaking => 'Say it aloud';
+
+  @override
+  String get practiceSpeakingHint => 'Say a word and see which sounds were off';
+
+  @override
+  String get practiceLanguage => 'Language of the words';
+
+  @override
+  String get practiceLanguageAuto => 'As marked on the cards';
+
+  @override
+  String get practiceEmptyTitle => 'No words to practice here';
+
+  @override
+  String get practiceEmpty =>
+      'Dictation and speaking use cards with a word in the language you are learning on one side. If this deck has them, choose that language below.';
+
+  @override
+  String get practiceNote =>
+      'Your handwriting and your voice are checked on this phone. Nothing is saved or sent. Practice does not change when cards come back.';
+
+  @override
+  String practiceProgress(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get practiceNext => 'Next';
+
+  @override
+  String get practiceFinish => 'See how it went';
+
+  @override
+  String get practiceCompare => 'Compare it yourself';
+
+  @override
+  String get practiceSkip => 'Skip';
+
+  @override
+  String get practiceNotYet => 'Not yet';
+
+  @override
+  String get practiceSelfRight => 'I got it';
+
+  @override
+  String practiceSomeRight(int right, int total) {
+    return '$right of $total right';
+  }
+
+  @override
+  String practiceAllRight(int total) {
+    String _temp0 = intl.Intl.pluralLogic(total, locale: localeName, other: 'All $total right', one: 'Right!');
+    return '$_temp0';
+  }
+
+  @override
+  String practiceRepeat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Practice those $count again',
+      one: 'Practice that one again',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String practiceMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count more words', one: '1 more word');
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceClose => 'Done';
+
+  @override
+  String get practiceSoundOff => 'Sound is off in the app, so you will not hear the word.';
+
+  @override
+  String get practiceSoundOn => 'Turn sound on';
+
+  @override
+  String practiceNoVoice(String language) {
+    return 'This phone cannot read $language aloud.';
+  }
+
+  @override
+  String get practiceWriteWord => 'Write this word';
+
+  @override
+  String get practiceSayWord => 'Say this word';
+
+  @override
+  String get dictationListen => 'Listen, then write it';
+
+  @override
+  String get dictationFromMeaning => 'Write the word for this';
+
+  @override
+  String get dictationCopy => 'Take a good look. It hides once you start writing';
+
+  @override
+  String get dictationReplay => 'Play again';
+
+  @override
+  String get dictationSlow => 'Slower';
+
+  @override
+  String get dictationBoard => 'Whiteboard';
+
+  @override
+  String get dictationBoardHint => 'Write here';
+
+  @override
+  String get dictationUndo => 'Undo the last stroke';
+
+  @override
+  String get dictationClear => 'Wipe the board';
+
+  @override
+  String get dictationCheck => 'Check';
+
+  @override
+  String get dictationReveal => 'Show me';
+
+  @override
+  String get dictationType => 'Type instead';
+
+  @override
+  String get dictationHand => 'Write by hand';
+
+  @override
+  String get dictationTypeLabel => 'Your answer';
+
+  @override
+  String get dictationRight => 'Right';
+
+  @override
+  String get dictationWrong => 'Have another look';
+
+  @override
+  String get dictationAnswer => 'Answer';
+
+  @override
+  String dictationRead(String text) {
+    return 'It reads “$text”';
+  }
+
+  @override
+  String get dictationUnread => 'I could not read that.';
+
+  @override
+  String get dictationMine => 'I wrote it right';
+
+  @override
+  String get dictationAgain => 'Write it again';
+
+  @override
+  String get speakingStart => 'Tap and speak';
+
+  @override
+  String get speakingStop => 'Done speaking';
+
+  @override
+  String get speakingListening => 'Listening';
+
+  @override
+  String get speakingChecking => 'Checking';
+
+  @override
+  String get speakingExample => 'Example';
+
+  @override
+  String get speakingMine => 'My voice';
+
+  @override
+  String get speakingAgain => 'Say it again';
+
+  @override
+  String get speakingGood => 'Every sound was right';
+
+  @override
+  String get speakingClose => 'Nearly. Look at the marked sounds';
+
+  @override
+  String get speakingDifferent => 'That sounded like another word';
+
+  @override
+  String get speakingUnheard => 'I did not catch that. Try a little closer to the phone.';
+
+  @override
+  String speakingHeard(String sound) {
+    return 'like $sound';
+  }
+
+  @override
+  String get speakingMissing => 'not heard';
+
+  @override
+  String speakingTone(String expected, String heard) {
+    String _temp0 = intl.Intl.selectLogic(expected, {'0': 'the neutral tone', 'other': 'tone $expected'});
+    String _temp1 = intl.Intl.selectLogic(heard, {'0': 'the neutral tone', 'other': 'tone $heard'});
+    return 'Say $_temp0. It sounded like $_temp1';
+  }
+
+  @override
+  String get speakingScope => 'This checks which sounds you said, not your accent.';
+
+  @override
+  String get speakingByEar => 'The phone cannot check this one yet. Play the example and your own voice and compare.';
+
+  @override
+  String get speakingByEarAlone =>
+      'The phone cannot check this one yet and has no example of it. Play your own voice and compare it with the card.';
+
+  @override
+  String get speakingDenied => 'Without the microphone the app cannot hear you.';
+
+  @override
+  String get speakingAllow => 'Open settings';
+
+  @override
+  String get speakingNoMic => 'The microphone is not available right now. Another app may be using it.';
 }

@@ -46,9 +46,15 @@ export function androidNativeMaterials(apk, {file, sha256: apkHash, commit, appV
       maven: 'androidx.datastore:datastore-core-android:1.2.1',
       dependency: preferences,
     }],
+    // 只打包 arm64 的一份；换版本时重新核对 AAR 的摘要。
+    ['libonnxruntime.so', {maven: 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0',
+      url: 'https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.32.0/onnxruntime-android-1.32.0.aar',
+      sha256: '8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20bfad628'}],
     ['libsqlite3.so', {url: sqlite.amalgamation, sha256: sqlite.amalgamationSha256, c_sha3_256: sqliteC,
       compiler_hook: pubArchive(lock, 'sqlite3', sqlite.hookVersion)}],
   ]);
+  // 听写和跟读的模型由 tool/build_practice_models.py 从固定来源生成，内容必须与记录一致。
+  const practice = JSON.parse(load('tool/practice-models.json'));
   const libraries = [];
   for (const name of [...apk.names].sort()) {
     const data = apk.get(name);
@@ -65,6 +71,8 @@ export function androidNativeMaterials(apk, {file, sha256: apkHash, commit, appV
     if (name === 'DebugProbesKt.bin' && hash === '065bd792b8527764f33147188302af5bf9e2a8da40fde0830dc111ad26dae40e') {
       source = {maven: 'org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0', member: name};
     }
+    const model = /^assets\/flutter_assets\/assets\/practice\/([\w.-]+)$/.exec(name)?.[1];
+    if (model && practice[model]?.sha256 === hash) source = {source_commit: commit, built_from: practice[model].sources};
     assert(source, 'Unaccounted APK native payload: ' + name);
     libraries.push({path: name, sha256: hash, source});
   }
