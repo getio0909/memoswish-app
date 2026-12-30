@@ -196,6 +196,8 @@ class _DictationPageState extends ConsumerState<DictationPage> with PracticeRoun
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: 136 * math.max(1, scale)),
             child: FlipCard(
+              // 换词时直接换一张新卡：翻回来的动画会露出下一个词的答案。
+              key: ValueKey(index),
               showBack: !writing,
               front: _Prompt(
                 word: word,

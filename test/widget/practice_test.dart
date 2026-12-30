@@ -289,7 +289,13 @@ void main() {
     phone.judge.writing = const WritingResult('house', answer: 'house');
     await phone.tap('dictation-check');
     expect(find.text('Right'), findsOneWidget);
-    await phone.tap('practice-next');
+    // 翻到下一个词的途中不能露出它的答案。
+    await tester.tap(find.byKey(const ValueKey('practice-next')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(find.text('bird'), findsNothing);
+    }
+    await tester.pumpAndSettle();
     expect(phone.spoken.last.$1, 'bird');
 
     // 手机认错时由学习者改判，直接看答案算没写对。
