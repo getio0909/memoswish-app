@@ -10,6 +10,7 @@ class PracticeWord {
     required this.card,
     required this.text,
     required this.source,
+    required this.sourceLanguage,
     required this.language,
     required this.answers,
     this.audio,
@@ -24,6 +25,9 @@ class PracticeWord {
 
   /// 卡片上的原文，朗读时用来找对应的录音。
   final String source;
+
+  /// 卡片上注明的语言；[language] 可能是学习者另外指定的。
+  final String sourceLanguage;
   final String language;
 
   /// 都算写对的写法，第一个就是 [text]。
@@ -74,7 +78,12 @@ PracticeWord? practiceWord(LearnCard card, {required String interface, String? c
   final faces = [card.front, card.back];
   (CardFace, String)? found;
   if (chosen != null) {
-    final face = faces.where((face) => _writtenIn(face.title, chosen)).firstOrNull;
+    bool marked(CardFace face) => face.titleLang != null && _primary(face.titleLang!) == _primary(chosen);
+    // 英语和西班牙语只看文字分不开，先看标记，再看没有标记的一面。
+    final face =
+        faces.where(marked).firstOrNull ??
+        faces.where((face) => face.titleLang == null && _writtenIn(face.title, chosen)).firstOrNull ??
+        faces.where((face) => _writtenIn(face.title, chosen)).firstOrNull;
     if (face != null) found = (face, chosen);
   } else {
     final tagged = [
@@ -103,6 +112,7 @@ PracticeWord? practiceWord(LearnCard card, {required String interface, String? c
     text: text,
     source: face.title,
     language: language,
+    sourceLanguage: face.titleLang ?? language,
     answers: answers,
     audio: face.titlePronunciationAudio,
     reading: _reading(face, language),

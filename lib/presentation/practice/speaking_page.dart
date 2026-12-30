@@ -77,6 +77,8 @@ class _SpeakingPageState extends ConsumerState<SpeakingPage> with PracticeRound,
 
   @override
   void reset() {
+    // 这一页点了才放示范，每个词都可以重新试。
+    silent = false;
     unawaited(_recorder.cancel());
     _voice = _Voice.idle;
     _failure = null;
@@ -228,7 +230,7 @@ class _SpeakingPageState extends ConsumerState<SpeakingPage> with PracticeRound,
           onExample: silent || muted || listening ? null : () => unawaited(_playExample()),
           exampleOffered: !silent,
           saying: saying,
-          onMine: _recording == null || listening ? null : () => unawaited(_playMine()),
+          onMine: _recording == null || muted || listening ? null : () => unawaited(_playMine()),
           playing: _playing,
           onAgain: byEar ? () => unawaited(_speak()) : null,
         ),

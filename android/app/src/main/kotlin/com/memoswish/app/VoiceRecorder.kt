@@ -94,6 +94,9 @@ internal class VoiceRecorder(private val activity: Activity) {
 
     /** 离开页面或切到后台时停下，录到一半的不要。 */
     fun cancel() {
+        // 还在等权限时也算取消；之后才来的允许不会自己开始录音。
+        permission?.second?.success(null)
+        permission = null
         recording?.let {
             it.discard = true
             it.running = false

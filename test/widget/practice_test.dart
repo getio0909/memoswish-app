@@ -13,6 +13,8 @@ import 'package:memoswish/engine/practice/practice_judge.dart';
 import 'package:memoswish/presentation/appearance/appearance_controller.dart';
 import 'package:memoswish/presentation/feed/feed_controller.dart';
 import 'package:memoswish/presentation/feed/feed_screen.dart';
+import 'package:memoswish/presentation/audio/pronunciation.dart';
+import 'package:memoswish/presentation/audio/server_pronunciation.dart';
 import 'package:memoswish/presentation/l10n/app_localizations.dart';
 import 'package:memoswish/presentation/practice/dictation_page.dart';
 import 'package:memoswish/presentation/practice/practice_providers.dart';
@@ -127,6 +129,9 @@ class _Phone {
   /// 朗读通道返回的错误；null 表示读出来了。
   String? voiceError;
 
+  /// 向服务端找过的发音。
+  final asked = <String>[];
+
   Future<void> open(
     Widget home, {
     List<FeedPage> pages = const [],
@@ -175,6 +180,10 @@ class _Phone {
             return judge;
           }),
           voiceRecorderProvider.overrideWithValue(recorder),
+          serverPronunciationProvider.overrideWithValue((path, _) async {
+            asked.add(path);
+            return (asset: null, repository: null, offerConsent: false, quiet: false);
+          }),
         ],
         child: MaterialApp(
           theme: buildMemoswishTheme(brightness: Brightness.light),
@@ -327,6 +336,49 @@ void main() {
     expect(find.text('the'), findsOneWidget);
     await phone.write();
     expect(find.text('the'), findsNothing);
+  }, variant: _android);
+
+  testWidgets('notes on the card are not read out, and its recordings are still found', (tester) async {
+    final phone = _Phone(tester)..voiceError = 'missingVoice';
+    await phone.open(_practice([_card('house (n.)', '房子'), _card('learn', '学习')]));
+    await phone.tap('practice-speaking');
+    await phone.tap('speaking-example');
+    expect(phone.spoken.single.$1, 'house');
+    expect(phone.asked.single, endsWith('/${PronunciationText.of('house (n.)', 'en-US')!.blockDigest}'));
+    expect(find.byKey(const ValueKey('speaking-example')), findsNothing);
+    // 上一个词放不出来，不代表下一个也放不出来。
+    phone.voiceError = null;
+    await phone.tap('practice-next');
+    await phone.tap('speaking-example');
+    expect(phone.spoken.last.$1, 'learn');
+    expect(find.byKey(const ValueKey('speaking-example')), findsOneWidget);
+  }, variant: _android);
+
+  testWidgets('sound that is off silences the learner too', (tester) async {
+    final phone = _Phone(tester);
+    await phone.open(_practice(_words), settings: const AppSettings(muted: true));
+    await phone.tap('practice-speaking');
+    await phone.say(_heard(SpeechVerdict.good));
+    expect(find.byKey(const ValueKey('speaking-mine')), findsNothing);
+    await tester.tap(find.text('Turn sound on'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('speaking-mine')), findsOneWidget);
+  }, variant: _android);
+
+  testWidgets('choosing another language starts over', (tester) async {
+    final phone = _Phone(tester);
+    await phone.open(_practice(_words, deckId: 'deck', deck: _deck));
+    await phone.tap('practice-dictation');
+    for (var i = 0; i < 2; i++) {
+      await phone.tap('dictation-reveal');
+      await phone.tap('practice-next');
+    }
+    expect(find.text('0 of 2 right'), findsOneWidget);
+    await phone.tap('practice-language');
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 2 right'), findsNothing);
+    expect(find.text('2 words'), findsNWidgets(2));
   }, variant: _android);
 
   testWidgets('sound that is off can be turned on from the page', (tester) async {

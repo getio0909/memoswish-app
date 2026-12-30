@@ -43,7 +43,7 @@ mixin PracticeRound<T extends StatefulWidget> on State<T> {
   int index = 0;
   final _marks = <PracticeMark>[];
 
-  /// 这部手机放不出当前语言的声音。
+  /// 放不出这个词的声音。换词时先沿用，听写页读下一个词时再更新，免得题目来回变。
   bool silent = false;
   bool saying = false;
 
@@ -73,21 +73,22 @@ mixin PracticeRound<T extends StatefulWidget> on State<T> {
 
   Future<void> say({double pace = 1}) async {
     final spoken = word;
-    final value = PronunciationText.of(spoken.source, spoken.language, markdown: true, audio: spoken.audio);
+    // 注释不念出来；录音和服务端发音按卡片上的原文和语言查找。
+    final value =
+        PronunciationText.of(spoken.source, spoken.sourceLanguage, markdown: true, audio: spoken.audio) ??
+        PronunciationText.of(spoken.source, spoken.language, markdown: true, audio: spoken.audio);
     if (value == null) return setState(() => silent = true);
-    // 注释不念出来；录音和服务端发音按卡片原文查找。
-    final text = PronunciationText.of(spoken.text, spoken.language) ?? value;
     setState(() => saying = true);
     final failure = await PronunciationScope.say(
       context,
-      value.audio != null || spoken.text == value.text ? value : text,
+      value.saying(spoken.text, spoken.language),
       pace: pace,
       serverPath: '/v1/cards/${Uri.encodeComponent(spoken.card.id)}/pronunciation/${spoken.card.revision}',
     );
     if (!mounted || !identical(spoken, word)) return;
     setState(() {
       saying = false;
-      if (failure != null) silent = true;
+      silent = failure != null;
     });
   }
 

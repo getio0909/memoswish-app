@@ -58,6 +58,9 @@ final class PronunciationText {
     return PronunciationText._(spoken, lang, audio, digest);
   }
 
+  /// 换成别的念法；录音和服务端发音仍按原文查找。
+  PronunciationText saying(String text, String lang) => PronunciationText._(text, lang, audio, blockDigest);
+
   static PronunciationText? block(ContentBlock block, {bool markdown = true}) => switch (block) {
     TextBlock(:final text, :final lang) ||
     QuoteBlock(:final text, :final lang) => of(text, lang, markdown: markdown, audio: block.assetRef),

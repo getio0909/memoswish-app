@@ -80,7 +80,11 @@ void main() {
     final chosen = _word('madrugar', 'to get up early', interface: 'en', chosen: 'es-ES')!;
     expect((chosen.text, chosen.language), ('madrugar', 'es-ES'));
     // 选过的语言优先于卡片上的标记。
-    expect(_word('house', '房子', lang: 'en-US', chosen: 'en-GB')!.language, 'en-GB');
+    final british = _word('house', '房子', lang: 'en-US', chosen: 'en-GB')!;
+    expect((british.language, british.sourceLanguage), ('en-GB', 'en-US'));
+    // 两面都是拉丁字母时先看标记，没有标记的一面其次。
+    expect(_word('house', 'la casa', lang: 'en-US', backLang: 'es-MX', chosen: 'es-ES')!.text, 'la casa');
+    expect(_word('house', 'la casa', lang: 'en-US', chosen: 'es-ES')!.text, 'la casa');
     expect(mayBeWord(_card(const CardFace(title: '问'), const CardFace(title: '答')), 'zh'), isFalse);
   });
 

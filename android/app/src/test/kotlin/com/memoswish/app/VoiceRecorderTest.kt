@@ -99,6 +99,19 @@ class VoiceRecorderTest {
     }
 
     @Test
+    fun `leaving while the permission is asked does not start listening later`() {
+        val first = call("record")
+        val request = shadowOf(activity).lastRequestedPermission
+        call("cancel")
+        assertEquals(1, first.answers)
+        assertNull(first.code)
+        shadowOf(activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        assertTrue(recorder.onPermissionResult(request.requestCode))
+        assertEquals(1, first.answers)
+        assertEquals(1, call("finish").answers)
+    }
+
+    @Test
     fun `opens this app in the system settings`() {
         call("settings")
         val opened = shadowOf(activity).nextStartedActivity

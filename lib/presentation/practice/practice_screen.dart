@@ -127,11 +127,18 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                           SheetOption('', s.practiceLanguageAuto),
                           for (final MapEntry(:key, :value) in deckLanguages.entries) SheetOption(key, value),
                         ],
-                        onChanged: (language) => unawaited(
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setPracticeLanguage(deck.id, language.isEmpty ? null : language),
-                        ),
+                        onChanged: (language) {
+                          // 换了语言就是另一批词，从头开始。
+                          setState(() {
+                            _start = 0;
+                            _marks = null;
+                          });
+                          unawaited(
+                            ref
+                                .read(settingsProvider.notifier)
+                                .setPracticeLanguage(deck.id, language.isEmpty ? null : language),
+                          );
+                        },
                       ),
                   ],
                 ),
