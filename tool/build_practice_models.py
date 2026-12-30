@@ -169,7 +169,8 @@ def pinyin(wheel: bytes) -> None:
 
 def licences(files: dict[str, bytes]) -> None:
     """What the licence page of the app shows for the parts that are not Dart packages."""
-    //X
+    # The app also has a repository of its own, with the licence next to pubspec.yaml.
+    apache = next(p for p in (ROOT / "LICENSE", ROOT.parent.parent / "LICENSE") if p.is_file()).read_text()
     wheel = lambda name, path: zipfile.ZipFile(io.BytesIO(files[name])).read(path).decode()  # noqa: E731
     runtime = tarfile.open(fileobj=io.BytesIO(files["runtime"]), mode="r:gz")
     text = lambda path: runtime.extractfile(f"onnxruntime-linux-x64-1.32.0/{path}").read().decode()  # noqa: E731
