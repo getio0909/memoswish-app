@@ -37,10 +37,11 @@ final class RecordedPronunciation {
     Completer<void> cancelled, {
     required bool managedFocus,
     required bool automatic,
+    double pace = 1,
   }) {
     final previous = stop();
     _cancelled = cancelled;
-    final playback = previous.then((_) => _play(asset, assets, cancelled, managedFocus, automatic));
+    final playback = previous.then((_) => _play(asset, assets, cancelled, managedFocus, automatic, pace));
     _idle = playback.then<void>((_) {}, onError: (Object _, StackTrace _) {}).whenComplete(() {
       if (identical(_cancelled, cancelled)) _cancelled = null;
     });
@@ -53,6 +54,7 @@ final class RecordedPronunciation {
     Completer<void> cancelled,
     bool managedFocus,
     bool automatic,
+    double pace,
   ) async {
     if (cancelled.isCompleted) return;
     void cancel() {
@@ -123,6 +125,9 @@ final class RecordedPronunciation {
         done,
         () async {
           await backend.load(AudioSourceSpec(uri: Uri.file(path), localPath: path, assetDigest: asset.sha256));
+          if (pace != 1 && !cancelled.isCompleted && backend is AudioRateControl) {
+            await (backend as AudioRateControl).setRate(pace);
+          }
           if (!cancelled.isCompleted) await backend.play();
           await done;
         }(),

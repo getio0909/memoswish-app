@@ -4510,5 +4510,341 @@
   "communityUnfollowed": "You no longer follow this deck.",
   "@communityUnfollowed": {
     "description": "取消关注后的提示"
+  },
+  "practiceOpen": "Write and say the words",
+  "@practiceOpen": {
+    "description": "学习页和更多菜单里打开听写和跟读"
+  },
+  "practiceTitle": "Write and say",
+  "@practiceTitle": {
+    "description": "听写和跟读的页面标题"
+  },
+  "practiceWords": "{count, plural, =1{1 word} other{{count} words}}",
+  "@practiceWords": {
+    "description": "这一轮练多少个词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceDictation": "Dictation",
+  "@practiceDictation": {
+    "description": "听写的名称"
+  },
+  "practiceDictationHint": "Hear a word and write it by hand",
+  "@practiceDictationHint": {
+    "description": "听写的说明"
+  },
+  "practiceSpeaking": "Say it aloud",
+  "@practiceSpeaking": {
+    "description": "跟读的名称"
+  },
+  "practiceSpeakingHint": "Say a word and see which sounds were off",
+  "@practiceSpeakingHint": {
+    "description": "跟读的说明"
+  },
+  "practiceLanguage": "Language of the words",
+  "@practiceLanguage": {
+    "description": "选择卡组里的词是哪种语言"
+  },
+  "practiceLanguageAuto": "As marked on the cards",
+  "@practiceLanguageAuto": {
+    "description": "不另外指定语言"
+  },
+  "practiceEmptyTitle": "No words to practice here",
+  "@practiceEmptyTitle": {
+    "description": "没有外语词"
+  },
+  "practiceEmpty": "Dictation and speaking use cards with a word in the language you are learning on one side. If this deck has them, choose that language below.",
+  "@practiceEmpty": {
+    "description": "没有外语词时的说明"
+  },
+  "practiceNote": "Your handwriting and your voice are checked on this phone. Nothing is saved or sent. Practice does not change when cards come back.",
+  "@practiceNote": {
+    "description": "说明不上传也不改变日程"
+  },
+  "practiceProgress": "{index} of {total}",
+  "@practiceProgress": {
+    "description": "练到第几个",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceNext": "Next",
+  "@practiceNext": {
+    "description": "到下一个词"
+  },
+  "practiceFinish": "See how it went",
+  "@practiceFinish": {
+    "description": "最后一个词之后"
+  },
+  "practiceCompare": "Compare it yourself",
+  "@practiceCompare": {
+    "description": "手机不能判断时由学习者自己对照"
+  },
+  "practiceNotYet": "Not yet",
+  "practiceSkip": "Skip",
+  "@practiceNotYet": {
+    "description": "自己判断没有写对或读对"
+  },
+  "practiceSelfRight": "I got it",
+  "@practiceSelfRight": {
+    "description": "自己判断写对或读对了"
+  },
+  "practiceSomeRight": "{right} of {total} right",
+  "@practiceSomeRight": {
+    "description": "一轮的结果",
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceAllRight": "{total, plural, =1{Right!} other{All {total} right}}",
+  "@practiceAllRight": {
+    "description": "一轮全对",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceRepeat": "{count, plural, =1{Practice that one again} other{Practice those {count} again}}",
+  "@practiceRepeat": {
+    "description": "重练错的词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceMore": "{count, plural, =1{1 more word} other{{count} more words}}",
+  "@practiceMore": {
+    "description": "练下一批词",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceClose": "Done",
+  "@practiceClose": {
+    "description": "结束练习"
+  },
+  "practiceSoundOff": "Sound is off in the app, so you will not hear the word.",
+  "@practiceSoundOff": {
+    "description": "静音时的提示"
+  },
+  "practiceSoundOn": "Turn sound on",
+  "@practiceSoundOn": {
+    "description": "取消静音"
+  },
+  "practiceNoVoice": "This phone cannot read {language} aloud.",
+  "@practiceNoVoice": {
+    "description": "没有对应语言的语音",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceWriteWord": "Write this word",
+  "@practiceWriteWord": {
+    "description": "更多菜单里练写一张卡片的词"
+  },
+  "practiceSayWord": "Say this word",
+  "@practiceSayWord": {
+    "description": "更多菜单里跟读一张卡片的词"
+  },
+  "dictationListen": "Listen, then write it",
+  "@dictationListen": {
+    "description": "听写的题目"
+  },
+  "dictationFromMeaning": "Write the word for this",
+  "@dictationFromMeaning": {
+    "description": "没有声音时按意思写"
+  },
+  "dictationCopy": "Take a good look. It hides once you start writing",
+  "@dictationCopy": {
+    "description": "没有声音也没有意思时先看再写"
+  },
+  "dictationReplay": "Play again",
+  "@dictationReplay": {
+    "description": "重放"
+  },
+  "dictationSlow": "Slower",
+  "@dictationSlow": {
+    "description": "放慢重放"
+  },
+  "dictationBoard": "Whiteboard",
+  "@dictationBoard": {
+    "description": "手写区域的读屏名称"
+  },
+  "dictationBoardHint": "Write here",
+  "@dictationBoardHint": {
+    "description": "空白板上的提示"
+  },
+  "dictationUndo": "Undo the last stroke",
+  "@dictationUndo": {
+    "description": "撤回一笔"
+  },
+  "dictationClear": "Wipe the board",
+  "@dictationClear": {
+    "description": "清空白板"
+  },
+  "dictationCheck": "Check",
+  "@dictationCheck": {
+    "description": "核对写的字"
+  },
+  "dictationReveal": "Show me",
+  "@dictationReveal": {
+    "description": "不写了直接看答案"
+  },
+  "dictationType": "Type instead",
+  "@dictationType": {
+    "description": "改用键盘输入"
+  },
+  "dictationHand": "Write by hand",
+  "@dictationHand": {
+    "description": "改回手写"
+  },
+  "dictationTypeLabel": "Your answer",
+  "@dictationTypeLabel": {
+    "description": "键盘输入框的名称"
+  },
+  "dictationRight": "Right",
+  "@dictationRight": {
+    "description": "听写正确"
+  },
+  "dictationWrong": "Have another look",
+  "@dictationWrong": {
+    "description": "听写有错"
+  },
+  "dictationAnswer": "Answer",
+  "@dictationAnswer": {
+    "description": "直接看答案时的标题"
+  },
+  "dictationRead": "It reads “{text}”",
+  "@dictationRead": {
+    "description": "手机认出来的字",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dictationUnread": "I could not read that.",
+  "@dictationUnread": {
+    "description": "没认出来"
+  },
+  "dictationMine": "I wrote it right",
+  "@dictationMine": {
+    "description": "机器认错时由学习者改判"
+  },
+  "dictationAgain": "Write it again",
+  "@dictationAgain": {
+    "description": "重写"
+  },
+  "speakingStart": "Tap and speak",
+  "@speakingStart": {
+    "description": "开始录音"
+  },
+  "speakingStop": "Done speaking",
+  "@speakingStop": {
+    "description": "结束录音"
+  },
+  "speakingListening": "Listening",
+  "@speakingListening": {
+    "description": "录音中"
+  },
+  "speakingChecking": "Checking",
+  "@speakingChecking": {
+    "description": "核对中"
+  },
+  "speakingExample": "Example",
+  "@speakingExample": {
+    "description": "听示范"
+  },
+  "speakingMine": "My voice",
+  "@speakingMine": {
+    "description": "听自己的录音"
+  },
+  "speakingAgain": "Say it again",
+  "@speakingAgain": {
+    "description": "重读"
+  },
+  "speakingGood": "Every sound was right",
+  "@speakingGood": {
+    "description": "跟读正确"
+  },
+  "speakingClose": "Nearly. Look at the marked sounds",
+  "@speakingClose": {
+    "description": "个别音不对"
+  },
+  "speakingDifferent": "That sounded like another word",
+  "@speakingDifferent": {
+    "description": "整个不像"
+  },
+  "speakingUnheard": "I did not catch that. Try a little closer to the phone.",
+  "@speakingUnheard": {
+    "description": "没有听到"
+  },
+  "speakingHeard": "like {sound}",
+  "@speakingHeard": {
+    "description": "听起来像哪个音",
+    "placeholders": {
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "speakingMissing": "not heard",
+  "@speakingMissing": {
+    "description": "漏读的音"
+  },
+  "speakingTone": "Say {expected, select, 0{the neutral tone} other{tone {expected}}}. It sounded like {heard, select, 0{the neutral tone} other{tone {heard}}}",
+  "@speakingTone": {
+    "description": "声调不对",
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "heard": {
+        "type": "String"
+      }
+    }
+  },
+  "speakingScope": "This checks which sounds you said, not your accent.",
+  "@speakingScope": {
+    "description": "说明核对的范围"
+  },
+  "speakingByEar": "The phone cannot check this one yet. Play the example and your own voice and compare.",
+  "@speakingByEar": {
+    "description": "不支持的语言或词"
+  },
+  "speakingByEarAlone": "The phone cannot check this one yet and has no example of it. Play your own voice and compare it with the card.",
+  "@speakingByEarAlone": {
+    "description": "不支持的词且没有示范"
+  },
+  "speakingDenied": "Without the microphone the app cannot hear you.",
+  "@speakingDenied": {
+    "description": "拒绝麦克风权限"
+  },
+  "speakingAllow": "Open settings",
+  "@speakingAllow": {
+    "description": "打开系统设置"
+  },
+  "speakingNoMic": "The microphone is not available right now. Another app may be using it.",
+  "@speakingNoMic": {
+    "description": "麦克风不可用"
   }
 }

@@ -5839,6 +5839,426 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已取消关注。'**
   String get communityUnfollowed;
+
+  /// 学习页和更多菜单里打开听写和跟读
+  ///
+  /// In zh, this message translates to:
+  /// **'听写和跟读'**
+  String get practiceOpen;
+
+  /// 听写和跟读的页面标题
+  ///
+  /// In zh, this message translates to:
+  /// **'听写和跟读'**
+  String get practiceTitle;
+
+  /// 这一轮练多少个词
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个词'**
+  String practiceWords(int count);
+
+  /// 听写的名称
+  ///
+  /// In zh, this message translates to:
+  /// **'听写'**
+  String get practiceDictation;
+
+  /// 听写的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'听一个词，用手写下来'**
+  String get practiceDictationHint;
+
+  /// 跟读的名称
+  ///
+  /// In zh, this message translates to:
+  /// **'跟读'**
+  String get practiceSpeaking;
+
+  /// 跟读的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'读一个词，看看哪个音不对'**
+  String get practiceSpeakingHint;
+
+  /// 选择卡组里的词是哪种语言
+  ///
+  /// In zh, this message translates to:
+  /// **'词的语言'**
+  String get practiceLanguage;
+
+  /// 不另外指定语言
+  ///
+  /// In zh, this message translates to:
+  /// **'按卡片上写的'**
+  String get practiceLanguageAuto;
+
+  /// 没有外语词
+  ///
+  /// In zh, this message translates to:
+  /// **'这里没有可以练的词'**
+  String get practiceEmptyTitle;
+
+  /// 没有外语词时的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'听写和跟读用的是一面写着外语词的卡片。这个卡组如果有这样的卡片，在下面选一下词的语言。'**
+  String get practiceEmpty;
+
+  /// 说明不上传也不改变日程
+  ///
+  /// In zh, this message translates to:
+  /// **'字迹和录音只在这部手机上核对，不保存，也不上传。练习不影响卡片什么时候再出现。'**
+  String get practiceNote;
+
+  /// 练到第几个
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {index} 个，共 {total} 个'**
+  String practiceProgress(int index, int total);
+
+  /// 到下一个词
+  ///
+  /// In zh, this message translates to:
+  /// **'下一个'**
+  String get practiceNext;
+
+  /// 最后一个词之后
+  ///
+  /// In zh, this message translates to:
+  /// **'看结果'**
+  String get practiceFinish;
+
+  /// 手机不能判断时由学习者自己对照
+  ///
+  /// In zh, this message translates to:
+  /// **'自己对照一下'**
+  String get practiceCompare;
+
+  /// 跟读页没有录音就换下一个词
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过'**
+  String get practiceSkip;
+
+  /// 自己判断没有写对或读对
+  ///
+  /// In zh, this message translates to:
+  /// **'还不对'**
+  String get practiceNotYet;
+
+  /// 自己判断写对或读对了
+  ///
+  /// In zh, this message translates to:
+  /// **'对了'**
+  String get practiceSelfRight;
+
+  /// 一轮的结果
+  ///
+  /// In zh, this message translates to:
+  /// **'{total} 个词对了 {right} 个'**
+  String practiceSomeRight(int right, int total);
+
+  /// 一轮全对
+  ///
+  /// In zh, this message translates to:
+  /// **'{total} 个词全对'**
+  String practiceAllRight(int total);
+
+  /// 重练错的词
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =1{把错的这个再练一遍} other{把错的 {count} 个再练一遍}}'**
+  String practiceRepeat(int count);
+
+  /// 练下一批词
+  ///
+  /// In zh, this message translates to:
+  /// **'再来 {count} 个词'**
+  String practiceMore(int count);
+
+  /// 结束练习
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get practiceClose;
+
+  /// 静音时的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'App 已静音，听不到词。'**
+  String get practiceSoundOff;
+
+  /// 取消静音
+  ///
+  /// In zh, this message translates to:
+  /// **'打开声音'**
+  String get practiceSoundOn;
+
+  /// 没有对应语言的语音
+  ///
+  /// In zh, this message translates to:
+  /// **'这部手机不能朗读{language}。'**
+  String practiceNoVoice(String language);
+
+  /// 更多菜单里练写一张卡片的词
+  ///
+  /// In zh, this message translates to:
+  /// **'手写这个词'**
+  String get practiceWriteWord;
+
+  /// 更多菜单里跟读一张卡片的词
+  ///
+  /// In zh, this message translates to:
+  /// **'跟读这个词'**
+  String get practiceSayWord;
+
+  /// 听写的题目
+  ///
+  /// In zh, this message translates to:
+  /// **'听一听，写下来'**
+  String get dictationListen;
+
+  /// 没有声音时按意思写
+  ///
+  /// In zh, this message translates to:
+  /// **'看意思，写出这个词'**
+  String get dictationFromMeaning;
+
+  /// 没有声音也没有意思时先看再写
+  ///
+  /// In zh, this message translates to:
+  /// **'看清楚，动笔后就盖住'**
+  String get dictationCopy;
+
+  /// 重放
+  ///
+  /// In zh, this message translates to:
+  /// **'再听一遍'**
+  String get dictationReplay;
+
+  /// 放慢重放
+  ///
+  /// In zh, this message translates to:
+  /// **'慢一点'**
+  String get dictationSlow;
+
+  /// 手写区域的读屏名称
+  ///
+  /// In zh, this message translates to:
+  /// **'白板'**
+  String get dictationBoard;
+
+  /// 空白板上的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'写在这里'**
+  String get dictationBoardHint;
+
+  /// 撤回一笔
+  ///
+  /// In zh, this message translates to:
+  /// **'撤回上一笔'**
+  String get dictationUndo;
+
+  /// 清空白板
+  ///
+  /// In zh, this message translates to:
+  /// **'擦掉重写'**
+  String get dictationClear;
+
+  /// 核对写的字
+  ///
+  /// In zh, this message translates to:
+  /// **'核对'**
+  String get dictationCheck;
+
+  /// 不写了直接看答案
+  ///
+  /// In zh, this message translates to:
+  /// **'看答案'**
+  String get dictationReveal;
+
+  /// 改用键盘输入
+  ///
+  /// In zh, this message translates to:
+  /// **'改用键盘'**
+  String get dictationType;
+
+  /// 改回手写
+  ///
+  /// In zh, this message translates to:
+  /// **'改用手写'**
+  String get dictationHand;
+
+  /// 键盘输入框的名称
+  ///
+  /// In zh, this message translates to:
+  /// **'你写的词'**
+  String get dictationTypeLabel;
+
+  /// 听写正确
+  ///
+  /// In zh, this message translates to:
+  /// **'写对了'**
+  String get dictationRight;
+
+  /// 听写有错
+  ///
+  /// In zh, this message translates to:
+  /// **'再看一眼'**
+  String get dictationWrong;
+
+  /// 直接看答案时的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'答案'**
+  String get dictationAnswer;
+
+  /// 手机认出来的字
+  ///
+  /// In zh, this message translates to:
+  /// **'认出来是「{text}」'**
+  String dictationRead(String text);
+
+  /// 没认出来
+  ///
+  /// In zh, this message translates to:
+  /// **'没有认出写的是什么。'**
+  String get dictationUnread;
+
+  /// 机器认错时由学习者改判
+  ///
+  /// In zh, this message translates to:
+  /// **'我写对了'**
+  String get dictationMine;
+
+  /// 重写
+  ///
+  /// In zh, this message translates to:
+  /// **'再写一遍'**
+  String get dictationAgain;
+
+  /// 开始录音
+  ///
+  /// In zh, this message translates to:
+  /// **'点一下，开始读'**
+  String get speakingStart;
+
+  /// 结束录音
+  ///
+  /// In zh, this message translates to:
+  /// **'读完了'**
+  String get speakingStop;
+
+  /// 录音中
+  ///
+  /// In zh, this message translates to:
+  /// **'正在听'**
+  String get speakingListening;
+
+  /// 核对中
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对'**
+  String get speakingChecking;
+
+  /// 听示范
+  ///
+  /// In zh, this message translates to:
+  /// **'示范'**
+  String get speakingExample;
+
+  /// 听自己的录音
+  ///
+  /// In zh, this message translates to:
+  /// **'我的声音'**
+  String get speakingMine;
+
+  /// 重读
+  ///
+  /// In zh, this message translates to:
+  /// **'再读一遍'**
+  String get speakingAgain;
+
+  /// 跟读正确
+  ///
+  /// In zh, this message translates to:
+  /// **'每个音都对了'**
+  String get speakingGood;
+
+  /// 个别音不对
+  ///
+  /// In zh, this message translates to:
+  /// **'差一点，看标红的地方'**
+  String get speakingClose;
+
+  /// 整个不像
+  ///
+  /// In zh, this message translates to:
+  /// **'听起来不像这个词'**
+  String get speakingDifferent;
+
+  /// 没有听到
+  ///
+  /// In zh, this message translates to:
+  /// **'没有听清，靠近一点再读一遍。'**
+  String get speakingUnheard;
+
+  /// 听起来像哪个音
+  ///
+  /// In zh, this message translates to:
+  /// **'像 {sound}'**
+  String speakingHeard(String sound);
+
+  /// 漏读的音
+  ///
+  /// In zh, this message translates to:
+  /// **'没听到'**
+  String get speakingMissing;
+
+  /// 声调不对
+  ///
+  /// In zh, this message translates to:
+  /// **'要读{expected, select, 0{轻声} other{第 {expected} 声}}，听起来像{heard, select, 0{轻声} other{第 {heard} 声}}'**
+  String speakingTone(String expected, String heard);
+
+  /// 说明核对的范围
+  ///
+  /// In zh, this message translates to:
+  /// **'只核对读的是哪个音，不评价口音。'**
+  String get speakingScope;
+
+  /// 不支持的语言或词
+  ///
+  /// In zh, this message translates to:
+  /// **'这个词手机还核对不了。听听示范和自己的声音，比一比。'**
+  String get speakingByEar;
+
+  /// 不支持的词且没有示范
+  ///
+  /// In zh, this message translates to:
+  /// **'这个词手机还核对不了，也没有示范。听听自己读的，对照卡片上的读音。'**
+  String get speakingByEarAlone;
+
+  /// 拒绝麦克风权限
+  ///
+  /// In zh, this message translates to:
+  /// **'没有麦克风权限，听不到你读的。'**
+  String get speakingDenied;
+
+  /// 打开系统设置
+  ///
+  /// In zh, this message translates to:
+  /// **'去设置里打开'**
+  String get speakingAllow;
+
+  /// 麦克风不可用
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风现在用不了，可能正被别的应用占用。'**
+  String get speakingNoMic;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

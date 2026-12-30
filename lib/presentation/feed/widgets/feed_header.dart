@@ -16,6 +16,7 @@ class FeedHeader extends StatelessWidget {
     this.left,
     required this.selectDeck,
     required this.stats,
+    this.practise,
     required this.menu,
     this.deckFocusNode,
     this.trailing,
@@ -28,6 +29,9 @@ class FeedHeader extends StatelessWidget {
   final VoidCallback? selectDeck;
   final FocusNode? deckFocusNode;
   final VoidCallback? stats;
+
+  /// 听写和跟读；这里没有外语词时为空，不显示。
+  final VoidCallback? practise;
   final List<HeaderAction> menu;
   final Widget? trailing;
 
@@ -123,6 +127,16 @@ class FeedHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: ReadingLayout.gap),
+          if (practise != null) ...[
+            IconButton(
+              key: const ValueKey('practise-words'),
+              style: ReadingLayout.buttonStyle,
+              tooltip: s.practiceOpen,
+              icon: Icon(Icons.draw_outlined, semanticLabel: s.practiceOpen),
+              onPressed: practise,
+            ),
+            const SizedBox(width: ReadingLayout.gap),
+          ],
           IconButton(
             key: const ValueKey('stats-starred-button'),
             style: ReadingLayout.buttonStyle,

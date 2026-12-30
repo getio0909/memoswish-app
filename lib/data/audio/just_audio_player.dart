@@ -8,7 +8,7 @@ import 'package:just_audio/just_audio.dart' as ja;
 import '../../domain/ports/audio_track_player.dart';
 
 /// just_audio 播放器适配。
-class JustAudioTrackPlayer implements AudioTrackPlayer, AudioErrorSource, AudioBackendReadiness {
+class JustAudioTrackPlayer implements AudioTrackPlayer, AudioRateControl, AudioErrorSource, AudioBackendReadiness {
   /// 构造。
   JustAudioTrackPlayer() : _player = ja.AudioPlayer(handleInterruptions: false, handleAudioSessionActivation: false) {
     _errorSub = _player.errorStream.listen(_errors.add);
@@ -70,6 +70,9 @@ class JustAudioTrackPlayer implements AudioTrackPlayer, AudioErrorSource, AudioB
 
   @override
   Future<void> setVolume(double volume) => _player.setVolume(volume.clamp(0.0, 1.0));
+
+  @override
+  Future<void> setRate(double rate) => _player.setSpeed(rate);
 
   @override
   Future<void> setLoop(bool loop) => _player.setLoopMode(loop ? ja.LoopMode.one : ja.LoopMode.off);

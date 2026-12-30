@@ -41,6 +41,9 @@ class CardActionBar extends StatelessWidget {
     this.onEditCard,
     this.explanationLabel,
     this.onCheckSentence,
+    this.onWriteWord,
+    this.onSayWord,
+    this.onPractise,
     this.recall,
     this.scrollController,
   });
@@ -62,6 +65,13 @@ class CardActionBar extends StatelessWidget {
   final VoidCallback? onEditCard;
   final String? explanationLabel;
   final VoidCallback? onCheckSentence;
+
+  /// 手写或跟读这张卡片上的词。
+  final VoidCallback? onWriteWord;
+  final VoidCallback? onSayWord;
+
+  /// 看不出是不是外语词时，打开听写和跟读选一下语言。
+  final VoidCallback? onPractise;
   final RecallAction? recall;
 
   @override
@@ -169,6 +179,9 @@ class CardActionBar extends StatelessWidget {
                     (strings.nextCard, Icons.arrow_downward, callbacks[StudyAction.next]),
                     // 服务端返回来源前只显示通用入口，解析抽屉按实际结果标记。
                     (explanationLabel ?? strings.keyPointsTitle, Icons.subject, callbacks[StudyAction.explanation]),
+                    if (onWriteWord != null) (strings.practiceWriteWord, Icons.draw_outlined, onWriteWord),
+                    if (onSayWord != null) (strings.practiceSayWord, Icons.mic_none, onSayWord),
+                    if (onPractise != null) (strings.practiceOpen, Icons.draw_outlined, onPractise),
                     if (onCheckSentence != null) (strings.byoAiCheck, Icons.spellcheck, onCheckSentence),
                     (muted ? strings.unmute : strings.mute, muted ? Icons.volume_off : Icons.volume_up, onMute),
                     if (onReplay != null) (strings.replay, Icons.replay, onReplay),

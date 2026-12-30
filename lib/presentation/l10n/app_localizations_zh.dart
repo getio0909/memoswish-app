@@ -3187,4 +3187,237 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityUnfollowed => '已取消关注。';
+
+  @override
+  String get practiceOpen => '听写和跟读';
+
+  @override
+  String get practiceTitle => '听写和跟读';
+
+  @override
+  String practiceWords(int count) {
+    return '$count 个词';
+  }
+
+  @override
+  String get practiceDictation => '听写';
+
+  @override
+  String get practiceDictationHint => '听一个词，用手写下来';
+
+  @override
+  String get practiceSpeaking => '跟读';
+
+  @override
+  String get practiceSpeakingHint => '读一个词，看看哪个音不对';
+
+  @override
+  String get practiceLanguage => '词的语言';
+
+  @override
+  String get practiceLanguageAuto => '按卡片上写的';
+
+  @override
+  String get practiceEmptyTitle => '这里没有可以练的词';
+
+  @override
+  String get practiceEmpty => '听写和跟读用的是一面写着外语词的卡片。这个卡组如果有这样的卡片，在下面选一下词的语言。';
+
+  @override
+  String get practiceNote => '字迹和录音只在这部手机上核对，不保存，也不上传。练习不影响卡片什么时候再出现。';
+
+  @override
+  String practiceProgress(int index, int total) {
+    return '第 $index 个，共 $total 个';
+  }
+
+  @override
+  String get practiceNext => '下一个';
+
+  @override
+  String get practiceFinish => '看结果';
+
+  @override
+  String get practiceCompare => '自己对照一下';
+
+  @override
+  String get practiceSkip => '跳过';
+
+  @override
+  String get practiceNotYet => '还不对';
+
+  @override
+  String get practiceSelfRight => '对了';
+
+  @override
+  String practiceSomeRight(int right, int total) {
+    return '$total 个词对了 $right 个';
+  }
+
+  @override
+  String practiceAllRight(int total) {
+    return '$total 个词全对';
+  }
+
+  @override
+  String practiceRepeat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '把错的 $count 个再练一遍', one: '把错的这个再练一遍');
+    return '$_temp0';
+  }
+
+  @override
+  String practiceMore(int count) {
+    return '再来 $count 个词';
+  }
+
+  @override
+  String get practiceClose => '完成';
+
+  @override
+  String get practiceSoundOff => 'App 已静音，听不到词。';
+
+  @override
+  String get practiceSoundOn => '打开声音';
+
+  @override
+  String practiceNoVoice(String language) {
+    return '这部手机不能朗读$language。';
+  }
+
+  @override
+  String get practiceWriteWord => '手写这个词';
+
+  @override
+  String get practiceSayWord => '跟读这个词';
+
+  @override
+  String get dictationListen => '听一听，写下来';
+
+  @override
+  String get dictationFromMeaning => '看意思，写出这个词';
+
+  @override
+  String get dictationCopy => '看清楚，动笔后就盖住';
+
+  @override
+  String get dictationReplay => '再听一遍';
+
+  @override
+  String get dictationSlow => '慢一点';
+
+  @override
+  String get dictationBoard => '白板';
+
+  @override
+  String get dictationBoardHint => '写在这里';
+
+  @override
+  String get dictationUndo => '撤回上一笔';
+
+  @override
+  String get dictationClear => '擦掉重写';
+
+  @override
+  String get dictationCheck => '核对';
+
+  @override
+  String get dictationReveal => '看答案';
+
+  @override
+  String get dictationType => '改用键盘';
+
+  @override
+  String get dictationHand => '改用手写';
+
+  @override
+  String get dictationTypeLabel => '你写的词';
+
+  @override
+  String get dictationRight => '写对了';
+
+  @override
+  String get dictationWrong => '再看一眼';
+
+  @override
+  String get dictationAnswer => '答案';
+
+  @override
+  String dictationRead(String text) {
+    return '认出来是「$text」';
+  }
+
+  @override
+  String get dictationUnread => '没有认出写的是什么。';
+
+  @override
+  String get dictationMine => '我写对了';
+
+  @override
+  String get dictationAgain => '再写一遍';
+
+  @override
+  String get speakingStart => '点一下，开始读';
+
+  @override
+  String get speakingStop => '读完了';
+
+  @override
+  String get speakingListening => '正在听';
+
+  @override
+  String get speakingChecking => '正在核对';
+
+  @override
+  String get speakingExample => '示范';
+
+  @override
+  String get speakingMine => '我的声音';
+
+  @override
+  String get speakingAgain => '再读一遍';
+
+  @override
+  String get speakingGood => '每个音都对了';
+
+  @override
+  String get speakingClose => '差一点，看标红的地方';
+
+  @override
+  String get speakingDifferent => '听起来不像这个词';
+
+  @override
+  String get speakingUnheard => '没有听清，靠近一点再读一遍。';
+
+  @override
+  String speakingHeard(String sound) {
+    return '像 $sound';
+  }
+
+  @override
+  String get speakingMissing => '没听到';
+
+  @override
+  String speakingTone(String expected, String heard) {
+    String _temp0 = intl.Intl.selectLogic(expected, {'0': '轻声', 'other': '第 $expected 声'});
+    String _temp1 = intl.Intl.selectLogic(heard, {'0': '轻声', 'other': '第 $heard 声'});
+    return '要读$_temp0，听起来像$_temp1';
+  }
+
+  @override
+  String get speakingScope => '只核对读的是哪个音，不评价口音。';
+
+  @override
+  String get speakingByEar => '这个词手机还核对不了。听听示范和自己的声音，比一比。';
+
+  @override
+  String get speakingByEarAlone => '这个词手机还核对不了，也没有示范。听听自己读的，对照卡片上的读音。';
+
+  @override
+  String get speakingDenied => '没有麦克风权限，听不到你读的。';
+
+  @override
+  String get speakingAllow => '去设置里打开';
+
+  @override
+  String get speakingNoMic => '麦克风现在用不了，可能正被别的应用占用。';
 }

@@ -122,6 +122,9 @@ class LearnCardView extends ConsumerStatefulWidget {
     required this.onLongPress,
     this.explanationLabel,
     this.onCheckSentence,
+    this.onWriteWord,
+    this.onSayWord,
+    this.onPractise,
     this.onRecallFailed,
     this.onUndoAnswer,
     required this.onToggleMute,
@@ -182,6 +185,9 @@ class LearnCardView extends ConsumerStatefulWidget {
   final VoidCallback? onLongPress;
   final String? explanationLabel;
   final VoidCallback? onCheckSentence;
+  final VoidCallback? onWriteWord;
+  final VoidCallback? onSayWord;
+  final VoidCallback? onPractise;
 
   /// 标记或撤销「没记住」；返回 false 表示这次浏览已经结束，未作记录。
   final bool Function(bool failed)? onRecallFailed;
@@ -362,6 +368,9 @@ class _LearnCardViewState extends ConsumerState<LearnCardView> {
       secondaryActions: widget.previewActions,
       explanationLabel: widget.explanationLabel,
       onCheckSentence: widget.onCheckSentence == null ? null : () => _invoke(widget.onCheckSentence),
+      onWriteWord: widget.onWriteWord == null ? null : () => _invoke(widget.onWriteWord),
+      onSayWord: widget.onSayWord == null ? null : () => _invoke(widget.onSayWord),
+      onPractise: widget.onPractise == null ? null : () => _invoke(widget.onPractise),
       recall: _isBack && widget.onRecallFailed != null
           ? (failed: _recallFailed, onForgot: _forgot, onRemembered: widget.onNext == null ? null : _remembered)
           : null,

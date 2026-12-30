@@ -1,0 +1,91 @@
+{
+  "writing.onnx": {
+    "sha256": "d70175745075212e15b7cf48bc57da02c3a2bd8f9ce411f405f28a1a7dea9ded",
+    "sources": [
+      {
+        "url": "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/rapidocr-3.10.1-py3-none-any.whl",
+        "sha256": "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d"
+      }
+    ]
+  },
+  "writing.txt.gz": {
+    "sha256": "e3d07adca971322eb835960e947b1eceb4e019b23213ad5b279d5e37fc75e39c",
+    "sources": [
+      {
+        "url": "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/rapidocr-3.10.1-py3-none-any.whl",
+        "sha256": "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d"
+      }
+    ]
+  },
+  "speech-encoder.onnx": {
+    "sha256": "408bbd740838c42d5bf6d1c5b80b3c88b616c7860b92d980328b5b068c76ae48",
+    "sources": [
+      {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2",
+        "sha256": "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6"
+      }
+    ]
+  },
+  "speech-decoder.onnx": {
+    "sha256": "63a22dd60f40fff082ac3e09afa507f6787da36df76ded2fbe145fa233e22c21",
+    "sources": [
+      {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2",
+        "sha256": "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6"
+      }
+    ]
+  },
+  "speech-joiner.onnx": {
+    "sha256": "190d4067b4cc20b72a42a1916e69d92052000fb7051a427ebb1bc72a69207dc1",
+    "sources": [
+      {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2",
+        "sha256": "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6"
+      }
+    ]
+  },
+  "speech.json.gz": {
+    "sha256": "71feade002c4af791c16f2e942a61a5bf9214759309f099dd06a170e9cab8446",
+    "sources": [
+      {
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2",
+        "sha256": "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6"
+      }
+    ]
+  },
+  "english.txt.gz": {
+    "sha256": "b58953acb24988fa6805a769c34138b6009927f90d1a8fadd0cc4ce2c30a4778",
+    "sources": [
+      {
+        "url": "https://files.pythonhosted.org/packages/fe/1c/580ae2d5b3eef081305b4b8bd89f7e7945c4d6351c10069ecd2590da1310/cmudict-1.1.3-py3-none-any.whl",
+        "sha256": "e4d421341bf9fa774bcded8e7d6c5d73a1bf8f88edbe129207713850abac4995"
+      }
+    ]
+  },
+  "pinyin.txt.gz": {
+    "sha256": "76aabd140be0f126c5abf8761906f532eda2400c06e75380bcae0877fb61d4ea",
+    "sources": [
+      {
+        "url": "https://files.pythonhosted.org/packages/56/b3/22faa9366922669d356cb01edf1daae4d7bc8cdbe9738c4e3c8d6eb6bc03/pypinyin-0.56.0-py2.py3-none-any.whl",
+        "sha256": "6b7d286e06e362ad8a099112e0b53ab0159fb9e6239940f50b27b2873eba24fa"
+      }
+    ]
+  },
+  "licences.txt.gz": {
+    "sha256": "3a9f98bc8e6c25f4fdec37d00435ae4de0c7865ab273ff2855714a1a120bb5fc",
+    "sources": [
+      {
+        "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz",
+        "sha256": "bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/fe/1c/580ae2d5b3eef081305b4b8bd89f7e7945c4d6351c10069ecd2590da1310/cmudict-1.1.3-py3-none-any.whl",
+        "sha256": "e4d421341bf9fa774bcded8e7d6c5d73a1bf8f88edbe129207713850abac4995"
+      },
+      {
+        "url": "https://files.pythonhosted.org/packages/56/b3/22faa9366922669d356cb01edf1daae4d7bc8cdbe9738c4e3c8d6eb6bc03/pypinyin-0.56.0-py2.py3-none-any.whl",
+        "sha256": "6b7d286e06e362ad8a099112e0b53ab0159fb9e6239940f50b27b2873eba24fa"
+      }
+    ]
+  }
+}

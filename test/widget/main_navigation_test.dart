@@ -137,11 +137,20 @@ void main() {
     }
   });
 
-  testWidgets('the licence list includes the bundled font', (tester) async {
-    registerFontLicence();
+  testWidgets('the licence list includes the bundled font and practice models', (tester) async {
+    registerBundledLicences();
     final entries = await tester.runAsync(LicenseRegistry.licenses.toList);
     final font = entries!.singleWhere((entry) => entry.packages.contains(paperFont));
     expect(font.paragraphs.map((p) => p.text).join(' '), contains('SIL OPEN FONT LICENSE'));
+    for (final (name, text) in [
+      ('PP-OCRv6 (PaddleOCR, RapidOCR)', 'Apache License'),
+      ('CMU Pronouncing Dictionary', 'Carnegie Mellon University'),
+      ('pypinyin', 'mozillazg'),
+      ('ONNX Runtime', 'Microsoft Corporation'),
+    ]) {
+      final entry = entries.singleWhere((entry) => entry.packages.contains(name));
+      expect(entry.paragraphs.map((p) => p.text).join(' '), contains(text));
+    }
   });
 }
 

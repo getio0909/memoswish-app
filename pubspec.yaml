@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.9.1+19
+version: 1.9.2+20
 
 environment:
   sdk: ^3.13.7
@@ -42,6 +42,7 @@ dependencies:
   shared_preferences: ^2.5.6
   path_provider: ^2.1.7
   uuid: ^4.7.0
+  ffi: ^2.2.0
   crypto: ^3.0.8
   collection: ^1.19.1
   flutter_markdown_plus: ^1.1.0
@@ -83,6 +84,8 @@ flutter:
   assets:
     - packages/memoswish/assets/brand/icon.png
     - assets/fonts/OFL.txt
+    # 识字和听音的模型，由 tool/build_practice_models.py 生成。
+    - assets/practice/
 
   # 卡片上的字，原样收录，未作修改；许可见 assets/fonts/OFL.txt。
   fonts:

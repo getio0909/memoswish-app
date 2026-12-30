@@ -226,6 +226,7 @@ class AppSettings {
     this.studyGuideSeen = false,
     this.reviewPaceAskedAt,
     this.newPaceAsked = false,
+    this.practiceLanguages = const {},
   });
 
   /// 从持久化 JSON 解析。
@@ -252,6 +253,13 @@ class AppSettings {
       _ => null,
     },
     newPaceAsked: json.boolOr('new_pace_asked', false),
+    practiceLanguages: switch (json['practice_languages']) {
+      final Map<Object?, Object?> chosen => {
+        for (final MapEntry(:key, :value) in chosen.entries)
+          if (key is String && value is String) key: value,
+      },
+      _ => const {},
+    },
   );
 
   // 保留旧安装实际显示的语言，也接受旧区域标签的下划线写法。
@@ -295,6 +303,9 @@ class AppSettings {
   /// 已经问过每天学多少新卡。
   final bool newPaceAsked;
 
+  /// 学习者为卡组指定的外语，听写和跟读用；键是卡组编号，没有指定的按卡片上的标记。
+  final Map<String, String> practiceLanguages;
+
   /// 复制并修改；[clearReviewsPerDay] 取消每天的复习上限。
   AppSettings copyWith({
     bool? muted,
@@ -308,6 +319,7 @@ class AppSettings {
     bool? studyGuideSeen,
     DateTime? reviewPaceAskedAt,
     bool? newPaceAsked,
+    Map<String, String>? practiceLanguages,
   }) => AppSettings(
     muted: muted ?? this.muted,
     bgmVolume: bgmVolume ?? this.bgmVolume,
@@ -319,6 +331,7 @@ class AppSettings {
     studyGuideSeen: studyGuideSeen ?? this.studyGuideSeen,
     reviewPaceAskedAt: reviewPaceAskedAt ?? this.reviewPaceAskedAt,
     newPaceAsked: newPaceAsked ?? this.newPaceAsked,
+    practiceLanguages: practiceLanguages ?? this.practiceLanguages,
   );
 
   /// 序列化为持久化 JSON。
@@ -333,6 +346,7 @@ class AppSettings {
     if (studyGuideSeen) 'study_guide_seen': true,
     if (reviewPaceAskedAt != null) 'review_pace_asked_at': reviewPaceAskedAt!.toUtc().toIso8601String(),
     if (newPaceAsked) 'new_pace_asked': true,
+    if (practiceLanguages.isNotEmpty) 'practice_languages': practiceLanguages,
   };
 }
 

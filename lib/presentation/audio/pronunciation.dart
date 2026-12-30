@@ -58,6 +58,9 @@ final class PronunciationText {
     return PronunciationText._(spoken, lang, audio, digest);
   }
 
+  /// 换成别的念法；录音和服务端发音仍按原文查找。
+  PronunciationText saying(String text, String lang) => PronunciationText._(text, lang, audio, blockDigest);
+
   static PronunciationText? block(ContentBlock block, {bool markdown = true}) => switch (block) {
     TextBlock(:final text, :final lang) ||
     QuoteBlock(:final text, :final lang) => of(text, lang, markdown: markdown, audio: block.assetRef),
@@ -97,6 +100,23 @@ class PronunciationScope extends ConsumerStatefulWidget {
   final bool Function()? canInteract;
   final WithStudyAudio? studyAudio;
   final String? serverPath;
+
+  /// 在外层的范围里读一段文字，读完才返回。放不出来时返回原因，由页面自己说明；正常或被打断时返回 null。
+  /// [pace] 乘在设置的语速上，录音也按它放慢，[serverPath] 是这张卡片的服务端发音地址。
+  static Future<String?> say(
+    BuildContext context,
+    PronunciationText value, {
+    double pace = 1,
+    String? serverPath,
+  }) async {
+    final scope = context.findAncestorStateOfType<_PronunciationScopeState>();
+    if (scope == null || !_offered) return 'unavailable';
+    return scope._speak(value, pace: pace, quiet: true, serverPath: serverPath);
+  }
+
+  static bool get _offered => supportsPronunciation || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+
+  static void silence(BuildContext context) => context.findAncestorStateOfType<_PronunciationScopeState>()?._stop();
 
   @override
   ConsumerState<PronunciationScope> createState() => _PronunciationScopeState();
@@ -165,18 +185,30 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
     _ttsActive = false;
   }
 
-  Future<void> _speak(PronunciationText value, {bool automatic = false}) async {
-    if (!_canSpeak(automatic)) return;
+  Future<String?> _speak(
+    PronunciationText value, {
+    bool automatic = false,
+    double pace = 1,
+    bool quiet = false,
+    String? serverPath,
+  }) async {
+    if (!_canSpeak(automatic)) return null;
     _stop();
     final id = '${++_nextRequest}';
-    final rate = ref.read(settingsProvider).speechRate;
+    final rate = (ref.read(settingsProvider).speechRate * pace).clamp(0.5, 2.0);
+    String? failure;
+    void fail(String code, {bool offerConsent = false}) {
+      failure = code;
+      if (!quiet) _error(code, value.lang, offerConsent: offerConsent);
+    }
+
     _id = id;
     _automatic = automatic;
     final cancelled = _cancelled = Completer<void>();
     final recording = value.audio;
     final player = ref.read(recordedPronunciationProvider);
     await player.stop();
-    if (_id != id || !_canSpeak(automatic)) return;
+    if (_id != id || !_canSpeak(automatic)) return null;
     Future<void> play() async {
       if (_id != id || !_canSpeak(automatic)) return;
       if (recording != null) {
@@ -189,6 +221,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
             cancelled,
             managedFocus: widget.studyAudio != null,
             automatic: automatic,
+            pace: pace,
           );
           return;
         } catch (error, stack) {
@@ -218,9 +251,14 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
       bool superseded() => _id != id || cancelled.isCompleted || !_canSpeak(automatic);
       if (superseded()) return;
       var offerConsent = false;
-      if (widget.serverPath case final prefix?) {
+      if (serverPath ?? widget.serverPath case final prefix?) {
         final result = await ref.read(serverPronunciationProvider)('$prefix/${value.blockDigest}', superseded);
-        if (superseded() || result.quiet) return;
+        if (superseded()) return;
+        if (result.quiet) {
+          // 不再弹提示，但要让页面知道没有放出来。
+          failure = nativeFailure;
+          return;
+        }
         offerConsent = result.offerConsent;
         if (result.asset case final asset?) {
           await player.play(
@@ -229,11 +267,12 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
             cancelled,
             managedFocus: widget.studyAudio != null,
             automatic: automatic,
+            pace: pace,
           );
           return;
         }
       }
-      if (!automatic && !superseded()) _error(nativeFailure, value.lang, offerConsent: offerConsent);
+      if (!automatic && !superseded()) fail(nativeFailure, offerConsent: offerConsent);
     }
 
     try {
@@ -245,7 +284,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
       }
     } catch (error, stack) {
       _log.warning('Pronunciation playback failed', error, stack);
-      if (!automatic && _id == id && _canSpeak(automatic)) _error('unavailable', value.lang);
+      if (!automatic && _id == id && _canSpeak(automatic)) fail('unavailable');
     } finally {
       if (_id == id) {
         _id = null;
@@ -253,6 +292,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
         _ttsActive = false;
       }
     }
+    return failure;
   }
 
   void _error(String code, String lang, {bool offerConsent = false}) {
@@ -298,8 +338,7 @@ class _PronunciationScopeState extends ConsumerState<PronunciationScope> {
   @override
   Widget build(BuildContext context) {
     final android = supportsPronunciation;
-    final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-    if (!android && !ios) return widget.child;
+    if (!PronunciationScope._offered) return widget.child;
     final settings = ref.watch(settingsProvider);
     ref.listen(sessionProvider, (_, _) => _stop());
     final routeVisible = ModalRoute.isCurrentOf(context) != false;
